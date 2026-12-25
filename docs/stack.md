@@ -18,7 +18,7 @@ The app is a web page that installs on the phone. Each phone keeps a full copy o
 | **Cloudflare Worker** | Sync, sign-in, weather, reminders | Free without a card, no rule found that pauses unused projects (Supabase and Appwrite have one), already used for One AI Memory |
 | **Cloudflare D1** | The shared database, with the shrunken photos | It is SQLite, so the file opens anywhere. R2, the usual place for photos, wants a payment method |
 | **Web push** | One reminder a day, only when needed | Free from Apple and Google. A closed web app cannot wake up by itself, so a server has to send it |
-| **Passkeys and an invitation link** | Sign-in with face or fingerprint | No passwords to keep, no emails to pay for |
+| **An invitation link and a PIN**, fingerprint or face on Android | Sign-in | No passwords to keep, no emails to pay for, works in every browser |
 | **Open-Meteo** | Forecast, rain, frost, how fast soil dries outdoors | Free for private use without a key; its terms suggest calling it from Cloudflare Workers |
 | **Pl@ntNet** | Suggests the name from a photo | 500 free a day, photos not stored. Gemini's free plan is not allowed for apps in Europe |
 | **Our own prediction** | When to check each pot | Learns from the answers, works offline, costs nothing: [prediction.md](prediction.md) |
@@ -100,12 +100,21 @@ The owner types the keys straight into Cloudflare. They are never in the code, t
 
 ## Sign-in
 
-An adult creates an invitation link: it works once and lasts a few days. Whoever opens it signs in with face or fingerprint, then stays signed in. Lost phone: another adult sends a new link and removes the old phone. If every phone is lost, the owner makes a link from the Cloudflare account.
+- **The link** is for the first time. An adult sends it; it works once, for 7 days. Whoever opens it writes their name and has their own account.
+- **The PIN** is for a person who already has an account: a new phone, the computer, or the app just added to the iPhone's Home Screen. Six digits, works once, for 15 minutes. Everyone can make one for themselves, an adult for anyone.
+- **Fingerprint or face, on Android,** is switched on after that first sign-in and replaces the PIN on that phone from then on. The phone does the check: the server never receives a fingerprint or a face. If it fails, the PIN still works. It works in the installed web app, with no separate Android app.
+- **Afterwards** each device stays signed in for a year, renewed by use. An adult can remove a lost phone.
+- **Every device lost:** the owner makes a PIN from their own PC, through the Cloudflare account.
+
+Six digits are enough because the server stops after 10 wrong tries in 10 minutes: about one chance in 50,000 for whoever tries during the whole life of a PIN.
+
+An iPhone can also stay in the browser. Everything works except reminders, which Apple allows only from the Home Screen. Adding it there is free and needs no App Store and no developer account.
 
 ## Not proven yet
 
 To try on the family's own phones in the first building step, before anything else is built on them:
 
-- Passkeys inside the app added to the iPhone's Home Screen, and whether the invitation survives that passage. If not, the invitation becomes a short code to type.
+- Fingerprint or face inside the installed app on the Android phone.
+- Whether the app added to the iPhone's Home Screen is already signed in, or asks for the PIN.
 - How late a reminder arrives with battery saving on.
 - The Worker's computing time for a real reminder.

@@ -15,7 +15,7 @@ Workers, D1, KV and R2 limits; R2's checkout; web push on iPhone from the Home S
 
 ## Not proven yet, to test on the family's phones
 
-- Passkeys inside a web app added to the iPhone's Home Screen
+- Whether a web app added to the iPhone's Home Screen is already signed in, or needs the PIN
 - How long a push takes with battery saving on
 - The Worker's CPU time for a real push (10 ms allowed; the encryption alone took about 0.7 ms on a PC)
 

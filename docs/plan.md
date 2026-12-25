@@ -10,7 +10,7 @@ Each step is one branch and one pull request. It ends with something to try on t
 
 | | Step | At the end you can | Needed from the owner |
 |---|---|---|---|
-| 1 | **The phones** | Install a test app from an invitation, sign in with face or fingerprint, get a reminder at a set time | The name; an OK for the private GitHub repository and the Cloudflare app; 10 minutes with each iPhone |
+| 1 | **The phones** | Open an invitation link, enter with your name, connect a second device with a PIN, use the fingerprint on Android, get a reminder at a set time | The name; an OK for the private GitHub repository and the Cloudflare app; 10 minutes with each iPhone |
 | 2 | **Plants and places** | Add balconies, rooms and plants with photos, also offline, and see them on another phone | Trying it with 3 or 4 real plants |
 | 3 | **Today** | Answer with one tap, undo, see why a plant is due, get the daily reminder and the frost warning | A few days of real use |
 | 4 | **Every plant** | Photograph the plants one after the other and find their names; search any plant; read its care | An OK for the plant list (84 MB) and the European values (16 MB); a free Pl@ntNet account and its key |
@@ -19,7 +19,7 @@ Each step is one branch and one pull request. It ends with something to try on t
 | 6 | **Garden and holidays** | Keep crops, sowing and harvest; prepare a holiday; ask why the leaves are yellow | |
 | 7 | **After a month** | See how often the app was right, and have it corrected | Honest complaints from three people |
 
-Why this order: the iPhone facts nobody could confirm come first, because they may change the sign-in. The copies come before the family, because from then on the data is real. The garden waits for the release: in January there is little to sow.
+Why this order: the iPhone facts nobody could confirm come first, because reminders depend on them. The copies come before the family, because from then on the data is real. The garden waits for the release: in January there is little to sow.
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
@@ -29,7 +29,7 @@ A step's detailed plan is written when the step starts, since each one teaches s
 
 | Step | Screens and states of the mockup |
 |---|---|
-| 1 | Sign in, invitation on iPhone and Android, the reminders on the phones |
+| 1 | Sign in, also on Android, the invitation and what follows it on iPhone and Android, the reminders on the phones |
 | 2 | Plants, a plant (without "Soil" and "Care"), add by name, where they are, Home, a place, first day, offline |
 | 3 | Today and its five states, "Soil" and "Why today", unlike itself, limit reached, reminders off, area (town and weather), reminder time |
 | 4 | Add from photos, names found, search, "Care", rare plant, tap water |
@@ -92,13 +92,13 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
 
-Not shared with the phones: `passkey`, `session`, `invite`, `push`. Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1600 px, about 200 KB, and 240 px for the lists, with hidden position and date removed.
+Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`. Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1600 px, about 200 KB, and 240 px for the lists, with hidden position and date removed.
 
 ### Exchange between phone and server
 
 `POST /api/sync` takes `{ since: number, changes: { table, id, set }[] }` and gives `{ rev, rows }`: every row changed after `since`. A change carries only the fields that changed, so two people editing different things about a plant both win; on the same field, the last to arrive wins. Sending the same change twice does no harm. A `young` member cannot set `removed`, nor touch `home` and `member`.
 
-The phone sends after each answer, when it opens and when the network returns. iPhones have no way to do it in the background.
+The phone sends after each answer, when it opens and when the network returns. iPhones have no way to do it in the background. Safari may also delete a site's local copy after 7 days without a visit: the app then downloads it again, and the sign-in stays because it is a cookie set by the server.
 
 ### Prediction
 
