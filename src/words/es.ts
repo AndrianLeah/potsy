@@ -12,7 +12,7 @@ export default {
   setupCode: "Código de inicio",
   create: "Crear la casa",
   welcome: "Hola, ya eres de casa",
-  invited: (from: string) => `${from} te ha invitado a las plantas de casa.`,
+  invited: (from: string) => `${from} te ha invitado a cuidar las plantas de casa.`,
   noPassword: "Sin contraseña. En este teléfono no tendrás que volver a entrar.",
   havePin: "Tengo un PIN",
   notNow: "Este enlace no funciona",

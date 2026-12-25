@@ -18,7 +18,7 @@ export async function send(env: Env, to: Subscription, m: Message): Promise<"sen
       { endpoint: to.endpoint, expirationTime: null, keys: { p256dh: to.p256dh, auth: to.auth } },
       { subject: to.origin, publicKey: env.VAPID_PUBLIC, privateKey: env.VAPID_PRIVATE },
     )
-    const r = await fetch(to.endpoint, { method, headers, body })
+    const r = await fetch(to.endpoint, { method, headers, body, signal: AbortSignal.timeout(10_000) })
     if (!r.ok) console.warn("push", new URL(to.endpoint).hostname, r.status)
     return r.ok ? "sent" : r.status === 404 || r.status === 410 ? "gone" : "failed"
   } catch (e) {

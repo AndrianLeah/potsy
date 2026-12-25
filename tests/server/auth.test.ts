@@ -183,3 +183,10 @@ test("nothing that opens the door is written in clear in the database", async ()
   expect(all).toContain("Elena")
   for (const secret of [token, elena.slice(2), bruno.slice(2), SETUP]) expect(all).not.toContain(secret)
 })
+
+test("the invitations of someone who was removed no longer work", async () => {
+  const elena = await home(), bruno = await person(elena), link = await invite(bruno, "Bruno again")
+  await env.DB.prepare("UPDATE member SET removed = 1 WHERE name = 'Bruno'").run()
+  expect((await call(`/api/invite/${link}`)).status).toBe(404)
+  expect((await post("/api/join", { invite: link, name: "Bruno again", device: "iPhone" })).status).toBe(404)
+})

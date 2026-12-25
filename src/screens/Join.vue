@@ -4,7 +4,7 @@ import { useRoute, useRouter } from "vue-router"
 import Button from "../parts/Button.vue"
 import Field from "../parts/Field.vue"
 import Pot from "../parts/Pot.vue"
-import { api, join } from "../store/session.ts"
+import { api, join, refresh, session } from "../store/session.ts"
 import { note } from "../store/trial.ts"
 import { useSend } from "../store/send.ts"
 import { errorText, t } from "../words/index.ts"
@@ -19,7 +19,11 @@ async function look(): Promise<void> {
     from.value = invite.from; name.value = invite.name; waiting.value = false
   } catch (e) {
     waiting.value = (e as Error).message === "offline"
-    if (!waiting.value) gone.value = errorText(e)
+    if (waiting.value) return
+    // Safari forgets who is in after a week away, not the sign-in itself: whoever comes back by the old link goes in
+    await refresh()
+    if (session.me) await router.replace("/")
+    else gone.value = errorText(e)
   }
 }
 void look()

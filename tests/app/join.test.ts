@@ -94,7 +94,7 @@ test("an expired or broken link says so, in the phone's language", async () => {
   for (const [locale, code, status, text] of [
     ["it-IT", "invite-expired", 410, "Questo invito è scaduto. Chiedine uno nuovo."],
     ["en-GB", "invite-expired", 410, "This invitation has expired. Ask for a new one."],
-    ["zh-TW", "invite-used", 410, "這個邀請已經用過了。請要一個新的。"],
+    ["zh-TW", "invite-used", 410, "這個邀請已經用過了。請對方重新傳一個。"],
     ["sv-SE", "invite-unknown", 404, "This invitation does not exist. Ask for a new one."],
   ] as const) {
     const { page } = await house.device("iphone", { locale, serviceWorkers: "block" })
@@ -139,4 +139,45 @@ test("someone removed at home is asked to enter again, once the network says so"
   await context.clearCookies()
   await page.goto("/")
   await page.getByLabel("PIN di 6 cifre").waitFor()
+})
+
+test("whoever is in but forgotten by the browser goes in from the old link: Safari forgets after a week", async () => {
+  const link = await invite("Rita"), { page } = await house.device("iphone")
+  await page.goto(link)
+  await button(page, "Entra").click()
+  await page.getByRole("heading", { name: "Vuoi gli avvisi?" }).waitFor()
+  await page.evaluate(() => { localStorage.clear() })
+  await page.goto(link)
+  await page.getByText("Ciao Rita").waitFor()
+})
+
+test("when the network drops right after entering, trying again gets in", async () => {
+  const { page } = await house.device("iphone", { serviceWorkers: "block" })
+  await page.goto(await invite("Gino"))
+  await page.route("**/api/me", (r) => r.abort())
+  await button(page, "Entra").click()
+  await page.getByText("Non c'è rete. Riprova quando torna.").waitFor()
+  await page.unroute("**/api/me")
+  await button(page, "Entra").click()
+  await page.getByRole("heading", { name: "Vuoi gli avvisi?" }).waitFor()
+})
+
+test("a first visit that loses a piece on the way says so, with a way to try again", async () => {
+  const { page } = await house.device("iphone", { serviceWorkers: "block" })
+  await page.route("**/assets/it-*.js", (r) => r.abort())
+  await page.goto("/")
+  const again = page.getByRole("link", { name: "Riprova · Try again" })
+  await again.waitFor()
+  await page.unroute("**/assets/it-*.js")
+  await again.click()
+  await page.getByLabel("PIN di 6 cifre").waitFor()
+})
+
+test("every page comes with the rules that keep other sites and scripts out", async () => {
+  const { page } = await house.device("computer")
+  for (const path of ["/", "/i/something", "/sw.js"]) {
+    const h = (await page.request.get(path)).headers()
+    expect(h["content-security-policy"], path).toContain("default-src 'self'")
+    expect(h["x-content-type-options"], path).toBe("nosniff")
+  }
 })

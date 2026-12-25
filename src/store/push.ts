@@ -4,14 +4,16 @@ import { api } from "./session.ts"
 /** "none": this browser cannot. "refused": only the phone's own settings can change it. */
 export const reminders = ref<"none" | "off" | "on" | "refused">("none")
 
+/** "1": the person wants them. "2": and the server knows this phone. */
 const KEPT = "reminders"
 const able = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
-const wanted = () => localStorage.getItem(KEPT) === "1"
+/** The phone's side of the app, which on a bad first visit may never settle: then an error, not an endless wait. */
+const settled = () => Promise.race([navigator.serviceWorker.ready, new Promise<never>((_, fail) => { setTimeout(fail, 10_000, new Error("other")) })])
 const base64url = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
 
 /** Gives the server this phone's address for messages. Phones drop it now and then, so every opening does it again. */
 async function register(): Promise<void> {
-  const { pushManager } = await navigator.serviceWorker.ready, { key } = await api<{ key: string }>("GET", "push")
+  const { pushManager } = await settled(), { key } = await api<{ key: string }>("GET", "push")
   if (!key) throw new Error("other")
   let mine = await pushManager.getSubscription()
   const madeWith = mine?.options.applicationServerKey
@@ -19,30 +21,25 @@ async function register(): Promise<void> {
   mine ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
   const { endpoint, keys } = mine.toJSON()
   await api("PUT", "push", { endpoint, keys })
-}
-
-let done = false
-async function look(): Promise<void> {
-  if (!able) return
-  if (Notification.permission !== "granted") { done = false; reminders.value = Notification.permission === "denied" ? "refused" : "off"; return }
-  if (!wanted()) { reminders.value = "off"; return }
+  localStorage.setItem(KEPT, "2")
   reminders.value = "on"
-  if (done) return
-  done = true
-  // without a network the old registration stands; the next opening tries again
-  await register().catch(() => { done = false })
 }
 
-let watching = false
-/** Follows what the person changes in the phone's settings. */
-export function watchReminders(): void {
+let busy = false
+/** Says how things stand and, where they are wanted, registers this phone again. For every opening. */
+export async function lookAtReminders(): Promise<void> {
   if (!able) return
-  void look()
-  if (watching) return
-  watching = true
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) void look() })
-  void navigator.permissions?.query({ name: "notifications" }).then((p) => { p.onchange = look }, () => {})
+  if (Notification.permission !== "granted") { reminders.value = Notification.permission === "denied" ? "refused" : "off"; return }
+  const kept = localStorage.getItem(KEPT)
+  reminders.value = kept === "2" ? "on" : "off"
+  if (!kept || busy) return
+  busy = true
+  // without a network the last registration stands; if the server said no, the button comes back
+  await register().catch((e: Error) => { if (e.message !== "offline") { localStorage.setItem(KEPT, "1"); reminders.value = "off" } })
+  busy = false
 }
+// what the person changes in the phone's settings
+if (able) void navigator.permissions?.query({ name: "notifications" }).then((p) => { p.onchange = lookAtReminders }, () => {})
 
 /** Asks the phone, which asks the person once. */
 export async function turnOn(): Promise<void> {
@@ -50,14 +47,12 @@ export async function turnOn(): Promise<void> {
   const answer = await Notification.requestPermission()
   if (answer !== "granted") { reminders.value = answer === "denied" ? "refused" : "off"; return }
   await register()
-  done = true
-  reminders.value = "on"
 }
 
 /** Before signing out: whoever holds the phone next must not get this person's reminders. */
 export async function turnOff(): Promise<void> {
   const mine = able ? await navigator.serviceWorker.getRegistration().then((r) => r?.pushManager.getSubscription()) : null
   if (mine) { await api("DELETE", "push", { endpoint: mine.endpoint }); await mine.unsubscribe() }
-  localStorage.removeItem(KEPT); done = false
-  if (able) await look()
+  localStorage.removeItem(KEPT)
+  await lookAtReminders()
 }

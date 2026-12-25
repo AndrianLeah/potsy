@@ -146,3 +146,15 @@ test("only who is in can register, and only a real registration", async () => {
   expect(await left()).toEqual([])
   expect((await post("/api/push", subscription, elena)).status).toBe(404)
 })
+
+test("a run that is cut short leaves the others for the next one", async () => {
+  const elena = await home()
+  for (const name of ["a", "b", "c"]) await put((await browser(name)).subscription, elena)
+  vi.mocked(fetch).mockImplementation((to) => { sent.push(new Request(to as string)); return new Promise(() => {}) })
+  void at("2027-04-13T16:30:00Z")
+  await vi.waitFor(() => { expect(sent).toHaveLength(1) })
+  // a service that never answers is given up, so that it cannot hold back the others at every run
+  expect(vi.mocked(fetch).mock.lastCall![1]!.signal).toBeInstanceOf(AbortSignal)
+  await new Promise((r) => setTimeout(r, 100))
+  expect((await env.DB.prepare("SELECT count(*) AS n FROM push WHERE reminded IS NULL").first<{ n: number }>())!.n).toBe(2)
+})

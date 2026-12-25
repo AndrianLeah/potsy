@@ -35,7 +35,7 @@ export async function openHouse(): Promise<House> {
     dev: { server: { port: 0 }, inspector: false, persist: dir, watch: false, logLevel: "error" },
   })
   const url = (await worker.url).origin.replace("127.0.0.1", "localhost")
-  const browser = await chromium.launch({ channel: "chrome", headless: true })
+  const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-gpu"] })
   return {
     url, browser,
     async device(kind, more = {}) {

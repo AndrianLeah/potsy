@@ -30,8 +30,12 @@ export async function refresh(): Promise<void> {
   await api<Me>("GET", "me").then(keep, () => {})
 }
 async function entered(path: string, body: object): Promise<void> {
-  await api("POST", path, { ...body, device: deviceName, lang })
-  await refresh()
+  await api("POST", path, { ...body, device: deviceName, lang }).catch(async (e: unknown) => {
+    // perhaps used a moment ago by this very phone, which lost the network before it knew
+    await refresh()
+    if (!session.me) throw e
+  })
+  if (!session.me) keep(await api<Me>("GET", "me"))
 }
 /** Signs out of this device. Without a network it fails and nothing changes. */
 export async function leave(): Promise<void> {

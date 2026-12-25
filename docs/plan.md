@@ -109,7 +109,7 @@ The phone sends after each answer, when it opens and when the network returns. i
 
 ### Reminders
 
-One scheduled run every 30 minutes, in the home's time zone. At each member's time it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act. On Android the message has "All watered" and "Later" (2 hours); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
+One scheduled run every 30 minutes, in the home's time zone. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act. On Android the message has "All watered" and "Later" (2 hours); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
 
 ### Copies
 

@@ -1,7 +1,7 @@
 import type { Words } from "./index.ts"
 
 export default {
-  about: "Домашні рослини, доглянуті разом",
+  about: "Домашні рослини, за якими доглядають разом",
   yourName: "Твоє ім'я",
   enter: "Увійти",
   enterPin: "PIN із 6 цифр",
@@ -12,7 +12,7 @@ export default {
   setupCode: "Стартовий код",
   create: "Створити дім",
   welcome: "Привіт, тепер ти з нами",
-  invited: (from: string) => `${from} запрошує тебе до домашніх рослин.`,
+  invited: (from: string) => `${from} запрошує тебе разом доглядати домашні рослини.`,
   noPassword: "Без пароля. На цьому телефоні вхід збережеться.",
   havePin: "У мене є PIN",
   notNow: "Це посилання не працює",

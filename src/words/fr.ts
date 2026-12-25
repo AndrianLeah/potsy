@@ -1,9 +1,9 @@
 import type { Words } from "./index.ts"
 
 export default {
-  about: "Les plantes de la maison, soignées ensemble",
+  about: "Les plantes de la maison, entretenues ensemble",
   yourName: "Ton prénom",
-  enter: "Entrer",
+  enter: "Se connecter",
   enterPin: "PIN à 6 chiffres",
   pinFrom: "Une personne déjà dans la maison peut te donner un PIN, dans Maison, Famille.",
   createHome: "Créer une nouvelle maison",
@@ -12,8 +12,8 @@ export default {
   setupCode: "Code de départ",
   create: "Créer la maison",
   welcome: "Bonjour, tu fais partie de la maison",
-  invited: (from: string) => `${from} t'a invité aux plantes de la maison.`,
-  noPassword: "Pas de mot de passe. Tu restes connecté sur ce téléphone.",
+  invited: (from: string) => `${from} t'invite à t'occuper des plantes de la maison.`,
+  noPassword: "Pas de mot de passe. Ta session reste ouverte sur ce téléphone.",
   havePin: "J'ai un PIN",
   notNow: "Ce lien ne marche pas",
   reminders: "Tu veux des rappels ?",
@@ -32,7 +32,7 @@ export default {
   stay: "Rester dans le navigateur",
   hello: (name: string) => `Bonjour ${name}`,
   waiting: "Pas de réseau. Je réessaie dès qu'il revient.",
-  withFinger: "Entrer avec l'empreinte ou le visage",
+  withFinger: "Se connecter avec l'empreinte ou le visage",
   usePin: "Utiliser un PIN",
   turnOn: "Activer les rappels",
   areOn: "Les rappels sont activés",

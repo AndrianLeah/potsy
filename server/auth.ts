@@ -79,7 +79,7 @@ interface Invite { name: string; from: string; used: number | null; expires: num
 
 async function openInvite(env: Env, token: string): Promise<{ key: string; invite: Invite }> {
   const key = await hash(token)
-  const invite = await env.DB.prepare('SELECT i.name, m.name AS "from", i.used, i.expires FROM invite i JOIN member m ON m.id = i."by" WHERE i.hash = ?').bind(key).first<Invite>()
+  const invite = await env.DB.prepare('SELECT i.name, m.name AS "from", i.used, i.expires FROM invite i JOIN member m ON m.id = i."by" AND m.removed = 0 WHERE i.hash = ?').bind(key).first<Invite>()
   if (!invite) throw new Refused(404, "invite-unknown")
   if (invite.used) throw new Refused(410, "invite-used")
   if (invite.expires <= Date.now()) throw new Refused(410, "invite-expired")

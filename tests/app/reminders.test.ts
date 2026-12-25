@@ -79,3 +79,47 @@ test("a message that arrives is shown", async () => {
   await cdp.send("ServiceWorker.deliverPushMessage", { origin: house.url, registrationId: ids[0]!, data: JSON.stringify({ web_push: 8030, notification: { title: "Un'occhiata alle piante?", body: "18:30", data: { count: 1, sent: 1 } } }) })
   await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body]))).toEqual([["Un'occhiata alle piante?", "18:30"]])
 })
+
+/** The phone brings the app back from memory: nothing is loaded again. */
+const back = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")) })
+
+test("it only says they are on when the server knows this phone", async () => {
+  const { page, context } = await person("Ada", "android", "granted")
+  await page.route("**/api/push", (r) => r.fulfill({ status: 500, json: {} }))
+  await button(page, "Accendi gli avvisi").click()
+  await page.getByText("Qualcosa non va. Riprova tra poco.").waitFor()
+  await page.reload()
+  await button(page, "Accendi gli avvisi").waitFor()
+  await page.unroute("**/api/push")
+  await Promise.all([registered(page), back(page)])
+  await page.getByText("Gli avvisi sono accesi").waitFor()
+  // without a network, what was registered stands
+  await context.setOffline(true)
+  await back(page)
+  await page.waitForTimeout(300)
+  await page.getByText("Gli avvisi sono accesi").waitFor()
+})
+
+test("brought back from memory, the app does what it does when it is opened", async () => {
+  const { page, context } = await person("Leo", "android", "granted")
+  await Promise.all([registered(page), button(page, "Accendi gli avvisi").click()])
+  await page.getByText("Gli avvisi sono accesi").waitFor()
+  await page.evaluate(() => {
+    const seen = ((window as unknown as { seen: string[] }).seen = [] as string[])
+    navigator.clearAppBadge = async () => { seen.push("number cleared") }
+    ServiceWorkerRegistration.prototype.update = async function () { seen.push("new version looked for"); return this }
+  })
+  await Promise.all([registered(page), page.waitForRequest("**/api/me"), back(page)])
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.sort())).toEqual(["new version looked for", "number cleared"])
+  await context.setOffline(true)
+  await back(page)
+  await page.getByText("Aprirla senza rete").locator("..").getByText("Fatto").waitFor()
+})
+
+test("when the app could not settle on the phone, the button says so instead of doing nothing", async () => {
+  const { page } = await person("Eva", "android", "granted")
+  await page.evaluate(() => { Object.defineProperty(navigator.serviceWorker, "ready", { value: new Promise(() => {}) }) })
+  await page.clock.install()
+  await button(page, "Accendi gli avvisi").click()
+  await expect.poll(async () => { await page.clock.runFor(11_000); return page.getByText("Qualcosa non va. Riprova tra poco.").count() }).toBe(1)
+})

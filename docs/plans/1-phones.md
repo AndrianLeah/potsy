@@ -164,12 +164,12 @@ There is no way to look inside Safari from a Windows PC, so the app reports by i
 
 ### Task 8: On the real phones
 
-- [ ] Independent review of the branch; fix the real findings.
+- [x] Independent review of the branch; fix the real findings.
 - [ ] With the owner's OK: private repository on GitHub, then two pull requests: the approved design and documents (`design/directions`), and this step with its pictures.
 - [ ] The owner signs Wrangler in (`npx wrangler login`), if it is not already. With their OK the database is created and the app deployed; then the owner runs `npm run keys` and `npx wrangler secret put SETUP_CODE`.
 - [ ] The owner opens the app on the Android phone, creates the home, switches on the fingerprint, signs out and enters again with it, then sends two invitations.
 - [ ] On each iPhone: open the link from the chat, write the name, enter, and use it in the browser first.
-- [ ] Then add it to the Home Screen and open it from the icon, with the PIN if it asks. Allow reminders, take a photo, send the result.
+- [ ] Then add it to the Home Screen and open it from the icon, with the PIN if it asks. Allow reminders, take a photo, send the result. The browser and the icon keep separate lists: send it from both, and note the iOS version from the phone's settings, because Safari no longer tells the true one.
 - [ ] Three reminders over two days, one of them with battery saving on.
 - [ ] Read what they sent: `npx wrangler d1 execute vasetto --remote --command "SELECT * FROM trial"`.
 - [ ] Write the outcome in `docs/research/reminders.md` and apply this table:
