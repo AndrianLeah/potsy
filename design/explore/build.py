@@ -1,77 +1,74 @@
+"""Three directions, the same two screens. Each has one typeface, one corner, one main button, one second button, one row."""
 import json, os, sys
 from kit import Kit
-from photos import crop, sunk
+from photos import crop
 
-OUT = os.path.abspath(sys.argv[1]).replace("\\", "/"); os.makedirs(OUT+"/crops", exist_ok=True); AIR = sys.argv[2] if len(sys.argv) > 2 else "#FCEE94"
-T, M, R = ("Onest", "SemiBold"), ("Onest", "Medium"), ("Onest", "Regular")
-H = ("Bricolage Grotesque", "ExtraBold", {"opsz": 60, "wdth": 88, "wght": 800}); B = ("Bricolage Grotesque", "Bold", {"opsz": 22, "wdth": 92, "wght": 700})
-TOKENS = dict(air=(AIR, "#0C1013"), ink=("#0B1533", "#F1F5FF"), ink2=("#43506F", "#A9B4CC"), sea=("#1D45CC", "#16369F"), foam=("#FFFFFF", "#9DB6FF"), white=("#FFFFFF", "#FFFFFF"))
-NOPHOTO = {"Calatea"}   # a plant that has no picture yet
-# plants under water, in order of their next check
-SOON = [("Timo", "domani"), ("Menta", "giovedì"), ("Pilea", "giovedì"), ("Prezzemolo", "venerdì"), ("Calatea", "venerdì"), ("Monstera", "sabato"), ("Spatifillo", "sabato"), ("Gomma", "domenica"), ("Falangio", "domenica"), ("Orchidea", "20 aprile"), ("Anturio", "20 aprile"), ("Dracena", "22 aprile"), ("Aloe", "25 aprile"), ("Zamia", "28 aprile"), ("Sansevieria", "30 aprile")]
-G = 2
+OUT = os.path.abspath(sys.argv[1]).replace("\\", "/"); os.makedirs(OUT+"/crops", exist_ok=True)
+CARE = (("Luce", "Sole pieno, 6 ore"), ("Acqua", "Quando è asciutta a 5 cm"), ("Concime", "Da marzo a settembre"), ("Cani e gatti", "Sicuro"))
+LOG = (("Giovedì 8 aprile", "Annaffiata, Elena"), ("Martedì 6 aprile", "Ancora umida, Bruno"), ("Giovedì 1 aprile", "Annaffiata, Paolo"))
+SUD = (("Rosmarino", None), ("Basilico", "4 giorni fa"), ("Salvia", "5 giorni fa")); SOG = (("Potos", "8 giorni fa"), ("Ficus", "9 giorni fa"))
 
-class Water(Kit):
-    def img(self, f, path, name, x, y, w, h): self.n += 1; self.cmd("image.place", {"path": path, "parent": {"$ref": f}, "x": x, "y": y, "width": w, "height": h, "name": name}, f"n{self.n}")
-    def grad(self, f, x, y, w, h, a, b, name="Depth"):
-        self.rect(f, x, y, w, h, a, name=name); self.cmd("node.set", {"ids": [{"$ref": f"n{self.n}"}], "props": {"fills": [{"type": "linearGradient", "stops": [a, b], "from": [.5, 0], "to": [.5, 1]}]}})
-    def surface(self, f, y, h, back=True, dark=False):
-        """The waterline: one long wave over the whole width, what it covers stays visible down to y + h."""
-        top = lambda y, a, s: f"M0 {y+a*s:.1f} C40 {y-a*1.5:.1f} 92 {y-a*1.7:.1f} 138 {y-a*.1:.1f} C182 {y+a*1.5:.1f} 226 {y+a*1.6:.1f} 268 {y:.1f} C308 {y-a*1.5:.1f} 352 {y-a*1.1:.1f} 390 {y+a*.7:.1f}"
-        if back: self.path(f, top(y-7, 8, -.6)+f" L390 {y+h} L0 {y+h} Z", 0, 0, "sea", name="Water behind", opacity=.45)
-        self.path(f, top(y, 9, .8)+f" L390 {y+h} L0 {y+h} Z", 0, 0, "sea", name="Water", opacity=.66); self.grad(f, 0, y+8, 390, h-8, "#1D45CC00", "#1D45CC" if not dark else "#16369F", "Below the surface"); self.line(f, top(y, 9, .8), "foam", 2.4)
-    def family(self, f, x, y, ring):
-        for i, (l, c) in enumerate((("P", "#7A35B8"), ("E", "#C2410C"), ("B", "#0F6B46"))):
-            self.dot(f, x+i*25, y, 17, c, stroke=ring, strokeWeight=2.5, strokeAlign="outside"); self.text(f, x+i*25-15, y-10, l, T, 14, "#FFFFFF", 30, "center", 20)
+class S(Kit):
+    """r: corner of photos and buttons, f: (bold, semibold, regular) of the only typeface."""
+    def __init__(self, name, tokens, r, f): super().__init__(name, tokens, {}); self.r = r; self.b, self.m, self.t = f
+    def img(self, f, n, x, y, w, h, r=None, shot=None):
+        g = self.frame(f, x, y, w, h, "line", name="Photo/"+n, clip=True, cornerRadius=self.r if r is None else r)
+        self.n += 1; self.cmd("image.place", {"path": crop(n, w, h, OUT+"/crops", shot), "parent": {"$ref": g}, "x": 0, "y": 0, "width": w, "height": h, "name": n}, f"n{self.n}")
+    def main(self, f, x, y, w, h, t="Annaffiata", s=15): self.rect(f, x, y, w, h, "act", min(self.r, h/2), name="Button/Main"); self.text(f, x, y+h/2-10, t, self.m, s, "onAct", w, "center", 20)
+    def second(self, f, x, y, w, h, t="Umida", s=15): self.rect(f, x, y, w, h, "act2", min(self.r, h/2), name="Button/Second"); self.text(f, x, y+h/2-10, t, self.m, s, "onAct2", w, "center", 20)
+    def link(self, f, x, y, w, t): self.text(f, x, y, t, self.m, 15, "link", w, "right", 20)
     def tabs(self, f, on=0):
-        self.grad(f, 0, 716, 390, 128, "#07123F00", "#07123F"); self.rect(f, 0, 764, 390, 80, "#07123F", name="Tab bar"); self.homebar(f, "white")
+        self.rect(f, 0, 764, 390, 80, "bar", name="Tab bar"); self.rect(f, 0, 764, 390, 1, "line"); self.homebar(f, "ink")
         for i, (ic, t) in enumerate((("sun", "Oggi"), ("leaf", "Piante"), ("home", "Casa"), ("plus", "Aggiungi"))):
-            x = i*97.5; c = "#FFFFFF" if i == on else "#A9BDF5"; self.icon(f, ic, x+36.7, 773, 24, c, 2.5 if i == on else 1.9); self.text(f, x, 800, t, T if i == on else M, 12.5, c, 97.5, "center", 18)
-    def under(self, f, y, plants, cols=3, h=112, deep0=0., step=.28, fade=True, dark=False):
-        w = (390-G*(cols-1))/cols
-        for i, (n, when) in enumerate(plants):
-            r = i//cols; x = (i % cols)*(w+G); yy = y+r*(h+G); d = min(1, deep0+r*step)
-            if n in NOPHOTO: self.rect(f, x, yy, w, h, "#%02X%02X%02X" % tuple(round(a+(b-a)*d) for a, b in zip((38, 78, 214), (18, 42, 140))), name="No photo"); self.icon(f, "leaf", x+w/2-17, yy+18, 34, "#B9C9FF", 2)
-            else: self.img(f, sunk(n, w, h, OUT+"/crops", d), n, x, yy, w, h)
-            if fade and not r: self.grad(f, x, yy, w, 40, "#1D45CC" if not dark else "#16369F", "#1D45CC00", "Light from above")
-            self.grad(f, x, yy+h-68, w, 68, "#07123F00", "#07123FB8", "Shade"); self.text(f, x+10, yy+h-39, n, T, 14.5, "white", w-12, lh=18); self.text(f, x+10, yy+h-21, when, M, 12.5, "#D3DEFF", w-12, lh=16)
-    def dry(self, f, y, h, plants, lift=0, cap=True):
-        """Plants to check, in full colour. `lift` keeps the button above the waterline."""
-        w = (390-G*(len(plants)-1))/len(plants)
-        for i, n in enumerate(plants):
-            x = i*(w+G); self.img(f, crop(n, w, h, OUT+"/crops"), n, x, y, w, h)
-            tw = {"Rosmarino": 91, "Basilico": 76, "Salvia": 65, "Potos": 60, "Ficus": 58}[n]; self.path(f, f"M{x} {y-1} L{x+tw+8} {y-1} L{x+tw+8} {y+18} C{x+tw+8} {y+23} {x+tw+4} {y+26} {x+tw} {y+26} L{x} {y+26} Z", 0, 0, "air", name="Name tab"); self.text(f, x+(16 if not i else 9)-(6 if len(plants) > 2 and not i else 0), y+1, n, T, 15, "ink", lh=20)
-            self.rect(f, x+w-92, y+h-lift-50, 84, 42, "air", 21, name="Still moist"); self.icon(f, "half", x+w-83, y+h-lift-40, 21, "ink", 2); self.text(f, x+w-58, y+h-lift-39, "Umida", T, 14, "ink", lh=20)
-    def band(self, f, y, name, sub, act):
-        self.text(f, 16, y+6, name, B, 21, "ink", lh=28); self.text(f, 16+{"Balcone sud": 125, "Soggiorno": 106}[name], y+12, sub, R, 14, "ink2", lh=18)
-        if act: self.rect(f, 270, y+3, 108, 36, "ink", 18); self.icon(f, "can", 282, y+10, 21, "air", 2); self.text(f, 308, y+11, act, T, 14, "air", lh=20)
-    def toast(self, f, y, t): self.rect(f, 12, y, 366, 48, "#FFFFFF", 24, name="Undo"); self.text(f, 32, y+14, t, M, 14.5, "#0B1533", lh=20); self.text(f, 266, y+14, "Annulla", T, 14.5, "#1D45CC", 92, "right", 20)
+            c = "link" if i == on else "ink2"; x = i*97.5; self.icon(f, ic, x+36.7, 773, 24, c, 2.2); self.text(f, x, 800, t, self.m, 12.5, c, 97.5, "center", 18)
+    def row(self, f, y, n, when, x=16, w=358, ps=60, line=True, sub="ink2"):
+        """The one row: photo, name, when, then the two answers. Without `when` it has just been done."""
+        self.img(f, n, x, y+10, ps, ps); tx = x+ps+12
+        if when: self.text(f, tx, y+18, n, self.m, 17, "ink", lh=22); self.text(f, tx, y+41, when, self.t, 14, sub, lh=18); self.second(f, x+w-168, y+18, 66, 44); self.main(f, x+w-96, y+18, 96, 44)
+        else: self.text(f, tx, y+18, n, self.m, 17, "ink", lh=22); self.icon(f, "check", tx-2, y+41, 18, "link", 2.6); self.text(f, tx+20, y+41, "Annaffiata adesso", self.t, 14, sub, lh=18); self.link(f, x+w-90, y+30, 90, "Annulla")
+        if line: self.rect(f, tx, y+79, w-ps-12, 1, "line")
+    def facts(self, f, y, rows, x=16, w=358, h=44):
+        for i, (a, b) in enumerate(rows):
+            self.text(f, x, y+12+i*h, a, self.t, 15, "ink2", lh=20); self.text(f, x+118, y+12+i*h, b, self.m, 15, "ink", w-118, "right", 20)
+            if i < len(rows)-1: self.rect(f, x, y+h-1+i*h, w, 1, "line")
+    def nav(self, f, y=54): self.icon(f, "back", 10, y, 28, "ink", 2.4); self.icon(f, "more", 350, y+2, 24, "ink")
 
-def build():
-    k = Water("C2 Linea", TOKENS, {})
-    def head(f, a, b, c="ink", c2="ink2"): k.status(f, c); k.text(f, 15, 46, a, H, 38, c, lh=44, ls=-.7); k.family(f, 306, 68, "air"); k.text(f, 16, 90, b, M, 14.5, c2, lh=20)
-    def today(dark):
-        f = k.screen("E1 Oggi"+(" scuro" if dark else ""), "air", dark); head(f, "5 da controllare", "Annaffiata? Tocca la foto.")
-        k.band(f, 116, "Balcone sud", "sole, vento", "Tutte 3"); k.dry(f, 160, 160, ("Rosmarino", "Basilico", "Salvia")); k.band(f, 322, "Soggiorno", "sole al mattino", "Tutte 2"); k.dry(f, 366, 196, ("Potos", "Ficus"), 46)
-        k.rect(f, 0, 562, 390, 282, "sea"); k.under(f, 564, SOON[:6], dark=dark); k.surface(f, 528, 36, dark=dark); k.tabs(f)
-    def during():
-        f = k.screen("E2 Durante il giro", "air"); head(f, "Ne resta 1", "Annaffiata? Tocca la foto."); k.band(f, 116, "Soggiorno", "sole al mattino", None); k.dry(f, 160, 236, ("Ficus",), 50)
-        k.rect(f, 0, 396, 390, 448, "sea"); k.under(f, 398, SOON[:3]+[("Potos", "venerdì")]+SOON[3:8]); k.surface(f, 358, 40); k.grad(f, 0, 632, 390, 72, "#07123F00", "#07123F"); k.rect(f, 0, 704, 390, 60, "#07123F"); k.tabs(f); k.toast(f, 706, "Potos: ricontrolli tra 3 giorni")
-    def finished():
-        f = k.screen("E3 Finito", "air"); k.status(f, "ink"); k.rect(f, 0, 98, 390, 746, "sea"); k.surface(f, 78, 22); k.family(f, 306, 146, "sea"); k.text(f, 15, 122, "Tutto a posto", H, 40, "white", lh=48, ls=-.8)
-        k.text(f, 16, 172, "Domani c’è solo il timo.", M, 16, "#D3DEFF", lh=22); k.under(f, 214, [SOON[0], SOON[1], SOON[2], ("Potos", "venerdì")]+SOON[3:14], step=.2); k.tabs(f)
-    def page():
-        f = k.screen("E4 Scheda", "air"); k.img(f, crop("Rosmarino", 390, 430, OUT+"/crops"), "Rosmarino", 0, 0, 390, 430); k.grad(f, 0, 0, 390, 96, "#07123FA0", "#07123F00"); k.status(f, "white")
-        for x, ic in ((12, "back"), (334, "more")): k.dot(f, x+22, 76, 22, "#FFFFFF"); k.icon(f, ic, x+10, 64, 24, "#0B1533", 2.4)
-        k.rect(f, 0, 428, 390, 416, "sea"); k.grad(f, 0, 500, 390, 344, "#07123F00", "#07123F"); k.surface(f, 376, 54)
-        k.text(f, 15, 398, "Rosmarino", H, 46, "white", lh=52, ls=-1); k.text(f, 17, 452, "Balcone sud. Acqua 5 giorni fa, terra quasi asciutta.", M, 14.5, "#DCE5FF", lh=20)
-        k.rect(f, 14, 488, 190, 60, "#FFFFFF", 30); k.icon(f, "can", 36, 505, 26, "#0B1533", 2.2); k.text(f, 72, 508, "Annaffiata", T, 16, "#0B1533", lh=20)
-        k.rect(f, 212, 488, 164, 60, None, 30, stroke="#FFFFFF", strokeWeight=2, strokeAlign="inside"); k.icon(f, "half", 228, 505, 26, "#FFFFFF", 2.2); k.text(f, 260, 508, "Ancora umida", T, 15, "#FFFFFF", lh=20)
-        k.text(f, 16, 566, "Com’è cresciuto", B, 20, "white", lh=26); k.text(f, 200, 570, "Aggiungi foto", T, 14.5, "#FFFFFF", 174, "right", 20, textDecoration="underline")
-        for i, m in enumerate(("gen", "feb", "mar", "apr")): k.img(f, crop("Rosmarino", 96, 96, OUT+"/crops", i), m, i*98, 600, 96, 96); k.text(f, i*98+(16 if not i else 8), 700, m, M, 13, "#DCE5FF", lh=17)
-        k.text(f, 16, 728, "Asciuga in 5 giorni", B, 20, "white", lh=26); k.text(f, 200, 732, "a febbraio erano 11", R, 14, "#DCE5FF", 174, "right", 20)
-        for i, (ic, a, b) in enumerate((("sun", "Sole pieno", "6 ore al giorno"), ("depth", "Asciutta a 5 cm", "prima di bagnare"))): x = 16+i*183; k.icon(f, ic, x, 774, 26, "#FFFFFF", 2); k.text(f, x+38, 768, a, T, 14.5, "white", lh=19); k.text(f, x+38, 788, b, R, 13, "#DCE5FF", lh=17)
-        k.homebar(f, "white")
-    today(False); during(); finished(); page(); today(True); return k
+# 1. Lista: like the phone's own apps. White, thin lines, one green.
+def lista():
+    k = S("1 Lista", dict(ground=("#FFFFFF", "#101512"), bar=("#FFFFFF", "#101512"), ink=("#141B16", "#EEF3EF"), ink2=("#5B675F", "#A2AFA6"), line=("#DFE5E0", "#2B342E"), act=("#1B6B3A", "#6FCB8F"), onAct=("#FFFFFF", "#0D1510"), act2=("#E4F0E7", "#223229"), onAct2=("#14532C", "#BFE8CC"), link=("#1B6B3A", "#6FCB8F")), 12, (("Onest", "Bold"), ("Onest", "SemiBold"), ("Onest", "Regular")))
+    f = k.screen("1 Oggi", "ground"); k.status(f, "ink"); k.text(f, 16, 52, "Oggi", k.b, 34, "ink", lh=42, ls=-.5); k.text(f, 16, 94, "4 piante da controllare", k.t, 16, "ink2", lh=22)
+    def group(y, t, rows): k.text(f, 16, y, t, k.b, 20, "ink", lh=26); k.link(f, 214, y+3, 160, "Tutte annaffiate"); [k.row(f, y+30+i*80, n, w, line=i < len(rows)-1) for i, (n, w) in enumerate(rows)]
+    group(136, "Balcone sud", SUD); group(424, "Soggiorno", SOG); k.text(f, 16, 632, "Domani", k.b, 20, "ink", lh=26); k.img(f, "Timo", 16, 672, 60, 60); k.text(f, 88, 680, "Timo", k.m, 17, "ink", lh=22); k.text(f, 88, 703, "Balcone sud", k.t, 14, "ink2", lh=18); k.tabs(f)
+    f = k.screen("1 Scheda", "ground"); k.status(f, "ink"); k.nav(f); k.img(f, "Salvia", 16, 96, 358, 236); k.text(f, 16, 344, "Salvia", k.b, 28, "ink", lh=36, ls=-.3); k.text(f, 16, 380, "Balcone sud, acqua 5 giorni fa", k.t, 16, "ink2", lh=22)
+    k.second(f, 16, 416, 150, 52, "Ancora umida", 16); k.main(f, 174, 416, 200, 52, s=16); k.text(f, 16, 490, "Cura", k.b, 20, "ink", lh=26); k.facts(f, 514, CARE); k.text(f, 16, 704, "Ultimi controlli", k.b, 20, "ink", lh=26); k.facts(f, 728, LOG); k.rect(f, 0, 816, 390, 28, "ground"); k.homebar(f, "ink"); return k
 
-if __name__ == "__main__": json.dump([{"command": "command.batch", "params": {"onError": "continue", "commands": build().s}}], open(f"{OUT}/dir0.json", "w", encoding="utf-8"))
+# 2. Album: the photos are the interface. Black on white, square corners, no other colour.
+def album():
+    k = S("2 Album", dict(ground=("#FFFFFF", "#0E0E0E"), bar=("#FFFFFF", "#0E0E0E"), ink=("#0E0E0E", "#F5F5F5"), ink2=("#5E5E5E", "#ABABAB"), line=("#E0E0E0", "#303030"), act=("#0E0E0E", "#F5F5F5"), onAct=("#FFFFFF", "#0E0E0E"), act2=("#ECECEC", "#2A2A2A"), onAct2=("#0E0E0E", "#F5F5F5"), link=("#0E0E0E", "#F5F5F5")), 0, (("Manrope", "ExtraBold"), ("Manrope", "Bold"), ("Manrope", "Medium")))
+    f = k.screen("2 Oggi", "ground"); k.status(f, "ink"); k.text(f, 16, 52, "Oggi", k.b, 34, "ink", lh=42, ls=-.8); k.text(f, 16, 94, "4 piante da controllare", k.t, 16, "ink2", lh=22)
+    def card(x, y, n, w):
+        k.img(f, n, x, y, 175, 176); k.text(f, x, y+182, n, k.m, 17, "ink", lh=22)
+        if w: k.text(f, x, y+204, w, k.t, 14, "ink2", lh=18); k.second(f, x, y+228, 66, 44); k.main(f, x+70, y+228, 105, 44)
+        else: k.text(f, x, y+204, "Annaffiata adesso", k.t, 14, "ink2", lh=18); k.second(f, x, y+228, 175, 44, "Annulla")
+    def head(y, t): k.text(f, 16, y, t, k.b, 20, "ink", lh=26, ls=-.3); k.link(f, 214, y+3, 160, "Tutte annaffiate")
+    head(134, "Balcone sud"); card(16, 168, "Rosmarino", None); card(199, 168, "Basilico", "4 giorni fa"); card(16, 464, "Salvia", "5 giorni fa"); head(756, "Soggiorno"); k.tabs(f)
+    f = k.screen("2 Scheda", "ground"); k.img(f, "Salvia", 0, 0, 390, 390); k.rect(f, 0, 0, 390, 92, "ground"); k.status(f, "ink"); k.nav(f, 52); k.text(f, 16, 402, "Salvia", k.b, 34, "ink", lh=42, ls=-.8); k.text(f, 16, 444, "Balcone sud, acqua 5 giorni fa", k.t, 16, "ink2", lh=22)
+    k.second(f, 16, 480, 150, 52, "Ancora umida", 16); k.main(f, 170, 480, 204, 52, s=16)
+    k.text(f, 16, 552, "Cura", k.b, 20, "ink", lh=26, ls=-.3); k.facts(f, 576, CARE); k.text(f, 16, 766, "Foto", k.b, 20, "ink", lh=26, ls=-.3); [k.img(f, "Salvia", 16+i*90.5, 798, 86.5, 86, shot=i) for i in range(4)]; k.rect(f, 0, 822, 390, 22, "ground"); k.homebar(f, "ink"); return k
+
+# 3. Stanze: one colour per place, everywhere that place appears. Soft round blocks.
+def stanze():
+    F = lambda st, w, o: ("Bricolage Grotesque", st, {"opsz": o, "wdth": 96, "wght": w})
+    k = S("3 Stanze", dict(ground=("#FFFFFF", "#141218"), bar=("#FFFFFF", "#141218"), ink=("#221A2B", "#F6F1FA"), ink2=("#544A5E", "#C3B8CD"), line=("#221A2B1F", "#FFFFFF24"), act=("#221A2B", "#F6F1FA"), onAct=("#FFFFFF", "#221A2B"), act2=("#FFFFFF", "#FFFFFF24"), onAct2=("#221A2B", "#F6F1FA"), link=("#221A2B", "#F6F1FA"),
+        south=("#FFD25E", "#5B430A"), living=("#BFE3A8", "#2C4A20"), north=("#B5D3FA", "#1F3E66")), 22, (F("Bold", 700, 28), F("SemiBold", 600, 16), F("Regular", 400, 14)))
+    f = k.screen("3 Oggi", "ground"); k.status(f, "ink"); k.text(f, 16, 52, "Oggi", k.b, 34, "ink", lh=42, ls=-.5); k.text(f, 16, 94, "4 piante da controllare", k.t, 16, "ink2", lh=22)
+    def block(y, c, t, rows):
+        k.rect(f, 8, y, 374, 52+len(rows)*80+4, c, 28, name="Place/"+t); k.text(f, 24, y+16, t, k.b, 21, "ink", lh=26); k.link(f, 210, y+19, 160, "Tutte annaffiate"); [k.row(f, y+48+i*80, n, w, 20, 350, line=i < len(rows)-1) for i, (n, w) in enumerate(rows)]
+    block(128, "south", "Balcone sud", SUD); block(432, "living", "Soggiorno", SOG)
+    k.rect(f, 8, 656, 374, 200, "north", 28, name="Place/Balcone nord"); k.text(f, 24, 672, "Balcone nord", k.b, 21, "ink", lh=26); k.text(f, 24, 700, "Tutto a posto fino a giovedì", k.t, 15, "ink2", lh=20); [k.img(f, n, 24+i*68, 730, 60, 60) for i, n in enumerate(("Menta", "Prezzemolo", "Spatifillo"))]; k.tabs(f)
+    f = k.screen("3 Scheda", "south"); k.status(f, "ink"); k.nav(f); k.img(f, "Salvia", 8, 96, 374, 252, 28); k.text(f, 24, 360, "Salvia", k.b, 34, "ink", lh=42, ls=-.5); k.text(f, 24, 402, "Balcone sud, acqua 5 giorni fa", k.t, 16, "ink2", lh=22)
+    k.second(f, 16, 438, 150, 52, "Ancora umida", 16); k.main(f, 174, 438, 200, 52, s=16)
+    k.rect(f, 8, 508, 374, 230, "ground", 28, name="Block"); k.text(f, 24, 522, "Cura", k.b, 21, "ink", lh=26); k.facts(f, 550, CARE, 24, 342); k.rect(f, 8, 746, 374, 180, "ground", 28, name="Block"); k.text(f, 24, 760, "Ultimi controlli", k.b, 21, "ink", lh=26); k.facts(f, 786, LOG, 24, 342); k.homebar(f, "ink"); return k
+
+if __name__ == "__main__":
+    for i, k in enumerate((lista(), album(), stanze())): json.dump([{"command": "command.batch", "params": {"onError": "continue", "commands": k.s}}], open(f"{OUT}/dir{i}.json", "w", encoding="utf-8"))
