@@ -1,4 +1,4 @@
-# Rebuilds ../directions.figcraft and the pictures into $1
+# Draws the two photo directions; the design file and the pictures go into $1 (see photos.py for why they are not committed)
 set -e
 S="$1"; FC="/c/Program Files/FigCraft/figcraft-cli.exe"; python build.py "$S"
 "$FC" run "$S/dir0.json" --out "$S/d0.figcraft" > "$S/d0.log"; "$FC" run "$S/dir1.json" --in "$S/d0.figcraft" --out "$S/directions.figcraft" > "$S/d1.log"

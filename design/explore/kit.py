@@ -1,6 +1,5 @@
-"""Writes FigCraft commands: tokens as variables, plants and icons as components, screens from them."""
+"""Writes FigCraft commands: colours as variables with light and dark modes, screens from them."""
 import re
-from plants import PLANTS
 
 ICONS = {
  "can": [("s", "M6.5 10 L16 10 L15 20 L7.5 20 Z M15.8 14 L21 8.5 M19 6.8 L22.6 10.2 M8 10 C8 3.6 14.6 3.6 14.6 10")],
@@ -62,17 +61,6 @@ class Kit:
             d = scale(d, k)
             self.path(g, d, 0, 0, color, name=name) if m == "f" else self.line(g, d, color, w)
         return g
-    def plants(self):
-        """Plant components, 140 x 170, the pot's rim at (70, 125)."""
-        for i, (n, fn) in enumerate(PLANTS.items()):
-            f = self.frame(None, (i % 8)*160, -900+(i//8)*190, 140, 170, None, name="Plant/"+n, clip=False)
-            for d, t in fn(): self.path(f, d, 70, 125, self.tones[t], name=t, constraints={"horizontal": "scale", "vertical": "scale"})
-            self.cmd("component.create", {"ids": [{"$ref": f}]}, "p_"+n)
-    def plant(self, parent, name, cx, rim, k):
-        """An instance with the pot's rim at (cx, rim)."""
-        self.n += 1; a = f"n{self.n}"
-        self.cmd("instance.create", {"component": {"$ref": "p_"+name}, "parent": {"$ref": parent}, "x": cx-70*k, "y": rim-125*k}, a)
-        self.cmd("node.set", {"ids": [{"$ref": a}], "props": {"width": 140*k, "height": 170*k}}); return a
     def screen(self, name, fill, dark=False, h=844):
         f = self.frame(None, self.cx, 0, 390, h, fill, name=name, clip=True); self.cx += 450
         self.cmd("variable.setMode", {"ids": [{"$ref": f}], "collection": {"$ref": "col"}, "mode": "Dark" if dark else "Light"}); return f
