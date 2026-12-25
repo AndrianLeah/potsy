@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
-from photos import crop
+sys.path.insert(0, os.path.dirname(HERE)); from photos import crop
 
 CRAFT = os.path.expandvars("%LOCALAPPDATA%/Craft Fonts/"); USER = os.path.expandvars("%LOCALAPPDATA%/Microsoft/Windows/Fonts/")
 FONTS = {"flex": (CRAFT+"googlesansflex/*.ttf", dict(slnt=0, wdth=100, opsz=(14, 36), wght=(400, 700), ROND=100), ""), "bricolage": (CRAFT+"bricolagegrotesque/*.ttf", dict(wdth=100, opsz=(12, 36), wght=(400, 700)), ""), "onest": (None, {}, "")}

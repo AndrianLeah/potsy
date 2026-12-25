@@ -4,8 +4,8 @@ The app never counts "every N days". It estimates when each pot will be dry enou
 
 ## The four steps
 
-1. **Common base.** Species, pot size and place give a first guess in "typical days". The guess is meant to be rough: the test below also uses a base that is badly wrong.
-2. **Weather and season.** A hot, dry, windy day counts for more than one typical day and a cool one for less. Balconies use the reference evapotranspiration of Open-Meteo and the rain, if the place gets rained on. Rooms use only the light of the season, because outdoor weather says little about them (see [data.md](research/data.md)).
+1. **Common base.** The plant, the pot size and the place give a first guess in "typical days". Every plant has one, from the closest level that has data: species, then genus, then family, then type (succulent, tropical foliage, Mediterranean herb, leaf vegetable…). The further the level, the wider the doubt the model starts with, and the app says which one it used. In the open ground the base will come from the soil, the depth of the roots and the growth stage, with FAO's published coefficients ([garden.md](research/garden.md)).
+2. **Weather and season.** A hot, dry, windy day counts for more than one typical day and a cool one for less. Balconies and gardens use the reference evapotranspiration of Open-Meteo and the rain, if the place gets rained on. Rooms use only the light of the season, because outdoor weather says little about them (see [data.md](research/data.md)).
 3. **This pot.** "Umida" at day 4 and "Annaffiata" at day 6 mean it dried in between. Each answer narrows the range of speeds the pot may have. "Tutte annaffiate" counts for less, since nobody felt every pot. Recent answers count more, because plants grow.
 4. **The neighbours.** A new plant starts from what the other pots in the same place have taught.
 
@@ -31,8 +31,17 @@ It asks when the chance of being dry passes 50%: 35% for plants that suffer when
 | This model, 7th to 12th | 0.43 | 7% |
 | This model, from the 13th | 0.27 | 2% |
 
-- With a base twice as unreliable (0.7 instead of 0.45) it ends at the same 2% from the 13th watering; only the first weeks are worse (30% at the 1st).
+How much the level of the base matters (useless checks per watering, then watered more than 2 days late):
+
+| Base from | 1st watering | 4th to 6th | From the 13th |
+|---|---|---|---|
+| Species | 1.02, 15% | 0.39, 9% | 0.27, 2% |
+| Genus | 1.25, 23% | 0.45, 7% | 0.26, 3% |
+| Family | 1.30, 23% | 0.71, 6% | 0.26, 3% |
+| Type | 1.17, 21% | 0.70, 9% | 0.22, 2% |
+
+- A rare plant costs a few more checks in the first weeks and then is predicted as well as basil.
 - An optional question, "how dry was it?", taught almost nothing more, so it was dropped: two buttons are enough.
 - A pot that suddenly dries twice as fast is noticed about half the time, after 7 waterings, with 0.3% false remarks per watering. The reminders adapt anyway; the remark stays cautious on purpose.
 
-**Limits.** These are simulations: real homes will differ, and nothing was tested on a real plant. The base table by species still has to be written, each value with its source.
+**Limits.** These are simulations: real homes will differ, and nothing was tested on a real plant. Vegetables in open ground were not simulated. The base values still have to be written, each with its source.

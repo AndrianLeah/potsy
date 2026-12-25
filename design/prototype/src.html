@@ -22,6 +22,7 @@ h2{font-size:20px;line-height:26px;font-weight:700}
 .row+.row::before{content:"";position:absolute;left:72px;right:0;top:0;height:1px;background:var(--line)}
 .ph{position:relative;flex:none;width:60px;height:60px}
 .ph img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px}
+.tile{display:grid;place-items:center;width:60px;height:60px;border-radius:12px;background:var(--act2);color:var(--act)}.row.go{width:100%;text-align:left}
 .txt{flex:1;min-width:0;min-height:44px;text-align:left}.txt b{display:block;font-size:17px;line-height:22px;font-weight:600}
 .txt span{display:block;font-size:14px;line-height:19px;color:var(--ink2);white-space:nowrap}
 .act{display:flex;gap:6px;flex:none}
@@ -74,9 +75,20 @@ const ICON={
  piante:'<svg class="i" viewBox="0 0 24 24"><path d="M12 21.5V11"/><path class="a" d="M12 15.5C7 15.5 4.4 12.4 4.4 8 9 8 12 10.6 12 15.5Z" style="transform-origin:100% 100%"/><path class="c" d="M12 11.4C12 6.8 15 3.8 19.8 3.8 19.8 8.6 16.8 11.4 12 11.4Z" style="transform-origin:0 100%"/></svg>',
  casa:'<svg class="i" viewBox="0 0 24 24"><path class="walls" d="M5.5 10.5V20.2H18.5V10.5" style="transform-origin:50% 100%"/><path class="roof" d="M2.8 12 12 3.6 21.2 12"/><path class="door" d="M10 20.2V14.6H14V20.2" style="transform-origin:0 50%"/></svg>',
  aggiungi:'<svg class="i" viewBox="0 0 24 24"><g class="plus"><path d="M12 4.5V19.5M4.5 12H19.5"/></g></svg>'};
+/* icons of the menu in Casa: the drawing, and what it does once when tapped */
+const I=(p)=>'<svg class="i" viewBox="0 0 24 24">'+p+'</svg>',O=(x,y)=>' style="transform-origin:'+x+'% '+y+'%"';
+const MENU={
+ balcone:[I('<path d="M2.8 11H21.2M4.5 11V20.5H19.5V11M9.5 11V20.5M14.5 11V20.5"/><path class="a"'+O(50,100)+' d="M12 11V5M12 7.4C10 7.4 8.8 6 8.8 4 10.8 4 12 5.4 12 7.4M12 6.4C12 4.6 13.4 3.2 15.4 3.2 15.4 5 14 6.4 12 6.4"/>'),s=>go($(".a",s),[{transform:"none"},{transform:"rotate(-20deg)"},{transform:"rotate(16deg)"},{transform:"rotate(-8deg)"},{transform:"none"}],{duration:640})],
+ stanza:[I('<g class="a"'+O(50,100)+'><path d="M4 11.5C4 9.4 7 9.4 7 11.5V14H17V11.5C17 9.4 20 9.4 20 11.5V18H4Z"/><path d="M6.5 9.2V8C6.5 6.4 7.5 5.5 9 5.5H15C16.5 5.5 17.5 6.4 17.5 8V9.2"/></g><path d="M6 18V20M18 18V20"/>'),s=>go($(".a",s),[{transform:"none"},{transform:"scale(1.1,.74)",offset:.3},{transform:"scale(.95,1.12)",offset:.6},{transform:"none"}],{duration:460})],
+ orto:[I('<path d="M2.8 20C6 17.6 9 17.6 12 20 15 17.6 18 17.6 21.2 20"/><path class="a"'+O(100,100)+' d="M7.4 17.8V10.5M7.4 13.5C5 13.5 3.8 12 3.8 9.8 6 9.8 7.4 11.3 7.4 13.5"/><path class="c"'+O(50,100)+' d="M16.6 17.8V7.5M16.6 11C16.6 8.4 18 6.8 20.6 6.8 20.6 9.4 19 11 16.6 11M16.6 13.6C14.4 13.6 13 12.2 13 10 15.2 10 16.6 11.4 16.6 13.6"/>'),s=>[".a",".c"].forEach((c,i)=>go($(c,s),[{transform:"scale(0)"},{transform:"none"}],{duration:480,delay:i*130,easing:POP,fill:"backwards"}))],
+ zona:[I('<g class="a"'+O(50,100)+'><path d="M12 21.2C8 16.8 5.5 13.4 5.5 10 5.5 6.2 8.4 3.4 12 3.4S18.5 6.2 18.5 10C18.5 13.4 16 16.8 12 21.2Z"/><circle cx="12" cy="10" r="2.4"/></g>'),s=>go($(".a",s),[{transform:"none"},{transform:"translateY(-8px)",offset:.35,easing:"ease-in"},{transform:"translateY(1px) scale(1.14,.82)",offset:.65},{transform:"none"}],{duration:520})],
+ famiglia:[I('<g class="a"><circle cx="9" cy="7.8" r="3.3"/><path d="M2.8 19.5C2.8 16.2 5.4 14 9 14S15.2 16.2 15.2 19.5"/></g><g class="c"><path d="M15.6 5C17.2 5.2 18.2 6.4 18.2 8S17.2 10.8 15.6 11M17.6 14.4C19.8 15.1 21.2 17 21.2 19.5"/></g>'),s=>[".a",".c"].forEach((c,i)=>go($(c,s),[{transform:"none"},{transform:"translateY(-5px)"},{transform:"none"}],{duration:340,delay:i*140}))],
+ vacanze:[I('<path class="c"'+O(50,100)+' d="M9 8.5V5.4H15V8.5"/><g class="a"'+O(50,100)+'><path d="M4 8.5H20V19.5H4ZM8.5 12V16M15.5 12V16"/></g>'),s=>{go($(".c",s),[{transform:"none"},{transform:"translateY(-3.4px)",offset:.35},{transform:"translateY(-3.4px)",offset:.6},{transform:"none"}],{duration:560});go($(".a",s),[{transform:"none"},{transform:"rotate(-7deg)"},{transform:"rotate(7deg)"},{transform:"none"}],{duration:560})}],
+ impostazioni:[I('<path d="M4 7H20M4 17H20"/><circle class="a" cx="15.3" cy="7" r="2.6" fill="var(--act2)"/><circle class="c" cx="8.7" cy="17" r="2.6" fill="var(--act2)"/>'),s=>{go($(".a",s),[{transform:"none"},{transform:"translateX(-7px)"},{transform:"none"}],{duration:560});go($(".c",s),[{transform:"none"},{transform:"translateX(7px)"},{transform:"none"}],{duration:560})}]};
 const NAME={oggi:"Oggi",piante:"Piante",casa:"Casa",aggiungi:"Aggiungi"};
 const left=()=>TODAY.filter(n=>!done[n]).length;
-const ago=n=>done[n]==="water"?"Annaffiata adesso":done[n]==="moist"?"Ricontrolli venerdì":P[n].d+" giorni fa";
+const d1=n=>["Basilico","Potos","Rosmarino"].includes(n)?"Sarà asciutta":"Forse asciutta";
+const ago=n=>done[n]==="water"?"Annaffiata adesso":done[n]==="moist"?"Ricontrolli venerdì":d1(n);
 const mark=n=>done[n]==="water"?SPROUT:done[n]==="moist"?NAP:"";
 const buttons=n=>done[n]?'<button class="link" data-do="undo" data-n="'+n+'">Annulla</button>':'<button class="b second" data-do="moist" data-n="'+n+'" aria-label="Ancora umida, '+n+'">Umida</button><button class="b main" data-do="water" data-n="'+n+'" aria-label="Annaffiata, '+n+'">Annaffiata</button>';
 const photo=(n,b)=>'<img alt="" src="'+IMG[n][b?1:0]+'">';
@@ -88,7 +100,8 @@ const VIEWS={
  oggi(){const g=(t,ns)=>{const r=ns.filter(n=>!done[n]).length;return'<div class="group"><h2>'+t+'</h2><button class="link" data-do="all" data-p="'+t+'"'+(r>1?"":" hidden")+'>Tutte annaffiate</button></div>'+ns.map(row).join("")};
   return'<div class="head"><div><h1>Oggi</h1><p class="sub" id="count">'+count()+'</p></div>'+BUDDY+'</div>'+g(S,TODAY.slice(0,3))+g(L,TODAY.slice(3))+'<div class="group"><h2>Domani</h2></div>'+plain("Timo",S)+'<button class="link" style="padding:0;margin-top:14px" data-do="reset">Ricomincia la prova</button>'},
  piante(){return'<h1>Piante</h1><p class="sub">10 in 3 posti</p>'+[S,L,N].map(p=>'<div class="group"><h2>'+p+'</h2></div>'+Object.keys(P).filter(n=>P[n].p===p).map(n=>plain(n,done[n]?ago(n):P[n].next?"Da controllare "+P[n].next:"Da controllare oggi")).join("")).join("")},
- casa(){return'<h1>Casa</h1><p class="note">Posti, acqua, famiglia e avvisi. Questa pagina arriva con il mockup completo.</p>'},
+ casa(){const rows=l=>l.map(([k,t,d])=>'<button class="row go" data-menu="'+k+'"><span class="ph tile">'+MENU[k][0]+'</span><span class="txt"><b>'+t+'</b><span>'+d+'</span></span></button>').join("");
+  return'<h1>Casa</h1><div class="group"><h2>Posti</h2></div>'+rows([["balcone","Balcone sud","6 piante, sole pieno"],["stanza","Soggiorno","9 piante, finestra a est"],["orto","Orto","4 colture, in terra"]])+'<div class="group"><h2>Per tutti</h2></div>'+rows([["zona","Zona e acqua","Milano, acqua dura"],["famiglia","Famiglia","3 persone"],["vacanze","Vacanze","Chi avrà sete mentre siete via"],["impostazioni","Impostazioni","Avvisi, lingua, i tuoi dati"]])},
  aggiungi(){return'<h1>Aggiungi</h1><p class="note">Una foto e la pianta è in lista. Questa pagina arriva con il mockup completo.</p>'},
  scheda(){const n=plant,x=P[n],D=(r)=>'<dl>'+r.map(a=>'<div><dt>'+a[0]+'</dt><dd>'+a[1]+'</dd></div>').join("")+'</dl>';const log=[["Giovedì 8 aprile","Annaffiata, Elena"],["Martedì 6 aprile","Ancora umida, Bruno"],["Giovedì 1 aprile","Annaffiata, Paolo"]];if(done[n])log.unshift(["Adesso",(done[n]==="water"?"Annaffiata":"Ancora umida")+", tu"]);
   return'<div class="bar"><button data-do="back" aria-label="Indietro"><svg class="i" viewBox="0 0 24 24"><path d="M15 5 8 12 15 19"/></svg></button></div><div class="hero ph big" style="width:100%;height:auto" data-row="'+n+'">'+photo(n,1)+mark(n)+'</div><h1>'+n+'</h1><p class="sub">'+x.p+', '+(done[n]?ago(n).toLowerCase():"acqua "+x.d+" giorni fa")+'</p><div class="acts">'+(done[n]?'<span class="said">'+(done[n]==="water"?"Fatto, grazie":"Va bene, aspettiamo")+'</span><button class="link" data-do="undo" data-n="'+n+'">Annulla</button>':buttons(n).replace(">Umida<",">Ancora umida<"))+'</div><h2>Cura</h2>'+D([["Luce",x.luce],["Acqua",x.acqua],["Concime","Da marzo a settembre"],["Cani e gatti",x.ok?"Sicura":"Tossica se mangiata"]])+'<h2 style="margin-top:22px">Ultimi controlli</h2><div id="log">'+D(log)+'</div>'}};
@@ -130,6 +143,7 @@ const TAB={
 function swap(f,n,open){const im=open?$('[data-open="'+n+'"] img'):$(".hero img");if(calm()||!document.startViewTransition||!im)return f();im.style.viewTransitionName="photo";const t=document.startViewTransition(()=>{im.style.viewTransitionName="";f();const e=open?$(".hero img"):$('.ph[data-open="'+n+'"] img');if(e)e.style.viewTransitionName="photo"});t.finished.then(()=>$$("img").forEach(e=>e.style.viewTransitionName=""),()=>{})}
 document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.tab){buzz(6);const s=$("svg",b);view=d.tab;plant=null;draw(true);TAB[d.tab](s);return}
+ if(d.menu){buzz(6);MENU[d.menu][1]($("svg",b));return}
  if(d.open){const n=d.open;swap(()=>{from=view;fromY=$("#m").scrollTop;view="scheda";plant=n;draw(true)},n,true);return}
  const n=d.n;
  if(d.do==="back"){const p=plant;swap(()=>{view=from;plant=null;draw();$("#m").scrollTop=fromY},p,false)}
