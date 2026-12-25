@@ -5,7 +5,7 @@ import { DAY, hash, MINUTE, newToken, YEAR } from "./token.ts"
 
 const cookie = (token: string, seconds = YEAR / 1000) => `s=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${seconds}`
 const tokenOf = (request: Request) => /(?:^|;\s*)s=([\w-]+)/.exec(request.headers.get("cookie") ?? "")?.[1]
-const deviceOf = (value: unknown) => (typeof value === "string" ? value.slice(0, 40) : "")
+export const deviceOf = (value: unknown) => (typeof value === "string" ? value.slice(0, 40) : "")
 const langOf = (value: unknown) => pickLang(typeof value === "string" ? [value] : LANGS)
 
 /** Who is asking. After a week of use the session starts its year again, and `renewed` is the cookie to send back. */
