@@ -1,3 +1,4 @@
+import { LANGS, pickLang } from "../shared/langs.ts"
 import type { Env } from "./env.ts"
 import { type Handler, type Me, read, Refused, signedIn, words } from "./http.ts"
 import { DAY, hash, MINUTE, newToken, YEAR } from "./token.ts"
@@ -5,7 +6,7 @@ import { DAY, hash, MINUTE, newToken, YEAR } from "./token.ts"
 const cookie = (token: string, seconds = YEAR / 1000) => `s=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${seconds}`
 const tokenOf = (request: Request) => /(?:^|;\s*)s=([\w-]+)/.exec(request.headers.get("cookie") ?? "")?.[1]
 const deviceOf = (value: unknown) => (typeof value === "string" ? value.slice(0, 40) : "")
-const langOf = (value: unknown) => (value === "en" ? "en" : "it")
+const langOf = (value: unknown) => pickLang(typeof value === "string" ? [value] : LANGS)
 
 /** Who is asking. After a week of use the session starts its year again, and `renewed` is the cookie to send back. */
 export async function who(request: Request, env: Env): Promise<(Me & { renewed?: string }) | null> {

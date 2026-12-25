@@ -123,6 +123,15 @@ test("a setup code that is too short never opens, and says why", async () => {
   } finally { env.SETUP_CODE = code }
 })
 
+test("each person keeps the language of their phone", async () => {
+  const elena = await home()
+  expect(await me(elena)).toMatchObject({ lang: "it" })
+  for (const [lang, kept] of [["de", "de"], ["zh-TW", "zh-Hant"], ["tlh", "en"]]) {
+    const r = await post("/api/join", { invite: await invite(elena), name: "Marta", device: "iPhone", lang })
+    expect(await me(cookieOf(r))).toMatchObject({ lang: kept })
+  }
+})
+
 test("names are needed, trimmed and kept short; broken requests are refused", async () => {
   for (const name of ["", "   ", undefined, 7, "x".repeat(41)]) expect((await post("/api/home", { setup: SETUP, name, device: "" })).status).toBe(400)
   expect((await call("/api/home", { method: "POST", body: "{not json" })).status).toBe(400)

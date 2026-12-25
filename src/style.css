@@ -65,5 +65,19 @@ body { background: var(--ground); color: var(--ink); font: var(--body); -webkit-
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
-main { max-width: 430px; min-height: 100%; margin: auto; padding: calc(36px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
-h1 { font: var(--title); letter-spacing: -.01em; }
+main { max-width: 430px; min-height: 100%; margin: auto; padding: calc(20px + env(safe-area-inset-top)) var(--space-16) calc(24px + env(safe-area-inset-bottom)); }
+h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
+
+/* The app's font has Latin letters only: other scripts use the phone's own for everything, not two mixed in one line. */
+:root:is(:lang(ru), :lang(uk), :lang(ja), :lang(ko), :lang(zh)) { --font: ui-rounded, system-ui, sans-serif; }
+/* Korean breaks lines between words, Japanese between phrases. */
+:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+:lang(ja) { word-break: auto-phrase; }
+
+/* Every screen is one column with the same distances. */
+.page { display: flex; flex-direction: column; gap: var(--space-12); }
+.page > h1 + .lead { margin-top: -12px; }
+.page > .lead { font: var(--lead); color: var(--ink2); }
+.page > p { color: var(--ink2); }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

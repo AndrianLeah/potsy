@@ -14,7 +14,7 @@ Each step is one branch and one pull request. It ends with something to try on t
 | 2 | **Plants and places** | Add balconies, rooms and plants with photos, also offline, and see them on another phone | Trying it with 3 or 4 real plants |
 | 3 | **Today** | Answer with one tap, undo, see why a plant is due, get the daily reminder and the frost warning | A few days of real use |
 | 4 | **Every plant** | Photograph the plants one after the other and find their names; search any plant; read its care | An OK for the plant list (84 MB) and the European values (16 MB); a free Pl@ntNet account and its key |
-| 5 | **The family** | Invite the family, use the computer, both languages, get a copy every night | A private repository for the copies and its key |
+| 5 | **The family** | Invite the family, use the computer, choose the language, get a copy every night | A private repository for the copies and its key |
 | | **First release: everyone installs it** | | |
 | 6 | **Garden and holidays** | Keep crops, sowing and harvest; prepare a holiday; ask why the leaves are yellow | |
 | 7 | **After a month** | See how often the app was right, and have it corrected | Honest complaints from three people |
@@ -46,7 +46,7 @@ A step's detailed plan is written when the step starts, since each one teaches s
 - Today opens in less than 1 second on an installed phone, offline too. The app's own code stays under 150 KB compressed.
 - Colours, sizes, text styles, icons and components have the names and values of the mockup. No tap target under 44 px. Text contrast at least 4.5.
 - Animations: under 0.7 s, once, only after a tap; none with reduced motion or when turned off in the settings.
-- Every sentence exists in Italian and English in the same change.
+- Every sentence exists in all 15 languages in the same change: it, en, es, pt-BR, fr, de, nl, pl, tr, ru, uk, ja, ko, zh-Hans, zh-Hant, the same as the owner's TV apps. The device's language by default, English if it is none of them, and one choice per person in Settings. The build stops if one is missing.
 - Every care value has a source and our own words. No source for pets means "unknown", never "safe". No doses, no remedies, never "edible".
 - Tests run with at most 2 workers, one heavy job at a time.
 
@@ -130,7 +130,7 @@ Five cases the drawings do not show. Each has a test in the step that owns it.
 ## Checks at the end of each step
 
 1. `npm run check`: types, tests of the shared code, tests of the server on Cloudflare's own engine, then the app driven in Chrome at 390 px, 320 px and computer width.
-2. Pictures of every touched screen next to the mockup: light, dark, English.
+2. Pictures of every touched screen next to the mockup: light, dark, and a language with long words and one with other letters (German, Japanese).
 3. An independent review of the whole branch, and its real findings fixed.
 4. The measures in the rules above: size, opening time, server time per request.
 5. On a real phone, by the owner. What was not tried there is written in the pull request.

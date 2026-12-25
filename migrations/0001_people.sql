@@ -12,7 +12,7 @@ CREATE TABLE member (
   rev INTEGER NOT NULL DEFAULT 0,
   name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('adult', 'young')),
-  lang TEXT NOT NULL DEFAULT 'it' CHECK (lang IN ('it', 'en')),
+  lang TEXT NOT NULL DEFAULT 'it',
   remind INTEGER NOT NULL DEFAULT 1,
   remind_at TEXT NOT NULL DEFAULT '18:30',
   cold INTEGER NOT NULL DEFAULT 1,

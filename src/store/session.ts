@@ -1,0 +1,37 @@
+import { reactive } from "vue"
+import { deviceName } from "../device.ts"
+import { lang } from "../words/index.ts"
+
+export interface Me { id: string; name: string; role: "adult" | "young" }
+
+const KEPT = "me"
+/** Whoever is signed in, remembered so that the app opens without a network. `home` is false only when no home exists yet. */
+export const session = reactive<{ me: Me | null; home: boolean }>({ me: JSON.parse(localStorage.getItem(KEPT) ?? "null") as Me | null, home: true })
+
+function keep(me: Me | null): void {
+  session.me = me
+  if (me) localStorage.setItem(KEPT, JSON.stringify(me))
+  else localStorage.removeItem(KEPT)
+}
+
+/** Calls the server. Fails with an Error whose message is the server's code, or "offline". */
+export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+  const r = await fetch(`/api/${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) })
+    .catch(() => { throw new Error("offline") })
+  const data = (await r.json().catch(() => ({}))) as T & { error?: string; home?: boolean }
+  if (r.ok) return data
+  if (data.error === "signed-out") { keep(null); session.home = data.home ?? session.home }
+  throw new Error(data.error ?? "other")
+}
+
+/** Asks the server who we are; without an answer the last one stands. */
+export async function refresh(): Promise<void> {
+  await api<Me>("GET", "me").then(keep, () => {})
+}
+async function entered(path: string, body: object): Promise<void> {
+  await api("POST", path, { ...body, device: deviceName, lang })
+  await refresh()
+}
+export const createHome = (setup: string, name: string) => entered("home", { setup, name })
+export const join = (invite: string, name: string) => entered("join", { invite, name })
+export const enterPin = (pin: string) => entered("pin/use", { pin })

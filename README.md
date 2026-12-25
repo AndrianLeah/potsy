@@ -20,4 +20,6 @@ Node 22.18 or later.
 
 `src/` is the app, `server/` the Cloudflare Worker, `shared/` what both use, `migrations/` the database.
 
+The app speaks 15 languages (`shared/langs.ts`): the phone's, or English. Every sentence lives in `src/words/`, one file for each language, and a missing one stops the build.
+
 The font is Google Sans Flex, under the [SIL Open Font License](src/font/OFL.txt).
