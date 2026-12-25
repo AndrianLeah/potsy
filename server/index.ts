@@ -5,6 +5,7 @@ import { type Handler, Refused } from "./http.ts"
 import { passkeyRoutes } from "./passkey.ts"
 import { pinRoutes } from "./pin.ts"
 import { pushRoutes } from "./push.ts"
+import { trialRoutes } from "./trial.ts"
 
 /** A route that ends with "/" takes the rest of the address. */
 const routes: Record<string, Handler> = {
@@ -13,6 +14,7 @@ const routes: Record<string, Handler> = {
   ...pinRoutes,
   ...passkeyRoutes,
   ...pushRoutes,
+  ...trialRoutes,
 }
 
 async function answer(request: Request, env: Env, url: URL): Promise<Response> {

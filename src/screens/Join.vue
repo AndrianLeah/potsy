@@ -5,6 +5,7 @@ import Button from "../parts/Button.vue"
 import Field from "../parts/Field.vue"
 import Pot from "../parts/Pot.vue"
 import { api, join } from "../store/session.ts"
+import { note } from "../store/trial.ts"
 import { useSend } from "../store/send.ts"
 import { errorText, t } from "../words/index.ts"
 
@@ -25,7 +26,7 @@ void look()
 addEventListener("online", look)
 onUnmounted(() => removeEventListener("online", look))
 
-const { wrong, busy, send } = useSend(async () => { await join(token, name.value); await router.replace("/install") })
+const { wrong, busy, send } = useSend(async () => { await join(token, name.value); note("link", "yes"); await router.replace("/install") })
 </script>
 
 <template>

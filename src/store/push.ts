@@ -56,8 +56,8 @@ export async function turnOn(): Promise<void> {
 
 /** Before signing out: whoever holds the phone next must not get this person's reminders. */
 export async function turnOff(): Promise<void> {
-  localStorage.removeItem(KEPT); done = false
   const mine = able ? await navigator.serviceWorker.getRegistration().then((r) => r?.pushManager.getSubscription()) : null
-  if (mine) { await api("DELETE", "push", { endpoint: mine.endpoint }).catch(() => {}); await mine.unsubscribe() }
+  if (mine) { await api("DELETE", "push", { endpoint: mine.endpoint }); await mine.unsubscribe() }
+  localStorage.removeItem(KEPT); done = false
   if (able) await look()
 }

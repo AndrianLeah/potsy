@@ -1,5 +1,6 @@
 import { reactive } from "vue"
 import { deviceName } from "../device.ts"
+import { turnOff } from "./push.ts"
 import { lang } from "../words/index.ts"
 
 export interface Me { id: string; name: string; role: "adult" | "young" }
@@ -31,6 +32,12 @@ export async function refresh(): Promise<void> {
 async function entered(path: string, body: object): Promise<void> {
   await api("POST", path, { ...body, device: deviceName, lang })
   await refresh()
+}
+/** Signs out of this device. Without a network it fails and nothing changes. */
+export async function leave(): Promise<void> {
+  await turnOff()
+  await api("POST", "leave", {})
+  keep(null)
 }
 export const createHome = (setup: string, name: string) => entered("home", { setup, name })
 export const join = (invite: string, name: string) => entered("join", { invite, name })

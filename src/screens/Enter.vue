@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { useRouter } from "vue-router"
+import { installed } from "../device.ts"
 import Button from "../parts/Button.vue"
 import Field from "../parts/Field.vue"
 import Link from "../parts/Link.vue"
 import Pot from "../parts/Pot.vue"
 import { enterWithPasskey, finger } from "../store/passkey.ts"
 import { enterPin, session } from "../store/session.ts"
+import { note, results } from "../store/trial.ts"
 import { useSend } from "../store/send.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), pin = ref(""), byPin = ref(finger.value === "")
-const { wrong, busy, send } = useSend(async () => { await (byPin.value ? enterPin(pin.value) : enterWithPasskey()); await router.replace("/") })
+const { wrong, busy, send } = useSend(async () => { await (byPin.value ? enterPin(pin.value) : enterWithPasskey())
+  if (!byPin.value) note("finger-in", "yes")
+  else if (installed && !results["signed-in"]) note("signed-in", "pin")
+  await router.replace("/") })
 function usePin(): void { wrong.value = ""; byPin.value = true }
 </script>
 
