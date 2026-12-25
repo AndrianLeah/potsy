@@ -1,1 +1,1 @@
-{ "extends": "../../tsconfig.json", "compilerOptions": { "types": ["node"], "skipLibCheck": true }, "include": [".", "../shared"] }
+{ "extends": "../../tsconfig.json", "compilerOptions": { "types": ["node", "vite/client"], "skipLibCheck": true }, "include": [".", "../shared"] }
