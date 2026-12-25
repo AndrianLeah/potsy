@@ -49,8 +49,7 @@ test("the iPhone's new app asks for the PIN shown in the browser, and enters wit
   const safari = (await house.device("iphone")).page
   await safari.goto(await invite("Marta"))
   await button(safari, "Entra").click()
-  const pin = (await safari.getByTestId("pin").textContent())!.trim()
-  expect(pin).toMatch(/^\d{3} \d{3}$/)
+  const pin = (await safari.getByText(/^\d{3} \d{3}$/).textContent())!
 
   // the app on the Home Screen has a memory of its own: a new device, for the server
   const { page, errors } = await house.device("iphone")

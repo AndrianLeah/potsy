@@ -48,7 +48,7 @@ async function install(): Promise<void> {
       <Row icon="addbox" :title="t.addHome" :detail="t.addHomeWhere" />
       <Row icon="plants" :title="t.openThere" :detail="t.openTherePin" />
     </div>
-    <div class="pin"><b data-testid="pin">{{ pin || "··· ···" }}</b><span>{{ t.pinValid }}</span></div>
+    <div class="pin"><b>{{ pin || "··· ···" }}</b><span>{{ t.pinValid }}</span></div>
     <Button second @click="stay">{{ t.stay }}</Button>
   </div>
   <div v-else class="page">
