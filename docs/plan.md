@@ -1,0 +1,151 @@
+# Build plan
+
+**Goal:** an app that tells a family which plants to check today, learns from the answers, works offline and costs nothing.
+
+**Built from:** the approved [mockup](../design/mockup/mockup.figcraft), the approved [stack](stack.md) and the tested [prediction](prediction.md). This file holds only what those three leave open. "Vasetto" is the working name.
+
+## The steps
+
+Each step is one branch and one pull request. It ends with something to try on the phone, pictures of every screen it touched, and one question: may it be merged and put on the phones?
+
+| | Step | At the end you can | Needed from the owner |
+|---|---|---|---|
+| 1 | **The phones** | Install a test app from an invitation, sign in with face or fingerprint, get a reminder at a set time | The name; an OK for the private GitHub repository and the Cloudflare app; 10 minutes with each iPhone |
+| 2 | **Plants and places** | Add balconies, rooms and plants with photos, also offline, and see them on another phone | Trying it with 3 or 4 real plants |
+| 3 | **Today** | Answer with one tap, undo, see why a plant is due, get the daily reminder and the frost warning | A few days of real use |
+| 4 | **Every plant** | Photograph the plants one after the other and find their names; search any plant; read its care | An OK for the plant list (84 MB) and the European values (16 MB); a free Pl@ntNet account and its key |
+| 5 | **The family** | Invite the family, use the computer, both languages, get a copy every night | A private repository for the copies and its key |
+| | **First release: everyone installs it** | | |
+| 6 | **Garden and holidays** | Keep crops, sowing and harvest; prepare a holiday; ask why the leaves are yellow | |
+| 7 | **After a month** | See how often the app was right, and have it corrected | Honest complaints from three people |
+
+Why this order: the iPhone facts nobody could confirm come first, because they may change the sign-in. The copies come before the family, because from then on the data is real. The garden waits for the release: in January there is little to sow.
+
+Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
+
+A step's detailed plan is written when the step starts, since each one teaches something. The first is ready: [plans/1-phones.md](plans/1-phones.md).
+
+### Which screens belong to which step
+
+| Step | Screens and states of the mockup |
+|---|---|
+| 1 | Sign in, invitation on iPhone and Android, the reminders on the phones |
+| 2 | Plants, a plant (without "Soil" and "Care"), add by name, where they are, Home, a place, first day, offline |
+| 3 | Today and its five states, "Soil" and "Why today", unlike itself, limit reached, reminders off, area (town and weather), reminder time |
+| 4 | Add from photos, names found, search, "Care", rare plant, tap water |
+| 5 | Family, settings, the four computer screens |
+| 6 | Garden, holidays, something wrong |
+
+## Rules for every step
+
+- Free, and no payment card anywhere.
+- No names, town, address, account name or key of the family in the repository, the tests or the messages. Tests use Elena, Bruno, Paolo and Milano.
+- The owner types every key straight into Cloudflare, creates every account, and gives the OK for every download, merge and deploy.
+- Commits and pull requests carry no assistant's name.
+- One answer is one tap, visible within 100 ms and saved before its animation starts. It never waits for the network.
+- Today opens in less than 1 second on an installed phone, offline too. The app's own code stays under 150 KB compressed.
+- Colours, sizes, text styles, icons and components have the names and values of the mockup. No tap target under 44 px. Text contrast at least 4.5.
+- Animations: under 0.7 s, once, only after a tap; none with reduced motion or when turned off in the settings.
+- Every sentence exists in Italian and English in the same change.
+- Every care value has a source and our own words. No source for pets means "unknown", never "safe". No doses, no remedies, never "edible".
+- Tests run with at most 2 workers, one heavy job at a time.
+
+## Decisions the code depends on
+
+### One installation is one home
+
+The first person creates the home with a setup code that only the owner knows. After that, "Create a new home" disappears and an invitation is the only way in. Otherwise a stranger could use the family's free plan.
+
+### Folders
+
+| Folder | Holds |
+|---|---|
+| `src/screens/` | One file per screen of the mockup |
+| `src/parts/` | One file per component of the mockup: `Row`, `Button`, `Link`, `Choice`, `Switch`, `Fact`, `Group`, `Field`, `Tile`, `Photo`, `Day`, `Pot`, `TabBar` |
+| `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
+| `src/words/` | `it.ts`, `en.ts`: same keys, checked by the compiler |
+| `shared/` | What phone and server both use: `types.ts`, `predict.ts` (today's `prediction/model.ts`), `pot.ts`, `base.ts`, `day.ts` |
+| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `copy`) |
+| `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
+| `migrations/` | The database, one numbered file per change |
+
+### Data
+
+Ids are made on the phone (`crypto.randomUUID()`), so everything can be created offline. Every shared row carries `rev`, a counter that grows at each change.
+
+| Table | Fields besides `id` and `rev` |
+|---|---|
+| `home` (one row) | town, lat, lon, tz, hardness, away_from, away_to |
+| `member` | name, role, lang, remind, remind_at, cold, removed |
+| `place` | name, kind, faces, sun, rain, soil, position, removed |
+| `plant` | name, species, type, place, pot, amount, photo, ask, removed |
+| `answer` | plant, member, kind, at, undone |
+| `weather` | day, et0, rain, radiation, tmin, tmax |
+
+| Field | Allowed values |
+|---|---|
+| `member.role` | adult, young |
+| `place.kind` | room, balcony, garden |
+| `plant.pot` | small, medium, large, bed, ground |
+| `plant.type` | one of about 15 in `shared/base.ts`; picked by hand until step 4, then filled from the species |
+| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, seen (a problem looked at) |
+
+A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
+
+Not shared with the phones: `passkey`, `session`, `invite`, `push`. Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1600 px, about 200 KB, and 240 px for the lists, with hidden position and date removed.
+
+### Exchange between phone and server
+
+`POST /api/sync` takes `{ since: number, changes: { table, id, set }[] }` and gives `{ rev, rows }`: every row changed after `since`. A change carries only the fields that changed, so two people editing different things about a plant both win; on the same field, the last to arrive wins. Sending the same change twice does no harm. A `young` member cannot set `removed`, nor touch `home` and `member`.
+
+The phone sends after each answer, when it opens and when the network returns. iPhones have no way to do it in the background.
+
+### Prediction
+
+- **Computed on the phone, by replaying the answers.** Same answers and same weather give the same result on every phone, so there is no learned state to share or to lose.
+- **`plant.ask` is a number of typical days since the last watering, not a date.** The server adds up the weather of the days gone by and compares, which costs almost nothing. The reminder follows a sudden hot spell even if nobody opened the app.
+- Two waterings of the same plant within 12 hours count once.
+- "Likely dry" when the chance is 80% or more, "maybe dry" below that.
+
+### Reminders
+
+One scheduled run every 30 minutes, in the home's time zone. At each member's time it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act. On Android the message has "All watered" and "Later" (2 hours); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
+
+### Copies
+
+Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos, 10 per run until none is left. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
+
+## Where it is most likely to go wrong
+
+Five cases the drawings do not show. Each has a test in the step that owns it.
+
+| Case | What must happen | Step |
+|---|---|---|
+| Two people water the same plant, one of them offline until the evening | One watering counts, nobody's answer disappears, the next date is the same on both phones | 3 |
+| A phone comes back after three weeks without network | Its answers take their place in time, the dates are computed again, nothing is asked twice | 2 |
+| A phone's clock is wrong, or an answer is "in the future" | The server never accepts a time later than its own; the learning ignores impossible intervals | 3 |
+| The clocks change in March and October | One reminder that day: not zero, not two | 1 |
+| A plant is deleted on one phone while another answers about it | It stays deleted; the answer is kept in the history and breaks nothing | 2 |
+
+## Checks at the end of each step
+
+1. `npm run check`: types, tests of the shared code, tests of the server on Cloudflare's own engine, then the app driven in Chrome at 390 px, 320 px and computer width.
+2. Pictures of every touched screen next to the mockup: light, dark, English.
+3. An independent review of the whole branch, and its real findings fixed.
+4. The measures in the rules above: size, opening time, server time per request.
+5. On a real phone, by the owner. What was not tried there is written in the pull request.
+
+## Downloads to approve
+
+| What | Size | When | Goes in the app? |
+|---|---|---|---|
+| Development tools from npm: Vite, TypeScript, Vitest, Wrangler with Cloudflare's local engine, Playwright without its browsers (Chrome is already here) | roughly 300 MB on this PC | step 1 | no |
+| Vue, Vue Router, idb, SimpleWebAuthn, webcrypto-web-push, fflate, Workbox | a few MB | steps 1 to 5 | yes, under 150 KB |
+| Kew's plant list | 84 MB | step 4 | only our small extract |
+| EIVE, the European plant values | 16 MB | step 4 | only our small extract |
+
+Google Sans Flex is already on this PC and has an open licence (OFL 1.1), so the app can carry a small extract of it.
+
+## Left out on purpose
+
+An Android app outside the browser, a domain of our own, recognising diseases from photos, sensors, more than one home. Each can be added later without redoing what is here.
