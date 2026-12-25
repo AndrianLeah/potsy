@@ -9,13 +9,14 @@ An app that helps a family care for its plants: it says which ones to check toda
 
 ## Work on it
 
-Node 22.12 or later.
+Node 22.18 or later.
 
 | Command | Does |
 |---|---|
 | `npm install` | Downloads the tools |
 | `npm run dev` | Builds the app and starts it with its server on this PC, at `localhost:8787` |
 | `npm run check` | Types, build and tests: everything that has to pass before a commit |
+| `npm run pin -- <name>` | Gives a PIN to someone who has lost every device. `-- <name> --local` tries it on this PC |
 
 `src/` is the app, `server/` the Cloudflare Worker, `shared/` what both use, `migrations/` the database.
 

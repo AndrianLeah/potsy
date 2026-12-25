@@ -4,13 +4,14 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "check": "node scripts/check.mjs",
     "build": "vite build",
     "dev": "vite build && wrangler dev",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pin": "node scripts/pin.mjs"
   },
   "dependencies": {
     "vue": "^3.5.48",

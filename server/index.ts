@@ -1,11 +1,13 @@
 import { authRoutes, who } from "./auth.ts"
 import type { Env } from "./env.ts"
 import { type Handler, Refused } from "./http.ts"
+import { pinRoutes } from "./pin.ts"
 
 /** A route that ends with "/" takes the rest of the address. */
 const routes: Record<string, Handler> = {
   "GET /api/health": async () => Response.json({ ok: true }),
   ...authRoutes,
+  ...pinRoutes,
 }
 
 async function answer(request: Request, env: Env, url: URL): Promise<Response> {
