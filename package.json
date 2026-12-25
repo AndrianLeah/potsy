@@ -11,9 +11,11 @@
     "build": "vite build",
     "dev": "vite build && wrangler dev",
     "test": "vitest run",
-    "pin": "node scripts/pin.mjs"
+    "pin": "node scripts/pin.mjs",
+    "keys": "node scripts/keys.ts"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@simplewebauthn/server": "^14.2.1",
     "vue": "^3.5.48",
     "vue-router": "^5.7.7"

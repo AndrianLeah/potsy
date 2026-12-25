@@ -1,5 +1,6 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin"
 import { defineConfig } from "vitest/config"
+import { newKeys } from "./scripts/keys.ts"
 
 export default defineConfig({
   test: {
@@ -8,7 +9,7 @@ export default defineConfig({
       {
         plugins: [cloudflareTest(async () => ({
           wrangler: { configPath: "./wrangler.jsonc" },
-          miniflare: { bindings: { SETUP_CODE: "a-setup-code-for-the-tests", MIGRATIONS: await readD1Migrations("migrations") } },
+          miniflare: { bindings: { SETUP_CODE: "a-setup-code-for-the-tests", ...(await newKeys()), MIGRATIONS: await readD1Migrations("migrations") } },
         }))],
         test: { name: "server", include: ["tests/server/**/*.test.ts"], setupFiles: ["tests/server/setup.ts"] },
       },

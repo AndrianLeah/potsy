@@ -1,4 +1,6 @@
-// Keeps the app on the phone: it opens from here, with or without a network. Never touches /api/.
+// Keeps the app on the phone, so that it opens with or without a network, and shows the reminders. Never answers for /api/.
+import { type Arrived, noticeOf } from "./notice.ts"
+
 const sw = self as unknown as ServiceWorkerGlobalScope
 /** Written by the build: every file of the app, and a name that changes when one of them does. */
 declare const __FILES__: string[], __VERSION__: string
@@ -16,4 +18,13 @@ sw.addEventListener("fetch", (e) => {
   if (request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return
   // every address of the app is the same page
   e.respondWith(caches.match(request.mode === "navigate" ? "/" : request).then((kept) => kept ?? fetch(request)))
+})
+
+sw.addEventListener("push", (e) => {
+  const { title, options, count } = noticeOf(e as unknown as Arrived)
+  e.waitUntil(Promise.all([sw.registration.showNotification(title, options), count ? navigator.setAppBadge?.(count).catch(() => {}) : undefined]))
+})
+sw.addEventListener("notificationclick", (e) => {
+  e.notification.close()
+  e.waitUntil(sw.clients.matchAll({ type: "window" }).then(([open]) => open ? open.focus() : sw.clients.openWindow("/")))
 })

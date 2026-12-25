@@ -5,6 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core"
 import { unstable_startWorker } from "wrangler"
+import { newKeys } from "../../scripts/keys.ts"
 
 export const SETUP = "a-setup-code-for-the-app-tests"
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
@@ -30,7 +31,7 @@ export async function openHouse(): Promise<House> {
   if (made.status) throw new Error(made.stderr || made.stdout)
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
-    bindings: { SETUP_CODE: { type: "plain_text", value: SETUP } },
+    bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
     dev: { server: { port: 0 }, inspector: false, persist: dir, watch: false, logLevel: "error" },
   })
   const url = (await worker.url).origin.replace("127.0.0.1", "localhost")

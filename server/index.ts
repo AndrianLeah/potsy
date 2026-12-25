@@ -1,8 +1,10 @@
 import { authRoutes, who } from "./auth.ts"
+import { remind } from "./clock.ts"
 import type { Env } from "./env.ts"
 import { type Handler, Refused } from "./http.ts"
 import { passkeyRoutes } from "./passkey.ts"
 import { pinRoutes } from "./pin.ts"
+import { pushRoutes } from "./push.ts"
 
 /** A route that ends with "/" takes the rest of the address. */
 const routes: Record<string, Handler> = {
@@ -10,6 +12,7 @@ const routes: Record<string, Handler> = {
   ...authRoutes,
   ...pinRoutes,
   ...passkeyRoutes,
+  ...pushRoutes,
 }
 
 async function answer(request: Request, env: Env, url: URL): Promise<Response> {
@@ -38,4 +41,5 @@ export default {
     response.headers.set("cache-control", "no-store")
     return response
   },
+  async scheduled(event, env) { await remind(env, new Date(event.scheduledTime)) },
 } satisfies ExportedHandler<Env>
