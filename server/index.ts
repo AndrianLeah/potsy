@@ -1,10 +1,37 @@
+import { authRoutes, who } from "./auth.ts"
 import type { Env } from "./env.ts"
+import { type Handler, Refused } from "./http.ts"
+
+/** A route that ends with "/" takes the rest of the address. */
+const routes: Record<string, Handler> = {
+  "GET /api/health": async () => Response.json({ ok: true }),
+  ...authRoutes,
+}
+
+async function answer(request: Request, env: Env, url: URL): Promise<Response> {
+  const line = `${request.method} ${url.pathname}`, cut = line.lastIndexOf("/") + 1
+  const handler = routes[line] ?? routes[line.slice(0, cut)]
+  if (!handler) return Response.json({ error: "unknown" }, { status: 404 })
+  const origin = request.headers.get("origin")
+  if (request.method !== "GET" && origin && origin !== url.origin) return Response.json({ error: "elsewhere" }, { status: 403 })
+
+  const me = await who(request, env)
+  try {
+    const response = await handler({ request, env, url, me }, line.slice(cut))
+    if (me?.renewed && !response.headers.has("set-cookie")) response.headers.append("set-cookie", me.renewed)
+    return response
+  } catch (e) {
+    if (e instanceof Refused) return Response.json({ error: e.code }, { status: e.status })
+    throw e
+  }
+}
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url)
-    if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request)
-    if (pathname === "/api/health") return Response.json({ ok: true })
-    return Response.json({ error: "unknown" }, { status: 404 })
+    const url = new URL(request.url)
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request)
+    const response = await answer(request, env, url)
+    response.headers.set("cache-control", "no-store")
+    return response
   },
 } satisfies ExportedHandler<Env>
