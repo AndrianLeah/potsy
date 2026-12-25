@@ -2,3 +2,8 @@ __pycache__/
 # built with stand-in photos that have no recorded licence
 design/prototype/*.html
 !design/prototype/src.html
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.superpowers/

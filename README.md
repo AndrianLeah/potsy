@@ -1,0 +1,22 @@
+# Vasetto
+
+An app that helps a family care for its plants: it says which ones to check today, learns from the answers, works offline and costs nothing to run. "Vasetto" is a working name.
+
+- [docs/plan.md](docs/plan.md): what gets built, in which order, and why
+- [docs/stack.md](docs/stack.md): the pieces, the free limits, sign-in, copies
+- [docs/prediction.md](docs/prediction.md): how the app decides when a plant is due
+- [design/mockup/](design/mockup/): every screen, in FigCraft
+
+## Work on it
+
+Node 22.12 or later.
+
+| Command | Does |
+|---|---|
+| `npm install` | Downloads the tools |
+| `npm run dev` | Builds the app and starts it with its server on this PC, at `localhost:8787` |
+| `npm run check` | Types, build and tests: everything that has to pass before a commit |
+
+`src/` is the app, `server/` the Cloudflare Worker, `shared/` what both use, `migrations/` the database.
+
+The font is Google Sans Flex, under the [SIL Open Font License](src/font/OFL.txt).
