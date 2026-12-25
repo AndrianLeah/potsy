@@ -1,5 +1,5 @@
 /** Tests the model on made-up homes that do NOT follow its assumptions.
- *  node simulate.ts weather.json [species|genus|family|type: how good the base is] [thirsty|normal|dry] [homes] [seed] */
+ *  node simulate.ts weather.json [species|genus|type|family: how good the base is] [thirsty|normal|dry] [homes] [seed] */
 import fs from "node:fs";
 import { start, water, chance, when, speed, placeOf, caution, changed, LEVEL, type Level } from "./model.ts";
 const W = JSON.parse(fs.readFileSync(process.argv[2], "utf8")).daily as Record<string, number[]>, ET = W.et0_fao_evapotranspiration, RAIN = W.precipitation_sum, RAD = W.shortwave_radiation_sum;

@@ -1,0 +1,111 @@
+# The stack
+
+What the app is made of, why, how much of each free plan the family uses, and what happens when something runs out or changes. Limits were read on the providers' pages on 2026-12-25; sources in [research/](research/README.md).
+
+**Cost: 0 euros.** Nothing here asks for a card, and a free limit that runs out makes a service pause, never bill.
+
+## The idea in five lines
+
+The app is a web page that installs on the phone. Each phone keeps a full copy of the plants, so it opens at once and works without network. A small program on Cloudflare keeps the phones in step, fetches the weather and sends the reminders. Every night a copy of everything goes to a private GitHub repository. The predictions run on the phone and need no AI service.
+
+## The pieces
+
+| Piece | What it does | Why this one |
+|---|---|---|
+| **Vue 3, TypeScript, Vite** | The screens | Plain, well known and light on an old phone |
+| **Installed web app** | Icon, full screen, offline, reminders | One app for iPhone, Android and computer. A native iPhone app costs 99 USD a year, or has to be reinstalled every 7 days |
+| **IndexedDB on the phone** | The phone's own copy, plus the answers still to send | Built into every browser, no limit that matters here |
+| **Cloudflare Worker** | Sync, sign-in, weather, reminders | Free without a card, no rule found that pauses unused projects (Supabase and Appwrite have one), already used for One AI Memory |
+| **Cloudflare D1** | The shared database, with the shrunken photos | It is SQLite, so the file opens anywhere. R2, the usual place for photos, wants a payment method |
+| **Web push** | One reminder a day, only when needed | Free from Apple and Google. A closed web app cannot wake up by itself, so a server has to send it |
+| **Passkeys and an invitation link** | Sign-in with face or fingerprint | No passwords to keep, no emails to pay for |
+| **Open-Meteo** | Forecast, rain, frost, how fast soil dries outdoors | Free for private use without a key; its terms suggest calling it from Cloudflare Workers |
+| **Pl@ntNet** | Suggests the name from a photo | 500 free a day, photos not stored. Gemini's free plan is not allowed for apps in Europe |
+| **Our own prediction** | When to check each pot | Learns from the answers, works offline, costs nothing: [prediction.md](prediction.md) |
+| **Our own plant catalogue** | Names and starting values | See [below](#the-catalogue) |
+| **GitHub, private repository** | The nightly copy | A second company, already used, full history |
+
+## The catalogue
+
+No free source has ready care advice for every plant, so the app builds it in layers and says which one it is using.
+
+| Layer | Covers | From |
+|---|---|---|
+| Name, family, how it grows, climate it comes from | almost every plant: about 369,000 species | Kew's World Checklist of Vascular Plants, free to reuse with credit |
+| Starting values by type: succulent, tropical climber, bulb, Mediterranean shrub, leaf vegetable… | all of them | about 15 types written by us, each value with its source |
+| Closer values | the plants people really keep: about 150 to begin with, more over time | written by us; FAO for vegetables, EIVE for wild European plants |
+| This pot | yours | your answers |
+
+- **Which layer it uses:** the species, else other plants of the genus, else the type, else the family. In a small sample about 3 species in 4 have their own type; the others take the commonest of their genus.
+- **Italian names** are patchy in every free source: about 6,000 plant species have an Italian Wikipedia page. The search takes Italian and scientific names, and each plant can be renamed.
+- **Cats and dogs:** no free and reliable list exists. We write our own for common plants, with a source each; for all others the app says "unknown, keep it away", never "safe".
+- **Medicinal plants:** identity, care and safety warnings. No doses or remedies.
+- **Where it lives:** in small files served with the app, which are free and unlimited, not in the database. The phone always keeps the common plants, and fetches the rest only while you search.
+
+## Free limits against real use
+
+Counted for 3 people, 25 plants, 30 answers a day, the app opened 10 times a day each, one new photo per plant every week.
+
+| Limit | Free | The family | Used | When it runs out |
+|---|---|---|---|---|
+| Worker requests | 100,000 a day | about 210 | 0.2% | The app keeps working on each phone; phones stop seeing each other's answers until 1:00 at night (2:00 in summer) |
+| Worker computing | 10 ms per request | a few ms, to be measured | – | That request fails and is repeated. Heavy work stays on the phone |
+| Scheduled runs | 5 per account | 1, every half hour | 20% | A sixth cannot be created |
+| D1 rows read | 5 million a day | about 17,000 | 0.4% | Same pause as the requests |
+| D1 rows written | 100,000 a day | about 250 | 0.3% | Same pause; answers wait on the phone |
+| D1 space | 5 GB, 500 MB per database, 10 databases | 260 MB a year, nearly all photos | about 19 years | The app warns at 80%; old photos can be thinned out, since the GitHub copy keeps them |
+| Open-Meteo | 10,000 calls a day | 4 | 0.04% | Yesterday's forecast already covers the next days |
+| Pl@ntNet | 500 photos a day | 25 on the first day, then a few a month | 5% once | Search by name instead |
+| Web push | no published limit | 3 to 6 a day | – | – |
+| GitHub | 500 changes an hour | 1 a night | 0.2% | The copy is made the night after |
+
+One photo database fills in about 2 years; adding the next is part of a normal update.
+
+The Cloudflare limits are per account, so One AI Memory shares the requests and the scheduled runs. It uses a different store (KV), whose 1,000 writes a day this app leaves alone.
+
+The address is public, so a stranger's robot could use up the day's requests. The damage is that same pause, not a bill. A reminder that falls inside a pause is skipped, and the next day's includes its plants.
+
+## If a provider changes its terms
+
+| Provider | What we lose | What we do |
+|---|---|---|
+| Cloudflare | Sync, reminders, sign-in. The phones keep working alone | Move the program and the database elsewhere: ordinary TypeScript and an SQLite file, which also run on a small computer at home. The address changes, so everyone installs the app and signs in once more |
+| Open-Meteo | Forecast | MET Norway: free, same kind of licence. Until then predictions use the season only |
+| Pl@ntNet | Name from a photo | Search by name; the rest is untouched |
+| GitHub | The second copy | Any other place that takes files, or the "Download everything" button |
+| Apple or Google | Reminders on that phone | The number on the app's icon and the Today screen remain; on Android a free wrapped version can remind without a server |
+
+A domain of our own (about 10 euros a year) would keep the address the same through any move. It is not needed now.
+
+## Copies of the data
+
+1. **On each phone:** all the plants and answers, and the photos already seen.
+2. **At Cloudflare:** the database can go back to any minute of the last 7 days.
+3. **On GitHub, every night at 3:** plants, answers and settings as readable text, plus the day's new photos. Deleting something in the app does not delete it there.
+4. **By hand:** "Download everything" in the settings makes one file with data and photos.
+
+To take the data elsewhere: the text and photos open with any program, and one command loads them into an empty database. That restore is one of the automatic tests, because a copy never tried is not a copy. GitHub itself says Git is not meant as a backup tool; at this size it works, and copy 4 does not depend on it.
+
+## Who sees what
+
+| Who | Sees |
+|---|---|
+| Cloudflare | Everything: it holds the database |
+| GitHub | Everything, in a private repository |
+| Open-Meteo | The town, rounded to about 1 km; no names |
+| Pl@ntNet | The photo, with its hidden position and date removed; no names |
+| Apple, Google | That a reminder arrived; its text is encrypted |
+
+The owner types the keys straight into Cloudflare. They are never in the code, the repository or a chat.
+
+## Sign-in
+
+An adult creates an invitation link: it works once and lasts a few days. Whoever opens it signs in with face or fingerprint, then stays signed in. Lost phone: another adult sends a new link and removes the old phone. If every phone is lost, the owner makes a link from the Cloudflare account.
+
+## Not proven yet
+
+To try on the family's own phones in the first building step, before anything else is built on them:
+
+- Passkeys inside the app added to the iPhone's Home Screen, and whether the invitation survives that passage. If not, the invitation becomes a short code to type.
+- How late a reminder arrives with battery saving on.
+- The Worker's computing time for a real reminder.
