@@ -1,13 +1,14 @@
 """Stand-in plant photos for the mockup, some made worse on purpose, as a phone takes them at home in the evening.
 The pictures come from the old project, have no recorded licence and are never committed."""
 import os, random
-from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps
 
 SRC = "F:/Progetti/Plant-Care/src/assets/species/compressed/"
 # name: (file, centre x, centre y, zoom, damage)
 P = {"Rosmarino": ("rosemary", .55, .5, 1.0, "evening"), "Basilico": ("basil", .55, .5, 1.1, "yellow"), "Salvia": ("sage", .5, .5, 1.3, ""), "Aloe": ("aloe-vera", .5, .5, 1, "flash"), "Timo": ("thyme", .5, .6, 1.1, "evening"),
      "Potos": ("pothos", .42, .5, 1.25, "yellow"), "Monstera": ("monstera-deliciosa", .5, .5, 1, "evening"), "Ficus": ("fiddle-leaf-fig", .55, .5, 1, "yellow"), "Sansevieria": ("snake-plant", .62, .5, 1, "evening"), "Pilea": ("pilea", .4, .5, 1.05, ""), "Calatea": ("calathea", .5, .5, 1, "flash"),
-     "Menta": ("mint", .5, .5, 1.1, "evening"), "Prezzemolo": ("parsley", .5, .5, 1.1, "flash"), "Orchidea": ("phalaenopsis", .5, .45, 1, "yellow"), "Falangio": ("spider-plant", .5, .5, 1, ""), "Spatifillo": ("peace-lily", .52, .5, 1, "yellow")}
+     "Menta": ("mint", .5, .5, 1.1, "evening"), "Prezzemolo": ("parsley", .5, .5, 1.1, "flash"), "Orchidea": ("phalaenopsis", .5, .45, 1, "yellow"), "Falangio": ("spider-plant", .5, .5, 1, ""), "Spatifillo": ("peace-lily", .52, .5, 1, "yellow"),
+     "Dracena": ("dragon-tree", .55, .5, 1, "yellow"), "Anturio": ("anthurium", .5, .4, 1, "evening"), "Zamia": ("zz-plant", .5, .5, 1, "flash"), "Gomma": ("rubber-plant", .5, .5, 1, "evening")}
 
 def damage(im, kind, seed):
     if not kind: return im
@@ -26,4 +27,15 @@ def crop(name, w, h, out, shot=None):
         im = damage(Image.open(f"{SRC}{f}.webp").convert("RGB"), d, name); W, H = im.size; k = min(W/w, H/h)/z; cw, ch = w*k, h*k
         x = min(max(W*cx-cw/2, 0), W-cw); y = min(max(H*cy-ch/2, 0), H-ch)
         im.crop((int(x), int(y), int(x+cw), int(y+ch))).resize((round(w*3), round(h*3)), Image.LANCZOS).save(p, quality=88)
+    return p
+
+def sunk(name, w, h, out, deep):
+    """The same crop seen under water: its own colours still show near the surface, then only blue, darker the deeper it lies (deep 0 to 1)."""
+    src = crop(name, w, h, out); p = src[:-4]+f"-sunk{deep:.2f}.jpg"
+    if not os.path.exists(p):
+        g = ImageOps.autocontrast(Image.open(src).convert("L"), cutoff=2); mix = lambda a, b, t: tuple(round(x+(y-x)*t) for x, y in zip(a, b))
+        blue = ImageOps.colorize(g, mix((16, 40, 140), (6, 16, 70), deep), mix((92, 132, 246), (40, 72, 190), deep), mix((38, 78, 214), (18, 42, 140), deep))
+        lit = ImageOps.autocontrast(Image.open(src).convert("RGB"), cutoff=3, preserve_tone=True)
+        lit = ImageChops.multiply(ImageEnhance.Color(lit).enhance(1.3), Image.new("RGB", g.size, (120, 190, 255)))
+        Image.blend(blue, lit, max(0, .45-.7*deep)).save(p, quality=90)
     return p
