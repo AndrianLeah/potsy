@@ -1,7 +1,7 @@
 """Stand-in plant photos for the mockup, some made worse on purpose, as a phone takes them at home in the evening.
 The pictures come from the old project, have no recorded licence and are never committed."""
 import os, random
-from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageEnhance, ImageFilter
 
 SRC = "F:/Progetti/Plant-Care/src/assets/species/compressed/"
 # name: (file, centre x, centre y, zoom, damage)
@@ -27,15 +27,4 @@ def crop(name, w, h, out, shot=None):
         im = damage(Image.open(f"{SRC}{f}.webp").convert("RGB"), d, name); W, H = im.size; k = min(W/w, H/h)/z; cw, ch = w*k, h*k
         x = min(max(W*cx-cw/2, 0), W-cw); y = min(max(H*cy-ch/2, 0), H-ch)
         im.crop((int(x), int(y), int(x+cw), int(y+ch))).resize((round(w*3), round(h*3)), Image.LANCZOS).save(p, quality=88)
-    return p
-
-def sunk(name, w, h, out, deep):
-    """The same crop seen under water: its own colours still show near the surface, then only blue, darker the deeper it lies (deep 0 to 1)."""
-    src = crop(name, w, h, out); p = src[:-4]+f"-sunk{deep:.2f}.jpg"
-    if not os.path.exists(p):
-        g = ImageOps.autocontrast(Image.open(src).convert("L"), cutoff=2); mix = lambda a, b, t: tuple(round(x+(y-x)*t) for x, y in zip(a, b))
-        blue = ImageOps.colorize(g, mix((16, 40, 140), (6, 16, 70), deep), mix((92, 132, 246), (40, 72, 190), deep), mix((38, 78, 214), (18, 42, 140), deep))
-        lit = ImageOps.autocontrast(Image.open(src).convert("RGB"), cutoff=3, preserve_tone=True)
-        lit = ImageChops.multiply(ImageEnhance.Color(lit).enhance(1.3), Image.new("RGB", g.size, (120, 190, 255)))
-        Image.blend(blue, lit, max(0, .45-.7*deep)).save(p, quality=90)
     return p

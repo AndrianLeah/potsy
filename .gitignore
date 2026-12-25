@@ -1,3 +1,4 @@
 __pycache__/
-# holds stand-in photos without a recorded licence
-design/directions.figcraft
+# built with stand-in photos that have no recorded licence
+design/prototype/*.html
+!design/prototype/src.html
