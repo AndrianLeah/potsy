@@ -21,7 +21,7 @@ const used = computed(() => places.value.filter((p) => plantsIn.value.has(p.id))
 </script>
 
 <template>
-  <div class="page">
+  <div class="page pairs">
     <header class="top">
       <div>
         <h1>{{ t.tabs.plants }}</h1>
@@ -33,7 +33,7 @@ const used = computed(() => places.value.filter((p) => plantsIn.value.has(p.id))
     <Connection />
     <template v-if="plants.length">
       <!-- a short list is quicker to look at than to search -->
-      <Field v-if="plants.length > 7" v-model="sought" :label="t.searchMine" icon="search" type="search" enterkeyhint="search" autocomplete="off" />
+      <Field v-if="plants.length > 7" v-model="sought" class="field" :label="t.searchMine" icon="search" type="search" enterkeyhint="search" autocomplete="off" />
       <Group v-for="g in groups" :key="g.id" :title="g.name"><PlantRow v-for="p in g.plants" :key="p.id" :plant="p" /></Group>
       <p v-if="!groups.length" role="status">{{ t.noneFound }}</p>
     </template>

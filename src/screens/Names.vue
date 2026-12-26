@@ -37,28 +37,34 @@ async function next(): Promise<void> {
 
 <template>
   <form class="page" @submit.prevent="next">
-    <Bar to="/add" />
-    <h1>{{ t.whatTitle }}</h1>
-    <p class="lead">{{ known ? t.count.recognised(known, adding.plants.length) : t.whatAbout }}</p>
-    <div>
-      <div v-for="(p, i) in adding.plants" :key="p.id" class="plant">
-        <Photo :id="p.photo" />
-        <div>
-          <input v-model="p.name" :aria-label="t.plantName" :placeholder="looking && unasked(p) ? t.lookingFor : names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
-          <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" class="end" /></Link>
-        </div>
-        <Tool name="close" :label="`${t.remove} ${names[i]}`" @click="drop(p)" />
-      </div>
-      <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
+    <div class="half">
+      <Bar to="/add" />
+      <h1>{{ t.whatTitle }}</h1>
+      <p class="lead">{{ known ? t.count.recognised(known, adding.plants.length) : t.whatAbout }}</p>
     </div>
-    <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
-    <p v-if="trouble" role="alert">{{ trouble }}</p>
-    <Small v-if="known">{{ t.neverEat }}</Small>
-    <Camera ref="camera" from="camera" @photos="addPhotos" />
-    <Link type="button" @click="camera!.open()">{{ t.anotherPhoto }}</Link>
-    <Button :busy="going">{{ t.next }}</Button>
-    <Small v-if="known">{{ t.namesBy }}</Small>
-    <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? undefined : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
+    <div class="half far">
+      <div>
+        <div v-for="(p, i) in adding.plants" :key="p.id" class="plant">
+          <Photo :id="p.photo" />
+          <div>
+            <input v-model="p.name" :aria-label="t.plantName" :placeholder="looking && unasked(p) ? t.lookingFor : names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
+            <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" class="end" /></Link>
+          </div>
+          <Tool name="close" :label="`${t.remove} ${names[i]}`" @click="drop(p)" />
+        </div>
+        <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
+      </div>
+    </div>
+    <div class="half">
+      <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
+      <p v-if="trouble" role="alert">{{ trouble }}</p>
+      <Small v-if="known">{{ t.neverEat }}</Small>
+      <Camera ref="camera" from="camera" @photos="addPhotos" />
+      <Link type="button" @click="camera!.open()">{{ t.anotherPhoto }}</Link>
+      <Button :busy="going">{{ t.next }}</Button>
+      <Small v-if="known">{{ t.namesBy }}</Small>
+      <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? undefined : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
+    </div>
   </form>
 </template>
 

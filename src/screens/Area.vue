@@ -49,22 +49,26 @@ const days = computed(() => [today.value, today.value + 1].flatMap((day) => {
 
 <template>
   <div class="page">
-    <Bar to="/home" />
-    <h1>{{ t.area }}</h1>
-    <p class="lead">{{ t.areaAbout }}</p>
-    <form v-if="session.me?.role === 'adult'" class="part" @submit.prevent="look">
-      <Field v-model="text" :label="t.town" icon="area" :wrong="failed || wrong" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" />
-    </form>
-    <p v-else>{{ t.onlyAdults }}</p>
-    <div v-if="found" role="status">
-      <Row v-for="town in found" :key="`${town.lat} ${town.lon}`" button icon="area" :title="town.name" :detail="town.where" :aria-busy="busy" @click="choose(town)" />
-      <p v-if="!found.length" class="lead">{{ t.noTown }}</p>
-      <a v-else class="credit" href="https://www.geonames.org/" target="_blank" rel="noopener">{{ t.townsBy }}</a>
+    <div class="half">
+      <Bar to="/home" />
+      <h1>{{ t.area }}</h1>
+      <p class="lead">{{ t.areaAbout }}</p>
+      <form v-if="session.me?.role === 'adult'" class="part" @submit.prevent="look">
+        <Field v-model="text" :label="t.town" icon="area" :wrong="failed || wrong" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" />
+      </form>
+      <p v-else>{{ t.onlyAdults }}</p>
     </div>
-    <Group v-if="home?.town && !found" :title="home.town">
-      <div v-if="days.length" class="facts"><Fact v-for="d in days" :key="d.day" :label="first(when.on(d.day, today)[0])" :value="d.value" /></div>
-      <WeatherBy v-if="days.length" />
-    </Group>
-    <Tap v-if="!found" />
+    <div class="half">
+      <div v-if="found" role="status">
+        <Row v-for="town in found" :key="`${town.lat} ${town.lon}`" button icon="area" :title="town.name" :detail="town.where" :aria-busy="busy" @click="choose(town)" />
+        <p v-if="!found.length" class="lead">{{ t.noTown }}</p>
+        <a v-else class="credit" href="https://www.geonames.org/" target="_blank" rel="noopener">{{ t.townsBy }}</a>
+      </div>
+      <Group v-if="home?.town && !found" :title="home.town">
+        <div v-if="days.length" class="facts"><Fact v-for="d in days" :key="d.day" :label="first(when.on(d.day, today)[0])" :value="d.value" /></div>
+        <WeatherBy v-if="days.length" />
+      </Group>
+      <Tap v-if="!found" />
+    </div>
   </div>
 </template>

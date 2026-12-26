@@ -48,18 +48,22 @@ async function remove(): Promise<void> {
 
 <template>
   <form class="page" @submit.prevent="save">
-    <Bar :to="parent" />
-    <h1>{{ old ? old.name : t.newPlace }}</h1>
-    <Choice v-model="kind" class="part" :label="t.kindAsk" :options="kinds" />
-    <Field v-model="name" :label="t.placeName" above icon="plants" :placeholder="t.kinds[kind]" autocomplete="off" maxlength="40" />
-    <template v-if="!old">
-      <Group :title="t.facing"><Choice v-model="faces" :label="t.facing" :options="directions" /></Group>
-      <Group :title="t.sun"><Choice v-model="sun" :label="t.sun" :options="hours" /></Group>
-      <Switch v-if="kind !== 'room'" :label="t.rain" :on="rain" @click="rain = !rain" />
-    </template>
-    <Button class="part">{{ old ? t.save : t.tabs.add }}</Button>
-    <Link v-if="old && session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlace }}</Link>
-    <Remove v-if="removing" :name="old!.name" :detail="left ? t.count.stay(left) : ''" @yes="remove" @no="removing = false" />
+    <div class="half">
+      <Bar :to="parent" />
+      <h1>{{ old ? old.name : t.newPlace }}</h1>
+      <Choice v-model="kind" class="part" :label="t.kindAsk" :options="kinds" />
+      <Field v-model="name" :label="t.placeName" above icon="plants" :placeholder="t.kinds[kind]" autocomplete="off" maxlength="40" />
+    </div>
+    <div class="half">
+      <template v-if="!old">
+        <Group :title="t.facing"><Choice v-model="faces" :label="t.facing" :options="directions" /></Group>
+        <Group :title="t.sun"><Choice v-model="sun" :label="t.sun" :options="hours" /></Group>
+        <Switch v-if="kind !== 'room'" :label="t.rain" :on="rain" @click="rain = !rain" />
+      </template>
+      <Button class="part">{{ old ? t.save : t.tabs.add }}</Button>
+      <Link v-if="old && session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlace }}</Link>
+      <Remove v-if="removing" :name="old!.name" :detail="left ? t.count.stay(left) : ''" @yes="remove" @no="removing = false" />
+    </div>
   </form>
 </template>
 

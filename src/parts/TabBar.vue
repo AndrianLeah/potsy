@@ -23,4 +23,9 @@ nav { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; padding: var(--
 div { display: flex; max-width: var(--wide); margin: auto; }
 a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); color: var(--ink2); font: var(--tab); text-align: center; transition: color .2s; }
 [aria-current] { color: var(--act); }
+@media (min-width: 640px) {
+  nav { right: auto; top: 0; display: grid; align-items: center; width: calc(var(--rail) + env(safe-area-inset-left)); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left); box-shadow: inset -1px 0 0 var(--line); }
+  div { flex-direction: column; gap: var(--space-12); width: 100%; }
+  a { flex: none; }
+}
 </style>

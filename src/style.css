@@ -25,6 +25,8 @@
   --round: 99px;
   --wide: 432px;
   --tabs: 64px;
+  --rail: 80px;
+  --broad: 1040px;
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
@@ -84,9 +86,9 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 /* Every screen is one column with four distances: none between a title and its line, 8 after what goes back, 12 between
    things alike, 24 before a new part. tests/shared/spacing.test.ts and tests/app/languages.test.ts refuse any other. */
 .page { display: flex; flex-direction: column; gap: var(--space-12); }
-.page > h1 + .lead { margin-top: calc(-1 * var(--space-12)); }
-.page > .part { margin-top: var(--space-12); }
-.page > div:empty { display: none; }
+:is(.page, .half) > h1 + .lead { margin-top: calc(-1 * var(--space-12)); }
+:is(.page, .half) > .part { margin-top: var(--space-12); }
+:is(.page, .half) > div:empty { display: none; }
 .top { display: flex; align-items: flex-start; justify-content: space-between; }
 .top > .pot { margin-top: calc(-1 * var(--space-16)); }
 .page p { color: var(--ink2); }
@@ -96,6 +98,38 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 /* in a group what is to be read stands off what is above it, but not off the group's name */
 .page section > :not(header) + p { margin-top: var(--space-12); }
 .credit { align-self: flex-start; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font: var(--small); color: var(--ink2); text-decoration: underline; text-underline-offset: 3px; }
+/* The two halves of a screen: one after the other on a phone held upright, side by side where it is wide. */
+.half { display: contents; }
+
+/* A phone on its side is wide and low: the bar stands at the left, where it takes no height. */
+@media (min-width: 640px) {
+  main.tabs { max-width: var(--broad); padding-left: calc(var(--rail) + var(--space-24) + env(safe-area-inset-left)); padding-right: max(var(--space-16), env(safe-area-inset-right)); padding-bottom: calc(var(--space-24) + env(safe-area-inset-bottom)); }
+  /* low enough to leave room for the name and what is asked */
+  .half > .photo.large { height: 160px; aspect-ratio: auto; }
+  .half > .photo.large:not(:has(img)) { height: 96px; }
+}
+@media (min-width: 720px) {
+  main { max-width: var(--broad); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
+  /* what has no halves stays as wide as a phone */
+  main > .page:not(:has(> .half), .pairs) { max-width: var(--wide); margin: auto; }
+  .page:has(> .half), .pairs, .pairs > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
+  /* few words beside a list whose rows have two buttons */
+  .narrow-first.page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .half { display: flex; flex-direction: column; gap: var(--space-12); }
+  .half > :first-child:not(.bar) { margin-top: 0; }
+  /* beside both the half before it and the one after */
+  .page:has(> .far) { grid-template-rows: auto 1fr; }
+  .far { grid-area: 1 / 2 / span 2; }
+  /* what is asked stays in sight while the other half scrolls, and the photo takes the height that is left */
+  .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
+  .stay:has(> .photo) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .stay > .photo.large { flex: 0 1 320px; min-height: 56px; }
+  /* rows two by two, and the search beside the title */
+  .pairs > *, .pairs > section > header { grid-column: 1 / -1; }
+  .pairs > .top { grid-column: 1; }
+  .pairs > .field { grid-column: 2; align-self: center; }
+  .pairs .row:nth-of-type(2)::before { display: none; }
+}
 /* a line only between what can be touched: what is only to be read stands closer, and needs none */
 .facts > * + :not(div.fact) { box-shadow: inset 0 1px 0 var(--line); }
 

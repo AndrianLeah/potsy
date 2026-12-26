@@ -31,18 +31,22 @@ function byName(type: Plant["type"] = null): void {
 
 <template>
   <div class="page">
-    <h1>{{ t.tabs.add }}</h1>
-    <p class="lead">{{ t.addAbout }}</p>
-    <Camera ref="camera" from="camera" @photos="chosen" />
-    <Camera ref="album" from="album" @photos="chosen" />
-    <Button v-if="adding.plants.length" class="part" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>
-    <Button :class="{ part: !adding.plants.length }" :second="adding.plants.length > 0" @click="camera!.open()">{{ t.takePhotos }}</Button>
-    <Button second @click="album!.open()">{{ t.choosePhotos }}</Button>
-    <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
-    <Group :title="t.orName">
-      <Search v-model="name" @match="found" @type="byName">
-        <Button v-if="name.trim()" second @click="byName()">{{ t.keepName(name.trim()) }}</Button>
-      </Search>
-    </Group>
+    <div class="half">
+      <h1>{{ t.tabs.add }}</h1>
+      <p class="lead">{{ t.addAbout }}</p>
+      <Camera ref="camera" from="camera" @photos="chosen" />
+      <Camera ref="album" from="album" @photos="chosen" />
+      <Button v-if="adding.plants.length" class="part" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>
+      <Button :class="{ part: !adding.plants.length }" :second="adding.plants.length > 0" @click="camera!.open()">{{ t.takePhotos }}</Button>
+      <Button second @click="album!.open()">{{ t.choosePhotos }}</Button>
+      <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
+    </div>
+    <div class="half">
+      <Group :title="t.orName">
+        <Search v-model="name" @match="found" @type="byName">
+          <Button v-if="name.trim()" second @click="byName()">{{ t.keepName(name.trim()) }}</Button>
+        </Search>
+      </Group>
+    </div>
   </div>
 </template>

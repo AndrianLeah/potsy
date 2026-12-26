@@ -15,5 +15,7 @@ defineEmits<{ action: [] }>()
 <style scoped>
 section { margin-top: var(--space-12); }
 header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); min-height: 44px; }
+/* a word narrower than a finger still ends where the page does */
+header > button { text-align: right; }
 h2 { font: var(--heading); min-width: 0; overflow-wrap: anywhere; }
 </style>

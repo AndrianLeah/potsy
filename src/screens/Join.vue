@@ -34,12 +34,16 @@ const { wrong, busy, send } = useSend(async () => { await join(token, name.value
 
 <template>
   <form v-if="from" class="page" @submit.prevent="send">
-    <Pot :step="2" />
-    <h1>{{ t.welcome }}</h1>
-    <p class="lead">{{ t.invited(from) }}</p>
-    <Field v-model="name" class="part" above :label="t.yourName" icon="family" :wrong="wrong" autocomplete="given-name" maxlength="40" @input="wrong = ''" />
-    <Button :busy="busy">{{ t.enter }}</Button>
-    <p>{{ t.noPassword }}</p>
+    <div class="half">
+      <Pot :step="2" />
+      <h1>{{ t.welcome }}</h1>
+      <p class="lead">{{ t.invited(from) }}</p>
+    </div>
+    <div class="half">
+      <Field v-model="name" class="part" above :label="t.yourName" icon="family" :wrong="wrong" autocomplete="given-name" maxlength="40" @input="wrong = ''" />
+      <Button :busy="busy">{{ t.enter }}</Button>
+      <p>{{ t.noPassword }}</p>
+    </div>
   </form>
   <div v-else-if="gone || waiting" class="page">
     <Pot :step="0" />

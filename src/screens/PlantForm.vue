@@ -62,23 +62,27 @@ async function remove(): Promise<void> {
 
 <template>
   <form v-if="old" class="page" @submit.prevent="save">
-    <Bar :to="parent" />
-    <Photo :id="photo" large />
-    <Camera ref="camera" from="either" @photos="files = $event; shoot()" />
-    <Link type="button" class="photo-link" @click="camera!.open()">{{ photo ? t.changePhoto : t.addPhoto }}</Link>
-    <p v-if="wrong" role="alert">{{ wrong }}</p>
-    <Field v-model="name" :label="t.plantName" above icon="plants" autocomplete="off" maxlength="40" />
-    <div class="facts">
-      <Fact go :label="t.whatAsk" :value="species ?? t.notSure" :open="!species" @click="choosing = 'what'" />
-      <Fact v-if="!isCommon(species)" go :label="t.type" :value="type ? t.types[type][0]! : t.notSure" :open="!type" @click="choosing = 'type'" />
+    <div class="half">
+      <Bar :to="parent" />
+      <Photo :id="photo" large />
+      <Camera ref="camera" from="either" @photos="files = $event; shoot()" />
+      <Link type="button" class="photo-link" @click="camera!.open()">{{ photo ? t.changePhoto : t.addPhoto }}</Link>
+      <p v-if="wrong" role="alert">{{ wrong }}</p>
+      <Field v-model="name" :label="t.plantName" above icon="plants" autocomplete="off" maxlength="40" />
+      <div class="facts">
+        <Fact go :label="t.whatAsk" :value="species ?? t.notSure" :open="!species" @click="choosing = 'what'" />
+        <Fact v-if="!isCommon(species)" go :label="t.type" :value="type ? t.types[type][0]! : t.notSure" :open="!type" @click="choosing = 'type'" />
+      </div>
     </div>
-    <Group :title="t.place"><Choice v-model="place" :label="t.place" :options="where" /></Group>
-    <Group :title="t.pot"><Choice v-model="pot" :label="t.pot" :options="pots" /></Group>
-    <Button class="part" :busy="busy">{{ t.save }}</Button>
-    <Link v-if="session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlant }}</Link>
-    <What v-if="choosing === 'what'" :photo="photo" :type="species ? undefined : type" @close="choosing = undefined" @match="is" @type="onlyType" />
-    <TypeSheet v-if="choosing === 'type'" :type="type" @close="choosing = undefined" @choose="type = $event; choosing = undefined" />
-    <Remove v-if="removing" :name="old.name" @yes="remove" @no="removing = false" />
+    <div class="half">
+      <Group :title="t.place"><Choice v-model="place" :label="t.place" :options="where" /></Group>
+      <Group :title="t.pot"><Choice v-model="pot" :label="t.pot" :options="pots" /></Group>
+      <Button class="part" :busy="busy">{{ t.save }}</Button>
+      <Link v-if="session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlant }}</Link>
+      <What v-if="choosing === 'what'" :photo="photo" :type="species ? undefined : type" @close="choosing = undefined" @match="is" @type="onlyType" />
+      <TypeSheet v-if="choosing === 'type'" :type="type" @close="choosing = undefined" @choose="type = $event; choosing = undefined" />
+      <Remove v-if="removing" :name="old.name" @yes="remove" @no="removing = false" />
+    </div>
   </form>
 </template>
 

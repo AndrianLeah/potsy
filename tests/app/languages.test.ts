@@ -28,34 +28,43 @@ async function inEach(what: (locale: string, who: string) => Promise<void>): Pro
   await Promise.all(PEOPLE.map(async (who) => { for (let locale = waiting.shift(); locale; locale = waiting.shift()) await what(locale, who) }))
   expect(faults).toEqual([])
 }
+/** Upright, then on its side: on the narrowest phone with two halves, and on one too narrow for them. */
 async function check(page: Page, where: string): Promise<void> {
-  const wrong = await page.evaluate(() => {
-    const out: string[] = [], wide = document.documentElement.clientWidth
-    if (document.documentElement.scrollWidth > wide) out.push(`page ${document.documentElement.scrollWidth} wide`)
-    for (const e of document.querySelectorAll<HTMLElement>("button, input:not([hidden]), a, [role=switch]")) {
-      const r = e.getBoundingClientRect()
-      if (r.height < 43.5 || r.width < 43.5) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
-    }
-    for (const e of document.querySelectorAll<HTMLElement>("main :not(input, .heard)")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
-    // words that leave the thing they are written on
-    for (const e of document.querySelectorAll<HTMLElement>("button, a, .fact, .words, h1, h2")) {
-      const box = e.getBoundingClientRect(), text = document.createRange()
-      text.selectNodeContents(e)
-      for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
-    }
-    for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
-    // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
-    const parts = [...document.querySelectorAll<HTMLElement>(".page > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))
-    parts.forEach((e, i) => { const up = parts[i - 1]; if (up?.parentElement !== e.parentElement) return
-      const gap = Math.round((e.getBoundingClientRect().top - up!.getBoundingClientRect().bottom) * 10) / 10
-      if (![0, 8, 12, 24].includes(gap)) out.push(`${gap} between ${up!.textContent!.slice(0, 20)} and ${e.textContent!.slice(0, 20)}`) })
-    // a field scrolls what is written in it, but its placeholder has to fit
-    const pen = document.createElement("canvas").getContext("2d")!
-    for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (!e.value && pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
-    return out
-  })
-  faults.push(...wrong.map((w) => `${where}: ${w}`))
+  for (const [name, size] of [["", small], [", on its side", { width: 740, height: 360 }], [", on its side and small", { width: 667, height: 375 }]] as const) {
+    if (name) await page.setViewportSize(size)
+    faults.push(...(await measure(page)).map((w) => `${where}${name}: ${w}`))
+  }
+  await page.setViewportSize(small)
 }
+const measure = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const out: string[] = [], wide = document.documentElement.clientWidth
+  if (document.documentElement.scrollWidth > wide) out.push(`page ${document.documentElement.scrollWidth} wide`)
+  for (const e of document.querySelectorAll<HTMLElement>("button, input:not([hidden]), a, [role=switch]")) {
+    const r = e.getBoundingClientRect()
+    if (r.height < 43.5 || r.width < 43.5) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
+  }
+  for (const e of document.querySelectorAll<HTMLElement>("main :not(input, .heard)")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
+  // words that leave the thing they are written on
+  for (const e of document.querySelectorAll<HTMLElement>("button, a, .fact, .words, h1, h2")) {
+    const box = e.getBoundingClientRect(), text = document.createRange()
+    text.selectNodeContents(e)
+    for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
+  }
+  for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
+  for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
+  // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
+  const parts = [...document.querySelectorAll<HTMLElement>(".page > :not(.half), .half > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))
+  const column = (e: Element) => (getComputedStyle(e.parentElement!).display === "contents" ? e.parentElement!.parentElement : e.parentElement)
+  parts.forEach((e, i) => {
+    const at = e.getBoundingClientRect(), above = parts.slice(0, i).filter((u) => { const r = u.getBoundingClientRect(); return column(u) === column(e) && r.left < at.right && r.right > at.left }), up = above.reduce<Element | undefined>((low, u) => (low && low.getBoundingClientRect().bottom > u.getBoundingClientRect().bottom ? low : u), undefined)
+    if (!up) return
+    const gap = Math.round((at.top - up.getBoundingClientRect().bottom) * 10) / 10
+    if (![0, 8, 12, 24].includes(gap)) out.push(`${gap} between ${up.textContent!.slice(0, 20)} and ${e.textContent!.slice(0, 20)}`) })
+  // a field scrolls what is written in it, but its placeholder has to fit
+  const pen = document.createElement("canvas").getContext("2d")!
+  for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (!e.value && pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
+  return out
+})
 
 test("the way in: nothing is cut and every target is large enough, on narrow phones, in all languages", async () => {
   await inEach(async (locale) => {
@@ -83,7 +92,7 @@ test("the way in: nothing is cut and every target is large enough, on narrow pho
 test("the first day, without plants or places", async () => {
   await inEach(async (locale, who) => {
     const { page, context } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
-    await page.locator("header button, .page > button").first().waitFor()
+    await page.locator("header button, .page > button, .half > button").first().waitFor()
     await check(page, `${locale} no plants`)
     await page.goto("/home"); await page.locator("nav").waitFor()
     await check(page, `${locale} no places`)
@@ -163,7 +172,7 @@ test("every screen of the home", async () => {
     unblock()
     for (trouble of ["names-down", "names-limit", "no-names"] as const) { await page.goto("/add/names"); await page.getByText(t.errors[trouble as "no-names"]).waitFor(); await check(page, `${locale} ${trouble}`) }
     await tap(".what", 3); await page.getByRole("button", { name: t.askPhoto }).waitFor(); await sheet("ask the photo")
-    await open("/settings"); await page.locator(".page > button").last().click(); await page.getByRole("alert").waitFor(); await check(page, `${locale} leaving with plants to finish`)
+    await open("/settings"); await page.locator(".half > button").last().click(); await page.getByRole("alert").waitFor(); await check(page, `${locale} leaving with plants to finish`)
     expect(errors.filter((e) => !/status of 50[03]/.test(e)), locale).toEqual([])
     await context.close()
   })

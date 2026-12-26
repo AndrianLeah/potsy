@@ -63,30 +63,34 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
 </script>
 
 <template>
-  <div class="page" @click.capture="tap">
-    <header class="top">
+  <div class="page narrow-first" @click.capture="tap">
+    <div class="half stay">
+      <header class="top">
+        <div>
+          <h1>{{ t.tabs.today }}</h1>
+          <p ref="count" class="lead" role="status">{{ sub }}</p>
+        </div>
+        <Pot v-if="!unknown" ref="pot" :step="step" />
+      </header>
       <div>
-        <h1>{{ t.tabs.today }}</h1>
-        <p ref="count" class="lead" role="status">{{ sub }}</p>
+        <Connection />
+        <Row v-if="inCold.length" icon="cold" :title="t.tonight(when.degrees(sky.at(night)!.tmin))" :detail="t.shelter(names(inCold))"><Link @click="minded">{{ t.done }}</Link></Row>
+        <Row v-if="heat !== undefined" icon="today" :title="t.hotDay(when.degrees(heat))" :detail="t.hotAbout" />
+        <Row v-if="rainToday.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainToday))" />
+        <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>
       </div>
-      <Pot v-if="!unknown" ref="pot" :step="step" />
-    </header>
-    <div>
-      <Connection />
-      <Row v-if="inCold.length" icon="cold" :title="t.tonight(when.degrees(sky.at(night)!.tmin))" :detail="t.shelter(names(inCold))"><Link @click="minded">{{ t.done }}</Link></Row>
-      <Row v-if="heat !== undefined" icon="today" :title="t.hotDay(when.degrees(heat))" :detail="t.hotAbout" />
-      <Row v-if="rainToday.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainToday))" />
-      <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>
     </div>
-    <FirstDay v-if="!plants.length && !unknown" />
-    <Group v-for="g in list" :key="g.place?.id ?? ''" :title="g.place?.name ?? (places.length ? t.noPlace : '')" :action="g.left.length > 1 ? t.allWatered : undefined" @action="all(g)">
-      <CheckRow v-for="l in g.looks" :key="l.plant.id" :ref="(r) => { if (r) rows.set(l.plant.id, r as InstanceType<typeof CheckRow>) }" :look="l" />
-    </Group>
-    <Group v-for="d in days" :key="d.day" :title="first(when.on(d.day, today)[0])">
-      <Row v-if="d.day === today + 1 && rainNext.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainNext))" />
-      <Row v-for="l in d.looks" :key="l.plant.id" :title="l.plant.name" :detail="l.place?.name" :to="`/plant/${l.plant.id}`"><template #picture><Photo :id="l.plant.photo" :of="l.plant.id" /></template></Row>
-    </Group>
-    <Row v-if="plants.length && home && !home.town && session.me?.role === 'adult'" icon="area" :title="t.tellTown" :detail="t.areaAbout" to="/area" />
-    <WeatherBy v-if="weather" />
+    <div class="half">
+      <FirstDay v-if="!plants.length && !unknown" />
+      <Group v-for="g in list" :key="g.place?.id ?? ''" :title="g.place?.name ?? (places.length ? t.noPlace : '')" :action="g.left.length > 1 ? t.allWatered : undefined" @action="all(g)">
+        <CheckRow v-for="l in g.looks" :key="l.plant.id" :ref="(r) => { if (r) rows.set(l.plant.id, r as InstanceType<typeof CheckRow>) }" :look="l" />
+      </Group>
+      <Group v-for="d in days" :key="d.day" :title="first(when.on(d.day, today)[0])">
+        <Row v-if="d.day === today + 1 && rainNext.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainNext))" />
+        <Row v-for="l in d.looks" :key="l.plant.id" :title="l.plant.name" :detail="l.place?.name" :to="`/plant/${l.plant.id}`"><template #picture><Photo :id="l.plant.photo" :of="l.plant.id" /></template></Row>
+      </Group>
+      <Row v-if="plants.length && home && !home.town && session.me?.role === 'adult'" icon="area" :title="t.tellTown" :detail="t.areaAbout" to="/area" />
+      <WeatherBy v-if="weather" />
+    </div>
   </div>
 </template>

@@ -23,15 +23,19 @@ onMounted(() => {
 
 <template>
   <div ref="page" class="page">
-    <h1>{{ t.tabs.home }}</h1>
-    <Group :title="t.places" :action="places.length ? t.newOne : undefined" @action="router.push('/place/new')">
-      <Row v-for="p in places" :key="p.id" :icon="p.kind" :data-icon="p.kind" :title="p.name" :detail="describe(p)" :to="`/place/${p.id}`" @click="left = `/place/${p.id}`" />
-      <Button v-if="!places.length" second @click="router.push('/place/new')">{{ t.newPlace }}</Button>
-    </Group>
-    <Group :title="t.forEveryone">
-      <Row icon="area" data-icon="area" :title="t.area" :detail="home?.town ?? t.areaAbout" to="/area" @click="left = '/area'" />
-      <Row icon="family" data-icon="family" :title="t.family" :detail="t.count.people(members.length)" to="/family" @click="left = '/family'" />
-      <Row icon="settings" data-icon="settings" :title="t.settings" :detail="t.settingsAbout" to="/settings" @click="left = '/settings'" />
-    </Group>
+    <div class="half">
+      <h1>{{ t.tabs.home }}</h1>
+      <Group :title="t.places" :action="places.length ? t.newOne : undefined" @action="router.push('/place/new')">
+        <Row v-for="p in places" :key="p.id" :icon="p.kind" :data-icon="p.kind" :title="p.name" :detail="describe(p)" :to="`/place/${p.id}`" @click="left = `/place/${p.id}`" />
+        <Button v-if="!places.length" second @click="router.push('/place/new')">{{ t.newPlace }}</Button>
+      </Group>
+    </div>
+    <div class="half">
+      <Group :title="t.forEveryone">
+        <Row icon="area" data-icon="area" :title="t.area" :detail="home?.town ?? t.areaAbout" to="/area" @click="left = '/area'" />
+        <Row icon="family" data-icon="family" :title="t.family" :detail="t.count.people(members.length)" to="/family" @click="left = '/family'" />
+        <Row icon="settings" data-icon="settings" :title="t.settings" :detail="t.settingsAbout" to="/settings" @click="left = '/settings'" />
+      </Group>
+    </div>
   </div>
 </template>

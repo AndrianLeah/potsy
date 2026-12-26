@@ -17,19 +17,23 @@ function usePin(): void { wrong.value = ""; byPin.value = true }
 
 <template>
   <form class="page" @submit.prevent="send">
-    <Pot :step="5" />
-    <h1>Potsy</h1>
-    <p class="lead">{{ t.about }}</p>
-    <template v-if="!byPin">
-      <Button class="part" :busy="busy">{{ t.withFinger }}</Button>
-      <Button second type="button" @click="usePin">{{ t.usePin }}</Button>
-      <p v-if="wrong" role="alert">{{ wrong }}</p>
-    </template>
-    <template v-else>
-      <Field v-model="pin" class="part" :label="t.enterPin" icon="key" :wrong="wrong" inputmode="numeric" autocomplete="one-time-code" maxlength="12" @input="wrong = ''" />
-      <Button :busy="busy">{{ t.enter }}</Button>
-      <p>{{ t.pinFrom }}</p>
-      <Link v-if="!session.home" type="button" @click="router.push('/new')">{{ t.createHome }}</Link>
-    </template>
+    <div class="half">
+      <Pot :step="5" />
+      <h1>Potsy</h1>
+      <p class="lead">{{ t.about }}</p>
+    </div>
+    <div class="half">
+      <template v-if="!byPin">
+        <Button class="part" :busy="busy">{{ t.withFinger }}</Button>
+        <Button second type="button" @click="usePin">{{ t.usePin }}</Button>
+        <p v-if="wrong" role="alert">{{ wrong }}</p>
+      </template>
+      <template v-else>
+        <Field v-model="pin" class="part" :label="t.enterPin" icon="key" :wrong="wrong" inputmode="numeric" autocomplete="one-time-code" maxlength="12" @input="wrong = ''" />
+        <Button :busy="busy">{{ t.enter }}</Button>
+        <p>{{ t.pinFrom }}</p>
+        <Link v-if="!session.home" type="button" @click="router.push('/new')">{{ t.createHome }}</Link>
+      </template>
+    </div>
   </form>
 </template>

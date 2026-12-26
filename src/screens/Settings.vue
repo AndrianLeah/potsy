@@ -25,17 +25,21 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
 
 <template>
   <div class="page">
-    <Bar to="/home" />
-    <h1>{{ t.settings }}</h1>
-    <p class="lead">{{ session.me?.name }}</p>
-    <Group :title="t.alerts"><Reminders /><Wishes /></Group>
-    <Group :title="t.app">
-      <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
-      <p v-if="turnWrong" role="alert">{{ turnWrong }}</p>
-      <Row v-if="toInstall" icon="addbox" :title="t.install" to="/install" />
-      <Row icon="plants" :title="t.sources" to="/sources" />
-    </Group>
-    <Link class="part" :disabled="busy" @click="out">{{ t.signOut }}</Link>
-    <p v-if="wrong || warned" role="alert">{{ wrong || t.leaveLoses(t.count.unfinished(adding.plants.length)) }}</p>
+    <div class="half">
+      <Bar to="/home" />
+      <h1>{{ t.settings }}</h1>
+      <p class="lead">{{ session.me?.name }}</p>
+      <Group :title="t.alerts"><Reminders /><Wishes /></Group>
+    </div>
+    <div class="half">
+      <Group :title="t.app">
+        <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
+        <p v-if="turnWrong" role="alert">{{ turnWrong }}</p>
+        <Row v-if="toInstall" icon="addbox" :title="t.install" to="/install" />
+        <Row icon="plants" :title="t.sources" to="/sources" />
+      </Group>
+      <Link class="part" :disabled="busy" @click="out">{{ t.signOut }}</Link>
+      <p v-if="wrong || warned" role="alert">{{ wrong || t.leaveLoses(t.count.unfinished(adding.plants.length)) }}</p>
+    </div>
   </div>
 </template>

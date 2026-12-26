@@ -14,11 +14,15 @@ const { wrong, busy, send } = useSend(async () => { await createHome(setup.value
 
 <template>
   <form class="page" @submit.prevent="send">
-    <Pot :step="1" />
-    <h1>{{ t.newHome }}</h1>
-    <p class="lead">{{ t.newHomeAbout }}</p>
-    <Field v-model="name" class="part" above :label="t.yourName" icon="family" autocomplete="given-name" maxlength="40" />
-    <Field v-model="setup" above :label="t.setupCode" icon="key" :wrong="wrong" autocomplete="off" autocapitalize="off" spellcheck="false" @input="wrong = ''" />
-    <Button :busy="busy">{{ t.create }}</Button>
+    <div class="half">
+      <Pot :step="1" />
+      <h1>{{ t.newHome }}</h1>
+      <p class="lead">{{ t.newHomeAbout }}</p>
+    </div>
+    <div class="half">
+      <Field v-model="name" class="part" above :label="t.yourName" icon="family" autocomplete="given-name" maxlength="40" />
+      <Field v-model="setup" above :label="t.setupCode" icon="key" :wrong="wrong" autocomplete="off" autocapitalize="off" spellcheck="false" @input="wrong = ''" />
+      <Button :busy="busy">{{ t.create }}</Button>
+    </div>
   </form>
 </template>

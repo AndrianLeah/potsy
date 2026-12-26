@@ -87,26 +87,30 @@ const { wrong, send: add } = useSend(async () => {
 
 <template>
   <div v-if="plant" ref="page" class="page">
-    <Bar to="/plants" :action="t.edit" @action="router.push(`/plant/${id}/edit`)" />
-    <Photo :id="plant.photo" large :of="id"><Mark v-if="markOf(id)" :kind="markOf(id)!" /></Photo>
-    <template v-if="!plant.photo">
-      <Camera ref="camera" from="either" @photos="files = $event; add()" />
-      <Link class="add" @click="camera!.open()">{{ t.addPhoto }}</Link>
-      <p v-if="wrong" role="alert">{{ wrong }}</p>
-    </template>
-    <h1>{{ plant.name }}</h1>
-    <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
-    <div class="answers part" aria-live="polite">
-      <template v-if="said"><b class="said">{{ said }}</b><Link :aria-disabled="early || undefined" @click="undo(last!.id)">{{ t.undo }}</Link></template>
-      <template v-else><Button second :aria-disabled="early || undefined" @click="answer('moist', $event)">{{ t.moist }}</Button><Button :aria-disabled="early || undefined" @click="answer('watered', $event)">{{ t.watered }}</Button></template>
+    <div class="half stay">
+      <Bar to="/plants" :action="t.edit" @action="router.push(`/plant/${id}/edit`)" />
+      <Photo :id="plant.photo" large :of="id"><Mark v-if="markOf(id)" :kind="markOf(id)!" /></Photo>
+      <template v-if="!plant.photo">
+        <Camera ref="camera" from="either" @photos="files = $event; add()" />
+        <Link class="add" @click="camera!.open()">{{ t.addPhoto }}</Link>
+        <p v-if="wrong" role="alert">{{ wrong }}</p>
+      </template>
+      <h1>{{ plant.name }}</h1>
+      <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
+      <div class="answers part" aria-live="polite">
+        <template v-if="said"><b class="said">{{ said }}</b><Link :aria-disabled="early || undefined" @click="undo(last!.id)">{{ t.undo }}</Link></template>
+        <template v-else><Button second :aria-disabled="early || undefined" @click="answer('moist', $event)">{{ t.moist }}</Button><Button :aria-disabled="early || undefined" @click="answer('watered', $event)">{{ t.watered }}</Button></template>
+      </div>
     </div>
-    <Soil v-if="look" :look="look" />
-    <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :aria-disabled="early || undefined" @click="undo(repot)">{{ t.undo }}</Link></Row>
-    <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link :aria-disabled="early || undefined" @click="moved">{{ t.repotted }}</Link></Row>
-    <Care :plant="plant" />
-    <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">
-      <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
-    </Group>
+    <div class="half">
+      <Soil v-if="look" :look="look" />
+      <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :aria-disabled="early || undefined" @click="undo(repot)">{{ t.undo }}</Link></Row>
+      <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link :aria-disabled="early || undefined" @click="moved">{{ t.repotted }}</Link></Row>
+      <Care :plant="plant" />
+      <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">
+        <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
+      </Group>
+    </div>
   </div>
 </template>
 

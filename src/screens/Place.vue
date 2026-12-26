@@ -31,23 +31,27 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
 
 <template>
   <div v-if="place" class="page">
-    <Bar to="/home" :action="t.edit" @action="router.push(`/place/${id}/edit`)" />
-    <h1>{{ place.name }}</h1>
-    <p class="lead">{{ describe(place) }}</p>
-    <div class="facts">
-      <Fact go :label="t.facing" :value="place.faces ? t.faces[place.faces] : t.notSure" :open="!place.faces" @click="asked = 'faces'" />
-      <Fact go :label="t.sun" :value="place.sun === null ? t.notSure : when.hours(place.sun)" :open="place.sun === null" @click="asked = 'sun'" />
-      <Switch v-if="place.kind !== 'room'" :label="t.rain" :on="place.rain === 1" @click="save({ rain: place.rain ? 0 : 1 })" />
+    <div class="half">
+      <Bar to="/home" :action="t.edit" @action="router.push(`/place/${id}/edit`)" />
+      <h1>{{ place.name }}</h1>
+      <p class="lead">{{ describe(place) }}</p>
+      <div class="facts">
+        <Fact go :label="t.facing" :value="place.faces ? t.faces[place.faces] : t.notSure" :open="!place.faces" @click="asked = 'faces'" />
+        <Fact go :label="t.sun" :value="place.sun === null ? t.notSure : when.hours(place.sun)" :open="place.sun === null" @click="asked = 'sun'" />
+        <Switch v-if="place.kind !== 'room'" :label="t.rain" :on="place.rain === 1" @click="save({ rain: place.rain ? 0 : 1 })" />
+      </div>
     </div>
-    <Group v-if="learnt" :title="t.learntHere"><p>{{ learnt }}</p></Group>
-    <Group v-if="plantsIn.get(id)" :title="t.tabs.plants">
-      <PlantRow v-for="p in plantsIn.get(id)" :key="p.id" :plant="p" />
-    </Group>
-    <Sheet v-if="asked === 'faces'" :title="t.facing" @close="asked = undefined">
-      <Choice :label="t.facing" :options="faces" :model-value="place.faces ?? ''" @update:model-value="save({ faces: $event || null })" />
-    </Sheet>
-    <Sheet v-if="asked === 'sun'" :title="t.sun" @close="asked = undefined">
-      <Choice :label="t.sun" :options="suns" :model-value="place.sun === null ? '' : String(place.sun)" @update:model-value="save({ sun: $event ? Number($event) : null })" />
-    </Sheet>
+    <div class="half">
+      <Group v-if="learnt" :title="t.learntHere"><p>{{ learnt }}</p></Group>
+      <Group v-if="plantsIn.get(id)" :title="t.tabs.plants">
+        <PlantRow v-for="p in plantsIn.get(id)" :key="p.id" :plant="p" />
+      </Group>
+      <Sheet v-if="asked === 'faces'" :title="t.facing" @close="asked = undefined">
+        <Choice :label="t.facing" :options="faces" :model-value="place.faces ?? ''" @update:model-value="save({ faces: $event || null })" />
+      </Sheet>
+      <Sheet v-if="asked === 'sun'" :title="t.sun" @close="asked = undefined">
+        <Choice :label="t.sun" :options="suns" :model-value="place.sun === null ? '' : String(place.sun)" @update:model-value="save({ sun: $event ? Number($event) : null })" />
+      </Sheet>
+    </div>
   </div>
 </template>

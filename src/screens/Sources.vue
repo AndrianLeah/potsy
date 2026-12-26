@@ -17,13 +17,19 @@ const all: { what: string; who: string; at: string }[] = [
 
 <template>
   <div class="page">
-    <Bar to="/settings" />
-    <h1>{{ t.sources }}</h1>
-    <div class="facts">
-      <div class="own"><b>{{ credits.care }}</b><span>{{ credits.own }}</span></div>
-      <a v-for="s in all" :key="s.what" :href="s.at" target="_blank" rel="noopener"><b>{{ s.what }}</b><span>{{ s.who }}</span></a>
+    <div class="half">
+      <Bar to="/settings" />
+      <h1>{{ t.sources }}</h1>
     </div>
-    <p class="part">{{ t.adapted }} <a class="credit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">{{ BY }}</a></p>
+    <div class="half far">
+      <div class="facts">
+        <div class="own"><b>{{ credits.care }}</b><span>{{ credits.own }}</span></div>
+        <a v-for="s in all" :key="s.what" :href="s.at" target="_blank" rel="noopener"><b>{{ s.what }}</b><span>{{ s.who }}</span></a>
+      </div>
+    </div>
+    <div class="half">
+      <p class="part">{{ t.adapted }} <a class="credit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">{{ BY }}</a></p>
+    </div>
   </div>
 </template>
 
