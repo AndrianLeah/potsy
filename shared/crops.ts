@@ -75,7 +75,7 @@ const NONE = { last: 46, first: 349 }, UNKNOWN = { last: 79, late: 93, first: 32
 /** The windows still open or to come, the nearest first. */
 export function windows(crop: Crop, home: Pick<Home, "lat" | "frost_last" | "frost_late" | "frost_first">, today: number): Window[] {
   const south = (home.lat ?? 45) < 0, turn = (day: number) => (south ? ((day + 181) % 365) + 1 : day)
-  const pick = (is: number | null, none: number, unknown: number) => (is === null ? turn(unknown) : is === 0 ? turn(none) : is)
+  const pick = (is: number | null, none: number, unknown: number) => (typeof is !== "number" ? turn(unknown) : is === 0 ? turn(none) : is)
   const last = crop.tender ? pick(home.frost_late, NONE.last, UNKNOWN.late) : pick(home.frost_last, NONE.last, UNKNOWN.last), first = pick(home.frost_first, NONE.first, UNKNOWN.first)
   const year = new Date(today * DAY).getUTCFullYear(), out: Window[] = []
   for (let y = year - 1; y <= year + 1; y++) {
@@ -140,7 +140,7 @@ function grown(life: Life, day: number): number { let sum = life.ahead; for (let
 export function stageOf(plant: Plant, answers: readonly Answer[], place: Place | undefined, sky: Sky, today: number, pace = 1): Stage | undefined {
   const life = lifeOf(plant, answers, place, sky)
   if (!life) return
-  const { crop, sown, planted, picked } = life, dates = { ...(sown !== undefined && { sown }), ...(planted !== undefined && { planted }), picked: picked.length, ...(picked.length && { last: picked.at(-1)! }) }
+  const { sown, planted, picked } = life, dates = { ...(sown !== undefined && { sown }), ...(planted !== undefined && { planted }), picked: picked.length, ...(picked.length && { last: picked.at(-1)! }) }
   if (sown === undefined && planted === undefined) return { step: "ready", ...dates }
   if (life.bed) return { step: "bed", ...dates }
   const need = life.need * pace
@@ -184,4 +184,4 @@ export function thirst(plant: Plant, answers: readonly Answer[], place: Place | 
 const YEARS = 3
 /** The crops of the past that grew in this soil too short a time ago. Pots get new soil. */
 export const clashes = (crop: Crop, past: readonly Plant[], now: number): Plant[] =>
-  past.filter((p) => p.ended !== null && p.pot === "ground" && now - p.ended < YEARS * 365 * DAY && cropOf(p)?.family === crop.family)
+  past.filter((p) => p.ended && p.pot === "ground" && now - p.ended < YEARS * 365 * DAY && cropOf(p)?.family === crop.family)

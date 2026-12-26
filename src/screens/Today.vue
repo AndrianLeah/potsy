@@ -14,14 +14,17 @@ import Photo from "../parts/Photo.vue"
 import Pot from "../parts/Pot.vue"
 import Row from "../parts/Row.vue"
 import WeatherBy from "../parts/WeatherBy.vue"
+import { asks, back, phase, trip } from "../store/away.ts"
+import { news } from "../store/garden.ts"
 import { home, places, plants, sky, unknown, when } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { reminders } from "../store/push.ts"
 import { session } from "../store/session.ts"
 import { change, heard } from "../store/sync.ts"
-import { heat, inCold, left, list, type Listed, night, soon, spared, today, total } from "../store/today.ts"
+import { heat, inCold, left, list, type Listed, looks, night, soon, spared, today, total } from "../store/today.ts"
+import { openOf, tell, toAsk, triedText } from "../store/trouble.ts"
 import { again } from "../taps.ts"
-import { first, listed } from "../when.ts"
+import { first, listed, said } from "../when.ts"
 import { lang, t } from "../words/index.ts"
 
 const router = useRouter(), count = ref<HTMLElement>(), pot = ref<InstanceType<typeof Pot>>()
@@ -49,8 +52,10 @@ const days = computed(() => (next.value.length || !rainNext.value.length ? next.
 const weather = computed(() => inCold.value.length || heat.value !== undefined || rainToday.value.length || rainNext.value.length)
 const mayBeReminded = computed(() => device !== "computer" && reminders.value !== "on" && plants.value.length && house.member.get(session.me?.id ?? "")?.remind === 1)
 
+const adult = computed(() => session.me?.role === "adult")
+
 /** A night may fail, three in a row need someone. What this phone knew before it was opened does not count. */
-const copyStopped = computed(() => session.me?.role === "adult" && heard.value > 0 && !!home.value?.copied && heard.value - home.value.copied > 3 * DAY)
+const copyStopped = computed(() => adult.value && heard.value > 0 && !!home.value?.copied && heard.value - home.value.copied > 3 * DAY)
 
 /** The rows, for what moves in each when a whole place is answered. */
 let rows = new Map<string, InstanceType<typeof CheckRow>>()
@@ -61,6 +66,17 @@ async function all(g: Listed): Promise<void> {
   void change(...ids.map((plant) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant, kind: "all", at } })))
   await nextTick()
   ids.forEach((id, i) => { rows.get(id)?.show("watered", undefined, i * 90) })
+}
+/** On the evening before a holiday, those that as they are now would not last until the return. */
+const dry = computed(() => (phase.value === "eve" ? [...looks.value.values()].filter((l) => !l.said && l.due < trip.value!.to).map((l) => l.plant) : []))
+function allNow(): void { buzz(18); const at = Date.now(); void change(...dry.value.map(({ id: plant }) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant, kind: "all", at } }))) }
+function returned(watered: boolean): void { buzz(12); void change(...back(watered)) }
+/** Still the same: its page goes on with the next cause. */
+function mended(plant: string, how: "same" | "better"): void {
+  buzz(12)
+  const is = openOf(plant)!
+  void change(tell(plant, how))
+  if (how === "same") void router.push({ path: `/today/${plant}/help`, query: { see: is.symptom, how: is.detail } })
 }
 /** They are in, or covered: for everyone, as long as it stays cold. */
 function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant: p.id, kind: "seen", at: Date.now() } }))) }
@@ -78,9 +94,14 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
       </header>
       <div>
         <Connection />
+        <Row v-if="asks && adult" icon="away" :title="t.wereWatered" :detail="t.wereWateredAbout"><Link @click="returned(false)">{{ t.no }}</Link><Link @click="returned(true)">{{ t.yes }}</Link></Row>
+        <Row v-else-if="phase === 'eve'" icon="away" :title="t.leaving" :detail="dry.length ? t.waterBefore(names(dry)) : t.awayQuiet" to="/away"><Link v-if="dry.length" @click="allNow">{{ t.allWatered }}</Link></Row>
+        <Row v-else-if="phase === 'away'" icon="away" :title="t.awayUntil(when.date(trip!.to))" :detail="t.awayQuiet" to="/away" />
         <Row v-if="inCold.length" icon="cold" :title="t.tonight(when.degrees(sky.at(night)!.tmin))" :detail="t.shelter(names(inCold))"><Link @click="minded">{{ t.done }}</Link></Row>
         <Row v-if="heat !== undefined" icon="today" :title="t.hotDay(when.degrees(heat))" :detail="t.hotAbout" />
         <Row v-if="rainToday.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainToday))" />
+        <Row v-for="n in news" :key="n.place.id" :icon="n.place.kind" :title="n.place.name" :detail="said(...(n.pick.length ? [t.toPick(names(n.pick))] : []), ...(n.out.length ? [t.toMoveOut(names(n.out))] : []))" :to="`/place/${n.place.id}`" />
+        <Row v-for="{ plant, is } in toAsk" :key="plant.id" icon="help" :title="t.isBetter(plant.name)" :detail="t.pair(t.symptoms[is.symptom], triedText(is))" :to="`/today/${plant.id}/help`"><Link @click="mended(plant.id, 'same')">{{ t.same }}</Link><Link @click="mended(plant.id, 'better')">{{ t.better }}</Link></Row>
         <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>
         <Row v-if="copyStopped" icon="save" :title="t.copyStopped" :detail="t.copyStoppedAbout" to="/settings" />
       </div>
@@ -94,7 +115,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
         <Row v-if="d.day === today + 1 && rainNext.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainNext))" />
         <Row v-for="l in d.looks" :key="l.plant.id" :title="l.plant.name" :detail="l.place?.name" :to="`/today/${l.plant.id}`"><template #picture><Photo :id="l.plant.photo" :of="l.plant.id" /></template></Row>
       </Group>
-      <Row v-if="plants.length && home && !home.town && session.me?.role === 'adult'" icon="area" :title="t.tellTown" :detail="t.areaAbout" to="/area" />
+      <Row v-if="plants.length && home && !home.town && adult" icon="area" :title="t.tellTown" :detail="t.areaAbout" to="/area" />
       <WeatherBy v-if="weather" />
     </div>
   </div>

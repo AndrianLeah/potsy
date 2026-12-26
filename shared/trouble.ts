@@ -32,6 +32,7 @@ export interface Signs {
   /** Days since it got a new pot. */ repotted?: number
   /** The season in which little grows. */ winter?: boolean
   out?: boolean
+  /** No pot around it. */ ground?: boolean
   /** Hours of sun, too few or too many for it. */ dim?: number; bright?: number
 }
 export interface Guess { cause: Cause; /** What speaks for it, among the things the app knows. */ sign?: Sign }
@@ -83,7 +84,7 @@ function heard(cause: Cause, s: Signs): [number, Sign?] {
     case "cold": return s.cold === undefined ? [0] : [5, "cold"]
     case "heat": return s.hot === undefined ? [0] : [5, "hot"]
     case "lime": return s.lime ? [4, "hard"] : [s.lime === false ? -1.5 : 0]
-    case "pot": return s.faster ? [5, "faster"] : [0]
+    case "pot": return s.ground ? [-Infinity] : s.faster ? [5, "faster"] : [0]
     case "moved": return s.repotted === undefined ? [0] : [4, "repotted"]
     case "rest": return s.winter ? [5, "winter"] : [s.winter === false ? -Infinity : 0]
     case "light": return s.dim === undefined ? [0] : [3, "dim"]
@@ -129,7 +130,7 @@ export function signsOf(plant: Plant, place: Place | undefined, answers: readonl
   // the light of these two weeks, against that of the whole year
   const light = Array.from({ length: 14 }, (_, i) => sky.typical(today - i, false)).reduce((a, b) => a + b) / 14, sun = out ? place!.sun : null
   return {
-    looks: looked.length, moist: looked.filter((a) => a.kind === "moist").length, waters, late, out, winter: light < 0.9,
+    looks: looked.length, moist: looked.filter((a) => a.kind === "moist").length, waters, late, out, ground: spot?.ground ?? false, winter: light < 0.9,
     ...(out && cold < shelterOf(plant) && { cold }), ...(out && hot >= WARM && { hot }),
     ...(home && home.hardness !== null && { lime: care.soft && home.hardness > LIMY }),
     ...(changed(soil.past) < 0 && { faster: true }),

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
+import { outside } from "../../shared/base.ts"
+import { cropOf } from "../../shared/crops.ts"
 import type { Plant } from "../../shared/types.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -28,10 +30,12 @@ import { t } from "../words/index.ts"
 const id = String(useRoute().params.id), router = useRouter(), old = house.plant.get(id), parent = `/plant/${id}`
 if (!old) void router.replace("/plants")
 
-const name = ref(old?.name ?? ""), type = ref(old?.type ?? null), species = ref(old?.species ?? null), wild = ref(old?.wild ?? null), photo = ref(old?.photo ?? null), pot = ref(old?.pot ?? "medium"), place = ref<string>((old && placeOf(old)?.id) ?? "")
+const name = ref(old?.name ?? ""), type = ref(old?.type ?? null), species = ref(old?.species ?? null), wild = ref(old?.wild ?? null), photo = ref(old?.photo ?? null), pot = ref(old?.pot ?? "medium"), place = ref<string>((old && placeOf(old)?.id) ?? ""), amount = ref(old?.amount ?? "")
 const camera = ref<InstanceType<typeof Camera>>(), choosing = ref<"what" | "type">(), removing = ref(false)
 const where = computed((): [string, string][] => [...places.value.map((p): [string, string] => [p.id, p.name]), ["", t.noPlace]])
-const pots = (["small", "medium", "large", "ground"] as const).map((k) => [k as Plant["pot"], t.pots[k]] as const)
+/** Outside there may be a raised bed too. */
+const open = computed(() => outside(places.value.find((p) => p.id === place.value))), crop = computed(() => open.value && cropOf({ species: species.value, type: type.value }) !== undefined)
+const pots = computed(() => (["small", "medium", "large", ...(open.value || pot.value === "bed" ? ["bed" as const] : []), "ground"] as const).map((k) => [k as Plant["pot"], k === "bed" ? t.bedPot : t.pots[k]] as const))
 
 function is(m: Match): void {
   const now = become(m, name.value, plants.value.map((p) => p.name))
@@ -48,7 +52,7 @@ function unused(id: string | null): void { if (id && id !== kept) void discard(i
 onBeforeUnmount(() => { unused(photo.value) })
 async function save(): Promise<void> {
   if (busy.value) return
-  const now: Partial<Plant> = { name: name.value.trim() || old!.name, type: type.value, species: species.value, wild: wild.value, place: place.value || null, pot: pot.value, photo: photo.value }
+  const now: Partial<Plant> = { name: name.value.trim() || old!.name, type: type.value, species: species.value, wild: wild.value, place: place.value || null, pot: pot.value, photo: photo.value, amount: amount.value.trim() || null }
   const set = changed({ ...old!, place: placeOf(old!)?.id ?? null }, now)
   if (set.photo) { give([{ id: set.photo, plant: id }]); const before = kept; kept = set.photo; unused(before) }
   if (Object.keys(set).length) await change({ table: "plant", id, set })
@@ -77,6 +81,7 @@ async function remove(): Promise<void> {
     <div class="half">
       <Group :title="t.place"><Choice v-model="place" :label="t.place" :options="where" /></Group>
       <Group :title="t.pot"><Choice v-model="pot" :label="t.pot" :options="pots" /></Group>
+      <Field v-if="crop" v-model="amount" :label="t.amount" above icon="sow" class="part" autocomplete="off" maxlength="20" />
       <Button class="part" :busy="busy">{{ t.save }}</Button>
       <Link v-if="session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlant }}</Link>
       <What v-if="choosing === 'what'" :photo="photo" :type="species ? undefined : type" @close="choosing = undefined" @match="is" @type="onlyType" />

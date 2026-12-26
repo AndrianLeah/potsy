@@ -4,6 +4,7 @@ import { device, installed } from "./device.ts"
 import { calm } from "./effects.ts"
 import Add from "./screens/Add.vue"
 import Area from "./screens/Area.vue"
+import Away from "./screens/Away.vue"
 import Bin from "./screens/Bin.vue"
 import Enter from "./screens/Enter.vue"
 import Family from "./screens/Family.vue"
@@ -20,6 +21,8 @@ import PlantForm from "./screens/PlantForm.vue"
 import Plants from "./screens/Plants.vue"
 import Settings from "./screens/Settings.vue"
 import Sources from "./screens/Sources.vue"
+import Sow from "./screens/Sow.vue"
+import Trouble from "./screens/Trouble.vue"
 import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
 import { session } from "./store/session.ts"
@@ -44,8 +47,10 @@ export const router = createRouter({
   routes: [
     { path: "/", component: Today, meta: today },
     { path: "/today/:id", component: Plant, props: true, meta: today },
+    { path: "/today/:id/help", component: Trouble, props: true, meta: today },
     { path: "/plants", component: Plants, meta: plants },
     { path: "/plant/:id", component: Plant, props: true, meta: plants },
+    { path: "/plant/:id/help", component: Trouble, props: true, meta: plants },
     { path: "/plant/:id/edit", component: PlantForm, meta: { ...plants, form: true } },
     { path: "/bin", component: Bin, meta: plants },
     { path: "/add", component: Add, meta: adding },
@@ -55,7 +60,9 @@ export const router = createRouter({
     { path: "/home", component: Home, meta: home },
     { path: "/place/new", component: PlaceForm, meta: { ...home, form: true } },
     { path: "/place/:id", component: Place, props: true, meta: home },
+    { path: "/place/:id/sow", component: Sow, props: true, meta: home },
     { path: "/place/:id/edit", component: PlaceForm, meta: { ...home, form: true } },
+    { path: "/away", component: Away, meta: home },
     { path: "/area", component: Area, meta: home },
     { path: "/family", component: Family, meta: home },
     { path: "/family/:id", component: Person, props: true, meta: home },

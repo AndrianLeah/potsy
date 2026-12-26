@@ -7,6 +7,7 @@ import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
 import Camera from "../parts/Camera.vue"
 import Care from "../parts/Care.vue"
+import Crop from "../parts/Crop.vue"
 import Fact from "../parts/Fact.vue"
 import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
@@ -14,12 +15,14 @@ import Mark from "../parts/Mark.vue"
 import Photo from "../parts/Photo.vue"
 import Row from "../parts/Row.vue"
 import Soil from "../parts/Soil.vue"
+import { isCrop, overText } from "../store/garden.ts"
 import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, placeOf, when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
 import { give, keepPhoto } from "../store/photos.ts"
 import { useSend } from "../store/send.ts"
 import { change } from "../store/sync.ts"
 import { looks } from "../store/today.ts"
+import { openOf, triedText } from "../store/trouble.ts"
 import { justChanged } from "../taps.ts"
 import { first } from "../when.ts"
 import { t } from "../words/index.ts"
@@ -56,8 +59,10 @@ async function answer(kind: Kind, e: Event): Promise<void> {
   move(page.value!.querySelector(".checks .fact"), [{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: POP })
 }
 function undo(id: string): void { if (early.value) return; buzz(6); void change({ table: "answer", id, set: { undone: 1 } }) }
+/** Not over after all. */
+function goOn(): void { buzz(12); void change({ table: "plant", id, set: { ended: null } }) }
 
-const look = computed(() => looks.value.get(id))
+const look = computed(() => looks.value.get(id)), trouble = computed(() => openOf(id))
 /** This pot no longer dries as it used to: how many days it takes now, and how many before. */
 const unlike = computed(() => {
   const s = look.value?.soil, by = s && changed(s.past)
@@ -98,14 +103,17 @@ const { wrong, send: add } = useSend(async () => {
       <h1>{{ plant.name }}</h1>
       <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
       <div class="answers part" aria-live="polite">
-        <template v-if="said"><b class="said">{{ said }}</b><Link :aria-disabled="early || undefined" @click="undo(last!.id)">{{ t.undo }}</Link></template>
+        <template v-if="plant.ended"><b class="said">{{ overText(plant) }}</b><Link @click="goOn">{{ t.putBack }}</Link></template>
+        <template v-else-if="said"><b class="said">{{ said }}</b><Link :aria-disabled="early || undefined" @click="undo(last!.id)">{{ t.undo }}</Link></template>
         <template v-else><Button second :aria-disabled="early || undefined" @click="answer('moist', $event)">{{ t.moist }}</Button><Button :aria-disabled="early || undefined" @click="answer('watered', $event)">{{ t.watered }}</Button></template>
       </div>
     </div>
     <div class="half">
+      <Crop v-if="!plant.ended && isCrop(plant)" :plant="plant" />
       <Soil v-if="look" :look="look" />
       <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :aria-disabled="early || undefined" @click="undo(repot)">{{ t.undo }}</Link></Row>
       <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link :aria-disabled="early || undefined" @click="moved">{{ t.repotted }}</Link></Row>
+      <Row v-if="!plant.ended" icon="help" :title="trouble ? t.symptoms[trouble.symptom] : t.wrong" :detail="trouble ? triedText(trouble) : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
       <Care :plant="plant" />
       <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">
         <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>

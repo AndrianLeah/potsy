@@ -29,6 +29,10 @@ const MOVES: Partial<Record<IconName, (part: Part) => void>> = {
   // someone sits on the sofa
   room(p) { move(p("a"), [still, to("scale(1.1, .74)", 0.3), to("scale(.95, 1.12)", 0.6), still], { duration: 460 }) },
   garden(p) { (["a", "b"] as const).forEach((k, i) => move(p(k), [to("scale(0)"), still], { duration: 480, delay: i * 130, easing: POP, fill: "backwards" })) },
+  // the seed drops into the furrow
+  sow(p) { move(p("a"), [to("translateY(-7px)"), to("translateY(3px) scaleY(.9)", 0.6), still], { duration: 480 }) },
+  // the suitcase hops off
+  away(p) { move(p("a"), [still, to("translateY(-4px) rotate(-6deg)", 0.35), to("translateY(1px)", 0.7), still], { duration: 480 }) },
   family(p) { (["a", "b"] as const).forEach((k, i) => move(p(k), [still, to("translateY(-5px)"), still], { duration: 340, delay: i * 140 })) },
   settings(p) {
     move(p("a"), [still, to("translateX(-7px)"), still], { duration: 560 })

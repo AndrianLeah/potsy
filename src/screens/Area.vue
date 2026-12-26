@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Where the home is: from this come rain, frost, heat and how fast the pots dry.
 import { computed, ref, watch } from "vue"
+import { DAY } from "../../shared/day.ts"
 import Bar from "../parts/Bar.vue"
 import Fact from "../parts/Fact.vue"
 import Field from "../parts/Field.vue"
@@ -41,6 +42,8 @@ const { wrong, busy, send } = useSend(async () => {
 })
 function choose(town: Town): void { chosen = town; void send() }
 
+/** The last frost of most springs there. */
+const frost = computed(() => { const f = home.value?.frost_last; return typeof f !== "number" ? "" : f ? when.date(Date.UTC(2025, 0, f) / DAY) : t.rarelyFreezes })
 const days = computed(() => [today.value, today.value + 1].flatMap((day) => {
   const w = sky.value.at(day), range = w && `${Math.round(w.tmin) + 0} / ${when.degrees(w.tmax)}`
   return range ? [{ day, value: w.rain >= 1 ? t.pair(range, when.rain(w.rain)) : range }] : []
@@ -65,8 +68,8 @@ const days = computed(() => [today.value, today.value + 1].flatMap((day) => {
         <a v-else class="credit" href="https://www.geonames.org/" target="_blank" rel="noopener">{{ t.townsBy }}</a>
       </div>
       <Group v-if="home?.town && !found" :title="home.town">
-        <div v-if="days.length" class="facts"><Fact v-for="d in days" :key="d.day" :label="first(when.on(d.day, today)[0])" :value="d.value" /></div>
-        <WeatherBy v-if="days.length" />
+        <div v-if="days.length || frost" class="facts"><Fact v-for="d in days" :key="d.day" :label="first(when.on(d.day, today)[0])" :value="d.value" /><Fact v-if="frost" :label="t.lastFrost" :value="frost" /></div>
+        <WeatherBy v-if="days.length || frost" />
       </Group>
       <Tap v-if="!found" />
     </div>

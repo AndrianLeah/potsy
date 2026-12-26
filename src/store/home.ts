@@ -25,7 +25,9 @@ function group<T>(all: Iterable<T>, key: (x: T) => string): Map<string, T[]> {
 const byName = new Intl.Collator(lang, { numeric: true, sensitivity: "base" }).compare
 export const members = computed(() => [...house.member.values()].filter((m) => !m.removed).sort((a, b) => byName(a.name, b.name)))
 export const places = computed(() => [...house.place.values()].filter((p) => !p.removed).sort((a, b) => a.position - b.position || byName(a.name, b.name)))
-export const plants = computed(() => [...house.plant.values()].filter((p) => !p.removed).sort((a, b) => byName(a.name, b.name)))
+export const plants = computed(() => [...house.plant.values()].filter((p) => !p.removed && !p.ended).sort((a, b) => byName(a.name, b.name)))
+/** Crops that are over, the last one first: out of the lists, but the soil remembers them. */
+export const past = computed(() => [...house.plant.values()].filter((p) => !p.removed && p.ended).sort((a, b) => b.ended! - a.ended!))
 /** In the bin, the last one first: 1 is not a moment, it is one that is gone. */
 export const binned = computed(() => [...house.plant.values()].filter((p) => p.removed > 1).sort((a, b) => b.removed - a.removed))
 /** Where a plant is, or "" when its place is gone or was never chosen. */
