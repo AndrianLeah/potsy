@@ -276,6 +276,7 @@ export default {
   copyStopped: "밤마다 하는 복사가 멈췄어요",
   copyStoppedAbout: "GitHub 키가 만료됐을 수 있어요",
   dropHere: "사진을 여기에 놓기",
+  pickPhotos: "또는 컴퓨터에서 고르기",
   sources: "데이터 출처",
   adapted: "CC BY 라이선스 데이터는 줄이고 다시 정리했어요.",
   credits: { species: "종과 학명", wild: "유럽 식물: 빛, 물, 온도", names: "일반 이름", photos: "사진으로 찾은 이름", weather: "날씨", towns: "지명", care: "흔한 식물 돌보기", own: "대학, 식물원, 원예 협회의 자료를 우리 표현으로 정리", font: "글꼴" },

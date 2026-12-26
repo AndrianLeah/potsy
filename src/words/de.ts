@@ -280,6 +280,7 @@ export default {
   copyStopped: "Die nächtliche Kopie steht still",
   copyStoppedAbout: "Vielleicht ist der GitHub-Schlüssel abgelaufen",
   dropHere: "Fotos hier ablegen",
+  pickPhotos: "oder vom Computer auswählen",
   sources: "Woher die Daten kommen",
   adapted: "Die Daten unter CC BY wurden gekürzt und neu geordnet.",
   credits: { species: "Arten und wissenschaftliche Namen", wild: "Pflanzen Europas: Licht, Wasser, Wärme", names: "Gebräuchliche Namen", photos: "Namen nach Fotos", weather: "Wetter", towns: "Orte", care: "Pflege häufiger Pflanzen", own: "Universitäten, botanische Gärten und Gartenbauvereine, in eigenen Worten", font: "Schrift" },

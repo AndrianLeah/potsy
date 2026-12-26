@@ -50,7 +50,7 @@ test("a town is looked up by name, through us", async () => {
 
 test("the town and its weather reach the other phones, and it leaves rounded", async () => {
   const elena = await home(), bruno = await person(elena), before = await sync(bruno)
-  expect(before.rows.home).toEqual([{ id: "home", rev: expect.any(Number), town: null, lat: null, tz: "Europe/Rome", hardness: null }])
+  expect(before.rows.home).toEqual([{ id: "home", rev: expect.any(Number), town: null, lat: null, tz: "Europe/Rome", hardness: null, copied: null, photos: 0 }])
   expect((await put(elena, MILANO)).status).toBe(200)
   expect(asked).toHaveLength(1)
   expect(Object.fromEntries(asked[0]!.searchParams)).toMatchObject({ latitude: "45.46", longitude: "9.19", timezone: "Europe/Rome", past_days: "92" })

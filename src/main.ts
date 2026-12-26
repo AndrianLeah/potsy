@@ -41,7 +41,7 @@ function start(): void {
   watch(() => session.me !== null, (isIn) => { if (isIn) void lookAtReminders() })
   watch([left, unknown, () => session.me], number)
   // a message was tapped while the app was open; never away from something half written
-  navigator.serviceWorker?.addEventListener("message", () => { if (router.currentRoute.value.meta.tab) void router.push("/") })
+  navigator.serviceWorker?.addEventListener("message", () => { const { tab, form } = router.currentRoute.value.meta; if (tab && !form) void router.push("/") })
   opened()
   keepInStep()
   addEventListener("online", () => { void recognise(true) })

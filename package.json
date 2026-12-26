@@ -13,7 +13,8 @@
     "test": "vitest run",
     "pin": "node scripts/pin.mjs",
     "keys": "node scripts/keys.ts",
-    "setup": "node scripts/setup.ts"
+    "setup": "node scripts/setup.ts",
+    "restore": "node scripts/restore.ts"
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",

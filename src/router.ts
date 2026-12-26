@@ -1,3 +1,4 @@
+import type { Component } from "vue"
 import { createRouter, createWebHistory } from "vue-router"
 import { device, installed } from "./device.ts"
 import { calm } from "./effects.ts"
@@ -21,35 +22,51 @@ import Sources from "./screens/Sources.vue"
 import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
 import { session } from "./store/session.ts"
+import { wide } from "./wide.ts"
 
-declare module "vue-router" { interface RouteMeta { /** The bar at the bottom is there, with this one lit. */ tab?: "today" | "plants" | "home" | "add" } }
+declare module "vue-router" {
+  interface RouteMeta {
+    /** The bar at the bottom is there, with this one lit. */
+    tab?: "today" | "plants" | "home" | "add"
+    /** Something is being written: on a phone without the bar. */
+    form?: boolean
+    /** On a computer this list stays at the left, and the page opens beside it. */
+    list?: Component
+    /** The row of the list this page belongs to, if it is not in its address. */
+    row?: string
+  }
+}
+const today = { tab: "today", list: Today } as const, plants = { tab: "plants" } as const, home = { tab: "home", list: Home } as const, adding = { tab: "add", list: Add } as const
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: "/", component: Today, meta: { tab: "today" } },
-    { path: "/plants", component: Plants, meta: { tab: "plants" } },
-    { path: "/plant/:id", component: Plant, meta: { tab: "plants" } },
-    { path: "/plant/:id/edit", component: PlantForm },
-    { path: "/add", component: Add, meta: { tab: "add" } },
-    { path: "/add/names", component: Names },
-    { path: "/add/where", component: Where },
-    { path: "/home", component: Home, meta: { tab: "home" } },
-    { path: "/place/new", component: PlaceForm },
-    { path: "/place/:id", component: Place, meta: { tab: "home" } },
-    { path: "/place/:id/edit", component: PlaceForm },
-    { path: "/area", component: Area, meta: { tab: "home" } },
-    { path: "/family", component: Family, meta: { tab: "home" } },
-    { path: "/family/:id", component: Person, meta: { tab: "home" } },
-    { path: "/settings", component: Settings, meta: { tab: "home" } },
-    { path: "/sources", component: Sources, meta: { tab: "home" } },
+    { path: "/", component: Today, meta: today },
+    { path: "/today/:id", component: Plant, props: true, meta: today },
+    { path: "/plants", component: Plants, meta: plants },
+    { path: "/plant/:id", component: Plant, props: true, meta: plants },
+    { path: "/plant/:id/edit", component: PlantForm, meta: { ...plants, form: true } },
+    { path: "/add", component: Add, meta: adding },
+    { path: "/add/names", component: Names, meta: { ...adding, form: true } },
+    { path: "/add/where", component: Where, meta: { tab: "add", form: true } },
+    { path: "/add/place", component: PlaceForm, meta: { tab: "add", form: true } },
+    { path: "/home", component: Home, meta: home },
+    { path: "/place/new", component: PlaceForm, meta: { ...home, form: true } },
+    { path: "/place/:id", component: Place, props: true, meta: home },
+    { path: "/place/:id/edit", component: PlaceForm, meta: { ...home, form: true } },
+    { path: "/area", component: Area, meta: home },
+    { path: "/family", component: Family, meta: home },
+    { path: "/family/:id", component: Person, props: true, meta: home },
+    { path: "/settings", component: Settings, meta: home },
+    { path: "/sources", component: Sources, meta: { ...home, row: "/settings" } },
     { path: "/enter", component: Enter },
     { path: "/new", component: NewHome },
     { path: "/i/:token", component: Join },
     { path: "/install", component: Install },
     { path: "/:rest(.*)", redirect: "/" },
   ],
-  scrollBehavior: (_to, _from, before) => before ?? { top: 0 },
+  // beside a list that stays, only the page changes
+  scrollBehavior: (to, from, before) => (wide.value && to.meta.list && to.meta.list === from.meta.list ? false : before ?? { top: 0 }),
 })
 
 const open = new Set(["/enter", "/new"])
@@ -61,8 +78,10 @@ router.beforeEach((to) => {
 
 /** Between a list and a plant's page, the photo grows from one place to the other. */
 router.beforeResolve((to, from) => {
-  const isPage = (r: typeof to) => r.matched[0]?.path === "/plant/:id", opens = isPage(to)
-  if (opens === isPage(from) || !(opens ? from : to).meta.tab || calm() || !document.startViewTransition) return
+  const isPage = (r: typeof to) => r.matched[0]?.components?.default === Plant, opens = isPage(to)
+  // the list and the page are both there
+  if (wide.value && to.meta.list) return
+  if (opens === isPage(from) || !(opens ? from : to).meta.tab || (opens ? from : to).meta.form || calm() || !document.startViewTransition) return
   const id = String((opens ? to : from).params.id), photo = () => document.querySelector<HTMLElement>(`[data-plant="${id}"]`), before = photo()
   if (!before) return
   return new Promise<void>((go) => {
@@ -79,9 +98,3 @@ router.beforeResolve((to, from) => {
     void change.finished.finally(() => { const p = photo(); if (p) p.style.viewTransitionName = "" })
   })
 })
-
-/** To the screen before, or to `parent` when the app was opened right here. */
-export function goBack(parent: string): void {
-  if ((history.state as { back?: string } | null)?.back) router.back()
-  else void router.replace(parent)
-}

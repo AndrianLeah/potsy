@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import { computed } from "vue"
 import { RouterLink } from "vue-router"
 import type { IconName } from "./icons.ts"
+import { shown } from "../wide.ts"
 import Icon from "./Icon.vue"
 
-defineProps<{ icon?: IconName; /** For a person: the first letter of the name in place of an icon. */ letter?: string; title: string; detail?: string; /** Where a tap leads. */ to?: string; /** A tap chooses it. */ button?: boolean }>()
+const { to } = defineProps<{ icon?: IconName; /** For a person: the first letter of the name in place of an icon. */ letter?: string; title: string; detail?: string; /** Where a tap leads. */ to?: string; /** A tap chooses it. */ button?: boolean }>()
+/** Its page is open beside the list, or one that belongs to it. */
+const open = computed(() => to !== undefined && (shown.value === to || shown.value.startsWith(`${to}/`)))
 </script>
 
 <template>
-  <div class="row">
+  <div class="row" :class="{ shown: open }">
     <component :is="to ? RouterLink : button ? 'button' : 'div'" :to="to" :type="button ? 'button' : undefined" class="open">
       <slot name="picture"><span class="tile"><Icon v-if="icon" :name="icon" /><b v-else>{{ letter }}</b></span></slot>
       <span class="words"><b>{{ title }}</b><span v-if="detail">{{ detail }}</span></span>
@@ -21,6 +25,8 @@ defineProps<{ icon?: IconName; /** For a person: the first letter of the name in
 /* the width of what stands before the words: a photo, or less for an icon among icons */
 .row { --before: 56px; position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); padding-bottom: var(--space-12); }
 .row + .row::before { content: ""; position: absolute; top: 0; left: calc(var(--before) + var(--space-12)); right: 0; height: 1px; background: var(--line); }
+/* beside the list its page is open: the colour goes a little beyond the words, which stay on the margin */
+.shown::after { content: ""; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--space-12)); border-radius: var(--corner); background: var(--act2); }
 .open { flex: 1 1 0; min-width: min(100%, 164px); display: flex; align-items: center; gap: var(--space-12); min-height: 80px; margin-bottom: calc(-1 * var(--space-12)); padding: var(--space-12) 0; text-align: left; }
 .act { display: flex; align-items: center; gap: var(--space-8); margin-left: auto; min-height: 44px; }
 /* beside the words it stays in their middle; below them, as far from the line as the picture is */

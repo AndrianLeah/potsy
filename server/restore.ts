@@ -1,0 +1,61 @@
+// What a copy holds, and the way back from it into an empty home. Used by the server, by scripts/restore.ts and by the tests.
+
+/** The columns of each table that go into the copy. */
+export const KEPT = {
+  home: ["id", "town", "lat", "lon", "tz", "hardness", "away_from", "away_to"],
+  member: ["id", "name", "role", "lang", "remind", "remind_at", "cold", "removed"],
+  place: ["id", "name", "kind", "faces", "sun", "rain", "position", "removed"],
+  plant: ["id", "name", "type", "species", "wild", "place", "pot", "photo", "ask", "still", "removed"],
+  answer: ["id", "plant", "member", "kind", "at", "undone"],
+  weather: ["id", "et0", "rain", "radiation", "tmin", "tmax"],
+  photo: ["id", "plant", "at", "member"],
+} as const
+/** Those that do not: they are counted anew, or travel as files of their own. A test looks for any other. */
+export const LEFT_OUT: Record<string, string[]> = {
+  home: ["rev", "weather_at", "copied", "copied_rev", "photos"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied"],
+}
+type Kept = keyof typeof KEPT
+type Row = Record<string, unknown> & { id: string }
+export const photoPath = (id: string, small = false): string => `photos/${id}${small ? ".small" : ""}.jpg`
+
+/** Cloudflare takes statements of 100 KB; in hexadecimal every byte is two. */
+const MOST = 45_000
+const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"))
+const hex = (bytes: Uint8Array): string => { let out = ""; for (const b of bytes) out += HEX[b]; return `X'${out}'` }
+
+function rowsOf(file: string, value: unknown): Row[] {
+  if (!Array.isArray(value) || !value.every((r) => typeof (r as Row | null)?.id === "string" && /^[\w-]+$/.test((r as Row).id))) throw new Error(`${file} is not a file of the copy`)
+  return value as Row[]
+}
+function open(files: Record<string, string>, file: string): unknown { try { return JSON.parse(files[file] ?? "") } catch { throw new Error(`${file} is missing or broken`) } }
+
+/** Rows as one statement after the other. The text goes in as hexadecimal: whatever a name has in it, nothing can be mistaken for a command. */
+function* insert(table: Kept, rows: Row[]): Generator<string> {
+  const columns = KEPT[table], text = new TextEncoder(), rev = table !== "photo"
+  const put = (some: string[]) => `INSERT INTO ${table} (${rev ? "rev, " : "small, full, "}${columns.join(", ")}) SELECT ${rev ? "1, " : "X'', X'', "}${columns.map((c) => `value ->> '${c}'`).join(", ")} FROM json_each(CAST(${hex(text.encode(`[${some.join(",")}]`))} AS TEXT))`
+  let some: string[] = [], size = 0
+  for (const row of rows.map((r) => JSON.stringify(r))) {
+    const n = text.encode(row).length + 1
+    if (size + n > MOST) { yield put(some); some = []; size = 0 }
+    some.push(row); size += n
+  }
+  if (some.length) yield put(some)
+}
+
+/** The whole copy as statements for an empty home. All of the text is looked at before the first one. `photo` gives the bytes of a file, if it is there. */
+export function* restoreSql(files: Record<string, string>, photo: (path: string) => Uint8Array | undefined): Generator<{ db: "DB" | "PHOTOS"; sql: string }> {
+  const house = open(files, "home.json") as Record<string, unknown> | null, of = (key: string) => rowsOf("home.json", house?.[key])
+  const parts = (folder: string) => Object.keys(files).filter((f) => f.startsWith(`${folder}/`)).sort().flatMap((f) => rowsOf(f, open(files, f)))
+  const all: [Kept, Row[]][] = [["home", of("home")], ["member", of("members")], ["place", of("places")], ["plant", of("plants")], ["answer", parts("answers")], ["weather", parts("weather")]]
+  const photos = files["photos.json"] === undefined ? [] : rowsOf("photos.json", open(files, "photos.json"))
+
+  for (const [table, rows] of all) for (const sql of insert(table, rows)) yield { db: "DB", sql }
+  yield { db: "DB", sql: "UPDATE counter SET rev = 1" }
+  for (const row of photos) {
+    const small = photo(photoPath(row.id, true)), full = photo(photoPath(row.id))
+    if (!small || !full) continue
+    for (const sql of insert("photo", [row])) yield { db: "PHOTOS", sql }
+    for (const [column, bytes] of [["small", small], ["full", full]] as const)
+      for (let i = 0; i < bytes.length; i += MOST) yield { db: "PHOTOS", sql: `UPDATE photo SET ${column} = CAST(${column} || ${hex(bytes.subarray(i, i + MOST))} AS BLOB) WHERE id = '${row.id}'` }
+  }
+}

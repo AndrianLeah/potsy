@@ -277,6 +277,7 @@ export default {
   copyStopped: "Gece kopyası durdu",
   copyStoppedAbout: "GitHub anahtarının süresi dolmuş olabilir",
   dropHere: "Fotoğrafları buraya bırak",
+  pickPhotos: "ya da bilgisayardan seç",
   sources: "Veriler nereden geliyor",
   adapted: "CC BY lisanslı veriler kısaltıldı ve yeniden düzenlendi.",
   credits: { species: "Türler ve bilimsel adlar", wild: "Avrupa bitkileri: ışık, su, sıcaklık", names: "Yaygın adlar", photos: "Fotoğraftan adlar", weather: "Hava durumu", towns: "Yerler", care: "Yaygın bitkilerin bakımı", own: "Üniversiteler, botanik bahçeleri ve bahçecilik dernekleri, kendi sözlerimizle", font: "Yazı tipi" },

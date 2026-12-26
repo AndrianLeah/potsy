@@ -279,6 +279,7 @@ export default {
   copyStopped: "A cópia da noite parou",
   copyStoppedAbout: "A chave do GitHub pode ter expirado",
   dropHere: "Solte as fotos aqui",
+  pickPhotos: "ou escolha do computador",
   sources: "De onde vêm os dados",
   adapted: "Os dados com licença CC BY foram reduzidos e reorganizados.",
   credits: { species: "Espécies e nomes científicos", wild: "Plantas da Europa: luz, água, calor", names: "Nomes populares", photos: "Nomes pela foto", weather: "Previsão do tempo", towns: "Lugares", care: "Cuidados das plantas comuns", own: "Universidades, jardins botânicos e sociedades de horticultura, com nossas palavras", font: "Fonte" },

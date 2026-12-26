@@ -34,7 +34,7 @@ const { busy, send: add } = useSend(async () => {
       <Bar to="/add/names" />
       <h1>{{ t.whereTitle }}</h1>
       <p class="lead">{{ t.count.forAll(n) }}</p>
-      <Group :title="t.place"><Choice v-model="adding.place" :label="t.place" :options="where" :more="t.newPlace" @more="router.push('/place/new?for=add')" /></Group>
+      <Group :title="t.place"><Choice v-model="adding.place" :label="t.place" :options="where" :more="t.newPlace" @more="router.push('/add/place')" /></Group>
     </div>
     <div class="half">
       <Group :title="t.pot"><Choice v-model="adding.pot" :label="t.pot" :options="pots" /></Group>

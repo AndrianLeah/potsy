@@ -58,7 +58,7 @@ function undo(): void {
 </script>
 
 <template>
-  <Row ref="row" :title="look.plant.name" :detail="detail" :to="`/plant/${look.plant.id}`">
+  <Row ref="row" :title="look.plant.name" :detail="detail" :to="`/today/${look.plant.id}`">
     <template #picture><Photo :id="look.plant.photo" :of="look.plant.id"><Mark v-if="said" :kind="said.kind === 'moist' ? 'moist' : 'watered'" /></Photo></template>
     <Link v-if="said" :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, look.plant.name)" @click="undo">{{ t.undo }}</Link>
     <template v-else>

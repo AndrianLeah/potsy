@@ -14,7 +14,7 @@ import Photo from "../parts/Photo.vue"
 import Remove from "../parts/Remove.vue"
 import TypeSheet from "../parts/TypeSheet.vue"
 import What from "../parts/What.vue"
-import { goBack } from "../router.ts"
+import { goBack } from "../back.ts"
 import { become, isCommon, type Match } from "../store/catalogue.ts"
 import { placeOf, places, plants } from "../store/home.ts"
 import { house } from "../store/house.ts"
@@ -52,7 +52,7 @@ async function save(): Promise<void> {
   const set = changed({ ...old!, place: placeOf(old!)?.id ?? null }, now)
   if (set.photo) { give([{ id: set.photo, plant: id }]); const before = kept; kept = set.photo; unused(before) }
   if (Object.keys(set).length) await change({ table: "plant", id, set })
-  goBack(parent)
+  goBack(router, parent)
 }
 async function remove(): Promise<void> {
   await change({ table: "plant", id, set: { removed: 1 } })

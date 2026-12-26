@@ -279,6 +279,7 @@ export default {
   copyStopped: "La copie de nuit s'est arrêtée",
   copyStoppedAbout: "La clé GitHub a peut-être expiré",
   dropHere: "Dépose les photos ici",
+  pickPhotos: "ou choisis-les sur l'ordinateur",
   sources: "D'où viennent les données",
   adapted: "Les données sous licence CC BY ont été réduites et réordonnées.",
   credits: { species: "Espèces et noms scientifiques", wild: "Plantes d'Europe : lumière, eau, chaleur", names: "Noms courants", photos: "Noms d'après photo", weather: "Météo", towns: "Lieux", care: "Soins des plantes courantes", own: "Universités, jardins botaniques et sociétés d'horticulture, avec nos mots", font: "Police" },

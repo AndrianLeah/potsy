@@ -1,0 +1,262 @@
+import { createScheduledController } from "cloudflare:test"
+import { env } from "cloudflare:workers"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import worker from "../../server/index.ts"
+import { KEPT, LEFT_OUT, restoreSql } from "../../server/restore.ts"
+import type { Exchange } from "../../shared/types.ts"
+import { call } from "./call.ts"
+import { GitHub } from "./github.ts"
+import { DAY, home, person, post } from "./people.ts"
+
+let github: GitHub, elena: string
+beforeEach(async () => {
+  github = new GitHub(); github.play()
+  Object.assign(env, { COPY_REPO: "someone/copies", COPY_KEY: "a-key-for-the-copies" })
+  elena = await home()
+})
+afterEach(() => { vi.restoreAllMocks(); Object.assign(env, { COPY_REPO: undefined, COPY_KEY: undefined }) })
+
+/** The run of that moment, in UTC: Rome is two hours ahead. */
+async function at(when: string): Promise<void> {
+  const scheduledTime = new Date(when)
+  vi.setSystemTime(scheduledTime)
+  await worker.scheduled(createScheduledController({ scheduledTime, cron: "*/30 * * * *" }), env)
+}
+const id = () => crypto.randomUUID()
+const add = (table: string, set: object, row = id()) => ({ table, id: row, add: true, set })
+async function tell(...changes: object[]): Promise<void> { expect((await (await post("/api/sync", { since: 0, changes }, elena)).json<Exchange>()).refused).toEqual([]) }
+const rows = async () => (await (await post("/api/sync", { since: 0, changes: [] }, elena)).json<Exchange>()).rows
+const last = async () => (await rows()).home[0]!.copied
+const jpeg = (size: number, seed: number) => Uint8Array.from({ length: size }, (_, i) => (i < 3 ? [0xff, 0xd8, 0xff][i]! : (i * seed) % 256))
+async function photo(plant: string, size = 3000, seed = 7): Promise<string> {
+  const form = new FormData(), one = id()
+  form.set("plant", plant); form.set("at", String(Date.now())); form.set("small", new Blob([jpeg(500, seed)])); form.set("full", new Blob([jpeg(size, seed)]))
+  expect((await call(`/api/photo/${one}`, { method: "PUT", body: form, headers: { cookie: elena } })).status).toBe(200)
+  return one
+}
+const NAMES = ["L'erba \"buona\"", "Riga\\nuova; DROP TABLE plant; --", "🌿 薄荷 Мята"]
+/** A home with everything in it. */
+async function full(): Promise<{ plants: string[]; photos: string[]; place: string }> {
+  const place = id(), plants = [id(), id(), id()]
+  await env.DB.batch([
+    env.DB.prepare("UPDATE home SET town = 'Milano', lat = 45.46, lon = 9.19, hardness = 26.5"),
+    env.DB.prepare("INSERT INTO weather (id, rev, et0, rain, radiation, tmin, tmax) VALUES ('2026-12-31', 1, 0.5, 0, 4.25, -3, 5), ('2027-04-12', 1, 3.2, 12.5, 17, 9, 19)"),
+  ])
+  await tell(add("place", { name: "Balcone", kind: "balcony", position: 1, faces: "S", sun: 6, rain: 1 }, place),
+    ...plants.map((p, i) => add("plant", { name: NAMES[i], pot: "small", place: i ? null : place, species: i ? null : "Mentha spicata", type: "herb" }, p)),
+    add("answer", { plant: plants[0], kind: "watered", at: Date.parse("2027-03-31T23:59:59Z") }), add("answer", { plant: plants[0], kind: "moist", at: Date.parse("2027-04-01T00:00:00Z") }))
+  return { place, plants, photos: [await photo(plants[0]!), await photo(plants[1]!, 260_000, 11)] }
+}
+
+test("the first copy starts at once and has everything, as text anyone can read", async () => {
+  const { photos } = await full()
+  await at("2027-04-13T16:30:00Z")
+  expect(Object.keys(github.files).sort()).toEqual(["README.md", "answers/2027-03.json", "answers/2027-04.json", "home.json", ...photos.flatMap((p) => [`photos/${p}.jpg`, `photos/${p}.small.jpg`]), "photos.json", "weather/2026.json", "weather/2027.json"].sort())
+  const kept = JSON.parse(github.text("home.json")) as Record<string, Record<string, unknown>[]>
+  expect(kept.home).toMatchObject([{ town: "Milano", lat: 45.46, lon: 9.19, hardness: 26.5, tz: "Europe/Rome" }])
+  expect(kept.members).toMatchObject([{ name: "Elena", role: "adult" }])
+  expect(kept.plants!.map((p) => p.name).sort()).toEqual([...NAMES].sort())
+  // one on each line: what changed can be seen
+  expect(github.text("home.json").split("\n").filter((l) => l.includes('"pot"'))).toHaveLength(3)
+  expect(github.bytes(`photos/${photos[1]!}.jpg`)).toEqual(jpeg(260_000, 11))
+  expect(github.bytes(`photos/${photos[1]!}.small.jpg`)).toEqual(jpeg(500, 11))
+  expect(await last()).toBe(Date.parse("2027-04-13T16:30:00Z"))
+  expect(github.messages).toEqual(["What this is", "2027-04-13", "2027-04-13, photos"])
+})
+
+test("after that it runs at three at night, once, with only what changed; and with nothing new there is no commit", async () => {
+  const { plants } = await full()
+  await at("2027-04-13T16:30:00Z")
+  const first = github.head
+  for (const when of ["2027-04-13T17:00:00Z", "2027-04-13T22:30:00Z", "2027-04-14T00:30:00Z"]) { github.asked = []; await at(when); expect(github.asked).toEqual([]) }
+  await at("2027-04-14T01:00:00Z")
+  expect(github.head).toBe(first)
+  expect(await last()).toBe(Date.parse("2027-04-14T01:00:00Z"))
+
+  await tell(add("answer", { plant: plants[1], kind: "watered", at: Date.now() }))
+  github.asked = []; github.sent = ""
+  await at("2027-04-15T01:00:00Z")
+  expect(github.head).not.toBe(first)
+  expect(github.sent).toContain("answers/2027-04.json")
+  for (const path of ["answers/2027-03.json", "weather/", "photos/"]) expect(github.sent).not.toContain(path)
+  expect((JSON.parse(github.text("answers/2027-04.json")) as unknown[]).length).toBe(2)
+  // the run of three did not come: the next one does it
+  await at("2027-04-16T04:30:00Z")
+  expect(await last()).toBe(Date.parse("2027-04-16T04:30:00Z"))
+})
+
+test("many photos go a few at a time, and it says it is done only at the end", async () => {
+  const { plants } = await full(), all: string[] = []
+  for (let i = 0; i < 9; i++) all.push(await photo(plants[0]!, 3000, 13 + i))
+  await at("2027-04-13T16:30:00Z")
+  expect(await last()).toBeNull()
+  // what is written is there from the first moment
+  expect(github.text("home.json")).toContain("Elena")
+  for (const when of ["17:00", "17:30"]) { await at(`2027-04-13T${when}:00Z`); expect(await last()).toBeNull() }
+  await at("2027-04-13T18:00:00Z")
+  expect(await last()).toBe(Date.parse("2027-04-13T18:00:00Z"))
+  for (const p of all) expect(github.files[`photos/${p}.jpg`]).toBeDefined()
+  expect((JSON.parse(github.text("photos.json")) as unknown[]).length).toBe(11)
+})
+
+test("whatever goes wrong at GitHub, nothing is lost and the next run goes on", async () => {
+  await full()
+  const troubles = ["GET", "GET git/ref", "GET git/commits", "GET git/trees", "POST git/blobs", "POST git/trees", "POST git/commits", "PATCH"]
+  await github.commit("before", {})
+  let minute = Date.parse("2027-04-13T16:30:00Z")
+  for (const line of troubles) for (const status of [401, 500]) {
+    github.trouble = { [line]: status }
+    await at(new Date((minute += 1_800_000)).toISOString())
+    expect([line, status, await last()]).toEqual([line, status, null])
+  }
+  github.trouble = { PATCH: () => { throw new Error("cut off") } }
+  await at(new Date((minute += 1_800_000)).toISOString())
+  expect(await last()).toBeNull()
+  github.trouble = {}
+  await at(new Date((minute += 1_800_000)).toISOString())
+  expect(await last()).toBe(minute)
+  expect(github.files["home.json"]).toBeDefined()
+})
+
+test("someone else wrote to the repository meanwhile: theirs stays, and ours goes on top the next time", async () => {
+  await full()
+  await github.commit("before", {})
+  github.trouble = { "POST git/commits": async () => { github.trouble = {}; await github.commit("a note", { "note.txt": await github.blob(btoa("hello")) }) } }
+  await at("2027-04-13T16:30:00Z")
+  expect(github.messages).toEqual(["before", "a note"])
+  await at("2027-04-13T17:00:00Z")
+  expect(github.text("note.txt")).toBe("hello")
+  expect(github.messages.slice(0, 3)).toEqual(["before", "a note", "2027-04-13"])
+})
+
+test("cut off after the commit and before writing it down, the next run finds everything there", async () => {
+  await full()
+  await at("2027-04-13T16:30:00Z")
+  const { head } = github
+  await env.DB.prepare("UPDATE home SET copied = NULL, copied_rev = 0").run()
+  await env.PHOTOS.prepare("UPDATE photo SET copied = 0").run()
+  await at("2027-04-13T17:00:00Z")
+  expect(github.head).toBe(head)
+  expect(await last()).toBe(Date.parse("2027-04-13T17:00:00Z"))
+})
+
+test("a new repository in place of the old one gets everything again", async () => {
+  const { photos } = await full()
+  await at("2027-04-13T16:30:00Z")
+  for (const start of ["empty", "with its first file"]) {
+    github = new GitHub(); vi.restoreAllMocks(); github.play(); github.branch = "master"
+    if (start !== "empty") await github.commit("first", { "README.md": await github.blob(btoa("mine")) })
+    await at(start === "empty" ? "2027-04-14T01:00:00Z" : "2027-04-15T01:00:00Z")
+    await at(start === "empty" ? "2027-04-14T01:30:00Z" : "2027-04-15T01:30:00Z")
+    expect([start, Object.keys(github.files).filter((f) => /^(answers|weather|photos)\//.test(f)).length]).toEqual([start, 8])
+    expect(github.files[`photos/${photos[0]!}.jpg`]).toBeDefined()
+    if (start !== "empty") expect(github.text("README.md")).toBe("mine")
+  }
+})
+
+test("a repository everyone can read gets nothing", async () => {
+  await full()
+  github.private = false
+  await at("2027-04-13T16:30:00Z")
+  expect(github.asked).toEqual(["GET"])
+  expect(github.sent).toBe("")
+  expect(await last()).toBeNull()
+})
+
+test("without a repository and its key nothing is asked", async () => {
+  await full()
+  for (const missing of ["COPY_REPO", "COPY_KEY"]) {
+    Object.assign(env, { COPY_REPO: "someone/copies", COPY_KEY: "a-key", [missing]: undefined })
+    await at("2027-04-13T16:30:00Z")
+  }
+  expect(github.asked).toEqual([])
+})
+
+test("nothing that lets anyone in is in the copy", async () => {
+  await full()
+  await person(elena); await post("/api/invite", { name: "Marta", role: "young" }, elena); await post("/api/pin", {}, elena)
+  await at("2027-04-13T16:30:00Z")
+  const all = Object.keys(github.files).filter((f) => f.endsWith(".json")).map((f) => github.text(f)).join("\n")
+  for (const table of ["session", "invite", "pin"]) {
+    const { results } = await env.DB.prepare(`SELECT hash FROM ${table}`).all<{ hash: string }>()
+    expect(results.length).toBeGreaterThan(0)
+    for (const { hash } of results) expect(all).not.toContain(hash)
+  }
+  expect(all).not.toContain("Marta")
+  expect(all).toContain("Bruno")
+})
+
+test("every column of the home is in the copy, or left out on purpose", async () => {
+  for (const [table, columns] of Object.entries(KEPT)) {
+    const { results } = await (table === "photo" ? env.PHOTOS : env.DB).prepare(`SELECT name FROM pragma_table_info('${table}')`).all<{ name: string }>()
+    expect([table, ...results.map((r) => r.name).filter((n) => !(LEFT_OUT[table] ?? []).includes(n)).sort()]).toEqual([table, ...[...columns].sort()])
+  }
+  const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()
+  expect(results.map((r) => r.name).filter((n) => !(n in KEPT)).sort()).toEqual(["attempt", "challenge", "counter", "invite", "passkey", "pin", "push", "session", "warning"])
+})
+
+const TABLES = [["DB", "home"], ["DB", "member"], ["DB", "place"], ["DB", "plant"], ["DB", "answer"], ["DB", "weather"], ["PHOTOS", "photo"]] as const
+const everything = async () => Object.fromEntries(await Promise.all(TABLES.map(async ([db, t]) => [t, (await env[db].prepare(`SELECT ${KEPT[t].join(", ")}${t === "photo" ? ", hex(small) AS small, hex(full) AS full" : ""} FROM ${t} ORDER BY id`).all()).results] as const)))
+/** Into an empty home, as the command does. */
+async function restore(files: Record<string, string>, bytes: (path: string) => Uint8Array | undefined): Promise<void> {
+  for (const [, t] of TABLES.slice(0, 6)) await env.DB.prepare(`DELETE FROM ${t}`).run().catch(() => {})
+  for (const t of ["session", "invite", "pin", "passkey", "push", "member"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  await env.PHOTOS.prepare("DELETE FROM photo").run()
+  for (const { db, sql } of restoreSql(files, bytes)) {
+    expect(sql.length).toBeLessThan(100_000)
+    expect(sql).not.toContain("\n")
+    await env[db].prepare(sql).run()
+  }
+}
+
+test("from the repository into an empty home: every row and every byte is the same", async () => {
+  const { plants } = await full()
+  await person(elena)
+  // more than fits in one statement
+  for (let i = 0; i < 6; i++) await tell(...Array.from({ length: 200 }, (_, n) => add("answer", { plant: plants[n % 3], kind: "watered", at: Date.now() - (i * 200 + n) * DAY / 9 })))
+  await at("2027-04-13T16:30:00Z")
+  const before = await everything()
+  await restore(Object.fromEntries(Object.keys(github.files).filter((f) => !f.endsWith(".jpg")).map((f) => [f, github.text(f)])), (path) => (github.files[path] ? github.bytes(path) : undefined))
+  expect(await everything()).toEqual(before)
+
+  // who comes in takes the whole home, and the copy goes on from here
+  await env.DB.prepare("INSERT INTO session (hash, member, device, created, seen, expires) SELECT '0', id, 'x', 0, 0, 0 FROM member LIMIT 0").run()
+  expect(await env.DB.prepare("SELECT copied, copied_rev, rev FROM home").first()).toEqual({ copied: null, copied_rev: 0, rev: 1 })
+  const { head } = github
+  await at("2027-04-14T01:00:00Z")
+  expect(github.head).toBe(head)
+})
+
+test("an adult takes everything along in one go, a young person does not", async () => {
+  const { photos } = await full(), before = await everything(), get = (cookie: string) => call("/api/copy", { headers: { cookie } })
+  expect((await get(await person(elena, "Paolo", "young"))).status).toBe(403)
+  expect((await get("")).status).toBe(401)
+  await env.DB.prepare("DELETE FROM session WHERE member IN (SELECT id FROM member WHERE name = 'Paolo')").run()
+  await env.DB.batch(["DELETE FROM invite", "DELETE FROM member WHERE name = 'Paolo'"].map((s) => env.DB.prepare(s)))
+  const all = (await (await get(elena)).json()) as { files: Record<string, string>; photos: string[] }
+  expect([...all.photos].sort()).toEqual([...photos].sort())
+  const bytes = new Map<string, Uint8Array>()
+  for (const p of all.photos) for (const [query, name] of [["", ".jpg"], ["?small", ".small.jpg"]] as const) bytes.set(`photos/${p}${name}`, new Uint8Array(await (await call(`/api/photo/${p}${query}`, { headers: { cookie: elena } })).arrayBuffer()))
+  await restore(all.files, (path) => bytes.get(path))
+  expect(await everything()).toEqual(before)
+})
+
+test("a file that is not one of the copy stops the restore before anything is written", () => {
+  const good = { "home.json": '{"home":[{"id":"home","tz":"Europe/Rome"}],"members":[{"id":"a","name":"Elena","role":"adult"}],"places":[],"plants":[]}' }
+  expect([...restoreSql(good, () => undefined)].length).toBeGreaterThan(0)
+  expect(() => [...restoreSql({}, () => undefined)]).toThrow("home.json")
+  expect(() => [...restoreSql({ "home.json": "{" }, () => undefined)]).toThrow("home.json")
+  expect(() => [...restoreSql({ ...good, "answers/2027-04.json": "{}" }, () => undefined)]).toThrow("answers/2027-04.json")
+})
+
+test("the phones hear how full the space for the photos is", async () => {
+  await full()
+  Object.assign(env, { COPY_KEY: undefined })
+  await env.DB.prepare("UPDATE home SET photos = 40").run()
+  await at("2027-04-13T16:30:00Z")
+  expect((await rows()).home[0]!.photos).toBe(0)
+  const { rev } = (await rows()).home[0]!
+  await at("2027-04-13T17:00:00Z")
+  // the same again is not news
+  expect((await rows()).home[0]!.rev).toBe(rev)
+})

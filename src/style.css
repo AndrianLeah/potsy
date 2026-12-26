@@ -26,6 +26,7 @@
   --wide: 432px;
   --tabs: 64px;
   --rail: 80px;
+  --menu: 224px;
   --broad: 1040px;
   --space-4: 4px;
   --space-8: 8px;
@@ -84,7 +85,7 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 :lang(ja) { word-break: auto-phrase; }
 
 /* Every screen is one column with four distances: none between a title and its line, 8 after what goes back, 12 between
-   things alike, 24 before a new part. tests/shared/spacing.test.ts and tests/app/languages.test.ts refuse any other. */
+   things alike, 24 before a new part. tests/shared/spacing.test.ts and tests/app/every.ts refuse any other. */
 .page { display: flex; flex-direction: column; gap: var(--space-12); }
 :is(.page, .half) > h1 + .lead { margin-top: calc(-1 * var(--space-12)); }
 :is(.page, .half) > .part { margin-top: var(--space-12); }
@@ -114,23 +115,36 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
   main { max-width: var(--broad); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
   /* what has no halves stays as wide as a phone */
   main > .page:not(:has(> .half), .pairs) { max-width: var(--wide); margin: auto; }
-  .page:has(> .half), .pairs, .pairs > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
+  main > .page:has(> .half), .pairs, .pairs > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
   /* few words beside a list whose rows have two buttons */
-  .narrow-first.page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .half { display: flex; flex-direction: column; gap: var(--space-12); }
-  .half > :first-child:not(.bar) { margin-top: 0; }
+  main > .narrow-first.page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  main > .page > .half { display: flex; flex-direction: column; gap: var(--space-12); }
+  main > .page > .half > :first-child:not(.bar) { margin-top: 0; }
   /* beside both the half before it and the one after */
-  .page:has(> .far) { grid-template-rows: auto 1fr; }
-  .far { grid-area: 1 / 2 / span 2; }
+  main > .page:has(> .far) { grid-template-rows: auto 1fr; }
+  main > .page > .far { grid-area: 1 / 2 / span 2; }
   /* what is asked stays in sight while the other half scrolls, and the photo takes the height that is left */
-  .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
-  .stay:has(> .photo) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  .stay > .photo.large { flex: 0 1 320px; min-height: 56px; }
+  main > .page > .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
+  main > .page > .stay:has(> .photo) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  main > .page > .stay > .photo.large { flex: 0 1 320px; min-height: 56px; }
   /* rows two by two, and the search beside the title */
   .pairs > *, .pairs > section > header { grid-column: 1 / -1; }
   .pairs > .top { grid-column: 1; }
   .pairs > .field { grid-column: 2; align-self: center; }
   .pairs .row:nth-of-type(2)::before { display: none; }
+}
+/* A computer: the menu has its words beside the icons, a list stays at the left and what was chosen opens beside it.
+   Each of the two is a column like that of a phone. The same width is in wide.ts. */
+@media (min-width: 1100px) {
+  main.tabs { max-width: calc(var(--menu) + 1200px); margin: 0; padding-left: calc(var(--menu) + var(--space-24) + env(safe-area-inset-left)); padding-right: var(--space-24); }
+  main.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
+  .beside { position: sticky; top: 0; height: 100dvh; margin: calc(-1 * var(--space-24)) calc(-1 * var(--space-24)) calc(-1 * var(--space-24)) 0; padding: var(--space-24); overflow-y: auto; box-shadow: inset 1px 0 0 var(--line); }
+  .beside:focus { outline: 0; }
+  .beside .photo.large { height: 240px; aspect-ratio: auto; }
+  .beside .photo.large:not(:has(img)) { height: 96px; }
+  :is(.list, .beside) > .page > .half:first-child > :first-child:not(.bar) { margin-top: 0; }
+  .pairs > section { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pairs .row:nth-of-type(3)::before { display: none; }
 }
 /* a line only between what can be touched: what is only to be read stands closer, and needs none */
 .facts > * + :not(div.fact) { box-shadow: inset 0 1px 0 var(--line); }

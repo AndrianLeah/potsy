@@ -278,6 +278,7 @@ const it = {
   copyStopped: "La copia di notte si è fermata",
   copyStoppedAbout: "Forse la chiave di GitHub è scaduta",
   dropHere: "Trascina qui le foto",
+  pickPhotos: "o sceglile dal computer",
   sources: "Da dove vengono i dati",
   adapted: "I dati con licenza CC BY sono stati ridotti e riordinati.",
   credits: { species: "Specie e nomi scientifici", wild: "Piante d'Europa: luce, acqua, caldo", names: "Nomi comuni", photos: "Nomi dalle foto", weather: "Meteo", towns: "Luoghi", care: "Cura delle piante comuni", own: "Università, giardini botanici e società di orticoltura, in parole nostre", font: "Caratteri" },

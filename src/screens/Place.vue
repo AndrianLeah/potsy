@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue"
-import { useRoute, useRouter } from "vue-router"
+import { useRouter } from "vue-router"
 import { FACES, type Place } from "../../shared/types.ts"
 import Bar from "../parts/Bar.vue"
 import Choice from "../parts/Choice.vue"
@@ -15,7 +15,7 @@ import { change } from "../store/sync.ts"
 import { leaningOf } from "../store/today.ts"
 import { t } from "../words/index.ts"
 
-const id = String(useRoute().params.id), router = useRouter()
+const { id } = defineProps<{ id: string }>(), router = useRouter()
 const place = computed(() => { const p = house.place.get(id); return p?.removed ? undefined : p })
 // someone else may take it away while it is open
 watchEffect(() => { if (seen.rev && !place.value) void router.replace("/home") })

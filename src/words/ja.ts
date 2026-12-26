@@ -276,6 +276,7 @@ export default {
   copyStopped: "夜のコピーが止まっています",
   copyStoppedAbout: "GitHubのキーが期限切れかもしれません",
   dropHere: "ここに写真をドロップ",
+  pickPhotos: "またはパソコンから選ぶ",
   sources: "データの出典",
   adapted: "CC BYのデータは、短くして並べ直しています。",
   credits: { species: "種と学名", wild: "ヨーロッパの植物：光、水、暖かさ", names: "一般的な名前", photos: "写真からの名前", weather: "天気", towns: "地名", care: "よくある植物の育て方", own: "大学、植物園、園芸協会の情報を、自分たちの言葉で", font: "フォント" },

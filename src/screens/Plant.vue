@@ -24,10 +24,10 @@ import { justChanged } from "../taps.ts"
 import { first } from "../when.ts"
 import { t } from "../words/index.ts"
 
-const id = String(useRoute().params.id), router = useRouter(), page = ref<HTMLElement>(), camera = ref<InstanceType<typeof Camera>>()
+const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = useRoute().meta.tab === "today" ? "/" : "/plants", page = ref<HTMLElement>(), camera = ref<InstanceType<typeof Camera>>()
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed ? undefined : p })
 // someone else may take it away while it is open
-watchEffect(() => { if (seen.rev && !plant.value) void router.replace("/plants") })
+watchEffect(() => { if (seen.rev && !plant.value) void router.replace(parent) })
 
 const place = computed(() => plant.value && placeOf(plant.value)?.name)
 const checks = computed(() => checksOf(id)), who = (a: Check) => t.pair(t.did[a.did], house.member.get(a.member)?.name ?? "")
@@ -88,7 +88,7 @@ const { wrong, send: add } = useSend(async () => {
 <template>
   <div v-if="plant" ref="page" class="page">
     <div class="half stay">
-      <Bar to="/plants" :action="t.edit" @action="router.push(`/plant/${id}/edit`)" />
+      <Bar :to="parent" :action="t.edit" @action="router.push(`/plant/${id}/edit`)" />
       <Photo :id="plant.photo" large :of="id"><Mark v-if="markOf(id)" :kind="markOf(id)!" /></Photo>
       <template v-if="!plant.photo">
         <Camera ref="camera" from="either" @photos="files = $event; add()" />

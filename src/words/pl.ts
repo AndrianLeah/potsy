@@ -279,6 +279,7 @@ export default {
   copyStopped: "Nocna kopia przestała się robić",
   copyStoppedAbout: "Może wygasł klucz GitHub",
   dropHere: "Upuść zdjęcia tutaj",
+  pickPhotos: "lub wybierz z komputera",
   sources: "Skąd pochodzą dane",
   adapted: "Dane na licencji CC BY zostały skrócone i uporządkowane.",
   credits: { species: "Gatunki i nazwy naukowe", wild: "Rośliny Europy: światło, woda, ciepło", names: "Nazwy zwyczajowe", photos: "Nazwy ze zdjęć", weather: "Pogoda", towns: "Miejscowości", care: "Pielęgnacja popularnych roślin", own: "Uniwersytety, ogrody botaniczne i towarzystwa ogrodnicze, naszymi słowami", font: "Krój pisma" },

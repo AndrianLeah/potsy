@@ -87,7 +87,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
       </Group>
       <Group v-for="d in days" :key="d.day" :title="first(when.on(d.day, today)[0])">
         <Row v-if="d.day === today + 1 && rainNext.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainNext))" />
-        <Row v-for="l in d.looks" :key="l.plant.id" :title="l.plant.name" :detail="l.place?.name" :to="`/plant/${l.plant.id}`"><template #picture><Photo :id="l.plant.photo" :of="l.plant.id" /></template></Row>
+        <Row v-for="l in d.looks" :key="l.plant.id" :title="l.plant.name" :detail="l.place?.name" :to="`/today/${l.plant.id}`"><template #picture><Photo :id="l.plant.photo" :of="l.plant.id" /></template></Row>
       </Group>
       <Row v-if="plants.length && home && !home.town && session.me?.role === 'adult'" icon="area" :title="t.tellTown" :detail="t.areaAbout" to="/area" />
       <WeatherBy v-if="weather" />

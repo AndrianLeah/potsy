@@ -13,6 +13,8 @@ export interface Shell {
   /** `.dev.vars`, where the owner keeps the keys of this PC. */
   local(): string
   alive(url: string): Promise<boolean>
+  /** What GitHub says of a repository to whoever has this key. */
+  repo(name: string, key: string): Promise<"private" | "public" | "closed">
   say(text: string): void
 }
 
@@ -51,15 +53,23 @@ export async function setup(shell: Shell): Promise<void> {
   const kept = new Set((await json<{ name: string }[]>(["wrangler", "secret", "list", "--format", "json"])).map((s) => s.name))
   const [homes] = await json<{ results: { homes: number }[] }[]>(["wrangler", "d1", "execute", "DB", "--remote", "--json", "--command", "SELECT count(*) AS homes FROM home"])
   // until someone has made the home, the code is a new one each time: the old one cannot be read back
-  const code = homes!.results[0]!.homes ? null : newCode(), names = /^PLANTNET_KEY=(.+)$/m.exec(shell.local())?.[1]?.trim()
+  const code = homes!.results[0]!.homes ? null : newCode(), local = (name: string) => new RegExp(`^${name}=(.+)$`, "m").exec(shell.local())?.[1]?.trim(), names = local("PLANTNET_KEY")
+  // where the nightly copy goes; an address pasted from the browser is as good as its name
+  const repo = local("COPY_REPO")?.replace(/^https:\/\/github\.com\/|(\.git)?\/?$/g, ""), key = local("COPY_KEY"), is = repo && key ? await shell.repo(repo, key) : undefined
   const put = {
     ...(code && { SETUP_CODE: code }),
     // new ones would silence the reminders of every phone
     ...(!(kept.has("VAPID_PUBLIC") && kept.has("VAPID_PRIVATE")) && (await newKeys())),
     ...(!kept.has("PLANTNET_KEY") && names && { PLANTNET_KEY: names }),
+    // each time: a key ends, and the new one takes its place
+    ...(is === "private" && { COPY_REPO: repo, COPY_KEY: key }),
   }
   if (Object.keys(put).length) await must(["wrangler", "secret", "bulk"], JSON.stringify(put))
   if (!kept.has("PLANTNET_KEY") && !names) shell.say("     Photos will not give names yet: put PLANTNET_KEY in .dev.vars and run this again.")
+  if (is === "private") shell.say(`     Every night at three a copy goes to ${repo}, the first one within half an hour.`)
+  else if (is === "public") shell.say(`     No copies: ${repo} is public, and everyone could read them. Make it private on GitHub and run this again.`)
+  else if (is === "closed") shell.say(`     No copies: the key does not open ${repo}. Check COPY_REPO and COPY_KEY in .dev.vars and run this again.`)
+  else if (!(kept.has("COPY_REPO") && kept.has("COPY_KEY"))) shell.say("     There will be no copies at night yet: put COPY_REPO and COPY_KEY in .dev.vars and run this again. README.md says how to get them.")
 
   shell.say((await shell.alive(url)) ? `\nPotsy is online: ${url}` : `\nPublished, but it does not answer yet. Try in a minute: ${url}`)
   if (code) shell.say(`\nTo make the home, open this on your phone: ${url}/new\nSetup code: ${code}\n\nThe code works once. If you lose it before, run this again for a new one.`)
@@ -82,6 +92,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     async alive(url) {
       for (let i = 0; i < 10; i++) { if ((await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(5000) }).catch(() => null))?.ok) return true; await wait(2000) }
       return false
+    },
+    async repo(name, key) {
+      const r = await fetch(`https://api.github.com/repos/${name}`, { headers: { authorization: `Bearer ${key}`, accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(10_000) }).catch(() => null)
+      return r?.ok ? (((await r.json()) as { private: boolean }).private ? "private" : "public") : "closed"
     },
     say: (text) => console.log(text),
   }).catch((e: Error) => { console.error(`\n${e.message}\n\nNothing is lost: run npm run setup again to go on.`); process.exit(1) })

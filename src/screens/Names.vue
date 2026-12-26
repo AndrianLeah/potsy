@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watchEffect } from "vue"
+import { computed, onBeforeUnmount, ref, watchEffect } from "vue"
 import { useRouter } from "vue-router"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -17,6 +17,8 @@ import { looking, recognise, trouble } from "../store/recognise.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked = ref("")
+let here = true
+onBeforeUnmount(() => { here = false })
 // nothing left to name
 watchEffect(() => { if (!adding.plants.length && !making.value && router.currentRoute.value.path === "/add/names") void router.replace("/add") })
 const names = computed(() => named(plants.value.map((p) => p.name))), typing = computed(() => adding.plants.find((p) => p.id === asked.value))
@@ -31,7 +33,7 @@ async function next(): Promise<void> {
   const wait = making.value > 0
   going.value = true; await allMade(); going.value = false
   // one of them could not be opened: that is to be read first
-  if (!(wait && photoWrong.value) && adding.plants.length && router.currentRoute.value.path === "/add/names") void router.push("/add/where")
+  if (!(wait && photoWrong.value) && adding.plants.length && here) void router.push("/add/where")
 }
 </script>
 

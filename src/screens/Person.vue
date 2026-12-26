@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue"
-import { useRoute, useRouter } from "vue-router"
+import { useRouter } from "vue-router"
 import type { Family } from "../../shared/types.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -9,7 +9,7 @@ import Link from "../parts/Link.vue"
 import PinBox from "../parts/PinBox.vue"
 import Remove from "../parts/Remove.vue"
 import Row from "../parts/Row.vue"
-import { goBack } from "../router.ts"
+import { goBack } from "../back.ts"
 import { family, lookAtFamily, takeOut } from "../store/family.ts"
 import { when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
@@ -19,7 +19,7 @@ import { exchange } from "../store/sync.ts"
 import { first } from "../when.ts"
 import { t } from "../words/index.ts"
 
-const id = String(useRoute().params.id), router = useRouter(), mine = id === session.me?.id, adult = session.me?.role === "adult"
+const { id } = defineProps<{ id: string }>(), router = useRouter(), mine = id === session.me?.id, adult = session.me?.role === "adult"
 const person = computed(() => { const m = house.member.get(id); return m?.removed ? undefined : m })
 // someone else may take them out while this is open; and a young person looks only at themselves
 watchEffect(() => { if (!(mine || adult) || (seen.rev && !person.value)) void router.replace("/family") })
@@ -31,7 +31,7 @@ const pin = ref(""), { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend
 
 const lost = ref<Family["devices"][number]>(), removing = ref(false)
 const { wrong: lostWrong, busy: losing, send: disconnect } = useSend(async () => { await takeOut("device", lost.value!.id); lost.value = undefined })
-const { wrong, busy, send: remove } = useSend(async () => { await takeOut("member", id); await exchange(); goBack("/family") })
+const { wrong, busy, send: remove } = useSend(async () => { await takeOut("member", id); await exchange(); goBack(router, "/family") })
 </script>
 
 <template>

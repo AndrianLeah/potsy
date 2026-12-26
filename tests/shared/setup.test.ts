@@ -12,7 +12,7 @@ const CONFIG = `{
 const ID = { potsy: "11111111-1111-4111-8111-111111111111", "potsy-photos": "22222222-2222-4222-8222-222222222222" } as Record<string, string>
 
 /** Cloudflare, played here: what exists on it, and what it was told. */
-function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string[]; homes?: number; config?: string; local?: string; broken?: string } = {}) {
+function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string[]; homes?: number; config?: string; local?: string; broken?: string; repo?: "private" | "public" | "closed" } = {}) {
   const databases = [...(has.databases ?? [])], secrets: Record<string, string> = Object.fromEntries((has.secrets ?? []).map((s) => [s, "from before"]))
   const did: string[] = [], said: string[] = []
   let config = has.config ?? CONFIG, signedIn = has.signedIn ?? true
@@ -34,6 +34,7 @@ function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string
     config: { read: () => config, write: (text) => { config = text } },
     local: () => has.local ?? "SETUP_CODE=for-this-pc-only\nPLANTNET_KEY=a-key-for-the-tests\n",
     alive: async () => true,
+    repo: async (name, key) => (name === "someone/copies" && key === "github_pat_123" ? has.repo ?? "private" : "closed"),
     say: (text) => { said.push(text) },
   }
   return { shell, did, said, secrets, config: () => config, databases }
@@ -92,4 +93,32 @@ test("what goes wrong stops it there, with the reason", async () => {
     await expect(setup(c.shell), broken).rejects.toThrow(/it broke/)
     expect(c.did.at(-1), broken).toContain(broken)
   }
+})
+
+const WITH_COPY = "PLANTNET_KEY=a\nCOPY_REPO=someone/copies\nCOPY_KEY=github_pat_123\n"
+test("the repository for the copies and its key go up each time, so that a new key takes the place of the old one", async () => {
+  const c = cloud({ homes: 1, databases: ["potsy", "potsy-photos"], secrets: ["PLANTNET_KEY", "VAPID_PUBLIC", "VAPID_PRIVATE", "COPY_REPO", "COPY_KEY"], local: WITH_COPY.replace("someone/copies", " https://github.com/someone/copies.git ") })
+  await setup(c.shell)
+  expect([c.secrets.COPY_REPO, c.secrets.COPY_KEY]).toEqual(["someone/copies", "github_pat_123"])
+  expect([c.secrets.PLANTNET_KEY, c.secrets.VAPID_PUBLIC]).toEqual(["from before", "from before"])
+  expect([...c.did, ...c.said].join("\n")).not.toContain("github_pat_123")
+  expect(c.said.join("\n")).toContain("someone/copies")
+})
+
+test("copies never go where everyone can read them, nor where the key does not open", async () => {
+  for (const [repo, says] of [["public", "is public"], ["closed", "does not open"]] as const) {
+    const c = cloud({ local: WITH_COPY, repo })
+    await setup(c.shell)
+    expect(Object.keys(c.secrets).filter((k) => k.startsWith("COPY"))).toEqual([])
+    expect(c.said.join("\n")).toContain(says)
+    // the rest is online all the same
+    expect(c.said.join("\n")).toContain("Potsy is online")
+  }
+})
+
+test("without a repository for the copies it says so, once and only as long as there is none", async () => {
+  for (const local of ["PLANTNET_KEY=a\n", "PLANTNET_KEY=a\nCOPY_REPO=someone/copies\n", "PLANTNET_KEY=a\nCOPY_KEY=github_pat_123\n"]) { const c = cloud({ local }); await setup(c.shell); expect(c.said.filter((s) => s.includes("COPY_REPO"))).toHaveLength(1) }
+  const c = cloud({ secrets: ["COPY_REPO", "COPY_KEY"] })
+  await setup(c.shell)
+  expect(c.said.join("\n")).not.toContain("COPY_REPO")
 })

@@ -279,6 +279,7 @@ export default {
   copyStopped: "The nightly copy has stopped",
   copyStoppedAbout: "The GitHub key may have expired",
   dropHere: "Drop the photos here",
+  pickPhotos: "or choose them from the computer",
   sources: "Where the data comes from",
   adapted: "The data under CC BY was shortened and reordered.",
   credits: { species: "Species and scientific names", wild: "Plants of Europe: light, water, warmth", names: "Common names", photos: "Names from photos", weather: "Weather", towns: "Places", care: "Care of common plants", own: "Universities, botanical gardens and horticultural societies, in our own words", font: "Typeface" },

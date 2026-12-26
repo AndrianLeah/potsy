@@ -280,6 +280,7 @@ export default {
   copyStopped: "De nachtelijke kopie is gestopt",
   copyStoppedAbout: "Misschien is de GitHub-sleutel verlopen",
   dropHere: "Zet de foto's hier neer",
+  pickPhotos: "of kies ze van de computer",
   sources: "Waar de gegevens vandaan komen",
   adapted: "De gegevens onder CC BY zijn ingekort en herschikt.",
   credits: { species: "Soorten en wetenschappelijke namen", wild: "Planten van Europa: licht, water, warmte", names: "Gewone namen", photos: "Namen van foto's", weather: "Weer", towns: "Plaatsen", care: "Verzorging van bekende planten", own: "Universiteiten, botanische tuinen en tuinbouwverenigingen, in onze eigen woorden", font: "Lettertype" },

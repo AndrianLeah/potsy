@@ -276,6 +276,7 @@ export default {
   copyStopped: "夜間備份已停止",
   copyStoppedAbout: "GitHub 金鑰可能已過期",
   dropHere: "把照片拖到這裡",
+  pickPhotos: "或從電腦中選擇",
   sources: "資料來源",
   adapted: "採用 CC BY 授權的資料經過精簡和重新整理。",
   credits: { species: "物種和學名", wild: "歐洲植物：光照、水分、溫度", names: "俗名", photos: "照片辨識", weather: "天氣", towns: "地名", care: "常見植物照顧", own: "大學、植物園和園藝協會的資料，用我們自己的話整理", font: "字型" },
