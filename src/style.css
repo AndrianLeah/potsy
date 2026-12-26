@@ -114,19 +114,19 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 @media (min-width: 720px) {
   main { max-width: var(--broad); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
   /* what has no halves stays as wide as a phone */
-  main > .page:not(:has(> .half), .pairs) { max-width: var(--wide); margin: auto; }
-  main > .page:has(> .half), .pairs, .pairs > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
+  main > :where(.alone) > .page:not(:has(> .half), .pairs) { max-width: var(--wide); margin: auto; }
+  main > :where(.alone) > .page:has(> .half), .pairs, .pairs > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
   /* few words beside a list whose rows have two buttons */
-  main > .narrow-first.page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  main > .page > .half { display: flex; flex-direction: column; gap: var(--space-12); }
-  main > .page > .half > :first-child:not(.bar) { margin-top: 0; }
+  main > :where(.alone) > .narrow-first.page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  main > :where(.alone) > .page > .half { display: flex; flex-direction: column; gap: var(--space-12); }
+  main > :where(.alone) > .page > .half > :first-child:not(.bar) { margin-top: 0; }
   /* beside both the half before it and the one after */
-  main > .page:has(> .far) { grid-template-rows: auto 1fr; }
-  main > .page > .far { grid-area: 1 / 2 / span 2; }
+  main > :where(.alone) > .page:has(> .far) { grid-template-rows: auto 1fr; }
+  main > :where(.alone) > .page > .far { grid-area: 1 / 2 / span 2; }
   /* what is asked stays in sight while the other half scrolls, and the photo takes the height that is left */
-  main > .page > .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
-  main > .page > .stay:has(> .photo) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  main > .page > .stay > .photo.large { flex: 0 1 320px; min-height: 56px; }
+  main > :where(.alone) > .page > .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
+  main > :where(.alone) > .page > .stay:has(> .photo) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  main > :where(.alone) > .page > .stay > .photo.large { flex: 0 1 320px; min-height: 56px; }
   /* rows two by two, and the search beside the title */
   .pairs > *, .pairs > section > header { grid-column: 1 / -1; }
   .pairs > .top { grid-column: 1; }

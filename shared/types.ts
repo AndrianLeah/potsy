@@ -17,6 +17,8 @@ export interface Place extends Row { name: string; kind: (typeof KINDS)[number];
 /** How long a plant stays in the bin. */
 export const BIN = 7 * 86_400_000
 export interface Plant extends Row { name: string; type: (typeof TYPES)[number] | null; /** Its scientific name, as Kew writes it or as in common.ts. */ species: string | null; /** Where it grows wild: see `Found`. */ wild: string | null; place: string | null; pot: (typeof POTS)[number]; photo: string | null; /** Typical days after water at which to ask. A phone works it out, the server compares. */ ask: number | null; /** The same number once "still moist" is the last answer: it counts from the water too, or from that answer when no water is known. */ still: number | null; /** 0, or the moment it went to the bin; 1 when it is gone for good. */ removed: number }
+/** Gone for good: only its id is left, so that every phone hears of it. */
+export const isGone = (plant: Plant): boolean => plant.removed === 1 && plant.name === ""
 export interface Answer extends Row { plant: string; member: string; kind: (typeof ANSWERS)[number]; at: number; undone: Flag }
 export interface Tables { home: Home; weather: Weather; member: Member; place: Place; plant: Plant; answer: Answer }
 export type Table = keyof Tables

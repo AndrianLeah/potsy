@@ -20,6 +20,9 @@ const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string,
 }
 function table(must: Record<string, Check>, may: Record<string, Check>, later: Record<string, Check>) { return { must, may, edit: { ...must, ...may, ...later } } }
 
+/** A plant that is gone for good. One with a name was removed by a server of before, which knew only yes and no: it is on its way to the bin. */
+export const GONE = "removed = 1 AND name = ''"
+
 const REV = "(SELECT rev FROM counter)"
 /** The statement for one change, or nothing when it cannot be accepted. */
 function statement(db: D1Database, me: Me, change: unknown, now: number): D1PreparedStatement | undefined {
@@ -35,14 +38,14 @@ function statement(db: D1Database, me: Me, change: unknown, now: number): D1Prep
   if (add !== true) {
     // the week in the bin counts from the first removal, by our clock; and what is gone for good does not come back
     const bin = (k: string) => table === "plant" && k === "removed"
-    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${given.map(([k]) => (bin(k) ? "removed = CASE WHEN ? = 0 THEN 0 WHEN removed > 0 THEN removed ELSE ? END" : `${k} = ?`)).join(", ")} WHERE id = ?${table === "plant" ? " AND removed <> 1" : ""}`)
+    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${given.map(([k]) => (bin(k) ? "removed = CASE WHEN ? = 0 THEN 0 WHEN removed > 0 THEN removed ELSE ? END" : `${k} = ?`)).join(", ")} WHERE id = ?${table === "plant" ? ` AND NOT (${GONE})` : ""}`)
       .bind(...given.flatMap(([k, v]) => (bin(k) ? [v, now] : [v])), id)
   }
   if (!known.must || !Object.keys(known.must).every((k) => k in set)) return
   const row: Record<string, unknown> = { ...set, id }
   if (table === "answer") { row.member = me.id; row.at = Math.min(row.at as number, now) }
   const columns = Object.keys(row)
-  return db.prepare(`INSERT INTO ${table} (rev, ${columns.join(", ")}) SELECT ${REV}, ${columns.map(() => "?").join(", ")} WHERE ${table === "answer" ? "NOT EXISTS (SELECT 1 FROM plant WHERE id = ? AND removed = 1)" : "true"} ON CONFLICT DO NOTHING`).bind(...Object.values(row), ...(table === "answer" ? [row.plant] : []))
+  return db.prepare(`INSERT INTO ${table} (rev, ${columns.join(", ")}) SELECT ${REV}, ${columns.map(() => "?").join(", ")} WHERE ${table === "answer" ? `NOT EXISTS (SELECT 1 FROM plant WHERE id = ? AND ${GONE})` : "true"} ON CONFLICT DO NOTHING`).bind(...Object.values(row), ...(table === "answer" ? [row.plant] : []))
 }
 
 /** What can be written of these changes, and the ids of those that cannot. */

@@ -25,9 +25,9 @@ const signOut: Handler = async (c) => {
   const me = signedIn(c), id = await idOf(c), { DB } = c.env
   const s = await DB.prepare("SELECT member FROM session WHERE hash = ? AND (? OR member = ?)").bind(id, me.role === "adult" ? 1 : 0, me.id).first<{ member: string }>()
   if (!s) throw new Refused(404, "unknown")
-  // where we do not know which device it was, it goes too: the phones still in register again when they open
+  // where we do not know which device it was, or it left by itself, it goes too: the phones still in register again when they open, and a finger is asked for again
   await DB.batch([
-    ...["push", "passkey"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE session = ? OR (session IS NULL AND member = ?)`).bind(id, s.member)),
+    ...["push", "passkey"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE session = ? OR (member = ? AND (session IS NULL OR session NOT IN (SELECT hash FROM session)))`).bind(id, s.member)),
     DB.prepare("DELETE FROM session WHERE hash = ?").bind(id),
   ])
   return Response.json({ ok: true })

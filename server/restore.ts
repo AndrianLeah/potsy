@@ -12,7 +12,7 @@ export const KEPT = {
 } as const
 /** Those that do not: they are counted anew, or travel as files of their own. A test looks for any other. */
 export const LEFT_OUT: Record<string, string[]> = {
-  home: ["rev", "weather_at", "copied", "copied_rev", "photos"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied"],
+  home: ["rev", "weather_at", "copied", "copied_rev", "copied_head", "photos"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied"],
 }
 type Kept = keyof typeof KEPT
 type Row = Record<string, unknown> & { id: string }
@@ -32,7 +32,7 @@ function open(files: Record<string, string>, file: string): unknown { try { retu
 /** Rows as one statement after the other. The text goes in as hexadecimal: whatever a name has in it, nothing can be mistaken for a command. */
 function* insert(table: Kept, rows: Row[]): Generator<string> {
   const columns = KEPT[table], text = new TextEncoder(), rev = table !== "photo"
-  const put = (some: string[]) => `INSERT INTO ${table} (${rev ? "rev, " : "small, full, "}${columns.join(", ")}) SELECT ${rev ? "1, " : "X'', X'', "}${columns.map((c) => `value ->> '${c}'`).join(", ")} FROM json_each(CAST(${hex(text.encode(`[${some.join(",")}]`))} AS TEXT))`
+  const put = (some: string[]) => `INSERT OR REPLACE INTO ${table} (${rev ? "rev, " : "small, full, "}${columns.join(", ")}) SELECT ${rev ? "1, " : "X'', X'', "}${columns.map((c) => `value ->> '${c}'`).join(", ")} FROM json_each(CAST(${hex(text.encode(`[${some.join(",")}]`))} AS TEXT))`
   let some: string[] = [], size = 0
   for (const row of rows.map((r) => JSON.stringify(r))) {
     const n = text.encode(row).length + 1
@@ -42,15 +42,13 @@ function* insert(table: Kept, rows: Row[]): Generator<string> {
   if (some.length) yield put(some)
 }
 
-/** The whole copy as statements for an empty home. All of the text is looked at before the first one. `photo` gives the bytes of a file, if it is there. */
+/** The whole copy as statements for an empty home. All of the text is looked at before the first one. The people come last: until they are there the home is empty, and what was cut off can be run again. `photo` gives the bytes of a file, if it is there. */
 export function* restoreSql(files: Record<string, string>, photo: (path: string) => Uint8Array | undefined): Generator<{ db: "DB" | "PHOTOS"; sql: string }> {
   const house = open(files, "home.json") as Record<string, unknown> | null, of = (key: string) => rowsOf("home.json", house?.[key])
   const parts = (folder: string) => Object.keys(files).filter((f) => f.startsWith(`${folder}/`)).sort().flatMap((f) => rowsOf(f, open(files, f)))
-  const all: [Kept, Row[]][] = [["home", of("home")], ["member", of("members")], ["place", of("places")], ["plant", of("plants")], ["answer", parts("answers")], ["weather", parts("weather")]]
+  const all: [Kept, Row[]][] = [["place", of("places")], ["plant", of("plants")], ["answer", parts("answers")], ["weather", parts("weather")], ["home", of("home")], ["member", of("members")]]
   const photos = files["photos.json"] === undefined ? [] : rowsOf("photos.json", open(files, "photos.json"))
 
-  for (const [table, rows] of all) for (const sql of insert(table, rows)) yield { db: "DB", sql }
-  yield { db: "DB", sql: "UPDATE counter SET rev = 1" }
   for (const row of photos) {
     const small = photo(photoPath(row.id, true)), full = photo(photoPath(row.id))
     if (!small || !full) continue
@@ -58,4 +56,6 @@ export function* restoreSql(files: Record<string, string>, photo: (path: string)
     for (const [column, bytes] of [["small", small], ["full", full]] as const)
       for (let i = 0; i < bytes.length; i += MOST) yield { db: "PHOTOS", sql: `UPDATE photo SET ${column} = CAST(${column} || ${hex(bytes.subarray(i, i + MOST))} AS BLOB) WHERE id = '${row.id}'` }
   }
+  yield { db: "DB", sql: "UPDATE counter SET rev = 1" }
+  for (const [table, rows] of all) for (const sql of insert(table, rows)) yield { db: "DB", sql }
 }

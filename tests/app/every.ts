@@ -37,7 +37,7 @@ export function everyScreen(langs: readonly string[]): void {
     }
     await page.setViewportSize(small)
   }
-  /** With a list and a page beside it, or alone in its middle. What was open or written may go when the window changes: only for a screen just opened. */
+  /** With a list and a page beside it, or alone in its middle. What was open may go when the window changes: only for a screen just opened. */
   async function onComputer(page: Page, where: string): Promise<void> {
     await page.setViewportSize({ width: 1100, height: 700 })
     await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))

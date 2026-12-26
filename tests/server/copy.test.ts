@@ -133,7 +133,7 @@ test("cut off after the commit and before writing it down, the next run finds ev
   await full()
   await at("2027-04-13T16:30:00Z")
   const { head } = github
-  await env.DB.prepare("UPDATE home SET copied = NULL, copied_rev = 0").run()
+  await env.DB.prepare("UPDATE home SET copied = NULL, copied_rev = 0, copied_head = NULL").run()
   await env.PHOTOS.prepare("UPDATE photo SET copied = 0").run()
   await at("2027-04-13T17:00:00Z")
   expect(github.head).toBe(head)
@@ -192,7 +192,7 @@ test("every column of the home is in the copy, or left out on purpose", async ()
     expect([table, ...results.map((r) => r.name).filter((n) => !(LEFT_OUT[table] ?? []).includes(n)).sort()]).toEqual([table, ...[...columns].sort()])
   }
   const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()
-  expect(results.map((r) => r.name).filter((n) => !(n in KEPT)).sort()).toEqual(["attempt", "challenge", "counter", "invite", "passkey", "pin", "push", "session", "warning"])
+  expect(results.map((r) => r.name).filter((n) => !(n in KEPT)).sort()).toEqual(["attempt", "challenge", "counter", "invite", "owed", "passkey", "pin", "push", "session", "warning"])
 })
 
 const TABLES = [["DB", "home"], ["DB", "member"], ["DB", "place"], ["DB", "plant"], ["DB", "answer"], ["DB", "weather"], ["PHOTOS", "photo"]] as const
@@ -214,16 +214,17 @@ test("from the repository into an empty home: every row and every byte is the sa
   await person(elena)
   // more than fits in one statement
   for (let i = 0; i < 6; i++) await tell(...Array.from({ length: 200 }, (_, n) => add("answer", { plant: plants[n % 3], kind: "watered", at: Date.now() - (i * 200 + n) * DAY / 9 })))
-  await at("2027-04-13T16:30:00Z")
+  for (const when of ["16:30", "17:00", "17:30"]) if ((await last()) === null) await at(`2027-04-13T${when}:00Z`)
+  expect(await last()).not.toBeNull()
   const before = await everything()
   await restore(Object.fromEntries(Object.keys(github.files).filter((f) => !f.endsWith(".jpg")).map((f) => [f, github.text(f)])), (path) => (github.files[path] ? github.bytes(path) : undefined))
   expect(await everything()).toEqual(before)
 
   // who comes in takes the whole home, and the copy goes on from here
   await env.DB.prepare("INSERT INTO session (hash, member, device, created, seen, expires) SELECT '0', id, 'x', 0, 0, 0 FROM member LIMIT 0").run()
-  expect(await env.DB.prepare("SELECT copied, copied_rev, rev FROM home").first()).toEqual({ copied: null, copied_rev: 0, rev: 1 })
+  expect(await env.DB.prepare("SELECT copied, copied_rev, copied_head, rev FROM home").first()).toEqual({ copied: null, copied_rev: 0, copied_head: null, rev: 1 })
   const { head } = github
-  await at("2027-04-14T01:00:00Z")
+  for (const when of ["01:00", "01:30", "02:00"]) await at(`2027-04-14T${when}:00Z`)
   expect(github.head).toBe(head)
 })
 
@@ -233,12 +234,24 @@ test("an adult takes everything along in one go, a young person does not", async
   expect((await get("")).status).toBe(401)
   await env.DB.prepare("DELETE FROM session WHERE member IN (SELECT id FROM member WHERE name = 'Paolo')").run()
   await env.DB.batch(["DELETE FROM invite", "DELETE FROM member WHERE name = 'Paolo'"].map((s) => env.DB.prepare(s)))
-  const all = (await (await get(elena)).json()) as { files: Record<string, string>; photos: string[] }
+  const all = (await (await get(elena)).json()) as { files: Record<string, string>; parts: string[]; photos: string[] }
+  // the answers come month by month: years of them at once would be too much for the server
+  expect(all.parts).toEqual(["answers/2027-03.json", "answers/2027-04.json", "weather/2026.json", "weather/2027.json"])
+  const part = (name: string, cookie = elena) => call(`/api/copy/${/([\d-]+)\.json$/.exec(name)![1]!}`, { headers: { cookie } })
+  for (const p of all.parts) all.files[p] = await (await part(p)).text()
+  expect((await part("answers/2020-01.json")).status).toBe(404)
+  expect((await call("/api/copy/x'y", { headers: { cookie: elena } })).status).toBe(404)
   expect([...all.photos].sort()).toEqual([...photos].sort())
   const bytes = new Map<string, Uint8Array>()
   for (const p of all.photos) for (const [query, name] of [["", ".jpg"], ["?small", ".small.jpg"]] as const) bytes.set(`photos/${p}${name}`, new Uint8Array(await (await call(`/api/photo/${p}${query}`, { headers: { cookie: elena } })).arrayBuffer()))
   await restore(all.files, (path) => bytes.get(path))
   expect(await everything()).toEqual(before)
+})
+
+test("a young person gets no part of it either", async () => {
+  await full()
+  const cookie = await person(elena, "Paolo", "young")
+  expect((await call("/api/copy/2027-04", { headers: { cookie } })).status).toBe(403)
 })
 
 test("a file that is not one of the copy stops the restore before anything is written", () => {
@@ -312,4 +325,57 @@ test("emptied while a copy is being written, the next one takes it out", async (
   await at("2027-04-15T01:00:00Z")
   expect(written()).not.toContain(plants[0]!)
   expect(github.messages).toEqual(["2027-04-15"])
+})
+
+test("emptied just as a copy starts, it is gone from there and from the older versions all the same", async () => {
+  const { plants } = await full()
+  await at("2027-04-13T16:30:00Z")
+  for (const [moment, plant, day] of [["GET", plants[0]!, 14], ["GET git/commits", plants[1]!, 16]] as const) {
+    await tell({ table: "plant", id: plant, set: { removed: 1 } })
+    github.trouble = { [moment]: async () => { github.trouble = {}; expect((await bin(plant)).status).toBe(200) } }
+    await at(`2027-04-${day}T01:00:00Z`)
+    await at(`2027-04-${day + 1}T01:00:00Z`)
+    expect([moment, written().includes(plant)]).toEqual([moment, false])
+    expect(github.messages).toHaveLength(1)
+  }
+  expect(Object.keys(github.files).filter((f) => f.endsWith(".jpg"))).toEqual([])
+})
+
+test("years of answers go a few months at a time, and it says it is done only at the end", async () => {
+  const { plants } = await full()
+  // two plants in each month: with one of them gone, every file is written again
+  await tell(...Array.from({ length: 60 }, (_, i) => add("answer", { plant: plants[1 + (i % 2)], kind: "watered", at: Date.parse("2024-06-15T10:00:00Z") + (i >> 1) * 30 * DAY })))
+  const months = async () => (await env.DB.prepare("SELECT count(DISTINCT strftime('%Y-%m', at / 1000, 'unixepoch')) AS n FROM answer").first<{ n: number }>())!.n
+  let minute = Date.parse("2027-04-13T16:30:00Z"), runs = 0
+  const all = async () => { runs = 0; do { github.sent = ""; const before = await last(); await at(new Date((minute += 1_800_000)).toISOString()); runs++; expect((github.sent.match(/"path":"answers/g) ?? []).length).toBeLessThanOrEqual(5); if ((await last()) !== before) break } while (runs < 20) }
+  await all()
+  expect(runs).toBeGreaterThan(5)
+  expect(Object.keys(github.files).filter((f) => f.startsWith("answers/"))).toHaveLength(await months())
+
+  // taken out of all those months, and the history starts again only when it is out of the last one
+  await tell({ table: "plant", id: plants[2], set: { removed: 1 } }); await bin(plants[2]!)
+  minute = Date.parse("2027-04-14T01:00:00Z") - 1_800_000
+  await all()
+  expect(runs).toBeGreaterThan(5)
+  expect(written()).not.toContain(plants[2]!)
+  expect(github.messages).toHaveLength(1)
+})
+
+const localDay = (at: number | null) => new Date(at!).getUTCDate()
+test("back to an earlier repository, or one put back to an older version: what is missing there goes too", async () => {
+  const { plants } = await full(), first = github
+  await at("2027-04-13T16:30:00Z")
+  const old = first.head
+  await tell(add("answer", { plant: plants[0], kind: "watered", at: Date.parse("2027-02-10T10:00:00Z") })); const one = await photo(plants[0]!)
+  github = new GitHub(); vi.restoreAllMocks(); github.play()
+  await at("2027-04-14T01:00:00Z")
+  expect(github.files["answers/2027-02.json"]).toBeDefined()
+
+  github = first; vi.restoreAllMocks(); github.play()
+  for (const [day, head] of [[15, first.head], [16, old]] as const) {
+    github.head = head
+    for (const time of ["01:00", "01:30"]) await at(`2027-04-${day}T${time}:00Z`)
+    expect([day, github.files["answers/2027-02.json"] !== undefined, github.files[`photos/${one}.jpg`] !== undefined, github.text("photos.json").includes(one)]).toEqual([day, true, true, true])
+    expect(localDay(await last())).toBe(day)
+  }
 })

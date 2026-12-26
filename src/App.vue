@@ -34,16 +34,14 @@ const chosen = computed(() => route.matched.at(-1)?.components?.default !== rout
 watchEffect(() => { shown.value = !first.value ? "" : chosen.value ? route.meta.row ?? route.path : first.value[2] })
 
 // whoever hears the page starts again from its top
-watch(() => route.path, (_, before) => { if (before) void nextTick(() => (panel.value ?? main.value)?.focus({ preventScroll: true })) })
+watch(() => route.path, (_, before) => { if (before) void nextTick(() => (first.value ? panel.value : main.value)?.focus({ preventScroll: true })) })
 </script>
 
 <template>
   <main ref="main" tabindex="-1" :class="{ tabs: bar, two: first }">
-    <template v-if="first">
-      <div class="list"><component :is="route.meta.list" /></div>
-      <div ref="panel" :key="chosen ? route.path : first[2]" class="beside" tabindex="-1"><RouterView v-if="chosen" /><component :is="first[0]" v-bind="first[1]" v-else /></div>
-    </template>
-    <RouterView v-else />
+    <div v-if="first" class="list"><component :is="route.meta.list" /></div>
+    <!-- the same page in both: turning a tablet must not lose what is being written -->
+    <div ref="panel" :key="first && !chosen ? first[2] : route.path" :class="first ? 'beside' : 'alone'" :tabindex="first ? -1 : undefined"><component :is="first[0]" v-if="first && !chosen" v-bind="first[1]" /><RouterView v-else /></div>
   </main>
   <TabBar v-if="bar" :on="bar" />
 </template>

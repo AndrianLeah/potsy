@@ -1,6 +1,6 @@
 // The exchange with the server: after each change, on opening, when the network returns, and every minute while someone looks.
 import { ref } from "vue"
-import { AT_ONCE, type Change, type Exchange } from "../../shared/types.ts"
+import { AT_ONCE, type Change, type Exchange, isGone } from "../../shared/types.ts"
 import { forgetAdding } from "./adding.ts"
 import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
 import { mend } from "./keep.ts"
@@ -30,7 +30,7 @@ async function go(): Promise<void> {
     const me = seen.me, sent = waiting.slice(0, AT_ONCE)
     const answer = await api<Exchange>("POST", "sync", { since: seen.rev, changes: sent.map((s) => s.change) })
     if (seen.me !== me) return
-    const gone = answer.rows.plant.flatMap((p) => (p.removed === 1 ? house.plant.get(p.id)?.photo ?? [] : []))
+    const gone = answer.rows.plant.flatMap((p) => (isGone(p) ? house.plant.get(p.id)?.photo ?? [] : []))
     take(answer, sent)
     for (const photo of gone) void discard(photo)
     more = answer.more || answer.refused.length > 0 || waiting.length > 0

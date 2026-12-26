@@ -23,7 +23,7 @@ test("a folder goes into an empty home, and it says how to come in", () => {
   // folders made by others come with files of their own
   put("README.md", "# hello"); put("answers/2027-04.json", JSON.stringify([{ id: P, plant: P, member: M, kind: "watered", at: 5, undone: 0 }]))
   restore(folder, run, (text) => said.push(text))
-  expect(did).toEqual(["DB ask", "DB file", "PHOTOS file"])
+  expect(did).toEqual(["DB ask", "PHOTOS file", "DB file"])
   expect(db.DB.prepare("SELECT name FROM plant").all()).toEqual([{ name: "Basilico'; --" }])
   expect(db.DB.prepare("SELECT kind, at FROM answer").all()).toEqual([{ kind: "watered", at: 5 }])
   // the photo whose file is not there is left out
@@ -37,6 +37,16 @@ test("one folder deeper, as GitHub's own download and Windows leave it, it is fo
   restore(folder, run, () => {})
   expect(db.DB.prepare("SELECT count(*) AS n FROM plant").all()).toEqual([{ n: 1 }])
   expect(db.PHOTOS.prepare("SELECT count(*) AS n FROM photo").all()).toEqual([{ n: 1 }])
+})
+
+test("cut off halfway, it can be run again: until all the photos are there the home stays empty", () => {
+  for (const stop of ["PHOTOS", "DB"]) {
+    expect(() => { restore(folder, (name, what) => { if ("file" in what && name === stop) { if (stop === "PHOTOS") db.PHOTOS.exec(readFileSync(what.file, "utf8").split("\n").slice(0, 2).join("\n")); throw new Error("no network") } return run(name, what) }, () => {}) }).toThrow("no network")
+    expect(db.DB.prepare("SELECT (SELECT count(*) FROM member) + (SELECT count(*) FROM home) AS n").all()).toEqual([{ n: 0 }])
+  }
+  restore(folder, run, () => {})
+  expect(db.PHOTOS.prepare("SELECT length(full) AS size, length(small) AS small FROM photo").all()).toEqual([{ size: 100_000, small: 10 }])
+  expect(db.DB.prepare("SELECT count(*) AS n FROM member").all()).toEqual([{ n: 2 }])
 })
 
 test("where people are nothing is written", () => {

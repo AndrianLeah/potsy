@@ -66,7 +66,7 @@ export async function setup(shell: Shell): Promise<void> {
   }
   if (Object.keys(put).length) await must(["wrangler", "secret", "bulk"], JSON.stringify(put))
   if (!kept.has("PLANTNET_KEY") && !names) shell.say("     Photos will not give names yet: put PLANTNET_KEY in .dev.vars and run this again.")
-  if (is === "private") shell.say(`     Every night at three a copy goes to ${repo}, the first one within half an hour.`)
+  if (is === "private") shell.say(`     Every night at three a copy goes to ${repo}. If there has been none yet, the first one comes within half an hour.`)
   else if (is === "public") shell.say(`     No copies: ${repo} is public, and everyone could read them. Make it private on GitHub and run this again.`)
   else if (is === "closed") shell.say(`     No copies: the key does not open ${repo}. Check COPY_REPO and COPY_KEY in .dev.vars and run this again.`)
   else if (!(kept.has("COPY_REPO") && kept.has("COPY_KEY"))) shell.say("     There will be no copies at night yet: put COPY_REPO and COPY_KEY in .dev.vars and run this again. README.md says how to get them.")

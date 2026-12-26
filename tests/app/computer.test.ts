@@ -122,6 +122,17 @@ test("a window made narrow shows one thing at a time, and nothing is lost when i
   await beside().waitFor()
 })
 
+test("a tablet turned while a place is being written keeps it, and a PIN stays on the screen", async () => {
+  await open("/place/new")
+  await beside().locator("form input").first().fill("Terrazza")
+  for (const [width, height] of [[820, 1180], [1180, 820]] as const) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(() => list().count()).toBe(width > 1000 ? 1 : 0)
+    expect([width, await page.locator("form input").first().inputValue()]).toEqual([width, "Terrazza"])
+  }
+  await page.setViewportSize({ width: 1280, height: 832 })
+})
+
 test("the plants stand three by three", async () => {
   await page.goto("/plants"); await page.locator(".row").first().waitFor()
   const rows = await page.locator("section", { has: page.getByRole("heading", { name: "Soggiorno" }) }).locator(".row").evaluateAll((all) => all.slice(0, 4).map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y] }))

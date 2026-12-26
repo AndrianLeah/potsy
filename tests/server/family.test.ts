@@ -94,6 +94,17 @@ test("whoever came back with a finger is on that phone, and leaves with it", asy
   expect((await enter(phone)).status).toBe(403)
 })
 
+test("the finger left by an earlier sign-out does not open once a phone of theirs is lost", async () => {
+  const elena = await home(), bruno = await person(elena), id = await idOf(bruno), phone = await newPhone()
+  await post("/api/passkey/save", { answer: await phone.create(await (await post("/api/passkey/new", {}, bruno)).json()), device: "Android" }, bruno)
+  await post("/api/leave", {}, bruno)
+  const { pin } = await (await post("/api/pin", { member: id }, elena)).json<{ pin: string }>()
+  const back = cookieOf(await post("/api/pin/use", { pin, device: "Android" }))
+  await drop("device", (await family(elena)).devices.find((d) => !d.here)!.id, elena)
+  expect(await isIn(back)).toBe(false)
+  expect((await enter(phone)).status).toBe(403)
+})
+
 test("what a phone registered before we wrote down which one it was goes with any lost phone of that person", async () => {
   const elena = await home(), bruno = await person(elena)
   await register(bruno, "old"); await register(elena, "elena")

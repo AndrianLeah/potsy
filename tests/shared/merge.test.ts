@@ -10,6 +10,12 @@ test("what this phone still has to send stays on top of what arrives", () => {
   expect(merge("plant", row, [edit({ name: "Menta" }), edit({ pot: "large" }), edit({ name: "Salvia" })])).toEqual({ ...row, name: "Salvia", pot: "large" })
   expect(merge("plant", row, [])).toBe(row)
 })
+test("nothing done here brings back a plant that is gone for good", () => {
+  const gone = { ...row, name: "", removed: 1 }
+  expect(merge("plant", gone, [edit({ removed: 0 }), edit({ name: "Menta" })])).toBe(gone)
+  // removed while an update was on its way, it is not gone: it waits in the bin
+  expect(merge("plant", { ...row, removed: 1 }, [edit({ removed: 0 })])).toEqual(row)
+})
 test("a change to something else, or a creation the server already has, leaves it as it arrived", () => {
   expect(merge("plant", row, [edit({ name: "Menta" }, { id: "2" }), edit({ name: "Menta" }, { table: "place" }), edit({ name: "Vecchia" }, { add: true })])).toEqual(row)
 })

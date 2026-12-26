@@ -86,3 +86,16 @@ test("what arrives late for a plant that is gone leaves nothing behind", async (
   await run(NOW + 30 * MINUTE)
   expect(await photos()).toHaveLength(1)
 })
+
+test("removed while an update is on its way, by the server of before: it gets its week too", async () => {
+  const [, other] = await two()
+  // all it knew was yes or no
+  await env.DB.prepare("UPDATE plant SET removed = 1 WHERE id = ?").bind(other).run()
+  await run(NOW + 30 * MINUTE)
+  const { rows } = await sync(elena)
+  expect(rows.plant.find((p) => p.id === other)).toMatchObject({ removed: NOW + 30 * MINUTE, species: "Mentha spicata" })
+  expect([rows.answer.filter((a) => a.plant === other).length, (await photos()).includes(other)]).toEqual([2, true])
+  // put back before anything ran
+  await env.DB.prepare("UPDATE plant SET removed = 1 WHERE id = ?").bind(other).run()
+  expect((await sync(elena, 0, [edit(other, { removed: 0 })])).rows.plant.find((p) => p.id === other)!.removed).toBe(0)
+})
