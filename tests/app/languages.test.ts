@@ -1,13 +1,14 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { LANGS } from "../../shared/langs.ts"
-import { type House, openHouse, SETUP } from "./house.ts"
+import { add, type House, openHouse, tell } from "./house.ts"
 
 let house: House, elena: Page
+const PEOPLE = ["Elena", "Sara", "Ugo", "Ivo"]
 beforeAll(async () => {
   house = await openHouse()
-  elena = (await house.device("computer")).page
-  await elena.request.post("/api/home", { data: { setup: SETUP, name: "Elena", device: "Computer", lang: "it" } })
+  elena = (await house.person("Elena", { kind: "computer" })).page
+  for (const who of PEOPLE.slice(1)) await house.person(who, { kind: "computer" })
 }, 60_000)
 afterAll(async () => { await house?.close() })
 
@@ -16,45 +17,111 @@ async function invite(name: string): Promise<string> {
   return new URL(((await r.json()) as { link: string }).link).pathname
 }
 
-test("nothing is cut and every target is large enough, on narrow phones, in all languages", async () => {
-  const waiting: string[] = [...LANGS], small = { width: 320, height: 640 }
-  await Promise.all([1, 2, 3, 4].map(async () => {
-    for (let locale = waiting.shift(); locale; locale = waiting.shift()) {
-      for (const kind of ["iphone", "android"] as const) {
-        const { page, context, errors } = await house.device(kind, { locale, viewport: small })
-        await page.goto(await invite("Bartolomeo"))
-        await page.getByRole("textbox").waitFor()
-        expect(await page.locator("html").getAttribute("lang")).toBe(locale)
-        await check(page, `${kind} ${locale} invitation`)
-        await page.getByRole("button").first().click()
-        await page.waitForURL("**/install")
-        await page.getByRole("button").first().waitFor()
-        await check(page, `${kind} ${locale} install`)
-        expect(errors).toEqual([])
-        await context.close()
-      }
-      const { page, context } = await house.device("iphone", { locale, viewport: small })
-      await page.goto("/")
+const small = { width: 320, height: 640 }
+/** What was found, in all languages, before saying so. */
+let faults: string[] = []
+/** Four languages at a time, each on the phone of someone else: a PIN is good for one phone. */
+async function inEach(what: (locale: string, who: string) => Promise<void>): Promise<void> {
+  const waiting: string[] = [...LANGS]
+  faults = []
+  await Promise.all(PEOPLE.map(async (who) => { for (let locale = waiting.shift(); locale; locale = waiting.shift()) await what(locale, who) }))
+  expect(faults).toEqual([])
+}
+async function check(page: Page, where: string): Promise<void> {
+  const wrong = await page.evaluate(() => {
+    const out: string[] = [], wide = document.documentElement.clientWidth
+    if (document.documentElement.scrollWidth > wide) out.push(`page ${document.documentElement.scrollWidth} wide`)
+    for (const e of document.querySelectorAll<HTMLElement>("button, input:not([hidden]), a, [role=switch]")) {
+      const r = e.getBoundingClientRect()
+      if (r.height < 44 || r.width < 44) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
+    }
+    for (const e of document.querySelectorAll<HTMLElement>("main *")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
+    // words that leave the thing they are written on
+    for (const e of document.querySelectorAll<HTMLElement>("button, a, .fact, .words, h1, h2")) {
+      const box = e.getBoundingClientRect(), text = document.createRange()
+      text.selectNodeContents(e)
+      for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
+    }
+    // a placeholder does not wrap: measure it against its field
+    const pen = document.createElement("canvas").getContext("2d")!
+    for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
+    return out
+  })
+  faults.push(...wrong.map((w) => `${where}: ${w}`))
+}
+
+test("the way in: nothing is cut and every target is large enough, on narrow phones, in all languages", async () => {
+  await inEach(async (locale) => {
+    for (const kind of ["iphone", "android"] as const) {
+      const { page, context, errors } = await house.device(kind, { locale, viewport: small })
+      await page.goto(await invite("Bartolomeo"))
       await page.getByRole("textbox").waitFor()
-      await check(page, `${locale} sign in`)
+      expect(await page.locator("html").getAttribute("lang")).toBe(locale)
+      await check(page, `${kind} ${locale} invitation`)
+      await page.getByRole("button").first().click()
+      await page.waitForURL("**/install")
+      await page.getByRole("button").first().waitFor()
+      await check(page, `${kind} ${locale} install`)
+      expect(errors).toEqual([])
       await context.close()
     }
-  }))
-
-  async function check(page: Page, where: string): Promise<void> {
-    const wrong = await page.evaluate(() => {
-      const out: string[] = [], wide = document.documentElement.clientWidth
-      if (document.documentElement.scrollWidth > wide) out.push(`page ${document.documentElement.scrollWidth} wide`)
-      for (const e of document.querySelectorAll<HTMLElement>("button, input, a, [role=switch]")) {
-        const r = e.getBoundingClientRect()
-        if (r.height < 44 || r.width < 44) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
-      }
-      for (const e of document.querySelectorAll<HTMLElement>("main *")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
-      // a placeholder does not wrap: measure it against its field
-      const pen = document.createElement("canvas").getContext("2d")!
-      for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
-      return out
-    })
-    expect(wrong, where).toEqual([])
-  }
+    const { page, context } = await house.device("iphone", { locale, viewport: small })
+    await page.goto("/")
+    await page.getByRole("textbox").waitFor()
+    await check(page, `${locale} sign in`)
+    await context.close()
+  })
 }, 60_000)
+
+test("the first day, without plants or places", async () => {
+  await inEach(async (locale, who) => {
+    const { page, context } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
+    await page.locator("header button, .page > button").first().waitFor()
+    await check(page, `${locale} no plants`)
+    await page.goto("/home"); await page.locator("nav").waitFor()
+    await check(page, `${locale} no places`)
+    await context.close()
+  })
+}, 60_000)
+
+test("every screen of the home", async () => {
+  const place = crypto.randomUUID(), plant = crypto.randomUUID(), other = crypto.randomUUID(), DAY = 86_400_000
+  await house.person("Bartolomeo", { role: "young" })
+  await tell(elena,
+    add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "NW", sun: 4, rain: 1, position: 1 }, place), add("place", { name: "Orto", kind: "garden", position: 2 }), add("place", { name: "Soggiorno", kind: "room", faces: "SE", sun: 2, position: 3 }),
+    add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small" })))
+  await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }))
+  await inEach(async (locale, who) => {
+    const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
+    const tap = (selector: string, nth = 0) => page.locator(selector).nth(nth).click()
+    const open = async (path: string, name = path) => { await page.goto(path); await page.locator("h1, form").first().waitFor(); await check(page, `${locale} ${name}`) }
+    const sheet = async (name: string) => { await page.locator("dialog[open]").waitFor(); await check(page, `${locale} ${name}`); await tap("dialog header button") }
+    await open("/", "plants")
+    await context.setOffline(true); await page.locator(".row:not(a)").waitFor(); await check(page, `${locale} no network`); await context.setOffline(false)
+    await open(`/plant/${other}`, "plant already watered")
+    await open(`/plant/${plant}`, "plant")
+    await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button")
+    await open(`/plant/${plant}/edit`, "plant form")
+    await tap(".fact"); await sheet("types")
+    await tap(".bad"); await sheet("remove a plant")
+    await open("/home")
+    await open(`/place/${place}`, "place")
+    await tap(".fact"); await sheet("faces")
+    await tap(".fact", 1); await sheet("sun")
+    await open(`/place/${place}/edit`, "place form")
+    await tap(".bad"); await sheet("remove a place")
+    await open("/place/new")
+    await tap("[role=radio]", 1); await check(page, `${locale} new balcony`)
+    await open("/settings")
+    await open("/family")
+    await page.locator("button.second").last().click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
+    await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)
+    await tap("form button:not([role])"); await page.locator(".link").waitFor(); await check(page, `${locale} link`)
+    await open("/add")
+    await page.locator("form input").fill("Timo"); await check(page, `${locale} by name`)
+    await tap("form button"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
+    await open("/add/names", "names")
+    expect(errors, locale).toEqual([])
+    await context.close()
+  })
+}, 90_000)
