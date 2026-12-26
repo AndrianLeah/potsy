@@ -1,6 +1,6 @@
 import { forms } from "../count.ts"
 import { first } from "../when.ts"
-import type { Words } from "./index.ts"
+import type { Words } from "./it.ts"
 
 const f = forms("nl")
 

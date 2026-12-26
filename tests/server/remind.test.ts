@@ -1,0 +1,214 @@
+// When a message leaves, what it says, and what can be answered from it.
+import { createScheduledController } from "cloudflare:test"
+import { env } from "cloudflare:workers"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import worker from "../../server/index.ts"
+import { dayNumber, isoDay } from "../../shared/day.ts"
+import type { Change } from "../../shared/types.ts"
+import { browser } from "./browser.ts"
+import { call } from "./call.ts"
+import { home, person, post } from "./people.ts"
+
+let sent: Request[] = [], answer = 201, elena = "", phone: Awaited<ReturnType<typeof browser>>
+const ids: Record<string, string> = {}
+const change = (cookie: string, ...changes: Change[]) => post("/api/changes", { changes }, cookie)
+const register = (cookie: string, b: typeof phone) => call("/api/push", { method: "PUT", body: JSON.stringify(b.subscription), headers: { cookie } })
+/** Watered so many days before the evening of the 13th, and to be asked about after `ask` typical days. */
+async function plant(name: string, days: number | null, ask: number | null, more: object = {}): Promise<void> {
+  const id = (ids[name] = crypto.randomUUID())
+  await change(elena, { table: "plant", id, add: true, set: { name, pot: "medium", ...more } })
+  if (days !== null) await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: id, kind: "watered", at: Date.now() - days * 86_400_000 } })
+  if (ask !== null) await change(elena, { table: "plant", id, set: { ask } })
+}
+/** Days counted from the 13th of April: typical ones, where nothing else is said. */
+async function weather(of: (day: number) => { et0?: number; rain?: number; tmin?: number; tmax?: number }): Promise<void> {
+  const first = dayNumber("2027-04-13")
+  await env.DB.batch(Array.from({ length: 40 }, (_, i) => i - 30).map((n) => { const w = { et0: 3.5, rain: 0, tmin: 12, tmax: 20, ...of(n) }; return env.DB.prepare("INSERT OR REPLACE INTO weather (id, rev, et0, rain, radiation, tmin, tmax) VALUES (?, 1, ?, ?, 13.3, ?, ?)").bind(isoDay(first + n), w.et0, w.rain, w.tmin, w.tmax) }))
+}
+async function at(iso: string): Promise<void> {
+  const scheduledTime = new Date(iso)
+  vi.setSystemTime(scheduledTime)
+  await worker.scheduled(createScheduledController({ scheduledTime, cron: "*/30 * * * *" }), env)
+}
+const said = async (n = -1) => { const m = (await phone.open(sent.at(n)!.clone())).notification as { title: string; body: string; app_badge?: string; data: Record<string, unknown> }; return m }
+const balcony = async () => { const id = crypto.randomUUID(); await change(elena, { table: "place", id, add: true, set: { name: "Balcone sud", kind: "balcony", position: 1, rain: 1 } }); return id }
+
+beforeEach(async () => {
+  sent = []; answer = 201
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (to, init) => { sent.push(new Request(to as string, init)); return new Response(null, { status: answer }) })
+  elena = await home(); phone = await browser("elena"); await register(elena, phone)
+})
+afterEach(() => { vi.restoreAllMocks() })
+
+test("nothing to check, no message; the day after, one with the names", async () => {
+  await weather(() => ({}))
+  await plant("Basilico", 4, 5); await plant("Menta", 1, 5)
+  await at("2027-04-13T16:30:00Z")
+  expect(sent).toHaveLength(0)
+  await at("2027-04-14T16:30:00Z")
+  expect(sent).toHaveLength(1)
+  expect(await said()).toMatchObject({ title: "1 pianta da controllare", body: "Basilico", app_badge: "1", data: { count: 1, tag: "day", plants: [ids.Basilico] } })
+})
+
+test("many plants: three names and how many more, and the number on the icon", async () => {
+  for (const name of ["Salvia", "Menta", "Timo", "Basilico", "Ficus"]) await plant(name, null, null)
+  await at("2027-04-13T16:30:00Z")
+  const m = await said()
+  expect(m).toMatchObject({ title: "5 piante da controllare", body: "Basilico, Ficus, Menta e altre 2", app_badge: "5" })
+  expect(m.data).toMatchObject({ count: 5, all: "Tutte annaffiate", later: "Più tardi" })
+  expect(m.data.plants).toHaveLength(5)
+})
+
+test("a hot spell makes a plant due though nobody opened the app; for one inside it changes nothing", async () => {
+  const place = await balcony()
+  await plant("Basilico", 3, 6, { place }); await plant("Potos", 3, 6)
+  await weather((n) => (n >= -2 ? { et0: 7 } : {}))
+  await at("2027-04-13T16:30:00Z")
+  expect((await said()).body).toBe("Basilico")
+})
+
+test("rain has watered it: no message", async () => {
+  const place = await balcony()
+  await plant("Basilico", 6, 5, { place })
+  await weather((n) => (n === -2 ? { rain: 20 } : {}))
+  await at("2027-04-13T16:30:00Z")
+  expect(sent).toHaveLength(0)
+})
+
+test("answered today, or taken away, it is not in it; a watering taken back does not count", async () => {
+  await plant("Ficus", null, null); await plant("Menta", null, null); await plant("Salvia", 0, 5); await plant("Timo", 0, 5); await plant("Alloro", null, null)
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Ficus, kind: "moist", at: Date.now() } }, { table: "plant", id: ids.Menta!, set: { removed: 1 } })
+  await env.DB.prepare("UPDATE answer SET undone = 1 WHERE plant = ?").bind(ids.Timo).run()
+  await at("2027-04-13T16:30:00Z")
+  expect((await said()).body).toBe("Alloro e Timo")
+})
+
+test("found moist, it waits for the day that goes with it, counted from the last water", async () => {
+  await weather(() => ({}))
+  await plant("Potos", 6, 9)
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Potos, kind: "moist", at: Date.now() - 86_400_000 } })
+  await at("2027-04-14T16:30:00Z")
+  expect(sent).toHaveLength(0)
+  await at("2027-04-16T16:30:00Z")
+  expect((await said()).body).toBe("Potos")
+})
+
+test("answered by a phone that did not say when to ask again: the common base stands in", async () => {
+  await weather(() => ({}))
+  await plant("Potos", 1, null)
+  await at("2027-04-13T16:30:00Z")
+  expect(sent).toHaveLength(0)
+  await at("2027-04-23T16:30:00Z")
+  expect((await said()).body).toBe("Potos")
+})
+
+test("'All watered' from the message is an answer of that person", async () => {
+  await plant("Ficus", null, null); await plant("Menta", null, null)
+  const bruno = await person(elena), at = Date.now()
+  await change(bruno, ...[ids.Ficus!, ids.Menta!].map((plant) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant, kind: "all", at } })))
+  expect((await env.DB.prepare("SELECT m.name, a.kind FROM answer a JOIN member m ON m.id = a.member").all()).results).toEqual([{ name: "Bruno", kind: "all" }, { name: "Bruno", kind: "all" }])
+})
+
+const later = (cookie = elena) => post("/api/push/later", { endpoint: phone.subscription.endpoint }, cookie)
+test("'Later' sends it again after two hours, only on that phone and only if still needed", async () => {
+  await plant("Ficus", null, null); await plant("Menta", null, null)
+  await register(elena, await browser("other"))
+  await at("2027-04-13T16:30:00Z")
+  expect(sent).toHaveLength(2)
+  vi.setSystemTime(new Date("2027-04-13T16:41:00Z"))
+  expect((await later()).status).toBe(200)
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Menta, kind: "all", at: Date.now() } })
+  await at("2027-04-13T18:30:00Z")
+  expect(sent).toHaveLength(2)
+  await at("2027-04-13T19:00:00Z")
+  expect(sent.slice(2).map((r) => r.url)).toEqual(["https://push.example/elena"])
+  expect((await said()).body).toBe("Ficus")
+  await at("2027-04-13T19:30:00Z")
+  expect(sent).toHaveLength(3)
+  vi.setSystemTime(new Date("2027-04-13T19:31:00Z")); await later()
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Ficus, kind: "all", at: Date.now() } })
+  await at("2027-04-13T21:30:00Z")
+  expect(sent).toHaveLength(3)
+})
+
+test("'Later' in the evening: at half past eleven at most, never the next day; and only for one's own phone", async () => {
+  await plant("Ficus", null, null)
+  await env.DB.prepare("UPDATE member SET remind_at = '22:30'").run()
+  await at("2027-04-13T20:30:00Z")
+  expect(sent).toHaveLength(1)
+  await later(await person(elena))
+  await at("2027-04-13T21:00:00Z")
+  await later()
+  await at("2027-04-13T21:30:00Z")
+  expect(sent).toHaveLength(2)
+  vi.setSystemTime(new Date("2027-04-13T21:40:00Z")); await later()
+  await at("2027-04-13T22:00:00Z"); await at("2027-04-14T00:00:00Z")
+  expect(sent).toHaveLength(2)
+})
+
+test("cold to come: in the afternoon, the plants outside that cannot stand it, once for the whole spell", async () => {
+  const place = await balcony()
+  await plant("Basilico", 0, 9, { place, type: "tropical" }); await plant("Potos", 0, 9, { type: "tropical" })
+  await weather((n) => (n >= 1 && n <= 3 ? { tmin: 1.2 } : n === 5 ? { tmin: 0 } : {}))
+  await at("2027-04-13T12:30:00Z")
+  expect(sent).toHaveLength(0)
+  await at("2027-04-13T13:00:00Z")
+  expect(sent).toHaveLength(1)
+  const m = await said()
+  expect(m).toMatchObject({ body: "Porta dentro o copri: Basilico", data: { tag: "weather" } })
+  expect(m.title.replace(/\s/g, "")).toBe("Stanotte1°C")
+  // the number on the icon is of the plants to check, and there is nothing to answer
+  expect(m.app_badge).toBeUndefined()
+  expect(m.data.plants).toBeUndefined()
+  for (const day of ["13T13:30", "14T13:00", "15T13:00"]) await at(`2027-04-${day}:00Z`)
+  expect(sent).toHaveLength(1)
+  // a mild night between: another spell
+  await at("2027-04-17T13:00:00Z")
+  expect(sent).toHaveLength(2)
+})
+
+test("the forecast gets worse after the message: only the plant that was not in it", async () => {
+  const place = await balcony()
+  await plant("Basilico", 0, 9, { place, type: "tropical" }); await plant("Alloro", 0, 9, { place, type: "mediterranean" })
+  await weather((n) => (n === 1 ? { tmin: 6 } : {}))
+  await at("2027-04-13T13:00:00Z")
+  expect((await said()).body).toBe("Porta dentro o copri: Basilico")
+  await weather((n) => (n === 1 ? { tmin: -8 } : {}))
+  await at("2027-04-13T16:00:00Z")
+  expect(sent).toHaveLength(2)
+  expect((await said()).body).toBe("Porta dentro o copri: Alloro")
+})
+
+test("already brought in, or not wanted: no message of cold", async () => {
+  const place = await balcony(), bruno = await person(elena)
+  await register(bruno, await browser("bruno"))
+  await env.DB.prepare("UPDATE member SET cold = 0 WHERE name = 'Bruno'").run()
+  await plant("Basilico", 0, 9, { place, type: "tropical" }); await plant("Ficus", 0, 9, { place, type: "tropical" })
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Ficus, kind: "seen", at: Date.now() } })
+  await weather((n) => (n >= 1 ? { tmin: 1 } : {}))
+  await at("2027-04-13T13:00:00Z")
+  expect(sent.map((r) => r.url)).toEqual(["https://push.example/elena"])
+  expect((await said()).body).toBe("Porta dentro o copri: Basilico")
+})
+
+test("strong heat tomorrow, once for the spell, and only with plants outside", async () => {
+  await weather((n) => (n >= 1 && n <= 4 ? { tmax: 37 } : {}))
+  await plant("Potos", 0, 9)
+  await at("2027-04-13T13:00:00Z")
+  expect(sent).toHaveLength(0)
+  await plant("Basilico", 0, 9, { place: await balcony() })
+  await at("2027-04-13T13:30:00Z")
+  expect((await said()).title.replace(/\s/g, "")).toBe("Domani37°C")
+  await at("2027-04-14T13:00:00Z")
+  expect(sent).toHaveLength(1)
+})
+
+test("a warning that did not get through is tried again, only there", async () => {
+  await plant("Basilico", 0, 9, { place: await balcony(), type: "tropical" })
+  await weather((n) => (n === 1 ? { tmin: 1 } : {}))
+  answer = 500
+  await at("2027-04-13T13:00:00Z")
+  answer = 201
+  await at("2027-04-13T13:30:00Z"); await at("2027-04-13T14:00:00Z")
+  expect(sent).toHaveLength(2)
+})

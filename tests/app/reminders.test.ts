@@ -70,15 +70,80 @@ test("an iPhone's browser cannot have them: it leads to the steps that can", asy
   await page.getByText("1. Tocca Condividi").waitFor()
 })
 
-test("a message that arrives is shown", async () => {
-  const { page, context } = await person("Ugo", "android", "granted")
+/** A message as Google hands it over, and what the person taps on it. */
+async function messages(page: Page, context: BrowserContext) {
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   const cdp = await context.newCDPSession(page), ids: string[] = []
   cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => { ids.push(...e.registrations.filter((r) => !r.isDeleted).map((r) => r.registrationId)) })
   await cdp.send("ServiceWorker.enable")
   await expect.poll(() => ids.length).toBeGreaterThan(0)
-  await cdp.send("ServiceWorker.deliverPushMessage", { origin: house.url, registrationId: ids[0]!, data: JSON.stringify({ web_push: 8030, notification: { title: "Un'occhiata alle piante?", body: "18:30", data: { count: 1, sent: 1 } } }) })
-  await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body]))).toEqual([["Un'occhiata alle piante?", "18:30"]])
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker")
+  return {
+    shown: () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body])),
+    arrive: (notification: object) => cdp.send("ServiceWorker.deliverPushMessage", { origin: house.url, registrationId: ids[0]!, data: JSON.stringify({ web_push: 8030, notification }) }),
+    tap: (action: string) => worker.evaluate(async (action) => {
+      // the types of a page, not of a worker
+      const sw = self as unknown as { registration: ServiceWorkerRegistration; clients: { openWindow(): Promise<null> }; NotificationEvent: new (type: string, o: object) => Event & { waitUntil(p: Promise<unknown>): void } }, waits: Promise<unknown>[] = []
+      const [notification] = await sw.registration.getNotifications(), e = new sw.NotificationEvent("notificationclick", { notification, action })
+      e.waitUntil = (p) => { waits.push(p) }
+      self.dispatchEvent(e); await Promise.allSettled(waits)
+    }, action),
+  }
+}
+const about = (plants: string[], sent = Date.now()) => ({ title: "2 piante da controllare", body: "Basilico e Menta", lang: "it", data: { tag: "day", count: 2, sent, plants, all: "Tutte annaffiate", later: "Più tardi" } })
+const answers = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { answer: { plant: string; kind: string }[] } }).rows.answer
+
+test("a message is shown, and 'All watered' on it answers without opening the app", async () => {
+  const ids = [crypto.randomUUID(), crypto.randomUUID()]
+  // one more, which stays to check: with nothing left the app itself puts the message away
+  await elena.request.post("/api/changes", { data: { changes: [...ids, crypto.randomUUID()].map((id, i) => ({ table: "plant", id, add: true, set: { name: ["Basilico", "Menta", "Alloro"][i], pot: "small" } })) } })
+  const { page, context } = await person("Ugo", "android", "granted"), m = await messages(page, context)
+  await m.arrive(about(ids))
+  await expect.poll(m.shown).toEqual([["2 piante da controllare", "Basilico e Menta"]])
+  await m.tap("all")
+  await expect.poll(async () => (await answers()).map((a) => a.kind)).toEqual(["all", "all"])
+  expect(await m.shown()).toEqual([])
+  // an answer that cannot leave is not lost: the message stays
+  await m.arrive(about(ids)); await expect.poll(async () => (await m.shown()).length).toBe(1)
+  await context.setOffline(true)
+  await m.tap("all")
+  await expect.poll(async () => (await m.shown()).length).toBe(1)
+  await context.setOffline(false)
+  // yesterday's message no longer says how things stand: nothing is written
+  await m.arrive(about(ids, Date.now() - 13 * 3_600_000)); await page.waitForTimeout(200)
+  await m.tap("all")
+  expect(await answers()).toHaveLength(2)
+})
+
+test("'Later' on a message is told to the server, for this phone", async () => {
+  const { page, context } = await person("Ivo", "android", "granted"), m = await messages(page, context), asked: unknown[] = []
+  await context.route("**/api/push/later", (r) => { asked.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true } }) })
+  await context.serviceWorkers()[0]!.evaluate(() => { PushManager.prototype.getSubscription = async () => ({ endpoint: "https://push.example/ivo" }) as PushSubscription })
+  await m.arrive(about([])); await expect.poll(async () => (await m.shown()).length).toBe(1)
+  await m.tap("later")
+  await expect.poll(() => asked).toEqual([{ endpoint: "https://push.example/ivo" }])
+  expect(await m.shown()).toEqual([])
+})
+
+test("the number on the icon follows the list, and a finished round puts the message away", async () => {
+  const { page, context } = await person("Pia", "android", "granted"), m = await messages(page, context)
+  const badges = () => page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+  await page.addInitScript(() => {
+    const seen = ((window as unknown as { seen: number[] }).seen = [] as number[])
+    navigator.setAppBadge = async (n) => { seen.push(n!) }; navigator.clearAppBadge = async () => { seen.push(0) }
+  })
+  await elena.request.post("/api/changes", { data: { changes: [{ table: "plant", id: crypto.randomUUID(), add: true, set: { name: "Salvia", pot: "small" } }, { table: "plant", id: crypto.randomUUID(), add: true, set: { name: "Timo", pot: "small" } }] } })
+  await page.goto("/")
+  await expect.poll(async () => (await badges()).at(-1)).toBe(3)
+  await button(page, "Ancora umida, Alloro").click()
+  await expect.poll(async () => (await badges()).at(-1)).toBe(2)
+  await m.arrive(about([])); await expect.poll(async () => (await m.shown()).length).toBe(1)
+  await page.getByRole("button", { name: "Annaffiata, Salvia" }).click()
+  await expect.poll(async () => (await badges()).at(-1)).toBe(1)
+  expect(await m.shown()).toHaveLength(1)
+  await page.getByRole("button", { name: "Ancora umida, Timo" }).click()
+  await expect.poll(async () => (await badges()).at(-1)).toBe(0)
+  await expect.poll(m.shown).toEqual([])
 })
 
 /** The phone brings the app back from memory: nothing is loaded again. */
@@ -107,11 +172,10 @@ test("brought back from memory, the app does what it does when it is opened", as
   await page.getByText("Gli avvisi sono accesi").waitFor()
   await page.evaluate(() => {
     const seen = ((window as unknown as { seen: string[] }).seen = [] as string[])
-    navigator.clearAppBadge = async () => { seen.push("number cleared") }
     ServiceWorkerRegistration.prototype.update = async function () { seen.push("new version looked for"); return this }
   })
   await Promise.all([registered(page), page.waitForRequest("**/api/me"), back(page)])
-  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.sort())).toEqual(["new version looked for", "number cleared"])
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["new version looked for"])
 })
 
 test("when the app could not settle on the phone, the button says so instead of doing nothing", async () => {

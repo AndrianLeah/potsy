@@ -52,20 +52,21 @@ export function askOf(s: Soil, lo = s.last?.lo ?? 0): number {
   return s.since === null ? s.base * AGAIN : when(s.belief, s.base, caution(s.belief, s.kind), lo)
 }
 
-/** The first day at whose end it is time to ask: never the day of the last answer. */
-function firstDay(s: Soil, place: Place | undefined, sky: Sky, limit: number): number {
-  if (!s.last) return -Infinity
-  let now = s.last, lo = now.lo, ask = askOf(s), day = sky.clock.day(now.at)
+/** The first day at whose end it is time to ask, up to `limit`: never the day of the last answer. After rain has filled the pot, `again` tells the new time from how long it was surely moist. */
+export function firstDay(last: Wear, ask: number, place: Place | undefined, sky: Sky, limit: number, again = (_lo: number) => ask): number {
+  const answered = sky.clock.day(last.at)
+  let now = last, day = answered
   for (; day < limit; day++) {
+    const before = now.lo
     now = wear(now, sky.clock.start(day + 1), place, sky)
-    // rain has filled it: from here it is as if just watered
-    if (now.lo < lo) { lo = now.lo; ask = askOf(s, lo) }
-    if (now.x >= ask && day > sky.clock.day(s.last.at)) break
+    if (now.lo < before) ask = again(now.lo)
+    if (now.x >= ask && day > answered) break
   }
   return day
 }
+const dayOf = (s: Soil, place: Place | undefined, sky: Sky, limit: number): number => (s.last ? firstDay(s.last, askOf(s), place, sky, limit, (lo) => askOf(s, lo)) : -Infinity)
 /** When to check it: today, or a day to come. */
-export const dueDay = (s: Soil, place: Place | undefined, sky: Sky, today: number): number => Math.max(today, firstDay(s, place, sky, today + 400))
+export const dueDay = (s: Soil, place: Place | undefined, sky: Sky, today: number): number => Math.max(today, dayOf(s, place, sky, today + 400))
 
 /** Chance that it is dry by the end of that day. */
 export function likely(s: Soil, place: Place | undefined, sky: Sky, day: number): number {
@@ -77,7 +78,7 @@ export function likely(s: Soil, place: Place | undefined, sky: Sky, day: number)
 /** The reasons for that day, in whole days that add up: what is usual, this pot, the weather. */
 export function why(s: Soil, place: Place | undefined, sky: Sky, today: number): { base: number; pot: number; weather: number; total: number } | null {
   if (s.since === null) return null
-  const total = firstDay(s, place, sky, today + 400) - sky.clock.day(s.since)
+  const total = dayOf(s, place, sky, today + 400) - sky.clock.day(s.since)
   // the same caution on both sides, so that the difference is only what this pot has shown
   const base = Math.max(1, Math.round(when(start(s.level), s.base, caution(s.belief, s.kind)))), ask = Math.max(1, Math.round(askOf(s)))
   return { base, pot: ask - base, weather: total - ask, total }

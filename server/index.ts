@@ -1,5 +1,5 @@
 import { authRoutes, who } from "./auth.ts"
-import { remind } from "./clock.ts"
+import { clockRoutes, remind, warn } from "./clock.ts"
 import type { Env } from "./env.ts"
 import { type Handler, Refused } from "./http.ts"
 import { passkeyRoutes } from "./passkey.ts"
@@ -16,6 +16,7 @@ const routes: Record<string, Handler> = {
   ...pinRoutes,
   ...passkeyRoutes,
   ...pushRoutes,
+  ...clockRoutes,
   ...syncRoutes,
   ...photoRoutes,
   ...weatherRoutes,
@@ -51,6 +52,7 @@ export default {
   },
   async scheduled(event, env) {
     await refresh(env, event.scheduledTime)
-    await remind(env, new Date(event.scheduledTime))
+    await remind(env, event.scheduledTime)
+    await warn(env, event.scheduledTime)
   },
 } satisfies ExportedHandler<Env>

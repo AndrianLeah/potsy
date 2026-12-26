@@ -1,4 +1,4 @@
-import type { Words } from "./index.ts"
+import type { Words } from "./it.ts"
 
 export default {
   about: "おうちの植物を、みんなでお世話",

@@ -1,5 +1,5 @@
 import { first } from "../when.ts"
-import type { Words } from "./index.ts"
+import type { Words } from "./it.ts"
 
 export default {
   about: "Evdeki bitkilere birlikte bakıyoruz",

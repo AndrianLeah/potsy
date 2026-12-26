@@ -2,7 +2,7 @@ import { forms } from "../count.ts"
 
 const f = forms("it")
 
-export default {
+const it = {
   about: "Le piante di casa, curate insieme",
   yourName: "Il tuo nome",
   enter: "Entra",
@@ -231,3 +231,7 @@ export default {
     photo: "Questa foto non si apre. Provane un'altra.",
   },
 }
+
+export default it
+/** Italian sets the keys, the compiler checks that every other language has them all. */
+export type Words = typeof it

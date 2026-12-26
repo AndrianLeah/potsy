@@ -13,8 +13,8 @@ CREATE INDEX weather_rev ON weather (rev);
 -- When the weather last arrived.
 ALTER TABLE home ADD COLUMN weather_at INTEGER;
 
--- "warned": like "reminded", for frost and heat. "later": the moment a reminder was put off to.
-ALTER TABLE push ADD COLUMN warned TEXT;
+-- "warned": the moment of the last message about frost or heat. "later": the moment a reminder was put off to.
+ALTER TABLE push ADD COLUMN warned INTEGER;
 ALTER TABLE push ADD COLUMN later INTEGER;
--- The night a plant was first announced for, or the day of the heat: a whole spell is announced once.
-CREATE TABLE warning (id TEXT PRIMARY KEY, day TEXT NOT NULL);
+-- By plant, the night it was last announced for, or by "heat" the hot day, and when: a whole spell is announced once.
+CREATE TABLE warning (id TEXT PRIMARY KEY, day INTEGER NOT NULL, at INTEGER NOT NULL);
