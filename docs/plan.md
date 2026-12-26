@@ -64,7 +64,7 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/parts/` | One file per component of the mockup: `Row`, `Button`, `Link`, `Choice`, `Switch`, `Fact`, `Group`, `Field`, `Tile`, `Photo`, `Day`, `Pot`, `TabBar` |
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
-| `shared/` | What phone and server both use: `types.ts`, `predict.ts` (today's `prediction/model.ts`), `pot.ts`, `base.ts`, `day.ts` |
+| `shared/` | What phone and server both use: `types.ts`, `predict.ts`, `pot.ts`, `base.ts`, `day.ts` |
 | `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `copy`) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
