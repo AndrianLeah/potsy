@@ -39,7 +39,7 @@ test("a photo gives the names, and only the photo leaves", async () => {
 test("only for who is signed in, and only a photo", async () => {
   expect((await ask("")).status).toBe(401)
   const elena = await home()
-  for (const wrong of [null, "text", new Uint8Array(200), jpeg(500_001), new Uint8Array(0)]) expect(await said(await ask(elena, wrong))).toEqual([400, { error: "photo" }])
+  for (const wrong of [null, "text", new Uint8Array(200), jpeg(300_001), new Uint8Array(0)]) expect(await said(await ask(elena, wrong))).toEqual([400, { error: "photo" }])
   expect(asked).toEqual([])
 })
 

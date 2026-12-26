@@ -1,11 +1,11 @@
 import { type Call, type Handler, Refused, signedIn } from "./http.ts"
 import { isId } from "./sync.ts"
 
-const LONGEST = { small: 50_000, full: 500_000 }
+const LONGEST = { small: 50_000, full: 300_000 }
 
 /** A form with photos, which is not read when it is too long. */
 export async function photoForm(c: Call): Promise<FormData | null> {
-  if (Number(c.request.headers.get("content-length")) > 600_000) throw new Refused(400, "photo")
+  if (Number(c.request.headers.get("content-length")) > 400_000) throw new Refused(400, "photo")
   return c.request.formData().catch(() => null)
 }
 export async function photo(part: unknown, size: keyof typeof LONGEST): Promise<Uint8Array<ArrayBuffer>> {
