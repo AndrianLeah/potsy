@@ -18,7 +18,7 @@ Node 22.18 or later.
 | `npm run check` | Types, build and tests: everything that has to pass before a commit |
 | `npm run pin -- <name>` | Gives a PIN to someone who has lost every device. `-- <name> --local` tries it on this PC |
 
-`src/` is the app, `server/` the Cloudflare Worker, `shared/` what both use, `migrations/` the database.
+`src/` is the app, `server/` the Cloudflare Worker, `shared/` what both use, `migrations/` the database, `migrations-photos/` the one with the photos.
 
 The app speaks 15 languages (`shared/langs.ts`): the phone's, or English. Every sentence lives in `src/words/`, one file for each language, and a missing one stops the build.
 

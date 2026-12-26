@@ -23,7 +23,7 @@ Why this order: the iPhone facts nobody could confirm come first, because remind
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
-A step's detailed plan is written when the step starts, since each one teaches something. The first is ready: [plans/1-phones.md](plans/1-phones.md).
+A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md).
 
 ### Which screens belong to which step
 
@@ -63,11 +63,11 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/screens/` | One file per screen of the mockup |
 | `src/parts/` | One file per component of the mockup: `Row`, `Button`, `Link`, `Choice`, `Switch`, `Fact`, `Group`, `Field`, `Tile`, `Photo`, `Day`, `Pot`, `TabBar` |
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
-| `src/words/` | `it.ts`, `en.ts`: same keys, checked by the compiler |
+| `src/words/` | One file per language: same keys, checked by the compiler |
 | `shared/` | What phone and server both use: `types.ts`, `predict.ts` (today's `prediction/model.ts`), `pot.ts`, `base.ts`, `day.ts` |
 | `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `copy`) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
-| `migrations/` | The database, one numbered file per change |
+| `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
 
 ### Data
 
@@ -96,9 +96,9 @@ Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`. Photo
 
 ### Exchange between phone and server
 
-`POST /api/sync` takes `{ since: number, changes: { table, id, set }[] }` and gives `{ rev, rows }`: every row changed after `since`. A change carries only the fields that changed, so two people editing different things about a plant both win; on the same field, the last to arrive wins. Sending the same change twice does no harm. A `young` member cannot set `removed`, nor touch `home` and `member`.
+`POST /api/sync` takes `{ since: number, changes: { table, id, set, add? }[] }` and gives `{ rev, rows }`: every row changed after `since`. `add` creates a row and never touches one that exists. A change carries only the fields that changed, so two people editing different things about a plant both win; on the same field, the last to arrive wins. Sending the same change twice does no harm. A `young` member cannot set `removed`, nor touch `home` and `member`.
 
-The phone sends after each answer, when it opens and when the network returns. iPhones have no way to do it in the background. Safari may also delete a site's local copy after 7 days without a visit: the app then downloads it again, and the sign-in stays because it is a cookie set by the server.
+The phone sends after each answer, when it opens and when the network returns. iPhones have no way to do it in the background. Safari may also delete a site's local copy after 7 days without a visit: the app then downloads it again, and the sign-in stays because it is a cookie set by the server. Once installed, the app asks the phone to keep it. On the phone the old answers lie together in packs: three years of them open in 0.1 s instead of 0.6.
 
 ### Prediction
 
