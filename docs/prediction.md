@@ -1,11 +1,11 @@
 # How the app predicts water
 
-The app never counts "every N days". It estimates when each pot will be dry enough, asks someone to check then, and learns from the answer. Code: [predict.ts](../shared/predict.ts) for one pot, [pot.ts](../shared/pot.ts) for a plant and its answers. It runs on the phone, so it also works offline, and needs no AI service.
+The app never counts "every N days". It estimates when each pot will be dry enough, asks someone to check then, and learns from the answer. Code: [predict.ts](../shared/predict.ts) for one pot, [pot.ts](../shared/pot.ts) for a plant and its answers. It runs on the phone, so it also works offline, and needs no AI service. The server does not learn: it counts the days since the last watering, with their weather, against the number a phone worked out.
 
 ## The four steps
 
 1. **Common base.** The plant, the pot size and the place give a first guess in "typical days". Every plant has one, from the closest level that has data: species, then genus, then type (succulent, tropical climber, Mediterranean shrub, leaf vegetable…), then family. The type comes before the family because one family can hold both oleander and hoya. The further the level, the wider the doubt the model starts with, and the app says which one it used. In the open ground the base will come from the soil, the depth of the roots and the growth stage, with FAO's published coefficients ([garden.md](research/garden.md)).
-2. **Weather and season.** A hot, dry, windy day counts for more than one typical day and a cool one for less. Balconies and gardens use the reference evapotranspiration of Open-Meteo and the rain, if the place gets rained on. Rooms use only the light of the season, because outdoor weather says little about them (see [data.md](research/data.md)).
+2. **Weather and season.** A hot, dry, windy day counts for more than one typical day and a cool one for less. Balconies and gardens use the reference evapotranspiration of Open-Meteo and the rain, if the place gets rained on. Rooms use only the light of the season, because outdoor weather says little about them (see [data.md](research/data.md)). A day whose weather is not known counts as usual for its month.
 3. **This pot.** "Umida" at day 4 and "Annaffiata" at day 6 mean it dried in between. Each answer narrows the range of speeds the pot may have. "Tutte annaffiate" counts for less, since nobody felt every pot. Recent answers count more, because plants grow.
 4. **The neighbours.** A new plant starts from what the other pots in the same place have taught.
 

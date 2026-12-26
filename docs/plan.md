@@ -64,8 +64,8 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/parts/` | One file per component of the mockup: `Row`, `Button`, `Link`, `Choice`, `Switch`, `Fact`, `Group`, `Field`, `Tile`, `Photo`, `Day`, `Pot`, `TabBar` |
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
-| `shared/` | What phone and server both use: `types.ts`, `predict.ts`, `pot.ts`, `base.ts`, `day.ts` |
-| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `copy`) |
+| `shared/` | What phone and server both use: `types.ts`, `base.ts` (the first values), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
+| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `house`, `clock` for what happens every half hour; `recognise` and `copy` to come) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
 
@@ -92,7 +92,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
 
-Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`. Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1600 px, about 200 KB, and 240 px for the lists, with hidden position and date removed.
+Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced). Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1600 px, about 200 KB, and 240 px for the lists, with hidden position and date removed.
 
 ### Exchange between phone and server
 
@@ -109,7 +109,7 @@ The phone sends after each answer, when it opens and when the network returns. i
 
 ### Reminders
 
-One scheduled run every 30 minutes, in the home's time zone. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act. On Android the message has "All watered" and "Later" (2 hours); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
+One scheduled run every 30 minutes, in the home's time zone. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act: once for each spell of cold, for the plants whose own limit is passed. On Android the message has "All watered" and "Later" (2 hours, at most until 23:30); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
 
 ### Copies
 
