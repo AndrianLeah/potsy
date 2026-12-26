@@ -44,7 +44,7 @@ A step's detailed plan is written when the step starts, since each one teaches s
 - Commits and pull requests carry no assistant's name.
 - One answer is one tap, visible within 100 ms and saved before its animation starts. It never waits for the network.
 - Today opens in less than 1 second on an installed phone, offline too. The app's own code stays under 150 KB compressed.
-- Colours, sizes, text styles, icons and components have the names and values of the mockup. No tap target under 44 px. Text contrast at least 4.5.
+- Colours, sizes, text styles, icons and components have the names and values of the mockup; since step 4 the text is lighter and the lists are quieter than there (`src/style.css`), and the mockup follows once the owner is happy with it. No tap target under 44 px. Text contrast at least 4.5.
 - Animations: under 0.7 s, once, only after a tap; none with reduced motion or when turned off in the settings.
 - Every sentence exists in all 15 languages in the same change: it, en, es, pt-BR, fr, de, nl, pl, tr, ru, uk, ja, ko, zh-Hans, zh-Hant, the same as the owner's TV apps. The device's language by default, English if it is none of them, and one choice per person in Settings. The build stops if one is missing.
 - Every care value has a source and our own words. No source for pets means "unknown", never "safe". No doses, no remedies, never "edible".

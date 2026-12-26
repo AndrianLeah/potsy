@@ -23,7 +23,7 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 | Is Kew's list in the repository? | Only what the app needs, compressed: `catalogue/species.txt.gz` and `catalogue/names.txt.gz`. The raw files (107 MB) stay out of Git; `catalogue/README.md` says how to fetch and redo them |
 | How many files does the app serve? | About 250 parts in alphabetical order, cut between two genera; the app knows the first genus of each. The folder carries the mark of its content, so it can be kept for a year |
 | From which letter does it search? | The common plants from the second, Kew's list from the third |
-| Which value wins? | The species itself, then its genus if the values hold for all of it, then the type. EIVE (light, soil moisture, warmth) and Kew's climate correct the type. The plant page says which one it used |
+| Which value wins? | The species itself, then its genus if the values hold for all of it, then the type. EIVE (light, soil moisture) and Kew's climate correct the type. An annual from a temperate place bears no more cold than its type, unless EIVE says it is at home in cool fields: it is over before the frost. The plant page says which one it used |
 | Who chooses the type? | The species fills it in, by rules on Kew's life form, climate, family and genus (`catalogue/make.py`). It can still be changed, unless the species has its own values |
 | Days between waterings | Hardly ever published (see [drying.md](../research/drying.md)). The source says how dry the soil may get; the days follow from the type and that: ours |
 | Below which degrees does it come inside? | The source's number. If there is only a hardiness zone: the lowest of that zone plus 11 °C, because roots in a pot are two zones less protected. If neither: Kew's climate |
@@ -34,8 +34,9 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 | Two plants with the same name | "Basil" and "Basil 2", as for places |
 | No key, limit of the day, service down | The photos stay, the names are searched or typed. One sentence says why |
 | Plants already in the home | "What it is" in Edit: search, or let the photo tell |
-| Tap water | Typed by an adult in French degrees, German degrees or mg/L (the usual one of the language first), kept in French degrees. Up to 15 soft, from 30 hard. Above 15 the plants that mind lime are listed |
+| Tap water | Typed by an adult in French degrees, German degrees or mg/L, in Russian and Ukrainian also in their own unit (the usual one of the language first), kept in French degrees. Up to 15 soft, from 30 hard. Above 15 the plants that mind lime are listed |
 | Credits | A screen in Settings, "Where the data comes from" |
+| The owner found many screens heavy | Text one weight lighter and titles smaller; one filled button a screen; no coloured squares behind icons, no lines between things that are only read; the 15 types and the older checks open at a tap |
 
 ## Review focus
 
@@ -53,7 +54,7 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 **Files:** create `catalogue/make.py`, `catalogue/README.md`, `catalogue/species.txt.gz`, `catalogue/names.txt.gz`, `shared/species.ts`, `tests/shared/species.test.ts`; change `vite.config.ts`, `src/env.d.ts`, `public/_headers`
 
 **Interfaces, produced:**
-- `species.txt.gz`: one line a genus, `Genus<TAB>code<TAB>epithets<TAB>old names`; code = letter of the type + letter of the climate; an epithet that differs from its genus is `epithet:code`, with EIVE `epithet:code654` (moisture, light, warmth, 0 to 9); a well-known one has `*` before; an old name is `epithet>epithet` or `epithet>Genus epithet`
+- `species.txt.gz`: one line a genus, `Genus<TAB>code<TAB>epithets<TAB>old names`; code = letter of the type + letter of the climate (`a`: an annual of warm summers); an epithet that differs from its genus is `epithet:code`, with EIVE `epithet:code654` (moisture, light, warmth, 0 to 9); a well-known one has `*` before; an old name is `epithet>epithet` or `epithet>Genus epithet`
 - `names.txt.gz`: `lang<TAB>Genus epithet<TAB>name|name`, best known first
 - `species.ts`: `interface Found { species: string; type: Plant["type"]; wild: string }`; `parse(text): Genus[]`; `resolve(genera, name): Found | undefined`; `starting(genera, text, most): Found[]`; `plain(text)`: small letters, no accents, no `×`
 - The build writes `species/<mark>/<n>.txt` and `species/<mark>/names-<lang>.txt`, and defines `__SPECIES__ = { at: string; first: string[] }`; the service worker does not keep them
@@ -122,11 +123,11 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 ### Task 8: Checks and pull request
 
-- [ ] Every new screen at 320 px in the 15 languages.
-- [ ] Measures: size of the app's code, of a search, of the build; time of a search on a slow phone.
+- [x] Every new screen at 320 px in the 15 languages.
+- [x] Measures: size of the app's code, of a search, of the build; time of a search on a slow phone.
 - [ ] Pictures of every new screen and state, light, dark, German and Japanese, next to the mockup.
-- [ ] Independent review of the whole branch. Fix the real findings.
-- [ ] Update `docs/plan.md`, `docs/research/catalogue.md`, `README.md`.
+- [x] Independent review of the whole branch. Fix the real findings.
+- [x] Update `docs/plan.md`, `docs/research/catalogue.md`, `README.md`.
 - [ ] Pull request with the pictures and what was not tried on a real phone or with the real Pl@ntNet.
 
 **Done when** six photos become six named plants, "hoya kerrii" can be found and its page says what its values rest on, and the owner has seen the pictures.
