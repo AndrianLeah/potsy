@@ -2,7 +2,7 @@
 import { expect, test } from "vitest"
 import type { Species } from "../../shared/common.ts"
 import { LANGS } from "../../shared/langs.ts"
-import { among, exactly, fold, inNames } from "../../src/search.ts"
+import { among, enough, exactly, fold, inNames } from "../../src/search.ts"
 
 const files = import.meta.glob<{ default: Record<Species, string> }>("../../src/names/*.ts", { eager: true })
 const names = (lang: string) => files[`../../src/names/${lang}.ts`]!.default
@@ -53,4 +53,18 @@ test("in the long list of names the same, with several words in any order", () =
   expect(list.find("lemon", 8)).toEqual([{ species: "Citrus × limon", type: "tree", wild: "s", name: "Lemon" }])
   expect(list.nameOf("Citrus × limon")).toBe("Lemon")
   expect(list.nameOf("Hoya")).toBeUndefined()
+})
+
+test("short names are whole words in Japanese and Korean too", () => {
+  for (const text of ["ウメ", "うめ", "파", "벼", "梅"]) expect(enough(text, 3), text).toBe(true)
+  for (const text of ["ウ", "ㅍ", "me", "м", ""]) expect(enough(text, 3), text).toBe(false)
+  expect(inNames("Prunus mume\tcw\tウメ").find("うめ", 8).map((m) => m.species)).toEqual(["Prunus mume"])
+})
+
+test("a Ukrainian name is found with any apostrophe, and without one", () => {
+  for (const text of ["м'ята", "м’ята", "мʼята", "мята", "М`ята"]) expect(found("uk", text), text).toContain("Mentha spicata")
+  for (const text of ["тим'ян", "тимʼян", "тимян"]) expect(exactly(names("uk"), text)?.species, text).toBe("Thymus vulgaris")
+  // elsewhere it stands between two words
+  expect(fold("Valentineʼs")).toBe(fold("Valentine's"))
+  expect(fold("fico d'India")).toBe("fico d india")
 })

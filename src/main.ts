@@ -24,7 +24,7 @@ function number(): void {
 /** For each time the app comes in front of the person: opened, or brought back from memory without loading anything. */
 function opened(): void {
   number()
-  if (session.me) { void lookAtReminders(); void exchange(); void recognise() }
+  if (session.me) { void lookAtReminders(); void exchange(); void recognise(true) }
   if (!location.pathname.startsWith("/i/") || session.me) void refresh()
 }
 
@@ -44,7 +44,7 @@ function start(): void {
   navigator.serviceWorker?.addEventListener("message", () => { if (router.currentRoute.value.meta.tab) void router.push("/") })
   opened()
   keepInStep()
-  addEventListener("online", () => { void recognise() })
+  addEventListener("online", () => { void recognise(true) })
   // the phone may otherwise make room by throwing away photos and answers that have not left yet
   if (installed) void navigator.storage?.persist?.().catch(() => {})
   document.addEventListener("visibilitychange", () => {

@@ -77,6 +77,13 @@ export async function named(species: string): Promise<Match | undefined> {
 /** Whether the plant has values of its own, so that its type is known. */
 export const isCommon = (species: string | null): boolean => species !== null && Object.hasOwn(COMMON, species)
 
+/** Whether what was written, which leads to the common plant `m`, may as well mean the whole genus of `species`: "Hoya" for a Hoya kerrii, not "Patata" for a tomato. */
+export function isGeneral(written: string, m: Match, species: string): boolean {
+  const genus = species.split(" ")[0]!, of = (s: string) => s.split(" ")[0] === genus, text = fold(written).trim()
+  if (isCommon(species) || !of(m.species)) return false
+  return text === fold(genus) || (text !== fold(m.species) && Object.keys(COMMON).filter(of).length === 1)
+}
+
 /** The usual name of a common plant. */
 export const nameOf = (species: string): string => (isCommon(species) ? ours(species as Species).name : species)
 

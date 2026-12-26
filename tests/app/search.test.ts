@@ -59,7 +59,7 @@ test("the exact name of a common plant and Enter are enough; any other name is k
   await tab(elena, "Aggiungi").click()
   await field(elena).fill("basilico"); await field(elena).press("Enter")
   await add(elena)
-  expect(await known(elena, "basilico")).toMatchObject({ species: "Ocimum basilicum", type: "herb" })
+  expect(await known(elena, "Basilico")).toMatchObject({ species: "Ocimum basilicum", type: "herb" })
   await tab(elena, "Aggiungi").click()
   await field(elena).fill("La zia Bartola")
   await elena.getByText("Non la trovo. Scegli il tipo: parto da quello.").waitFor()
@@ -77,18 +77,67 @@ test("the exact name of a common plant and Enter are enough; any other name is k
   expect(await known(elena, "Cactus di Ugo")).toMatchObject({ species: null, type: "succulent" })
 })
 
-test("an answer that comes late does not take the place of a newer one", async () => {
+test("the key that says Search on a half-written name shows what was found, and adds nothing", async () => {
   await tab(elena, "Aggiungi").click()
+  await field(elena).fill("hoya ker"); await field(elena).press("Enter")
+  // the keyboard goes away, the plants under it can be seen
+  await expect.poll(() => field(elena).evaluate((e) => e === document.activeElement)).toBe(false)
+  await plant(elena, "Hoya kerrii").waitFor()
+  expect(new URL(elena.url()).pathname).toBe("/add")
+  expect(await elena.getByRole("button", { name: /da finire$/ }).count()).toBe(0)
+})
+
+test("in the sheet the same key neither goes on nor saves; the whole name of a common plant chooses it", async () => {
+  const sheet = elena.getByRole("dialog", { name: "Che pianta è?" })
+  await tab(elena, "Aggiungi").click()
+  await field(elena).fill("Quella di Pia"); await button(elena, 'Usa "Quella di Pia"').click(); await button(elena, "Aggiungi la pianta").waitFor()
+  await elena.goto("/add/names"); await button(elena, "Che pianta è?").click()
+  await sheet.getByRole("searchbox").fill("hoya ker"); await sheet.getByRole("searchbox").press("Enter")
+  await plant(elena, "Hoya kerrii").waitFor(); await elena.waitForTimeout(200)
+  expect(new URL(elena.url()).pathname).toBe("/add/names")
+  await sheet.getByRole("searchbox").fill("menta"); await sheet.getByRole("searchbox").press("Enter")
+  await button(elena, "Mentha spicata").click()
+  // it is known: no type is the chosen one, not even "I don't know"
+  if (await button(elena, "Oppure scegli il tipo").count()) await button(elena, "Oppure scegli il tipo").click()
+  await sheet.getByRole("radio").first().waitFor()
+  expect(await sheet.locator("[aria-checked=true]").count()).toBe(0)
+  await button(elena, "Chiudi").click(); await button(elena, "Avanti").click(); await add(elena)
+  await row(elena, "Quella di Pia").click(); await button(elena, "Modifica").click()
+  await elena.getByRole("button", { name: /^Che pianta è\?/ }).click()
+  await sheet.getByRole("searchbox").fill("hoya ker"); await sheet.getByRole("searchbox").press("Enter")
+  await plant(elena, "Hoya kerrii").waitFor(); await elena.waitForTimeout(200)
+  expect(new URL(elena.url()).pathname).toMatch(/\/edit$/)
+  await plant(elena, "Hoya kerrii").click()
+  await elena.getByRole("button", { name: /^Che pianta è\?/ }).getByText("Hoya kerrii").waitFor()
+})
+
+test("how many plants were found is said to whoever does not see them", async () => {
+  await elena.goto("/add")
+  const said = elena.locator("[role=status]").filter({ hasText: "piante" })
+  // it is there from the start: a reader says only what changes in it
+  expect(await elena.locator("[role=status]").count()).toBe(1)
+  await field(elena).fill("melissa off"); await elena.locator("[role=status]").getByText("1 pianta", { exact: true }).waitFor()
+  await field(elena).fill("mel"); await said.getByText("8 piante", { exact: true }).waitFor()
+  await field(elena).fill(""); await expect.poll(() => elena.locator("[role=status]").textContent()).toBe("")
+})
+
+test("an answer that comes late does not take the place of a newer one", async () => {
+  // without the service worker, which would ask in the place of the page
+  const { page } = await house.person("Bruno", { more: { serviceWorkers: "block" } })
+  await tab(page, "Aggiungi").click()
   let free = () => {}
-  const wait = new Promise<void>((r) => { free = r }), asked = elena.waitForRequest((r) => r.url().includes("/species/") && !r.url().includes("names-"))
-  await elena.route("**/species/**", async (r) => { await wait; await r.continue().catch(() => {}) })
-  await field(elena).fill("quercus il"); await asked
-  await field(elena).fill("menta"); await plant(elena, "Mentha spicata").waitFor()
-  free()
-  await elena.waitForTimeout(700)
-  expect(await plant(elena, "Quercus").count()).toBe(0)
-  await plant(elena, "Mentha spicata").waitFor()
-  await elena.unroute("**/species/**")
+  const wait = new Promise<void>((r) => { free = r }), asked = page.waitForRequest((r) => r.url().includes("/species/") && !r.url().includes("names-"))
+  let held = false
+  await page.route("**/species/**", async (r) => { if (held || r.request().url().includes("names-")) { await r.continue(); return } held = true; await wait; await r.continue().catch(() => {}) })
+  await field(page).fill("quercus il"); await asked
+  // the newer one has all its plants, also those of the long list; only then comes the old one
+  await field(page).fill("mentha long"); await plant(page, "Mentha longifolia").waitFor()
+  await page.evaluate(() => { const w = window as unknown as { oaks: number }; w.oaks = 0; new MutationObserver(() => { if (document.body.textContent!.includes("Quercus")) w.oaks++ }).observe(document.body, { subtree: true, childList: true, characterData: true }) })
+  const late = page.waitForResponse((r) => r.url().includes("/species/")); free(); await late
+  await page.waitForTimeout(400)
+  expect(await page.evaluate(() => (window as unknown as { oaks: number }).oaks)).toBe(0)
+  await plant(page, "Mentha longifolia").waitFor()
+  await page.unroute("**/species/**")
 })
 
 test("without a network the common plants are still found, and the app says that it is only them", async () => {

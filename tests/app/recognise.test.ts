@@ -61,6 +61,15 @@ test("a name written or chosen while it looks is not replaced", async () => {
   expect(await plant("La verde di Ugo")).toMatchObject({ species: "Mentha spicata", type: "herb" })
 })
 
+test("a name corrected by hand is another plant, also of the same genus; the genus alone changes nothing", async () => {
+  house.names.push({ "Solanum lycopersicum": 0.9 }, { "Salvia rosmarinus": 0.9 }, { "Ficus benjamina": 0.9 }, { "Hoya kerrii": 0.9 }, { "Rosa canina": 0.9 }, { "Dracaena reflexa": 0.9 })
+  await choose(elena, 6)
+  await elena.getByText("6 riconosciute su 6, controlla i nomi").waitFor()
+  for (const [i, name] of ["Patata", "Salvia", "Fico", "Hoya", "Rosa", "Sansevieria"].entries()) { await names(elena).nth(i).fill(name); await names(elena).nth(i).press("Tab") }
+  for (const [i, species] of ["Solanum tuberosum", "Salvia officinalis", "Ficus carica", "Hoya kerrii", "Rosa canina", "Dracaena trifasciata"].entries()) expect(await elena.locator(".what").nth(i).textContent()).toBe(species)
+  await drop(elena)
+})
+
 test("no more names for today, no key, nobody answers: it says why, and one goes on by hand", async () => {
   house.names.push(429)
   await choose(elena, 1)
@@ -119,7 +128,8 @@ test("closed while it looks: opened again it goes on, on any screen", async () =
 
 test("added before the names came: they find the plant in the home, unless someone told it meanwhile", async () => {
   const go = hold()
-  house.names.push({ "Ficus lyrata": 0.9 }, { "Ficus elastica": 0.9 }, { "Monstera deliciosa": 0.9 })
+  // the second is not even asked: by then someone told it
+  house.names.push({ "Ficus lyrata": 0.9 }, { "Monstera deliciosa": 0.9 })
   await choose(elena, 3)
   await names(elena).nth(2).fill("Il regalo di Pia"); await names(elena).nth(2).press("Tab")
   await finish(elena)
@@ -131,6 +141,55 @@ test("added before the names came: they find the plant in the home, unless someo
   await expect.poll(() => plant("Il regalo di Pia")).toMatchObject({ species: "Monstera deliciosa" })
   expect(await plant("Quella grassa")).toMatchObject({ species: "Aloe vera" })
   expect(await plant("Pianta 1")).toBeUndefined()
+  expect(house.photos.length).toBe(2)
+})
+
+test("a name that arrives while the plants are being written is not lost", async () => {
+  const go = hold()
+  house.names.push({ "Lavandula angustifolia": 0.9 })
+  await choose(elena, 1)
+  await expect.poll(() => house.photos.length).toBe(1)
+  await button(elena, "Avanti").click(); await button(elena, "Aggiungi la pianta").waitFor()
+  // something else keeps the phone's copy busy
+  await elena.evaluate(() => new Promise<void>((ready) => {
+    const asked = indexedDB.open("potsy")
+    asked.onsuccess = () => {
+      const t = asked.result.transaction(["plant"], "readwrite"), until = Date.now() + 1500
+      const turn = () => { const r = t.objectStore("plant").count(); r.onsuccess = () => { if (Date.now() < until) turn() } }
+      t.oncomplete = () => { asked.result.close() }
+      turn(); ready()
+    }
+  }))
+  const told = elena.waitForResponse("**/api/recognise")
+  await button(elena, "Aggiungi la pianta").click()
+  go(); await told
+  expect(new URL(elena.url()).pathname).toBe("/add/where")
+  await elena.waitForURL("**/plants")
+  await expect.poll(async () => (await plants()).filter((p) => p.species === "Lavandula angustifolia").length).toBe(1)
+  expect(house.photos.length).toBe(1)
+})
+
+test("photos of plants that were told or removed are not sent, and without names it does not ask at every opening", async () => {
+  const { page, context } = await house.person("Pia")
+  let asked = 0
+  await context.route("**/api/recognise", (r) => { asked++; return r.fulfill({ status: 503, json: { error: "no-names" } }) })
+  await choose(page, 3)
+  await page.getByRole("alert").waitFor()
+  for (const [i, name] of ["Prima di Pia", "Seconda di Pia", "Terza di Pia"].entries()) { await names(page).nth(i).fill(name); await names(page).nth(i).press("Tab") }
+  await finish(page)
+  const at = async (name: string) => (await plant(name) as unknown as { id: string }).id
+  await tell(page, { table: "plant", id: await at("Prima di Pia"), set: { species: "Aloe vera", type: "succulent" } }, { table: "plant", id: await at("Seconda di Pia"), set: { removed: 1 } })
+  await look(page)
+  asked = 0
+  for (let i = 0; i < 3; i++) { await page.goto("/"); await page.locator("nav").waitFor(); await page.waitForTimeout(300) }
+  expect(asked).toBe(0)
+  // half a day later it tries again: only for the one nobody told
+  await context.unroute("**/api/recognise")
+  house.names.push({ "Monstera deliciosa": 0.9 })
+  await context.clock.install({ time: Date.now() + 13 * 3_600_000 })
+  await page.goto("/")
+  await expect.poll(async () => (await plant("Terza di Pia"))?.species).toBe("Monstera deliciosa")
+  expect(house.photos.length).toBe(1)
 })
 
 test("a plant already in the home is recognised from its photo", async () => {

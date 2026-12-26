@@ -142,8 +142,8 @@ test("every screen of the home", async () => {
     await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)
     await tap("form button:not([role])"); await page.locator(".link").waitFor(); await check(page, `${locale} link`)
     await open("/add")
-    await page.locator("form input").fill("Zia Bartola"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} by name`)
-    await tap("form button.second"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
+    await page.locator("[type=search]").fill("Zia Bartola"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} by name`)
+    await tap(".own button"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
     await open("/add/names", "names")
     // names from the photos: found, unsure, still looking; then each trouble
     let unblock = () => {}

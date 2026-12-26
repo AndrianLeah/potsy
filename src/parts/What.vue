@@ -16,7 +16,7 @@ import Small from "./Small.vue"
 import Types from "./Types.vue"
 
 /** `guesses` are from its photo, looked at before; `photo` is one that still can be. */
-const { type, guesses, photo } = defineProps<{ type: Plant["type"]; guesses?: Match[]; photo?: string | null }>()
+const { type, guesses, photo } = defineProps<{ /** Nothing when the plant is known: then none is the chosen one. */ type?: Plant["type"]; guesses?: Match[]; photo?: string | null }>()
 defineEmits<{ close: []; match: [plant: Match]; type: [type: Plant["type"]] }>()
 const text = ref(""), seen = ref<Match[]>()
 /** The types are many: they open at a tap, or at once where there is nothing better to choose from. */

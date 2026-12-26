@@ -57,7 +57,7 @@ async function next(): Promise<void> {
     <Link type="button" @click="camera!.open()">{{ t.anotherPhoto }}</Link>
     <Button :busy="going">{{ t.next }}</Button>
     <Small v-if="known">{{ t.namesBy }}</Small>
-    <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? null : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
+    <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? undefined : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
   </form>
 </template>
 

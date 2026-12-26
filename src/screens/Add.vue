@@ -40,16 +40,14 @@ function byName(type: Plant["type"] = null): void {
     <Button second @click="album!.open()">{{ t.choosePhotos }}</Button>
     <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
     <Group :title="t.orName">
-      <form class="page" @submit.prevent="byName()">
-        <Search v-model="name" @match="found" @type="byName">
-          <Button v-if="name.trim()" second>{{ t.keepName(name.trim()) }}</Button>
-        </Search>
-      </form>
+      <Search v-model="name" class="search" @match="found" @type="byName">
+        <Button v-if="name.trim()" second @click="byName()">{{ t.keepName(name.trim()) }}</Button>
+      </Search>
     </Group>
   </div>
 </template>
 
 <style scoped>
 .first { margin-top: var(--space-16); }
-form { padding-top: var(--space-4); }
+.search { padding-top: var(--space-4); }
 </style>

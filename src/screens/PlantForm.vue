@@ -76,7 +76,7 @@ async function remove(): Promise<void> {
     <Group :title="t.pot"><Choice v-model="pot" :label="t.pot" :options="pots" /></Group>
     <Button class="last" :busy="busy">{{ t.save }}</Button>
     <Link v-if="session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlant }}</Link>
-    <What v-if="choosing === 'what'" :photo="photo" :type="species ? null : type" @close="choosing = undefined" @match="is" @type="onlyType" />
+    <What v-if="choosing === 'what'" :photo="photo" :type="species ? undefined : type" @close="choosing = undefined" @match="is" @type="onlyType" />
     <TypeSheet v-if="choosing === 'type'" :type="type" @close="choosing = undefined" @choose="type = $event; choosing = undefined" />
     <Remove v-if="removing" :name="old.name" @yes="remove" @no="removing = false" />
   </form>

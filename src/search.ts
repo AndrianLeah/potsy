@@ -5,14 +5,16 @@ import { called, type Found } from "../shared/species.ts"
 /** A plant of the list, with the name to show for it. */
 export interface Match extends Found { name: string }
 
+/** Ukrainian writes it inside words, with any of these signs or with none. */
+const APOSTROPHE = /(?<=\p{Script=Cyrillic})['’ʼʻ`](?=\p{Script=Cyrillic})/gu
 const LETTERS: Record<string, string> = { ß: "ss", ł: "l", ı: "i", œ: "oe", æ: "ae", ø: "o", đ: "d" }
 /** The same for all the ways a word is written. Lines, tabs and "|" stay where they are. */
-export const fold = (text: string): string => text.normalize("NFKC").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
-  .replace(/[ßłıœæøđ]/g, (c) => LETTERS[c]!).replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[^\p{L}\p{N}\n\t|]+/gu, " ")
+export const fold = (text: string): string => text.normalize("NFKC").replace(APOSTROPHE, "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+  .replace(/[ßłıœæøđ]/g, (c) => LETTERS[c]!).replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/(?:[^\p{L}\p{N}\n\t|]|[ʼʻ])+/gu, " ")
 /** Languages that put no space between words. */
 const SOLID = /[\p{Script=Han}\p{Script=Katakana}ー]/u
-/** One Chinese sign may already be a word; of the others it takes some letters. */
-export const enough = (text: string, letters: number): boolean => { const s = fold(text).trim(); return s.length >= letters || /\p{Script=Han}/u.test(s) }
+/** One Chinese sign may already be a word, and so may two of kana or one Korean syllable (two or three signs, taken apart); of the others it takes some letters. */
+export const enough = (text: string, letters: number): boolean => { const s = fold(text).trim(); return s.length >= letters || /\p{Script=Han}/u.test(s) || (s.length > 1 && /[\p{Script=Katakana}\p{Script=Hangul}]/u.test(s)) }
 
 /** How well a name answers to what was written, 0 best. Both folded. */
 function rank(name: string, text: string): number {
