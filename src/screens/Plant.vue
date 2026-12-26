@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watchEffect } from "vue"
 import { useRoute, useRouter } from "vue-router"
+import { changed } from "../../shared/predict.ts"
 import { buzz, middle, move, nap, POP, water } from "../effects.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -10,11 +11,14 @@ import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Mark from "../parts/Mark.vue"
 import Photo from "../parts/Photo.vue"
+import Row from "../parts/Row.vue"
+import Soil from "../parts/Soil.vue"
 import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, placeOf, when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
 import { give, keepPhoto } from "../store/photos.ts"
 import { useSend } from "../store/send.ts"
 import { change } from "../store/sync.ts"
+import { looks } from "../store/today.ts"
 import { first } from "../when.ts"
 import { t } from "../words/index.ts"
 
@@ -28,11 +32,12 @@ const checks = computed(() => checksOf(id)), who = (a: Check) => t.pair(t.did[a.
 /** The answer given now, on this visit; and whether that was a moment ago. */
 const given = ref(""), early = ref(false)
 /** What stands in place of the two buttons. After "still moist" they come back on the next visit: by then it may be dry. */
+const last = computed(() => checks.value.find((a) => a.did !== "repotted"))
 const said = computed(() => {
-  const [last] = checks.value
-  if (!last || now.value - last.at > FRESH) return
-  if (last.id === given.value) return last.did === "watered" ? t.thanks : t.wait
-  return last.did === "watered" ? who(last) : undefined
+  const is = last.value
+  if (!is || now.value - is.at > FRESH) return
+  if (is.id === given.value) return is.did === "watered" ? t.thanks : t.wait
+  return is.did === "watered" ? who(is) : undefined
 })
 async function answer(kind: Kind, e: Event): Promise<void> {
   buzz(12)
@@ -48,7 +53,23 @@ async function answer(kind: Kind, e: Event): Promise<void> {
   else nap(photo)
   move(page.value!.querySelector(".checks .fact"), [{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: POP })
 }
-function undo(): void { buzz(6); void change({ table: "answer", id: checks.value[0]!.id, set: { undone: 1 } }) }
+function undo(id: string): void { buzz(6); void change({ table: "answer", id, set: { undone: 1 } }) }
+
+const look = computed(() => looks.value.get(id))
+/** This pot no longer dries as it used to: how many days it takes now, and how many before. */
+const unlike = computed(() => {
+  const s = look.value?.soil, by = s && changed(s.past)
+  if (!s || !by) return
+  const days = (speed: number) => Math.max(1, Math.round(s.base * Math.exp(speed))), is = days(s.past.at(-1)!), before = days(s.past.at(-1)! - by)
+  if (is !== before) return by < 0 ? { icon: "faster" as const, title: t.sooner, why: t.soonerWhy(when.days(is), String(before)) } : { icon: "slower" as const, title: t.later, why: t.laterWhy(when.days(is), String(before)) }
+})
+/** Told so on this visit: it can still be taken back. */
+const repot = ref(""), repotted = computed(() => checks.value.some((a) => a.id === repot.value))
+function moved(): void {
+  early.value = true; setTimeout(() => { early.value = false }, 500)
+  buzz(12); repot.value = crypto.randomUUID()
+  void change({ table: "answer", id: repot.value, add: true, set: { plant: id, kind: "repotted", at: Date.now() } })
+}
 
 let files: File[] = []
 const { wrong, send: add } = useSend(async () => {
@@ -70,9 +91,12 @@ const { wrong, send: add } = useSend(async () => {
     <h1>{{ plant.name }}</h1>
     <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
     <div class="answers" aria-live="polite">
-      <template v-if="said"><b class="said">{{ said }}</b><!-- it appears under the finger that has just answered: a double tap must not take the answer back --><Link :disabled="early" @click="undo">{{ t.undo }}</Link></template>
+      <template v-if="said"><b class="said">{{ said }}</b><!-- it appears under the finger that has just answered: a double tap must not take the answer back --><Link :disabled="early" @click="undo(last!.id)">{{ t.undo }}</Link></template>
       <template v-else><Button second @click="answer('moist', $event)">{{ t.moist }}</Button><Button @click="answer('watered', $event)">{{ t.watered }}</Button></template>
     </div>
+    <Soil v-if="look" :look="look" />
+    <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :disabled="early" @click="undo(repot)">{{ t.undo }}</Link></Row>
+    <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link @click="moved">{{ t.repotted }}</Link></Row>
     <Group v-if="checks.length" :title="t.lastChecks">
       <div class="facts checks"><Fact v-for="a in checks.slice(0, 6)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
     </Group>

@@ -16,19 +16,19 @@ beforeAll(async () => {
   await look(elena)
   bruno = (await house.person("Bruno", { kind: "iphone" })).page
 }, 60_000)
-beforeEach(async () => { await elena.goto("/") })
+beforeEach(async () => { await elena.goto("/plants") })
 afterAll(async () => { await house?.close() })
 
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const chip = (p: Page, name: string) => p.getByRole("radio", { name, exact: true })
 const titles = (p: Page) => p.locator("main a b").allTextContents()
 
-test("the list is grouped by place, says when each had water, and finds by part of a name", async () => {
+test("the list is grouped by place, says when to check each, and finds by part of a name", async () => {
   await elena.getByText("8 in 2 posti").waitFor()
   expect(await elena.locator("h2").allTextContents()).toEqual(["Balcone sud", "Soggiorno", "Senza posto"])
   expect(await titles(elena)).toEqual(["Basilico", "Rosmarino", "Timo cedrino", "Caffè", "Ficus", "Pilea", "Potos", "Aloe"])
-  await row(elena, "Basilico").getByText("Annaffiata 4 giorni fa").waitFor()
-  await row(elena, "Rosmarino").getByText("Nessuna annaffiatura segnata").waitFor()
+  await row(elena, "Basilico").getByText(/^Da controllare /).waitFor()
+  await row(elena, "Rosmarino").getByText("Da controllare oggi").waitFor()
   const search = elena.getByLabel("Cerca tra le tue piante")
   await search.fill("cedr")
   expect(await titles(elena)).toEqual(["Timo cedrino"])
@@ -61,7 +61,7 @@ test("an answer shows at once, on the other phone too, and can be taken back eve
   expect((await checks.allInnerTexts())[0]!.split("\n")).toEqual(["Oggi", "Annaffiata, Elena"])
   await sent(elena)
   await look(bruno)
-  await row(bruno, "Basilico").getByText("Annaffiata oggi").waitFor()
+  await row(bruno, "Basilico").locator(".sprout").waitFor()
   await row(bruno, "Basilico").click()
   // someone else's watering says whose it is
   await bruno.locator(".said").getByText("Annaffiata, Elena").waitFor()
@@ -193,7 +193,7 @@ test("the server does not answer: the list says so, and a phone that knows nothi
   const { page, context } = await house.person("Ivo")
   await page.evaluate(() => { indexedDB.deleteDatabase("potsy") })
   await down(page)
-  await page.goto("/")
+  await page.goto("/plants")
   await page.getByText("Il server non risponde").waitFor()
   expect(await page.getByText("Ancora nessuna pianta").count()).toBe(0)
   await context.close()

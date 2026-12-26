@@ -21,7 +21,7 @@ const moves = (p: Page) => p.evaluate(() => (window as unknown as { moves: { of:
 
 test("the icon of a tab plays once when it is tapped, for less than 0.7 seconds", async () => {
   await watch(elena)
-  for (const [name, href, parts] of [["Casa", "/home", 3], ["Aggiungi", "/add", 1], ["Piante", "/", 2]] as const) {
+  for (const [name, href, parts] of [["Casa", "/home", 3], ["Aggiungi", "/add", 1], ["Piante", "/plants", 2], ["Oggi", "/", 2]] as const) {
     await tab(elena, name).click()
     const seen = await moves(elena)
     expect(seen.map((m) => m.of)).toEqual(Array(parts).fill(href))

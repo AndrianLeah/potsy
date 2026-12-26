@@ -57,7 +57,7 @@ test("a plant taken away on one phone while the other answers about it: gone fro
 
   await context.setOffline(false)
   // it was open there: the list comes back
-  await marta.waitForURL(`${house.url}/`)
+  await marta.waitForURL("**/plants")
   await expect.poll(() => row(marta, "Menta").count()).toBe(0)
   await sent(marta)
   await look(elena)

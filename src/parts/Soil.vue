@@ -1,0 +1,48 @@
+<script setup lang="ts">
+// How the soil of one plant is these days, when to look at it and why just then.
+import { computed, ref } from "vue"
+import { strip, why } from "../../shared/pot.ts"
+import { outside } from "../../shared/base.ts"
+import { sky, when } from "../store/home.ts"
+import { LIKELY, type Look, today } from "../store/today.ts"
+import { first } from "../when.ts"
+import { t } from "../words/index.ts"
+import Day from "./Day.vue"
+import Fact from "./Fact.vue"
+import Group from "./Group.vue"
+import Link from "./Link.vue"
+import Sheet from "./Sheet.vue"
+import WeatherBy from "./WeatherBy.vue"
+
+const { look } = defineProps<{ look: Look }>(), asked = ref(false)
+const days = computed(() => strip(look.soil, look.place, sky.value, today.value)), reason = computed(() => why(look.soil, look.place, sky.value, today.value))
+const now = computed(() => look.due <= today.value)
+const sentence = computed(() => (!look.soil.last ? t.neverWatered : !now.value ? t.checkOn(...when.on(look.due, today.value)) : look.chance >= LIKELY ? t.likelyToday : t.maybeToday))
+const usual = computed(() => t.pair((look.plant.type && t.types[look.plant.type][0]) || t.noType, t.potIs[look.plant.pot]))
+/** "Today" where the word is short enough for its narrow place; where it is not, the date in bold. */
+const name = (day: number) => { const word = first(when.on(day, today.value)[0]); return day === today.value && word.length < 7 ? word : first(when.short(day)) }
+</script>
+
+<template>
+  <Group class="soil" :title="t.soil">
+    <ol v-if="days.length" :aria-label="t.soil"><Day v-for="d in days" :key="d.day" :soil="d.soil" :name="name(d.day)" :today="d.day === today" /></ol>
+    <div class="when"><p>{{ sentence }}</p><Link v-if="reason" @click="asked = true">{{ now ? t.whyToday : t.whyThen }}</Link></div>
+    <Sheet v-if="asked && reason" :title="now ? t.whyToday : t.whyThen" @close="asked = false">
+      <div class="facts">
+        <Fact :label="usual" :value="when.days(reason.base)" />
+        <Fact v-if="reason.pot" :label="reason.pot < 0 ? t.potSooner : t.potLater" :value="when.more(reason.pot)" />
+        <Fact v-if="reason.weather" :label="outside(look.place) ? t.weatherOut : t.weatherIn" :value="when.more(reason.weather)" />
+        <Fact :label="t.inAll" :value="when.days(reason.total)" />
+      </div>
+      <p>{{ look.soil.learnt ? `${t.count.learnt(look.soil.learnt)} ${t.learntHow}` : t.learntNone }}</p>
+      <p v-if="!look.plant.type">{{ t.learntNoType }}</p>
+      <WeatherBy v-if="reason.weather" />
+    </Sheet>
+  </Group>
+</template>
+
+<style scoped>
+ol { display: flex; justify-content: space-between; gap: 3px; margin: 0; padding: 6px 0 8px; list-style: none; }
+.when { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: var(--space-12); min-height: 44px; }
+.when p { flex: 1 1 150px; font: var(--lead); color: var(--ink2); }
+</style>
