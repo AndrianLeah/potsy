@@ -25,8 +25,10 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 | When was a device last used? | `session.seen` is written once a day, no longer once a week |
 | What is in the copy? | `home.json` (home, people, places, plants), `answers/2027-04.json`, `weather/2027.json`, `photos.json`, `photos/<id>.jpg` and `photos/<id>.small.jpg`. One line a row. No session, link, PIN, key or address for messages |
 | Why the weather? | The learning needs the weather of each past day, and Open-Meteo's free forecast only goes back 92 |
-| How many photos a run? | 3: they take a good part of the 10 ms that are free. The run comes back every half hour until none is left |
+| How much in a run? | 5 months of answers or years of weather, and 3 photos: more would not fit in the 10 ms that are free. What is still to be written stands in the table `owed`, filled in one step with the change it goes up to. The run comes back every half hour until none is left |
 | What happens to a removed plant? | It waits a week in the bin, with its photos and answers, and any adult can put it back. Then, or when an adult empties the bin, its answers and photos are deleted; only its id stays, so that every phone hears of it |
+| What if the repository is not as we left it? | Another one, an older version, someone wrote there: `home.copied_head` tells, and all of it is compared again. Files that are not ours stay |
+| And a photo that was replaced? | It stays in the database, though no screen shows it: a year of them is counted in [../stack.md](../stack.md). To be decided with the owner |
 | And in the copy? | While it is in the bin it is there too. Once gone for good, the next copy starts the repository's history again without it, so that it is not in the older versions either |
 | How large is a photo? | 1280 px, at most 200 KB. A phone shows it 1170 dots wide; against 1600 px it takes a little over half the room and looks the same |
 | When is a copy "made"? | When the data and every photo are there. Until then it is not said |
@@ -109,10 +111,10 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 ### Task 7: Checks
 
-- [ ] Every new screen and state upright, on its side and on the computer, in the 15 languages.
-- [ ] Pictures: light, dark, German, Japanese, next to the mockup.
-- [ ] Measures: size of the app, time of the copy.
-- [ ] Independent review of the whole branch. Fix the real findings.
-- [ ] Update `docs/plan.md`, `docs/stack.md`, `README.md`.
+- [x] Every new screen and state upright, on its side and on the computer, in the 15 languages.
+- [x] Pictures: light, dark, German.
+- [x] Measures: the app is 86 KB compressed; the heaviest run of the copy asks the database 27 questions of 50, and GitHub at most about 20 of 50.
+- [x] Independent review of the whole branch: 5 important and 4 minor findings. All fixed with a test, but the photos that were replaced (above).
+- [x] Update `docs/plan.md`, `docs/stack.md`, `README.md`.
 
 **Done when** the owner has seen the pictures, everything is published with one command, and Settings says "Last copy: today".

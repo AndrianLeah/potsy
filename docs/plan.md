@@ -67,7 +67,7 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
 | `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
-| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `house`, `clock` for what happens every half hour; `copy` to come) |
+| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `family`, `bin`, `copy`, `restore`, `clock` for what happens every half hour) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
 
@@ -77,10 +77,10 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 | Table | Fields besides `id` and `rev` |
 |---|---|
-| `home` (one row) | town, lat, lon, tz, hardness, away_from, away_to |
+| `home` (one row) | town, lat, lon, tz, hardness, away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths) |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
 | `place` | name, kind, faces, sun, rain, soil, position, removed |
-| `plant` | name, species, wild (where it grows wild), type, place, pot, amount, photo, ask, still, removed |
+| `plant` | name, species, wild (where it grows wild), type, place, pot, amount, photo, ask, still, removed (the moment it went to the bin; 1 with no name is gone for good) |
 | `answer` | plant, member, kind, at, undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |
 
@@ -94,7 +94,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
 
-Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced). Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
+Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced), `owed` (what of the copy is still to be written). Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
 
 ### Exchange between phone and server
 
@@ -115,7 +115,7 @@ One scheduled run every 30 minutes, in the home's time zone. At each member's ti
 
 ### Copies
 
-Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos, 3 per run until none is left. A plant that is gone for good goes from there too, with the older versions. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
+Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos: 5 months and 3 photos per run until none is left. A plant that is gone for good goes from there too, with the older versions. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
 
 ## Where it is most likely to go wrong
 
