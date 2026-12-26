@@ -7,6 +7,7 @@ import Group from "../parts/Group.vue"
 import Reminders from "../parts/Reminders.vue"
 import Row from "../parts/Row.vue"
 import Switch from "../parts/Switch.vue"
+import Wishes from "../parts/Wishes.vue"
 import { adding } from "../store/adding.ts"
 import { addPasskey, canUseFinger, finger, removePasskey } from "../store/passkey.ts"
 import { useSend } from "../store/send.ts"
@@ -27,7 +28,7 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
     <Bar to="/home" />
     <h1>{{ t.settings }}</h1>
     <p class="lead">{{ session.me?.name }}</p>
-    <Group :title="t.alerts"><Reminders /></Group>
+    <Group :title="t.alerts"><Reminders /><Wishes /></Group>
     <Group v-if="reader || toInstall" :title="t.app">
       <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
       <p v-if="turnWrong" role="alert">{{ turnWrong }}</p>

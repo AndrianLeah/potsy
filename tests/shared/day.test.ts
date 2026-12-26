@@ -1,5 +1,5 @@
-import { expect, test } from "vitest"
-import { due, localTime } from "../../shared/day.ts"
+import { expect, test, vi } from "vitest"
+import { clock, DAY, due, localTime } from "../../shared/day.ts"
 
 const at = (iso: string) => localTime(new Date(iso), "Europe/Rome")
 
@@ -29,5 +29,16 @@ test.each(["2027-03-28", "2027-10-31", "2027-04-13"])("%s, whatever the clocks d
       if (now.day === day && due({ remind_at, reminded }, now)) { reminded = now.day; times++ }
     }
     expect(times, remind_at).toBe(1)
+  }
+})
+
+test("the clock agrees with the browser at every hour of the year, and hardly asks it: a server run has 10 ms", () => {
+  const first = Date.parse("2027-01-01T00:00:00Z"), hours = Array.from({ length: 365 * 24 }, (_, i) => first + i * 3_600_000 + 59_000)
+  for (const tz of ["Europe/Rome", "America/New_York", "Pacific/Auckland", "Asia/Kathmandu"]) {
+    const f = new Intl.DateTimeFormat("en-CA", { timeZone: tz }), days = hours.map((t) => Date.parse(f.format(t)) / DAY)
+    const asked = vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts"), c = clock(tz)
+    expect(hours.map((t) => c.day(t))).toEqual(days)
+    expect(asked.mock.calls.length).toBeLessThan(80)
+    asked.mockRestore()
   }
 })

@@ -24,7 +24,7 @@ const { busy, send: add } = useSend(async () => {
   // they are to finish until they are in the home, also if the app is closed right now
   await change(...finish(plants.value.map((p) => p.name), water.value ? Date.now() - Number(water.value) * DAY : undefined))
   adding.plants = []
-  await router.replace("/")
+  await router.replace("/plants")
 })
 </script>
 

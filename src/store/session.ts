@@ -20,8 +20,12 @@ export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: st
   const sent = body === undefined ? {} : body instanceof FormData ? { body } : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }
   const r = await fetch(`/api/${path}`, { method, ...sent })
     .catch(() => { throw new Error("offline") })
-  const data = (await r.json().catch(() => ({}))) as T & { error?: string; home?: boolean }
+  const text = await r.text().catch(() => "")
+  let data = {} as T & { error?: string; home?: boolean }
+  try { data = JSON.parse(text) as typeof data } catch { /* a page of Cloudflare's own, or half an answer */ }
   if (r.ok) return data
+  // over the free requests of the day, Cloudflare answers in our server's place
+  if (!data.error && (r.status === 429 || /\b1027\b/.test(text))) throw new Error("limit")
   if (data.error === "signed-out") { keep(null); session.home = data.home ?? session.home }
   throw new Error(data.error ?? "other")
 }

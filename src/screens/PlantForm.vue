@@ -24,7 +24,7 @@ import { change } from "../store/sync.ts"
 import { t } from "../words/index.ts"
 
 const id = String(useRoute().params.id), router = useRouter(), old = house.plant.get(id), parent = `/plant/${id}`
-if (!old) void router.replace("/")
+if (!old) void router.replace("/plants")
 
 const name = ref(old?.name ?? ""), type = ref(old?.type ?? null), photo = ref(old?.photo ?? null), pot = ref(old?.pot ?? "medium"), place = ref<string>((old && placeOf(old)?.id) ?? "")
 const camera = ref<InstanceType<typeof Camera>>(), choosing = ref(false), removing = ref(false)
@@ -47,7 +47,7 @@ async function save(): Promise<void> {
 }
 async function remove(): Promise<void> {
   await change({ table: "plant", id, set: { removed: 1 } })
-  await router.replace("/")
+  await router.replace("/plants")
 }
 </script>
 

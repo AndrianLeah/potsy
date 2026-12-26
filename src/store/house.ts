@@ -1,10 +1,11 @@
 // The whole home, in memory and on the phone. Every screen draws from here, never from the server.
 import { shallowReactive } from "vue"
-import type { Answer, Change, Exchange, Member, Place, Plant, Table, Tables } from "../../shared/types.ts"
+import type { Answer, Change, Exchange, Home, Member, Place, Plant, Table, Tables, Weather } from "../../shared/types.ts"
 import { openKeep, packAnswers, readKeep, STORES, type Waiting, writeKeep } from "./keep.ts"
 import { create, merge } from "./merge.ts"
 
 export const house = {
+  home: shallowReactive(new Map<string, Home>()), weather: shallowReactive(new Map<string, Weather>()),
   member: shallowReactive(new Map<string, Member>()), place: shallowReactive(new Map<string, Place>()),
   plant: shallowReactive(new Map<string, Plant>()), answer: shallowReactive(new Map<string, Answer>()),
 }

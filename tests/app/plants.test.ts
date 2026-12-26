@@ -16,19 +16,19 @@ beforeAll(async () => {
   await look(elena)
   bruno = (await house.person("Bruno", { kind: "iphone" })).page
 }, 60_000)
-beforeEach(async () => { await elena.goto("/") })
+beforeEach(async () => { await elena.goto("/plants") })
 afterAll(async () => { await house?.close() })
 
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const chip = (p: Page, name: string) => p.getByRole("radio", { name, exact: true })
 const titles = (p: Page) => p.locator("main a b").allTextContents()
 
-test("the list is grouped by place, says when each had water, and finds by part of a name", async () => {
+test("the list is grouped by place, says when to check each, and finds by part of a name", async () => {
   await elena.getByText("8 in 2 posti").waitFor()
   expect(await elena.locator("h2").allTextContents()).toEqual(["Balcone sud", "Soggiorno", "Senza posto"])
   expect(await titles(elena)).toEqual(["Basilico", "Rosmarino", "Timo cedrino", "Caffè", "Ficus", "Pilea", "Potos", "Aloe"])
-  await row(elena, "Basilico").getByText("Annaffiata 4 giorni fa").waitFor()
-  await row(elena, "Rosmarino").getByText("Nessuna annaffiatura segnata").waitFor()
+  await row(elena, "Basilico").getByText(/^Da controllare /).waitFor()
+  await row(elena, "Rosmarino").getByText("Da controllare oggi").waitFor()
   const search = elena.getByLabel("Cerca tra le tue piante")
   await search.fill("cedr")
   expect(await titles(elena)).toEqual(["Timo cedrino"])
@@ -60,8 +60,9 @@ test("an answer shows at once, on the other phone too, and can be taken back eve
   await expect.poll(() => checks.allInnerTexts()).toHaveLength(3)
   expect((await checks.allInnerTexts())[0]!.split("\n")).toEqual(["Oggi", "Annaffiata, Elena"])
   await sent(elena)
+  await tab(bruno, "Piante").click()
   await look(bruno)
-  await row(bruno, "Basilico").getByText("Annaffiata oggi").waitFor()
+  await row(bruno, "Basilico").locator(".sprout").waitFor()
   await row(bruno, "Basilico").click()
   // someone else's watering says whose it is
   await bruno.locator(".said").getByText("Annaffiata, Elena").waitFor()
@@ -71,6 +72,32 @@ test("an answer shows at once, on the other phone too, and can be taken back eve
   await sent(elena)
   await look(bruno)
   await bruno.getByText("Balcone sud, annaffiata 4 giorni fa").waitFor()
+})
+
+test("a double tap: on 'Undo' it waters nothing, and on a plant of the list it only opens it", async () => {
+  const given = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { answer: { undone: number }[] } }).rows.answer.filter((a) => !a.undone).length
+  const before = await given()
+  await row(elena, "Basilico").click()
+  await button(elena, "Annaffiata").click()
+  await button(elena, "Annulla").dblclick()
+  await button(elena, "Annaffiata").waitFor()
+  await elena.waitForTimeout(300); await sent(elena)
+  expect(await given()).toBe(before)
+  // where the screens do not slide into each other, a button stands at once where the row was
+  const { page } = await house.person("Sara", { more: { reducedMotion: "reduce" } })
+  await page.goto(`/plant/${ids.Potos}`)
+  const b = (await button(page, "Annaffiata").boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2
+  await page.goto("/plants"); await row(page, "Potos").waitFor()
+  const under = await page.evaluate((y) => {
+    const most = document.documentElement.scrollHeight - innerHeight
+    for (const r of document.querySelectorAll(".row")) { const { top, height } = r.getBoundingClientRect(), by = top + height / 2 - y; if (by >= 0 && by <= most) { scrollTo(0, by); return r.querySelector("b")!.textContent! } }
+    return ""
+  }, y)
+  await page.mouse.click(x, y)
+  await page.getByRole("heading", { name: under }).waitFor()
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(300); await sent(page)
+  expect(await given()).toBe(before)
 })
 
 test("still moist: it waits, and on the next visit the question is there again", async () => {
@@ -183,8 +210,9 @@ test("a double tap waters once and does not take it back", async () => {
 
 test("the server does not answer: the list says so, and a phone that knows nothing yet does not say there are no plants", async () => {
   const down = (p: Page) => p.route("**/api/sync", (r) => r.fulfill({ status: 500, json: { error: "other" } }))
+  // before the page opens: a request that leaves while the interception starts is seen by nobody
   await down(elena)
-  await look(elena)
+  await elena.goto("/plants")
   await elena.getByText("Il server non risponde").waitFor()
   await elena.getByText("Rispondi pure: l'app riprova da sola").waitFor()
   await elena.unroute("**/api/sync")
@@ -193,7 +221,7 @@ test("the server does not answer: the list says so, and a phone that knows nothi
   const { page, context } = await house.person("Ivo")
   await page.evaluate(() => { indexedDB.deleteDatabase("potsy") })
   await down(page)
-  await page.goto("/")
+  await page.goto("/plants")
   await page.getByText("Il server non risponde").waitFor()
   expect(await page.getByText("Ancora nessuna pianta").count()).toBe(0)
   await context.close()

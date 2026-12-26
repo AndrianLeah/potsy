@@ -6,15 +6,18 @@ import { emptyHouse, gather, record, seen, take, unread, waiting } from "./house
 import { mend } from "./keep.ts"
 import { forgetPhotos, sendPhotos, toSend } from "./photos.ts"
 import { api, leave, session } from "./session.ts"
+import { newAsks } from "./today.ts"
 
 /** Whether the server could be reached the last time, and whether it was reached but did not do its part. */
 export const online = ref(navigator.onLine), failing = ref(false)
+/** It answers again only when Cloudflare's day starts over. */
+export const limited = ref(false)
 
 let running: Promise<void> | null = null, again = false
 /** One at a time. Asked for meanwhile, it runs once more. It never fails: what could not go waits for the next. */
 export function exchange(): Promise<void> {
   if (running) { again = true; return running }
-  running = go().then(() => { online.value = navigator.onLine; failing.value = false }, (e: Error) => { online.value = e.message !== "offline"; failing.value = online.value && session.me !== null })
+  running = go().then(() => { online.value = navigator.onLine; failing.value = limited.value = false }, (e: Error) => { online.value = e.message !== "offline"; failing.value = online.value && session.me !== null; limited.value = failing.value && e.message === "limit" })
     .finally(() => { running = null; if (again) { again = false; if (online.value) void exchange() } })
   return running
 }
@@ -30,7 +33,10 @@ async function go(): Promise<void> {
   }
   await sendPhotos()
   if (unread) await gather()
-  // something was left there, or a photo was gone and its plant has to say so
+  // now that this phone knows what the others know, it tells the server when each plant is due
+  const asks = waiting.length ? [] : newAsks()
+  if (asks.length) await record(asks)
+  // that, or something left there, or a photo was gone and its plant has to say so
   if (waiting.length) again = true
 }
 

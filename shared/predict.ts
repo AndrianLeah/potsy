@@ -30,13 +30,13 @@ export function water(w: Belief, base: number, x: number, lo = 0, bulk = false):
 }
 export const repot = (w: Belief) => blur(w, REPOT);
 /** Chance that the pot is dry by x, knowing it was still moist at lo. */
-export function chance(w: Belief, base: number, x: number, lo = 0) { const a = dry(lo, base), b = dry(Math.max(x, lo), base); let up = 0, all = 0; for (let j = 0; j < N; j++) { up += w[j] * (b[j] - a[j]); all += w[j] * (1 - a[j]); } return all < 1e-9 ? 1 : up / all; }
+export function chance(w: Belief, base: number, x: number, lo = 0) { const a = dry(lo, base), b = dry(Math.max(x, lo), base); let up = 0, all = 0; for (let j = 0; j < N; j++) { up += w[j]! * (b[j]! - a[j]!); all += w[j]! * (1 - a[j]!); } return all < 1e-9 ? 1 : up / all; }
 /** Typical days at which that chance reaches q: when to ask. */
 export function when(w: Belief, base: number, q = .5, lo = 0) { let a = lo, b = Math.max(lo, base) * Math.exp(SPAN + 3 * SPREAD); for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (chance(w, base, m, lo) < q) a = m; else b = m; } return b; }
 /** Log speed against the base, and how uncertain it still is. */
-export function speed(w: Belief) { let m = 0, v = 0; for (let j = 0; j < N; j++) m += w[j] * at(j); for (let j = 0; j < N; j++) v += w[j] * (at(j) - m) ** 2; return { m, sd: Math.sqrt(v) }; }
+export function speed(w: Belief) { let m = 0, v = 0; for (let j = 0; j < N; j++) m += w[j]! * at(j); for (let j = 0; j < N; j++) v += w[j]! * (at(j) - m) ** 2; return { m, sd: Math.sqrt(v) }; }
 export const placeOf = (pots: { m: number; sd: number }[]) => { let a = 0, b = 1 / PLACE ** 2; for (const p of pots) if (p.sd < .4) { const k = 1 / (p.sd ** 2 + .35 ** 2); a += k * p.m; b += k; } return a / b; };
 /** How sure to be that it is dry before asking: earlier for plants that suffer when dry and while the pot is new to the app, later for succulents, which rot when wet. */
 export const caution = (w: Belief, kind: "thirsty" | "normal" | "dry" = "normal") => { const q = { thirsty: .35, normal: .5, dry: .7 }[kind]; return speed(w).sd > .34 ? q * .7 : q; };
 /** Unlike itself: past holds the speed after each watering. Negative: dries faster than it used to. */
-export function changed(past: number[], back = 6, limit = .4) { const n = past.length; if (n < back + 4) return 0; const old = past.slice(n - back - 3, n - back).reduce((a, b) => a + b, 0) / 3, d = past[n - 1] - old; return Math.abs(d) > limit ? d : 0; }
+export function changed(past: number[], back = 6, limit = .4) { const n = past.length; if (n < back + 4) return 0; const old = past.slice(n - back - 3, n - back).reduce((a, b) => a + b, 0) / 3, d = past[n - 1]! - old; return Math.abs(d) > limit ? d : 0; }

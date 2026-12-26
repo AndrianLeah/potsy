@@ -1,27 +1,97 @@
-import { due, localTime } from "../shared/day.ts"
-import { type Lang } from "../shared/langs.ts"
-import { REMINDER } from "../shared/reminder.ts"
+// Every half hour: who hears that a plant needs a look, and that frost or heat is coming.
+import { outside, shelterOf } from "../shared/base.ts"
+import { clock, due, localTime } from "../shared/day.ts"
+import type { Lang } from "../shared/langs.ts"
+import { cold, goesOn, HOT, night as nightAt } from "../shared/sky.ts"
+import type { Plant } from "../shared/types.ts"
+import { dates, listed } from "../src/when.ts"
 import type { Env } from "./env.ts"
-import { send, type Subscription } from "./push.ts"
+import { houseAt, isDue } from "./house.ts"
+import { type Handler, read, signedIn } from "./http.ts"
+import { type Message, send, type Subscription } from "./push.ts"
+import { wordsOf } from "./words.ts"
 
-interface Row extends Subscription { lang: Lang; remind_at: string; reminded: string | null }
+const HOUR = 3_600_000
+interface Home { tz: string; lat: number | null }
+interface Phone extends Subscription { lang: Lang }
+const homeOf = (env: Env) => env.DB.prepare("SELECT tz, lat FROM home").first<Home>()
 
-/** Every half hour: a reminder to each device whose person chose this time, or an earlier one that did not get through. */
-export async function remind(env: Env, at: Date): Promise<void> {
-  const home = await env.DB.prepare("SELECT tz FROM home").first<{ tz: string }>()
+/**
+ * One message, once. It is written down before sending: of two runs at once only one finds the phone still free,
+ * and a run that is cut short leaves the others to the next. What did not get through becomes free again.
+ */
+async function once(env: Env, phone: Phone, column: "reminded" | "later" | "warned", was: unknown, is: unknown, message: () => Message | null): Promise<void> {
+  const set = (to: unknown, from: unknown) => env.DB.prepare(`UPDATE push SET ${column} = ? WHERE endpoint = ? AND ${column} IS ?`).bind(to, phone.endpoint, from).run()
+  if (!(await set(is, was)).meta.changes) return
+  const m = message(), outcome = m && await send(env, phone, m)
+  if (outcome === "gone") await env.DB.prepare("DELETE FROM push WHERE endpoint = ?").bind(phone.endpoint).run()
+  if (outcome === "failed") await set(was, is)
+}
+
+const byName = (lang: Lang, plants: Plant[]) => { const c = new Intl.Collator(lang, { numeric: true, sensitivity: "base" }); return plants.map((p) => p.name).sort(c.compare) }
+
+/** More would not fit in a message. */
+const MOST = 50
+/** A reminder to each phone whose person chose this time, or an earlier one that did not get through, or put it off until now. On a day with nothing to look at, none. */
+export async function remind(env: Env, at: number): Promise<void> {
+  const home = await homeOf(env)
   if (!home) return
-  const now = localTime(at, home.tz)
+  const now = localTime(new Date(at), home.tz)
   const { results } = await env.DB.prepare(
-    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.reminded, m.lang, m.remind_at FROM push p JOIN member m ON m.id = p.member WHERE m.remind = 1 AND m.removed = 0",
-  ).all<Row>()
-  // one at a time: if a run is cut short, those left are still free for the next one
-  for (const r of results.filter((r) => due(r, now))) {
-    // Written down before sending: of two runs at once, only one finds the day still free.
-    const mine = await env.DB.prepare("UPDATE push SET reminded = ?1 WHERE endpoint = ?2 AND reminded IS NOT ?1").bind(now.day, r.endpoint).run()
-    if (!mine.meta.changes) continue
-    const [title, body] = REMINDER[r.lang] ?? REMINDER.en
-    const outcome = await send(env, r, { title, body: body.replace("{}", r.remind_at), lang: r.lang, count: 1 })
-    if (outcome === "gone") await env.DB.prepare("DELETE FROM push WHERE endpoint = ?").bind(r.endpoint).run()
-    if (outcome === "failed") await env.DB.prepare("UPDATE push SET reminded = ? WHERE endpoint = ?").bind(r.reminded, r.endpoint).run()
+    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.reminded, p.later, m.lang, m.remind_at FROM push p JOIN member m ON m.id = p.member WHERE m.remind = 1 AND m.removed = 0",
+  ).all<Phone & { remind_at: string; reminded: string | null; later: number | null }>()
+  const phones = results.filter((r) => due(r, now) || (r.later !== null && r.later <= at))
+  if (!phones.length) return
+  const house = await houseAt(env, home, at), plants = house.plants.filter((p) => isDue(house, p))
+  for (const p of phones) {
+    const message = (): Message | null => {
+      if (!plants.length) return null
+      const t = wordsOf(p.lang), few = plants.length <= MOST ? { plants: plants.map((x) => x.id), all: plants.length > 1 ? t.allWatered : t.watered, later: t.afterwards } : {}
+      return { title: t.count.toCheck(plants.length), body: listed(p.lang, byName(p.lang, plants), t.count.more), lang: p.lang, tag: "day", count: plants.length, ...few }
+    }
+    if (due(p, now)) await once(env, p, "reminded", p.reminded, now.day, message)
+    // put off, but the day is over
+    else await once(env, p, "later", p.later, null, () => (localTime(new Date(p.later!), home.tz).day === now.day ? message() : null))
   }
 }
+
+/** From three in the afternoon there is still light to bring the pots in. */
+const AFTERNOON = 15 * 60
+/** Frost tonight or strong heat tomorrow: once for a whole spell, to each phone whose person wants it. */
+export async function warn(env: Env, at: number): Promise<void> {
+  const home = await homeOf(env)
+  if (!home || localTime(new Date(at), home.tz).minutes < AFTERNOON) return
+  const { results } = await env.DB.prepare(
+    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.warned, m.lang FROM push p JOIN member m ON m.id = p.member WHERE m.cold = 1 AND m.removed = 0",
+  ).all<Phone & { warned: number | null }>()
+  if (!results.length) return
+  const house = await houseAt(env, home, at), { sky, plants, places, last } = house, night = nightAt(sky, at), tomorrow = house.today + 1
+  const told = new Map((await env.DB.prepare("SELECT id, day, at FROM warning").all<{ id: string; day: number; at: number }>()).results.map((w) => [w.id, w]))
+  const minded = new Map([...last].flatMap(([id, l]) => (l.seen ? [[id, nightAt(sky, l.seen)] as const] : [])))
+
+  const inCold = cold(plants, places, minded, sky, night), low = sky.at(night)?.tmin ?? 0, high = sky.at(tomorrow)?.tmax ?? 0
+  const hot = high >= HOT && plants.some((p) => outside(p.place ? places.get(p.place) : undefined))
+  // what nobody has heard of in this spell is written down with its moment
+  const news = [
+    ...inCold.filter((p) => !goesOn(told.get(p.id)?.day, night, sky, (w) => w.tmin < shelterOf(p))).map((p) => ({ id: p.id, day: night, at })),
+    ...(hot && !goesOn(told.get("heat")?.day, tomorrow, sky, (w) => w.tmax >= HOT) ? [{ id: "heat", day: tomorrow, at }] : []),
+  ]
+  if (news.length) await env.DB.batch(news.map((n) => env.DB.prepare("INSERT OR REPLACE INTO warning (id, day, at) VALUES (?, ?, ?)").bind(n.id, n.day, n.at)))
+  for (const n of news) told.set(n.id, n)
+
+  for (const p of results) {
+    const fresh = (id: string, day: number) => { const w = told.get(id); return w !== undefined && w.day === day && w.at > (p.warned ?? 0) }
+    const names = inCold.filter((x) => fresh(x.id, night)), t = wordsOf(p.lang), { degrees } = dates(p.lang), base = { lang: p.lang, tag: "weather" as const }
+    if (names.length) await once(env, p, "warned", p.warned, at, () => ({ ...base, title: t.tonight(degrees(low)), body: t.shelter(listed(p.lang, byName(p.lang, names), t.count.more)) }))
+    else if (hot && fresh("heat", tomorrow)) await once(env, p, "warned", p.warned, at, () => ({ ...base, title: t.hotDay(degrees(high)), body: t.hotAbout }))
+  }
+}
+
+/** "Later" on a reminder: in two hours, at half past eleven at the latest. After that the day of that message is over, and the new one has its own reminder. */
+const later: Handler = async (c) => {
+  const me = signedIn(c), body = await read(c), home = await homeOf(c.env), now = Date.now()
+  const { day, start } = clock(home!.tz), last = start(day(now) + 1) - HOUR / 2, at = Math.min(now + 2 * HOUR, last), night = now < start(day(now)) + 5 * HOUR
+  await c.env.DB.prepare("UPDATE push SET later = ? WHERE endpoint = ? AND member = ?").bind(!night && at > now ? at : null, String(body.endpoint ?? ""), me.id).run()
+  return Response.json({ ok: true })
+}
+export const clockRoutes: Record<string, Handler> = { "POST /api/push/later": later }

@@ -2,8 +2,9 @@ import { createScheduledController } from "cloudflare:test"
 import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import worker from "../../server/index.ts"
+import { browser, bytes } from "./browser.ts"
 import { call, HOST } from "./call.ts"
-import { home, person, post } from "./people.ts"
+import { home as empty, person, post } from "./people.ts"
 
 /** Every request that left for a push service. */
 let sent: Request[] = [], answer = 201
@@ -13,33 +14,17 @@ beforeEach(() => {
 })
 afterEach(() => { vi.restoreAllMocks() })
 
-const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b as ArrayBuffer))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
-const bytes = (s: string) => Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0))
-
-/** A browser that can really open the messages it gets. */
-async function browser(name: string) {
-  const pair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair
-  const pub = new Uint8Array((await crypto.subtle.exportKey("raw", pair.publicKey)) as ArrayBuffer), auth = crypto.getRandomValues(new Uint8Array(16))
-  const hkdf = async (salt: Uint8Array, key: Uint8Array, info: Uint8Array, length: number) =>
-    new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info } as never, await crypto.subtle.importKey("raw", key, "HKDF", false, ["deriveBits"]), length * 8))
-  const text = (s: string) => new TextEncoder().encode(s)
-  return {
-    subscription: { endpoint: `https://push.example/${name}`, keys: { p256dh: b64(pub), auth: b64(auth) } },
-    async open(r: Request): Promise<Record<string, any>> {
-      const body = new Uint8Array(await r.arrayBuffer()), salt = body.slice(0, 16), theirs = body.slice(21, 21 + body[20]!), sealed = body.slice(21 + body[20]!)
-      const secret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: await crypto.subtle.importKey("raw", theirs, { name: "ECDH", namedCurve: "P-256" }, false, []) } as never, pair.privateKey, 256))
-      const key = await hkdf(auth, secret, new Uint8Array([...text("WebPush: info\0"), ...pub, ...theirs]), 32)
-      const aes = await crypto.subtle.importKey("raw", await hkdf(salt, key, text("Content-Encoding: aes128gcm\0"), 16), "AES-GCM", false, ["decrypt"])
-      const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: await hkdf(salt, key, text("Content-Encoding: nonce\0"), 12) }, aes, sealed))
-      return JSON.parse(new TextDecoder().decode(plain.slice(0, plain.lastIndexOf(2)))) as Record<string, any>
-    },
-  }
-}
 const put = (body: unknown, cookie = "") => call("/api/push", { method: "PUT", body: JSON.stringify(body), headers: { "content-type": "application/json", cookie } })
 async function at(iso: string): Promise<void> {
   const scheduledTime = new Date(iso)
   vi.setSystemTime(scheduledTime)
   await worker.scheduled(createScheduledController({ scheduledTime, cron: "*/30 * * * *" }), env)
+}
+/** A home with a plant nobody has watered yet: every day there is something to look at. */
+async function home(): Promise<string> {
+  const elena = await empty()
+  await post("/api/changes", { changes: [{ table: "plant", id: crypto.randomUUID(), add: true, set: { name: "Basilico", pot: "small" } }] }, elena)
+  return elena
 }
 const left = async () => (await env.DB.prepare("SELECT endpoint FROM push ORDER BY endpoint").all<{ endpoint: string }>()).results.map((r) => r.endpoint.split("/").pop())
 
@@ -52,7 +37,7 @@ test("at the chosen time the phone gets a message it can open, signed by us, and
   expect(sent.map((r) => r.url)).toEqual(["https://push.example/elena"])
 
   const [r] = sent, said = await phone.open(r!.clone())
-  expect(said).toMatchObject({ web_push: 8030, mutable: true, notification: { title: "Un'occhiata alle piante?", body: "L'ora che hai scelto: 18:30", lang: "it", navigate: `${HOST}/`, app_badge: "1", data: { count: 1, sent: Date.parse("2027-04-13T16:30:00Z") } } })
+  expect(said).toMatchObject({ web_push: 8030, mutable: true, notification: { title: "1 pianta da controllare", body: "Basilico", lang: "it", navigate: `${HOST}/`, app_badge: "1", data: { count: 1, sent: Date.parse("2027-04-13T16:30:00Z") } } })
   expect(JSON.stringify(said)).not.toContain("Elena")
   expect(r!.headers.get("urgency")).toBe("high")
   expect(r!.headers.get("ttl")).toBe(String(6 * 3600))
@@ -81,7 +66,7 @@ test("everyone at their own time and in their own language, on each of their dev
   await env.DB.prepare("UPDATE member SET remind_at = '08:00', lang = 'de' WHERE name = 'Bruno'").run()
   await at("2027-04-14T06:00:00Z")
   expect(sent.map((r) => r.url.split("/").pop()).sort()).toEqual(["bruno-pc", "bruno-phone"])
-  expect((await phone.open(sent.find((r) => r.url.endsWith("phone"))!)).notification).toMatchObject({ lang: "de", body: expect.stringContaining("08:00") })
+  expect((await phone.open(sent.find((r) => r.url.endsWith("phone"))!)).notification).toMatchObject({ lang: "de", title: "1 Pflanze zu prüfen" })
 })
 
 test("nobody is reminded who does not want it or was removed", async () => {

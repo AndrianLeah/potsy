@@ -1,7 +1,7 @@
 import type { Change, Table, Tables } from "../../shared/types.ts"
 
 const BLANK = {
-  member: {}, place: { faces: null, sun: null, rain: 0, removed: 0 }, plant: { type: null, place: null, photo: null, removed: 0 }, answer: { undone: 0 },
+  home: {}, weather: {}, member: {}, place: { faces: null, sun: null, rain: 0, removed: 0 }, plant: { type: null, place: null, photo: null, ask: null, still: null, removed: 0 }, answer: { undone: 0 },
 } satisfies { [T in Table]: Partial<Tables[T]> }
 
 /** The row a creation makes on this phone, before the server has seen it. */

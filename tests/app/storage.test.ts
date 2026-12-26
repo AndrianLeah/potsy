@@ -178,3 +178,34 @@ test("two windows of the app: signing out in one also sends what the other had l
   expect((await all()).answer.filter((a) => a.plant === id).length).toBe(1)
   await context.close()
 })
+
+test("a phone that still has the copy of an older version opens it: everything stays, and the new kinds of rows arrive", async () => {
+  const id = await plant("Ortica"), { page, context } = await house.person("Vera")
+  await look(page)
+  await context.route("**/api/sync", (r) => r.abort())
+  await page.goto(`/plant/${id}`)
+  await button(page, "Annaffiata").click()
+  await button(page, "Annulla").waitFor()
+  // as version 1 left it
+  await page.goto("/icons/192.png")
+  await page.evaluate(() => new Promise<void>((done, fail) => {
+    const asked = indexedDB.open("potsy")
+    asked.onsuccess = async () => {
+      const db = asked.result, names = [...db.objectStoreNames].filter((s) => s !== "home" && s !== "weather"), t = db.transaction(names), kept: [string, unknown[], IDBValidKey[], string | null][] = []
+      for (const s of names) { const o = t.objectStore(s); await new Promise<void>((next) => { const all = o.getAll(), keys = o.getAllKeys(); keys.onsuccess = () => { kept.push([s, all.result, keys.result, o.keyPath as string | null]); next() } }) }
+      db.close(); indexedDB.deleteDatabase("potsy")
+      const old = indexedDB.open("potsy", 1)
+      old.onerror = () => fail(old.error)
+      old.onupgradeneeded = () => { for (const [s, rows, keys, path] of kept) { const o = old.result.createObjectStore(s, path ? { keyPath: path } : s === "pack" ? { autoIncrement: true } : {}); rows.forEach((r, i) => { if (path) o.put(r); else o.put(r, keys[i]) }) } }
+      old.onsuccess = () => { old.result.close(); done() }
+    }
+  }))
+  await page.goto(`/plant/${id}`)
+  await page.getByText("Annaffiata oggi").waitFor()
+  expect(await kept(page)).toMatchObject({ waiting: 1, home: 0 })
+  await context.unroute("**/api/sync")
+  await look(page)
+  await expect.poll(async () => (await all()).answer.filter((a) => a.plant === id).length).toBe(1)
+  expect(await kept(page)).toMatchObject({ home: 1 })
+  await context.close()
+})

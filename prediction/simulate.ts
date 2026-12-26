@@ -1,7 +1,7 @@
 /** Tests the model on made-up homes that do NOT follow its assumptions.
- *  node simulate.ts weather.json [species|genus|type|family: how good the base is] [thirsty|normal|dry] [homes] [seed] */
+ *  node prediction/simulate.ts weather.json [species|genus|type|family: how good the base is] [thirsty|normal|dry] [homes] [seed] */
 import fs from "node:fs";
-import { start, water, chance, when, speed, placeOf, caution, changed, LEVEL, type Level } from "./model.ts";
+import { start, water, chance, when, speed, placeOf, caution, changed, LEVEL, type Level } from "../shared/predict.ts";
 const W = JSON.parse(fs.readFileSync(process.argv[2], "utf8")).daily as Record<string, number[]>, ET = W.et0_fao_evapotranspiration, RAIN = W.precipitation_sum, RAD = W.shortwave_radiation_sum;
 const FROM = (process.argv[3] ?? "species") as Level, OFF = LEVEL[FROM], KIND = (process.argv[4] ?? "normal") as "thirsty" | "normal" | "dry", HOMES = Number(process.argv[5] ?? 20), SEED = Number(process.argv[6] ?? 7), DAYS = 400, DRY = .38;
 let seed = SEED; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; }, gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());

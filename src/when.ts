@@ -1,17 +1,42 @@
+import { DAY } from "../shared/day.ts"
+
 /** The first letter large, for a sentence that may also stand in the middle of another. */
 export const first = (text: string) => text.replace(/^\p{L}/u, (c) => c.toUpperCase())
 
-const dayNumber = (at: number) => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000 }
+/** "Basil, mint and 2 more". */
+export function listed(lang: string, names: string[], more: (n: number) => string, most = 3): string {
+  const shown = names.length > most + 1 ? [...names.slice(0, most), more(names.length - most)] : names
+  return new Intl.ListFormat(lang).format(shown)
+}
 
-/** Days and hours in words: every browser knows them in every language. */
-export function dates(lang: string) {
-  const near = new Intl.RelativeTimeFormat(lang, { numeric: "auto" }), long = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" }), hour = new Intl.NumberFormat(lang, { style: "unit", unit: "hour", unitDisplay: "long" })
-  const days = (at: number, now: number) => Math.min(0, dayNumber(at) - dayNumber(now))
+/** The day it is on this phone. */
+const here = (at: number) => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY }
+
+/** Days, hours and degrees in words: every browser knows them in every language. `dayOf` counts the days where the home is. */
+export function dates(lang: string, dayOf: (at: number) => number = here) {
+  const near = new Intl.RelativeTimeFormat(lang, { numeric: "auto" }), one = lang === "fr" ? "1er" : lang === "pt-BR" ? "1º" : ""
+  // the first of the month, before its name
+  const written = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat(lang, { ...o, timeZone: "UTC" }); return (day: number) => { const s = f.format(day * DAY); return one ? s.replace(/\b1(?=\s\p{L})/u, one) : s } }
+  const long = written({ weekday: "long", day: "numeric", month: "long" }), weekday = written({ weekday: "long" }), date = written({ day: "numeric", month: "long" }), brief = written({ weekday: "short" }), number = written({ day: "numeric" })
+  const unit = (unit: string, o: Intl.NumberFormatOptions = {}) => { const f = new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "long", ...o }); return (n: number) => f.format(n) }
+  const degrees = unit("celsius", { unitDisplay: "short", maximumFractionDigits: 0 }), clock = new Intl.DateTimeFormat(lang, { timeStyle: "short" })
+  const days = (at: number, now: number) => Math.min(0, dayOf(at) - dayOf(now))
   return {
     /** "today", "4 days ago". */
     ago: (at: number, now = Date.now()) => near.format(days(at, now), "day"),
     /** "Yesterday", "Friday 9 April". */
-    day: (at: number, now = Date.now()) => first(days(at, now) >= -1 ? near.format(days(at, now), "day") : long.format(at)),
-    hours: (n: number) => hour.format(n),
+    day: (at: number, now = Date.now()) => first(days(at, now) >= -1 ? near.format(days(at, now), "day") : long(dayOf(at))),
+    /** A day to come: "tomorrow", "Sunday", "30 April", and which of the three it is. */
+    on: (day: number, today: number): [text: string, how: "near" | "week" | "date"] => (day - today < 2 ? [near.format(day - today, "day"), "near"] : day - today < 7 ? [weekday(day), "week"] : [date(day), "date"]),
+    /** "Fri", "9". */
+    short: (day: number): [weekday: string, number: string] => [brief(day), number(day)],
+    hours: unit("hour"), days: unit("day"),
+    rain: unit("millimeter", { unitDisplay: "short", maximumFractionDigits: 0 }),
+    /** "+2 days". */
+    more: unit("day", { signDisplay: "exceptZero" }),
+    // no "-0"
+    degrees: (n: number) => degrees(Math.round(n) + 0),
+    /** The time on this phone. */
+    time: (at: number) => clock.format(at),
   }
 }

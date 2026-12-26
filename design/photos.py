@@ -3,7 +3,7 @@ The pictures come from the old project, have no recorded licence and are never c
 import os, random
 from PIL import Image, ImageEnhance, ImageFilter
 
-SRC = "F:/Progetti/Plant-Care/src/assets/species/compressed/"
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stand-ins", "")
 # name: (file, centre x, centre y, zoom, damage)
 P = {"Rosmarino": ("rosemary", .55, .5, 1.0, "evening"), "Basilico": ("basil", .55, .5, 1.1, "yellow"), "Salvia": ("sage", .5, .5, 1.3, ""), "Aloe": ("aloe-vera", .5, .5, 1, "flash"), "Timo": ("thyme", .5, .6, 1.1, "evening"),
      "Potos": ("pothos", .42, .5, 1.25, "yellow"), "Monstera": ("monstera-deliciosa", .5, .5, 1, "evening"), "Ficus": ("fiddle-leaf-fig", .55, .5, 1, "yellow"), "Sansevieria": ("snake-plant", .62, .5, 1, "evening"), "Pilea": ("pilea", .4, .5, 1.05, ""), "Calatea": ("calathea", .5, .5, 1, "flash"),

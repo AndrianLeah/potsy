@@ -1,11 +1,11 @@
 # How the app predicts water
 
-The app never counts "every N days". It estimates when each pot will be dry enough, asks someone to check then, and learns from the answer. Code: [model.ts](../prediction/model.ts). It runs on the phone, so it also works offline, and needs no AI service.
+The app never counts "every N days". It estimates when each pot will be dry enough, asks someone to check then, and learns from the answer. Code: [predict.ts](../shared/predict.ts) for one pot, [pot.ts](../shared/pot.ts) for a plant and its answers. It runs on the phone, so it also works offline, and needs no AI service. The server does not learn: it counts the days since the last watering, with their weather, against the number a phone worked out.
 
 ## The four steps
 
 1. **Common base.** The plant, the pot size and the place give a first guess in "typical days". Every plant has one, from the closest level that has data: species, then genus, then type (succulent, tropical climber, Mediterranean shrub, leaf vegetable…), then family. The type comes before the family because one family can hold both oleander and hoya. The further the level, the wider the doubt the model starts with, and the app says which one it used. In the open ground the base will come from the soil, the depth of the roots and the growth stage, with FAO's published coefficients ([garden.md](research/garden.md)).
-2. **Weather and season.** A hot, dry, windy day counts for more than one typical day and a cool one for less. Balconies and gardens use the reference evapotranspiration of Open-Meteo and the rain, if the place gets rained on. Rooms use only the light of the season, because outdoor weather says little about them (see [data.md](research/data.md)).
+2. **Weather and season.** A hot, dry, windy day counts for more than one typical day and a cool one for less. Balconies and gardens use the reference evapotranspiration of Open-Meteo and the rain, if the place gets rained on. Rooms use only the light of the season, because outdoor weather says little about them (see [data.md](research/data.md)). A day whose weather is not known counts as usual for its month.
 3. **This pot.** "Umida" at day 4 and "Annaffiata" at day 6 mean it dried in between. Each answer narrows the range of speeds the pot may have. "Tutte annaffiate" counts for less, since nobody felt every pot. Recent answers count more, because plants grow.
 4. **The neighbours.** A new plant starts from what the other pots in the same place have taught.
 
@@ -20,7 +20,7 @@ It asks when the chance of being dry passes 50%: 35% for plants that suffer when
 
 ## Test
 
-`node simulate.ts weather.json`: 20 made-up homes, 20 plants each, 400 days of real Milano weather (Open-Meteo archive, 2024 and 2025). The simulated pots do not follow the model's assumptions: they slow down as they dry, grow, have their own light and heating, people answer by habit 8% of the time and skip 15% of the days, and the common base is off by about half either way.
+`node prediction/simulate.ts weather.json`: 20 made-up homes, 20 plants each, 400 days of real Milano weather (Open-Meteo archive, 2024 and 2025). The simulated pots do not follow the model's assumptions: they slow down as they dry, grow, have their own light and heating, people answer by habit 8% of the time and skip 15% of the days, and the common base is off by about half either way.
 
 | | Useless checks per watering | Watered more than 2 days late |
 |---|---|---|
@@ -44,4 +44,4 @@ How much the level of the base matters (useless checks per watering, then watere
 - An optional question, "how dry was it?", taught almost nothing more, so it was dropped: two buttons are enough.
 - A pot that suddenly dries twice as fast is noticed about half the time, after 7 waterings, with 0.3% false remarks per watering. The reminders adapt anyway; the remark stays cautious on purpose.
 
-**Limits.** These are simulations: real homes will differ, and nothing was tested on a real plant. Vegetables in open ground were not simulated. How far off each level may be is our assumption. The base values still have to be written, each with its source.
+**Limits.** These are simulations: real homes will differ, and nothing was tested on a real plant. Vegetables in open ground were not simulated. How far off each level may be is our assumption. The base values and their sources are in [drying.md](research/drying.md); many are our own estimate.

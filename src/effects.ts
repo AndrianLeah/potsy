@@ -11,12 +11,14 @@ export function buzz(pattern: number): void { try { navigator.vibrate?.(pattern)
 
 /** The drawing layer above the page: nothing in it can be touched, and nothing stays. */
 let layer: HTMLElement | undefined
+const LEAF = "M12 25 C2 18 3 6 12 1 C21 6 22 18 12 25 Z"
 const DROP = "M12 1.5 C12 1.5 3.5 10.6 3.5 16 C3.5 20.7 7.3 24.5 12 24.5 C16.7 24.5 20.5 20.7 20.5 16 C20.5 10.6 12 1.5 12 1.5 Z"
-function drop(size: number, frames: Keyframe[], o: KeyframeAnimationOptions): Promise<void> {
+function drop(size: number, frames: Keyframe[], o: KeyframeAnimationOptions, shape = DROP, colour = ""): Promise<void> {
   if (!layer) { layer = Object.assign(document.createElement("div"), { id: "fx" }); layer.setAttribute("aria-hidden", "true"); document.body.append(layer) }
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path")
   svg.setAttribute("viewBox", "0 0 24 26"); svg.setAttribute("class", "drop"); svg.setAttribute("width", String(size)); svg.setAttribute("height", String(size * 1.08))
-  path.setAttribute("d", DROP); svg.append(path); layer.append(svg)
+  path.setAttribute("d", shape); if (colour) path.style.fill = `var(${colour})`
+  svg.append(path); layer.append(svg)
   const gone = () => { svg.remove() }
   return svg.animate(frames, o).finished.then(gone, gone)
 }
@@ -49,11 +51,26 @@ function grow(mark: Element): void {
   for (const [leaf, turn] of [[".l", 38], [".r", -38]] as const) move(mark.querySelector(leaf), [{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn * -0.24}deg)` }, { transform: "none" }], { duration: 620, delay: 120 })
 }
 
-/** Watered: a drop from where the finger was, a splash, and a sprout on the photo. */
-export async function water(finger: Point, photo: Element): Promise<void> {
+/** The little pot is glad: at every answer, and when someone touches it. */
+export function cheer(pot: Element | null | undefined): void { move(pot, [{ transform: "none" }, { transform: "scale(1.12, .86) rotate(-3deg)" }, { transform: "scale(.94, 1.08) rotate(3deg)" }, { transform: "none" }], { duration: 420, easing: "ease-out" }) }
+/** The last answer of the day: leaves and petals jump out of the little pot. */
+export function burst(pot: Element): void {
+  if (calm()) return
+  const { x, y } = middle(pot), colours = ["--leaf", "--act", "--sun", "--bloom"]
+  for (let i = 0; i < 16; i++) {
+    const size = 11 + Math.random() * 9, far = 60 + Math.random() * 90, angle = Math.PI * (1 + Math.random()), turn = Math.random() * 360, dx = Math.cos(angle) * far, dy = Math.sin(angle) * far
+    const at = (mx: number, my: number, r: number, s: number) => `translate(${x - size / 2 + mx}px, ${y - size / 2 + my}px) rotate(${r}deg) scale(${s})`
+    void drop(size, [{ transform: at(0, 0, turn, 0.3) }, { transform: at(dx, dy, turn + 120, 1), offset: 0.5, easing: "ease-in" }, { transform: at(dx * 1.2, dy + 60, turn + 220, 0.4), opacity: 0 }], { duration: 560 + Math.random() * 140, easing: "ease-out" }, LEAF, colours[i % 4]!)
+  }
+}
+
+/** Watered: a drop from where the finger was, a splash, and a sprout on the photo. `wait`: its turn among others. */
+export async function water(finger: Point, photo: Element, wait = 0): Promise<void> {
   const mark = photo.querySelector<SVGElement>(".mark"), large = photo.clientWidth > 100
   if (!mark || calm()) return
   mark.style.visibility = "hidden"
+  if (wait) await new Promise((done) => { setTimeout(done, wait) })
+  if (!mark.isConnected) return
   await fly(finger, middle(photo), large)
   mark.style.visibility = ""
   if (!mark.isConnected) return

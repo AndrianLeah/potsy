@@ -8,11 +8,15 @@ export const ANSWERS = ["watered", "moist", "all", "repotted", "fed", "sown", "p
 type Flag = 0 | 1
 
 interface Row { id: string; /** The exchange that last changed it, counted by the server. */ rev: number }
-export interface Member extends Row { name: string; role: "adult" | "young"; removed: Flag }
+/** The one home: its town, to know its weather, and the clock everyone's days follow. */
+export interface Home extends Row { town: string | null; lat: number | null; tz: string }
+/** A day at home, "2027-04-13": water evaporated and fallen in mm, light in MJ per square metre, the lowest and the highest temperature. Days to come are the forecast. */
+export interface Weather extends Row { et0: number; rain: number; radiation: number; tmin: number; tmax: number }
+export interface Member extends Row { name: string; role: "adult" | "young"; /** Wants the daily reminder, at this time, and the warnings of frost and heat. */ remind: Flag; remind_at: string; cold: Flag; removed: Flag }
 export interface Place extends Row { name: string; kind: (typeof KINDS)[number]; faces: (typeof FACES)[number] | null; /** Hours of direct sun. */ sun: number | null; rain: Flag; position: number; removed: Flag }
-export interface Plant extends Row { name: string; type: (typeof TYPES)[number] | null; place: string | null; pot: (typeof POTS)[number]; photo: string | null; removed: Flag }
+export interface Plant extends Row { name: string; type: (typeof TYPES)[number] | null; place: string | null; pot: (typeof POTS)[number]; photo: string | null; /** Typical days after water at which to ask. A phone works it out, the server compares. */ ask: number | null; /** The same number once "still moist" is the last answer: it counts from the water too, or from that answer when no water is known. */ still: number | null; removed: Flag }
 export interface Answer extends Row { plant: string; member: string; kind: (typeof ANSWERS)[number]; at: number; undone: Flag }
-export interface Tables { member: Member; place: Place; plant: Plant; answer: Answer }
+export interface Tables { home: Home; weather: Weather; member: Member; place: Place; plant: Plant; answer: Answer }
 export type Table = keyof Tables
 
 /** One thing done on a phone, with only the fields it changed. `add` creates the row, and does nothing if it is there already. */

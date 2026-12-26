@@ -5,8 +5,8 @@ import { play } from "../moves.ts"
 import { t } from "../words/index.ts"
 import Icon from "./Icon.vue"
 
-defineProps<{ on: "plants" | "home" | "add" }>()
-const TABS = [["plants", "/"], ["home", "/home"], ["add", "/add"]] as const
+defineProps<{ on: "today" | "plants" | "home" | "add" }>()
+const TABS = [["today", "/"], ["plants", "/plants"], ["home", "/home"], ["add", "/add"]] as const
 function tapped(e: MouseEvent, name: (typeof TABS)[number][0]): void { buzz(6); play(name, e.currentTarget as Element) }
 </script>
 

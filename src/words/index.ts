@@ -1,8 +1,7 @@
 import { type Lang, pickLang } from "../../shared/langs.ts"
-import type it from "./it.ts"
+import type { Words } from "./it.ts"
 
-/** Italian sets the keys, the compiler checks that every other language has them all. */
-export type Words = typeof it
+export type { Words }
 
 export const lang: Lang = pickLang(navigator.languages)
 /** The sentences, ready once loadWords() is done: main.ts waits for it before drawing anything. */

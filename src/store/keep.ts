@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import type { Change, Tables } from "../../shared/types.ts"
 
-const ROWS = ["member", "place", "plant", "answer"] as const
+const ROWS = ["home", "weather", "member", "place", "plant", "answer"] as const
 /** Answers are rows too, but there can be thousands: the old ones lie together in packs, and a row beside them counts more than the same one in a pack. */
 export const STORES = [...ROWS, "pack", "waiting", "about"] as const
 export type Store = (typeof STORES)[number]
@@ -16,12 +16,12 @@ export async function openKeep(): Promise<void> {
   db?.close(); db = null
   await within(new Promise<void>((done) => {
     try {
-      const asked = indexedDB.open("potsy", 1)
+      const asked = indexedDB.open("potsy", 2)
       asked.onupgradeneeded = () => {
-        for (const s of ROWS) asked.result.createObjectStore(s, { keyPath: "id" })
-        asked.result.createObjectStore("pack", { autoIncrement: true })
-        asked.result.createObjectStore("waiting")
-        asked.result.createObjectStore("about")
+        const { result } = asked, how = (s: Store) => (s === "pack" ? { autoIncrement: true } : s === "waiting" || s === "about" ? {} : { keyPath: "id" })
+        for (const s of STORES) if (!result.objectStoreNames.contains(s)) result.createObjectStore(s, how(s))
+        // the rows of the new kinds went by unseen: the next exchange starts over, and what waits stays
+        asked.transaction!.objectStore("about").delete("rev")
       }
       asked.onsuccess = () => {
         const opened = asked.result
@@ -42,10 +42,10 @@ export interface Kept { rows: { [T in keyof Tables]: Tables[T][] }; /** How many
 export async function readKeep(): Promise<Kept | null> {
   const read = async (): Promise<Kept> => {
     const t = db!.transaction([...STORES]), get = <T>(r: IDBRequest<T>) => new Promise<T>((done, fail) => { r.onsuccess = () => done(r.result); r.onerror = () => fail(r.error!) })
-    const [member, place, plant, answer, packs, keys, changes, rev, me] = await Promise.all([
+    const [home, weather, member, place, plant, answer, packs, keys, changes, rev, me] = await Promise.all([
       ...[...ROWS, "pack"].map((s) => get(t.objectStore(s).getAll())), get(t.objectStore("waiting").getAllKeys()), get(t.objectStore("waiting").getAll()), get(t.objectStore("about").get("rev")), get(t.objectStore("about").get("me")),
-    ]) as [Tables["member"][], Tables["place"][], Tables["plant"][], Tables["answer"][], Tables["answer"][][], Waiting["key"][], Change[], number | undefined, string | undefined]
-    return { rows: { member, place, plant, answer: [...packs.flat(), ...answer] }, single: answer.length, waiting: changes.map((change, i) => ({ key: keys[i]!, change })), rev: rev ?? 0, me: me ?? "" }
+    ]) as [Tables["home"][], Tables["weather"][], Tables["member"][], Tables["place"][], Tables["plant"][], Tables["answer"][], Tables["answer"][][], Waiting["key"][], Change[], number | undefined, string | undefined]
+    return { rows: { home, weather, member, place, plant, answer: [...packs.flat(), ...answer] }, single: answer.length, waiting: changes.map((change, i) => ({ key: keys[i]!, change })), rev: rev ?? 0, me: me ?? "" }
   }
   return within(read().catch(() => null), null)
 }

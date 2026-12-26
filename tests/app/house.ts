@@ -6,6 +6,7 @@ import { join } from "node:path"
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core"
 import { unstable_startWorker } from "wrangler"
 import { newKeys } from "../../scripts/keys.ts"
+import { dayNumber, isoDay, localTime } from "../../shared/day.ts"
 
 export const SETUP = "a-setup-code-for-the-app-tests"
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
@@ -18,9 +19,15 @@ export const DEVICES = {
 } satisfies Record<string, BrowserContextOptions>
 
 export interface Device { page: Page; context: BrowserContext; errors: string[] }
+/** A day of the pretend weather: water evaporated, rain, light, lowest and highest temperature. */
+interface Day { et0: number; rain: number; radiation: number; tmin: number; tmax: number }
 export interface House {
   url: string
   browser: Browser
+  /** What Open-Meteo says of each day, counted from today; the others are typical ones, on which a day counts for a day. */
+  sky: Record<number, Partial<Day>>
+  /** What was asked of the world outside. No test calls the real one. */
+  asked: URL[]
   /** A new device that has never seen the app. */
   device(kind: keyof typeof DEVICES, more?: BrowserContextOptions): Promise<Device>
   /** A device where this person is in, at the app's first screen. The first person makes the home, the others are invited; a name used again is a second device of theirs. */
@@ -34,16 +41,25 @@ export async function openHouse(): Promise<House> {
     const made = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "migrations", "apply", db, "--local", "--persist-to", dir], { encoding: "utf8", env: { ...process.env, CI: "1" } })
     if (made.status) throw new Error(made.stderr || made.stdout)
   }
+  const sky: House["sky"] = {}, asked: URL[] = []
+  const outside = (url: URL): Response => {
+    asked.push(url)
+    if (url.hostname === "geocoding-api.open-meteo.com") return Response.json(TOWNS(url.searchParams.get("name")!))
+    if (url.hostname !== "api.open-meteo.com") return new Response("nobody plays this one", { status: 500 })
+    const past = Number(url.searchParams.get("past_days")), days = Array.from({ length: past + Number(url.searchParams.get("forecast_days")) }, (_, i) => i - past)
+    const today = dayNumber(localTime(new Date(), url.searchParams.get("timezone")!).day), of = (k: keyof Day) => days.map((n) => ({ et0: 3.5, rain: 0, radiation: 13.3, tmin: 14, tmax: 22, ...sky[n] })[k])
+    return Response.json({ daily: { time: days.map((n) => isoDay(today + n)), et0_fao_evapotranspiration: of("et0"), precipitation_sum: of("rain"), shortwave_radiation_sum: of("radiation"), temperature_2m_min: of("tmin"), temperature_2m_max: of("tmax") } })
+  }
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
     bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
-    dev: { server: { port: 0 }, inspector: false, persist: dir, watch: false, logLevel: "error" },
+    dev: { server: { port: 0 }, inspector: false, persist: dir, watch: false, logLevel: "error", outboundService: (request) => outside(new URL(request.url)) as never },
   })
   const url = (await worker.url).origin.replace("127.0.0.1", "localhost")
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-gpu"] })
   const people = new Map<string, Page>()
   const house: House = {
-    url, browser,
+    url, browser, sky, asked,
     async person(name, { kind = "android", role = "adult", more } = {}) {
       const made = await house.device(kind, more), { page } = made, [first] = people.values(), known = people.get(name)
       const ask = async (from: Page, path: string, data: object) => { const r = await from.request.post(path, { data }); if (!r.ok()) throw new Error(`${path}: ${await r.text()}`); return (await r.json()) as Record<string, string> }
@@ -73,9 +89,14 @@ export async function openHouse(): Promise<House> {
   return house
 }
 
+const MILANO = { name: "Milano", lat: 45.46, lon: 9.19, tz: "Europe/Rome" }
+const TOWNS = (name: string) => (name.startsWith("Mila") ? { results: [{ id: 1, name: "Milano", latitude: 45.46427, longitude: 9.18951, admin1: "Lombardia", country: "Italia", timezone: "Europe/Rome" }, { id: 2, name: "Milano Marittima", latitude: 44.27, longitude: 12.35, admin1: "Emilia-Romagna", country: "Italia", timezone: "Europe/Rome" }] } : {})
+/** The home is in Milano, and the server asks for its weather now. */
+export async function town(p: Page): Promise<void> { const r = await p.request.put("/api/town", { data: MILANO }); if (!r.ok()) throw new Error(await r.text()) }
+
 /** Waits for the app's first screen and says whose phone it is. */
 export async function inside(p: Page): Promise<string> {
-  await p.getByRole("heading", { name: "Piante", exact: true }).waitFor()
+  await p.getByRole("heading", { name: "Oggi", exact: true }).waitFor()
   return p.evaluate(() => (JSON.parse(localStorage.getItem("me")!) as { name: string }).name)
 }
 export const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true })

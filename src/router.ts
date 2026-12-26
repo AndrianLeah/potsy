@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router"
 import { device, installed } from "./device.ts"
 import { calm } from "./effects.ts"
 import Add from "./screens/Add.vue"
+import Area from "./screens/Area.vue"
 import Enter from "./screens/Enter.vue"
 import Family from "./screens/Family.vue"
 import Home from "./screens/Home.vue"
@@ -15,15 +16,17 @@ import Plant from "./screens/Plant.vue"
 import PlantForm from "./screens/PlantForm.vue"
 import Plants from "./screens/Plants.vue"
 import Settings from "./screens/Settings.vue"
+import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
 import { session } from "./store/session.ts"
 
-declare module "vue-router" { interface RouteMeta { /** The bar at the bottom is there, with this one lit. */ tab?: "plants" | "home" | "add" } }
+declare module "vue-router" { interface RouteMeta { /** The bar at the bottom is there, with this one lit. */ tab?: "today" | "plants" | "home" | "add" } }
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: "/", component: Plants, meta: { tab: "plants" } },
+    { path: "/", component: Today, meta: { tab: "today" } },
+    { path: "/plants", component: Plants, meta: { tab: "plants" } },
     { path: "/plant/:id", component: Plant, meta: { tab: "plants" } },
     { path: "/plant/:id/edit", component: PlantForm },
     { path: "/add", component: Add, meta: { tab: "add" } },
@@ -33,6 +36,7 @@ export const router = createRouter({
     { path: "/place/new", component: PlaceForm },
     { path: "/place/:id", component: Place, meta: { tab: "home" } },
     { path: "/place/:id/edit", component: PlaceForm },
+    { path: "/area", component: Area, meta: { tab: "home" } },
     { path: "/family", component: Family, meta: { tab: "home" } },
     { path: "/settings", component: Settings, meta: { tab: "home" } },
     { path: "/enter", component: Enter },

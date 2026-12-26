@@ -1,11 +1,15 @@
 // The home as the screens show it: what is there, where, and when it last had water.
 import { computed, ref } from "vue"
+import { sky as skyOf } from "../../shared/sky.ts"
 import type { Answer, Place, Plant } from "../../shared/types.ts"
 import { dates } from "../when.ts"
 import { lang, t } from "../words/index.ts"
 import { house, seen } from "./house.ts"
 
-export const when = dates(lang)
+/** The town, once the server has told: until then, the season and the phone's own days. */
+export const home = computed(() => house.home.get("home"))
+export const sky = computed(() => skyOf(house.weather.values(), home.value ?? { lat: null, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }))
+export const when = dates(lang, (at) => sky.value.clock.day(at))
 /** The minute the screens speak of, so that "today" becomes "yesterday" also on an app left open. */
 export const now = ref(Date.now())
 const tick = () => { if (!document.hidden) now.value = Date.now() }
@@ -36,13 +40,14 @@ export const answers = computed(() => {
 })
 /** What is drawn on the photo for the rest of the day: half a day, so that a morning is over by the evening. */
 export const FRESH = 12 * 3_600_000
-/** The answers people give with a tap. */
-export type Tapped = Answer & { kind: keyof typeof t.did }
-const tapped = (a: Answer): a is Tapped => a.kind === "watered" || a.kind === "moist"
-export const checksOf = (plant: string): Tapped[] => answers.value.get(plant)?.filter(tapped) ?? []
-export const markOf = (plant: string): Tapped["kind"] | undefined => { const last = checksOf(plant)[0]; return last && now.value - last.at < FRESH ? last.kind : undefined }
+/** What was done to the soil, in the words the screens use: one by one or all in one tap, a watering is a watering. */
+export interface Check { id: string; member: string; at: number; did: keyof typeof t.did }
+const did = ({ kind }: Answer): Check["did"] | undefined => (kind === "all" ? "watered" : kind === "watered" || kind === "moist" || kind === "repotted" ? kind : undefined)
+export const checksOf = (plant: string): Check[] => (answers.value.get(plant) ?? []).flatMap((a) => { const what = did(a); return what ? [{ id: a.id, member: a.member, at: a.at, did: what }] : [] })
+export type Mark = "watered" | "moist"
+export const markOf = (plant: string): Mark | undefined => { const last = checksOf(plant).find((a) => a.did !== "repotted"); return last && now.value - last.at < FRESH ? last.did as Mark : undefined }
 /** "watered 4 days ago". */
-export function lastWater(plant: string): string { const last = checksOf(plant).find((a) => a.kind === "watered"); return last ? t.wateredWhen(when.ago(last.at, now.value)) : t.notYet }
+export function lastWater(plant: string): string { const last = checksOf(plant).find((a) => a.did === "watered"); return last ? t.wateredWhen(when.ago(last.at, now.value)) : t.notYet }
 
 /** "6 plants, full sun". */
 export function describe(p: Place): string {

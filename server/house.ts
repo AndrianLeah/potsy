@@ -1,0 +1,36 @@
+// What the server has to know by itself, when nobody has the app open: which plants need a look today, and what the weather does to them.
+import { baseOf } from "../shared/base.ts"
+import { DAY, isoDay } from "../shared/day.ts"
+import { firstDay } from "../shared/pot.ts"
+import { type Sky, sky as skyOf, wear } from "../shared/sky.ts"
+import type { Answer, Place, Plant, Weather } from "../shared/types.ts"
+import type { Env } from "./env.ts"
+
+/** Older answers say nothing any more: no pot takes this long. */
+const BACK = 400
+
+export interface House { sky: Sky; today: number; plants: Plant[]; places: Map<string, Place>; /** Of each plant, the moment of its latest answer of each kind. */ last: Map<string, Partial<Record<Answer["kind"], number>>> }
+export async function houseAt(env: Env, home: { tz: string; lat: number | null }, now: number): Promise<House> {
+  const rows = async <T>(sql: string, ...values: unknown[]) => (await env.DB.prepare(sql).bind(...values).all<T>()).results
+  const [weather, places, plants, answers] = await Promise.all([
+    rows<Weather>("SELECT * FROM weather WHERE id > ?", isoDay(Math.floor(now / DAY) - BACK)),
+    rows<Place>("SELECT * FROM place WHERE removed = 0"),
+    rows<Plant>("SELECT * FROM plant WHERE removed = 0"),
+    rows<{ plant: string; kind: Answer["kind"]; at: number }>("SELECT a.plant, a.kind, max(a.at) AS at FROM plant p JOIN answer a ON a.plant = p.id AND a.at > ? WHERE p.removed = 0 AND a.undone = 0 GROUP BY a.plant, a.kind", now - BACK * DAY),
+  ])
+  const sky = skyOf(weather, home), last: House["last"] = new Map()
+  for (const a of answers) last.set(a.plant, { ...last.get(a.plant), [a.kind]: a.at })
+  return { sky, today: sky.clock.day(now), plants, places: new Map(places.map((p) => [p.id, p])), last }
+}
+
+/** Whether to look at it today. The phones work out when, from every answer; here only the days since the last one are counted, with their weather. */
+export function isDue({ sky, today, places, last }: House, plant: Plant): boolean {
+  const place = plant.place ? places.get(plant.place) : undefined, l = last.get(plant.id) ?? {}
+  const watered = Math.max(l.watered ?? 0, l.all ?? 0), moist = l.moist ?? 0
+  if (!watered && !moist) return true
+  const ask = plant.ask ?? baseOf(plant, place).days, limit = today + 1
+  // also answered from a message, when no phone has worked it out again
+  if (watered >= moist) return firstDay({ at: watered, x: 0, lo: 0 }, ask, place, sky, limit) <= today
+  const then = wear({ at: watered || moist, x: 0, lo: 0 }, moist, place, sky), still = plant.still ?? ask
+  return firstDay({ ...then, lo: then.x }, still, place, sky, limit, () => (watered ? ask : still)) <= today
+}

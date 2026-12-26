@@ -16,7 +16,7 @@ afterAll(async () => { await house?.close() })
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const checks = async (p: Page) => (await p.locator(".checks .fact b").allInnerTexts()).join("; ")
 /** Everything the server holds. */
-const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number }[]> }).rows
+const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number; ask: number | null; still: number | null }[]> }).rows
 
 test("a phone away for three weeks: its answers take their place in time, none lost or doubled", async () => {
   const { page: bruno, context, errors } = await house.person("Bruno", { kind: "iphone" })
@@ -57,7 +57,7 @@ test("a plant taken away on one phone while the other answers about it: gone fro
 
   await context.setOffline(false)
   // it was open there: the list comes back
-  await marta.waitForURL(`${house.url}/`)
+  await marta.waitForURL("**/plants")
   await expect.poll(() => row(marta, "Menta").count()).toBe(0)
   await sent(marta)
   await look(elena)
@@ -131,4 +131,95 @@ test("hundreds of answers are kept together on the phone, and one taken back aft
   await button(ugo, "Esci").click()
   await ugo.waitForURL("**/enter")
   expect(await kept(ugo)).toMatchObject({ pack: 0, answer: 0, plant: 0, waiting: 0 })
+})
+
+const asks = async () => Object.fromEntries((await all(elena)).plant.map((p) => [p.name, p.ask]))
+/** The changes this phone sends from now on. */
+function listen(p: Page): object[] {
+  const out: object[] = []
+  p.on("request", (r) => { if (r.url().endsWith("/api/sync")) out.push(...(r.postDataJSON() as { changes: object[] }).changes) })
+  return out
+}
+
+test("the same answer given, taken back and given again: the server follows every time", async () => {
+  const mirto = crypto.randomUUID(), of = async () => { const p = (await all(elena)).plant.find((x) => x.id === mirto)!; return [p.ask, p.still] }
+  await tell(elena, add("plant", { name: "Mirto", pot: "medium", type: "mediterranean" }, mirto), add("answer", { plant: mirto, kind: "watered", at: ago(9) })); await look(elena)
+  await elena.goto(`/plant/${mirto}`)
+  await expect.poll(of).toEqual([expect.any(Number), null])
+  const before = await of()
+  for (const kind of ["Ancora umida", "Annaffiata"]) {
+    await button(elena, kind).click()
+    await expect.poll(of).not.toEqual(before)
+    const after = await of()
+    await button(elena, "Annulla").click()
+    await expect.poll(of).toEqual(before)
+    await button(elena, kind).click()
+    await expect.poll(async () => (await of()).map((n) => n && Math.round(n * 5))).toEqual(after.map((n) => n && Math.round(n * 5)))
+    await button(elena, "Annulla").click()
+    await expect.poll(of).toEqual(before)
+  }
+})
+
+test("after an answer the server knows when to ask next; the other phone agrees and stays quiet", async () => {
+  const pilea = crypto.randomUUID(), { page: bruno } = await house.person("Bruno", { kind: "iphone" })
+  await tell(elena, add("plant", { name: "Pilea", pot: "medium", type: "tropical" }, pilea), add("plant", { name: "Aloe", pot: "medium" }), add("answer", { plant: pilea, kind: "watered", at: ago(3) }))
+  await look(elena)
+  await expect.poll(async () => (await asks()).Pilea).toBeGreaterThan(3)
+  expect((await asks()).Aloe).toBeNull()
+  const before = (await asks()).Pilea!, from = [listen(bruno), listen(elena)]
+  await look(bruno); await sent(bruno); await look(elena); await look(bruno)
+  expect(from.flat()).toEqual([])
+  // found moist after a week, more than once: this pot takes longer
+  await elena.goto(`/plant/${pilea}`)
+  await button(elena, "Ancora umida").click()
+  const still = async () => (await all(elena)).plant.find((p) => p.id === pilea)!.still ?? 0
+  await expect.poll(still).toBeGreaterThan(before)
+  const now = await still()
+  await look(bruno); await sent(bruno); await look(elena); await look(bruno)
+  expect(await still()).toBe(now)
+  expect(from[0]).toEqual([])
+  expect(from[1]).toHaveLength(2)
+})
+
+test("two people water the same plant, one without a network until the evening: one watering, both in the history, the same day on both phones", async () => {
+  const felce = crypto.randomUUID(), { page: nora, context } = await house.person("Nora", { kind: "iphone" })
+  await tell(elena, add("plant", { name: "Felce", pot: "medium", type: "tropical" }, felce), ...[21, 14, 7].map((d) => add("answer", { plant: felce, kind: "watered", at: ago(d) })))
+  await look(nora); await look(elena)
+  await nora.evaluate(async () => { await navigator.serviceWorker.ready })
+  await context.setOffline(true)
+  await context.clock.setFixedTime(Date.now() - 5 * 3_600_000)
+  await nora.goto(`/plant/${felce}`)
+  await button(nora, "Annaffiata").click()
+  await elena.goto(`/plant/${felce}`)
+  await button(elena, "Annaffiata").click()
+  await sent(elena)
+  await context.clock.setFixedTime(Date.now())
+  await context.setOffline(false)
+  await sent(nora); await look(elena); await look(nora)
+  const says = (p: Page) => p.locator(".when p").textContent()
+  for (const p of [nora, elena]) {
+    await p.goto(`/plant/${felce}`)
+    await expect.poll(() => checks(p)).toMatch(/^Annaffiata, (Elena; Annaffiata, Nora|Nora; Annaffiata, Elena); Annaffiata, Elena; /)
+    await button(p, "Perché quel giorno?").click()
+    // three intervals, not four
+    await p.getByText(/^Ho imparato da 3 annaffiature\./).waitFor()
+    await button(p, "Chiudi").click()
+  }
+  expect(await says(nora)).toBe(await says(elena))
+  await context.close()
+})
+
+test("a phone whose clock is a day ahead: its answer is of the moment the server got it", async () => {
+  const edera = crypto.randomUUID(), { page: ivo, context } = await house.person("Ivo")
+  await tell(elena, add("plant", { name: "Edera", pot: "small" }, edera)); await look(ivo)
+  await context.clock.setFixedTime(Date.now() + 86_400_000)
+  await ivo.goto(`/plant/${edera}`)
+  await button(ivo, "Annaffiata").click()
+  await sent(ivo)
+  const [a] = (await all(elena)).answer.filter((x) => x.plant === edera) as unknown as { at: number }[]
+  expect(Math.abs(a!.at - Date.now())).toBeLessThan(30_000)
+  await look(elena)
+  await elena.goto(`/plant/${edera}`)
+  await elena.getByText("Annaffiata oggi", { exact: true }).waitFor()
+  await context.close()
 })
