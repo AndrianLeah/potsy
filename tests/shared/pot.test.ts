@@ -9,7 +9,7 @@ const HOME = { lat: 45.46, tz: "Europe/Rome" }, FIRST = "2027-03-01", DAY = 86_4
 const weather = (w: (i: number) => Partial<Weather> = () => ({})): Weather[] => Array.from({ length: 200 }, (_, i) => ({ id: isoDay(dayNumber(FIRST) + i), rev: 1, et0: 3.5, rain: 0, radiation: 14, tmin: 12, tmax: 22, ...w(i) }))
 const plain = sky(weather(), HOME)
 const balcony: Place = { id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, position: 1, removed: 0 }
-const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Basilico", type: "mediterranean", place: "p", pot: "medium", photo: null, ask: null, still: null, removed: 0, ...p })
+const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Basilico", type: "mediterranean", place: "p", pot: "medium", species: null, wild: null, photo: null, ask: null, still: null, removed: 0, ...p })
 /** The answer given on day n at ten in the morning. */
 const said = (kind: Answer["kind"], n: number, more: Partial<Answer> = {}): Answer => ({ id: `${kind}${n}`, rev: 1, plant: "a", member: "e", kind, at: Date.parse(`${FIRST}T09:00:00Z`) + n * DAY, undone: 0, ...more })
 const look = (answers: Answer[], { p = plant(), where = balcony as Place | undefined, s = plain } = {}) => replay(answers, p, where, s)

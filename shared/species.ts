@@ -5,6 +5,10 @@ import { type Plant, TYPES } from "./types.ts"
 export interface Found { species: string; type: Plant["type"]; wild: string }
 export interface Genus { name: string; line: string }
 
+/** Whether it can be the name of a plant: "Hoya kerrii", "Citrus × limon", or a whole genus. */
+export const isSpecies = (v: unknown): v is string => typeof v === "string" && v.length <= 80 && /^(× ?)?\p{Lu}[\p{Ll}-]+( (× ?)?\p{Ll}[\p{Ll}\d.-]*)?$/u.test(v)
+export const isWild = (v: unknown): v is string => typeof v === "string" && /^(?=.)[wdmstcx]?(\d{3})?$/.test(v)
+
 /** Small letters, no accents, no sign of a hybrid, one space. */
 export const plain = (s: string): string => s.replaceAll("×", " ").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim()
 export const parse = (text: string): Genus[] => text.split("\n").filter(Boolean).map((line) => ({ name: line.slice(0, line.indexOf("\t")), line }))

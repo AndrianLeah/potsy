@@ -61,3 +61,5 @@
 ## How the app uses these
 
 `shared/base.ts` counts in typical days. Rooms: the value above. Balconies: the value above × 1.4, because it holds for summer, when a day evaporates 5 mm against the 3.5 mm of a typical one (Milano 2024 and 2025, Open-Meteo archive). The answers correct the rest.
+
+The species corrects its type (`shared/care.ts`, from step 4). A plant that dries out more or less than what is usual of its type waits × 0.7 if thirsty, × 1 if normal, × 1.6 if dry (ours). Without a published limit, where it grows wild tells the cold it bears (ours): tropics 10 °C, tropical mountains 8, subtropics and deserts 5, temperate places −5, cold mountains −10. Wild European plants measured by EIVE count as thirsty from a moisture of 6 and as dry up to 2 (ours). Published limits: a hardiness zone holds for the open ground, so the pot takes its lowest temperature plus 11 °C, two zones; of a British rating (H1a to H7) it takes the warm end; "killed by frost" is 5 °C, "light frost" 0 (ours).

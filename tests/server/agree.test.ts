@@ -14,7 +14,7 @@ const balcony: Place = { id: "p", rev: 1, name: "Balcone", kind: "balcony", face
 
 /** The day the app shows, and the first on which the server would send a message, after these answers. `now`: what a phone last told, if it is not of these answers. */
 function both(answers: Answer[], of: Partial<Plant>, rain: (day: number) => number, told = answers): [phone: number, server: number] {
-  const plant: Plant = { id: "a", rev: 1, name: "Basilico", type: "herb", place: "p", pot: "medium", photo: null, ask: null, still: null, removed: 0, ...of }
+  const plant: Plant = { id: "a", rev: 1, name: "Basilico", type: "herb", place: "p", pot: "medium", species: null, wild: null, photo: null, ask: null, still: null, removed: 0, ...of }
   const s = sky(Array.from({ length: 200 }, (_, i) => ({ id: isoDay(FIRST + i), rev: 1, et0: 2 + (i * 7) % 4, rain: rain(i), radiation: 14, tmin: 12, tmax: 22 })), { lat: 45, tz: "Europe/Rome" })
   Object.assign(plant, asksOf(replay(told, plant, balcony, s)))
   const soil = replay(answers, plant, balcony, s), today = s.clock.day(answers.at(-1)!.at)

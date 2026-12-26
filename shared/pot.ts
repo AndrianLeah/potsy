@@ -1,5 +1,6 @@
 // One pot, as its answers tell it. Everything is worked out again from the answers each time, so every phone gets the same.
-import { baseOf, type Kind } from "./base.ts"
+import { baseOf } from "./base.ts"
+import type { Kind } from "./care.ts"
 import { caution, chance, type Belief, type Level, repot, speed, start, water, when } from "./predict.ts"
 import { type Sky, type Wear, wear } from "./sky.ts"
 import type { Answer, Place, Plant } from "./types.ts"
