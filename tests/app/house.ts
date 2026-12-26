@@ -153,6 +153,7 @@ export async function copies(p: Page, set: { copied: number | null; photos: numb
   await p.unroute("**/api/sync")
   await p.route("**/api/sync", async (r) => {
     const all = (await (await r.fetch()).json()) as Exchange, whole = (await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange
-    await r.fulfill({ json: { ...all, rows: { ...all.rows, home: whole.rows.home.map((h) => ({ ...h, ...set })) } } })
+    // a test that has moved on has closed this request already
+    await r.fulfill({ json: { ...all, rows: { ...all.rows, home: whole.rows.home.map((h) => ({ ...h, ...set })) } } }).catch(() => {})
   })
 }

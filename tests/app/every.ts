@@ -30,6 +30,9 @@ export function everyScreen(langs: readonly string[]): void {
     await Promise.all(PEOPLE.map(async (who) => { for (let locale = waiting.shift(); locale; locale = waiting.shift()) await what(locale, who) }))
     expect(faults).toEqual([])
   }
+  let turn = Promise.resolve()
+  /** One phone at a time: all four stand on the same plant, and who answers last takes the line away from the others. */
+  function alone(what: () => Promise<void>): Promise<void> { const mine = turn.then(what); turn = mine.catch(() => {}); return mine }
   /** Upright, then on its side: on the narrowest phone with two halves, and on one too narrow for them. */
   async function check(page: Page, where: string): Promise<void> {
     for (const [name, size] of [["", small], [", on its side", { width: 740, height: 360 }], [", on its side and small", { width: 667, height: 375 }]] as const) {
@@ -153,7 +156,7 @@ export function everyScreen(langs: readonly string[]): void {
       await tap(".soil .when button"); await sheet("why")
       await open(`/plant/${other}`, "plant already watered")
       await open(`/plant/${plant}`, "plant")
-      await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button")
+      await alone(async () => { await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button"); await page.locator(".said").waitFor({ state: "detached" }) })
       await open(`/plant/${plant}/edit`, "plant form")
       await tap(".fact"); await page.locator("dialog input").fill("me"); await page.locator(".found button").nth(3).waitFor(); await check(page, `${locale} search`); await page.locator("dialog input").fill("qwertyuiop"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} not found`); await page.getByRole("button", { name: t.typeAsk, exact: true }).click(); await page.locator("dialog [role=radio]").first().waitFor(); await sheet("the types")
       await tap(".fact", 1); await sheet("types")
