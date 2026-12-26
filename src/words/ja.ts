@@ -139,7 +139,7 @@ export default {
   youngAbout: "子ども、削除はできません",
   invite: "誰かを招待",
   theirName: "その人の名前",
-  whoIs: "どんな人ですか",
+  whoIs: "大人ですか、子どもですか",
   makeLink: "リンクを作る",
   linkWeek: "7日間有効、1人だけ使えます。",
   shareLink: "リンクを共有",

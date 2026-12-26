@@ -111,7 +111,7 @@ export default {
   newPlace: "New place",
   pot: "Pot",
   pots: { small: "Small", medium: "Medium", large: "Large", ground: "In the ground" },
-  lastWater: "Last water",
+  lastWater: "Last watered",
   places: "Places",
   newOne: "New",
   forEveryone: "For everyone",
