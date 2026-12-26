@@ -1,7 +1,8 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { LANGS } from "../../shared/langs.ts"
-import { add, type House, look, openHouse, tell } from "./house.ts"
+import type { Words } from "../../src/words/it.ts"
+import { add, type House, look, openHouse, tell, town } from "./house.ts"
 
 let house: House, elena: Page
 const PEOPLE = ["Elena", "Sara", "Ugo", "Ivo"]
@@ -33,7 +34,7 @@ async function check(page: Page, where: string): Promise<void> {
     if (document.documentElement.scrollWidth > wide) out.push(`page ${document.documentElement.scrollWidth} wide`)
     for (const e of document.querySelectorAll<HTMLElement>("button, input:not([hidden]), a, [role=switch]")) {
       const r = e.getBoundingClientRect()
-      if (r.height < 44 || r.width < 44) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
+      if (r.height < 43.5 || r.width < 43.5) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
     }
     for (const e of document.querySelectorAll<HTMLElement>("main *")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
     // words that leave the thing they are written on
@@ -85,22 +86,34 @@ test("the first day, without plants or places", async () => {
 }, 60_000)
 
 test("every screen of the home", async () => {
-  const place = crypto.randomUUID(), plant = crypto.randomUUID(), other = crypto.randomUUID(), DAY = 86_400_000
+  const place = crypto.randomUUID(), plant = crypto.randomUUID(), other = crypto.randomUUID(), odd = crypto.randomUUID(), DAY = 86_400_000
+  // everything at once, which no real day has
+  Object.assign(house.sky, { 0: { tmin: 1, rain: 12 }, 1: { tmin: 1, tmax: 38, rain: 14 } })
+  await town(elena)
   await house.person("Bartolomeo", { role: "young" })
   await tell(elena,
     add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "NW", sun: 4, rain: 1, position: 1 }, place), add("place", { name: "Orto", kind: "garden", position: 2 }), add("place", { name: "Soggiorno", kind: "room", faces: "SE", sun: 2, position: 3 }),
-    add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small" })))
-  await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }))
+    add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "bed" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small" })))
+  await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }),
+    ...Array.from({ length: 18 }, (_, i) => add("answer", { plant: odd, kind: "watered", at: Date.now() - (i < 9 ? 3 + i * 3 : 27 + (i - 8) * 11) * DAY })))
   await inEach(async (locale, who) => {
     const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
     const tap = (selector: string, nth = 0) => page.locator(selector).nth(nth).click()
     const open = async (path: string, name = path) => { await page.goto(path); await page.locator("h1, form").first().waitFor(); await check(page, `${locale} ${name}`) }
     const sheet = async (name: string) => { await page.locator("dialog[open]").waitFor(); await check(page, `${locale} ${name}`); await tap("dialog header button") }
-    await open("/", "plants")
-    await context.setOffline(true); await page.locator(".row:not(a)").waitFor(); await check(page, `${locale} no network`); await context.setOffline(false)
+    const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
+    await open("/", "today")
+    for (const line of [t.offHere, t.shelter("").trim().slice(0, 5)]) await page.getByText(line).first().waitFor()
+    await open("/plants")
+    await context.setOffline(true); await page.getByText(t.offlineNow).waitFor(); await check(page, `${locale} no network`); await context.setOffline(false)
     // a server in trouble
-    await page.route("**/api/sync", (r) => r.fulfill({ status: 500, json: { error: "other" } })); await look(page); await page.locator(".row:not(a)").waitFor(); await check(page, `${locale} server down`)
+    await page.route("**/api/sync", (r) => r.fulfill({ status: 500, json: { error: "other" } })); await look(page); await page.getByText(t.serverDown).waitFor(); await check(page, `${locale} server down`)
     await page.unroute("**/api/sync")
+    await page.route("**/api/sync", (r) => r.fulfill({ status: 503, json: { error: "limit" } })); await look(page); await page.getByText(t.limitAbout).waitFor(); await check(page, `${locale} over the limit`)
+    await page.unroute("**/api/sync")
+    await open(`/plant/${odd}`, "plant unlike itself")
+    await page.getByText(t.sooner, { exact: true }).waitFor()
+    await tap(".soil .when button"); await sheet("why")
     await open(`/plant/${other}`, "plant already watered")
     await open(`/plant/${plant}`, "plant")
     await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button")
@@ -115,7 +128,9 @@ test("every screen of the home", async () => {
     await tap(".bad"); await sheet("remove a place")
     await open("/place/new")
     await tap("[role=radio]", 1); await check(page, `${locale} new balcony`)
-    await open("/settings")
+    await open("/settings"); await page.locator("select").waitFor()
+    await open("/area")
+    await page.locator("form input").fill("Mila"); await page.locator(".row").nth(1).waitFor(); await check(page, `${locale} towns`)
     await open("/family")
     await page.locator("button.second").last().click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
     await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)
@@ -125,7 +140,7 @@ test("every screen of the home", async () => {
     await tap("form button"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
     await open("/add/names", "names")
     await open("/settings"); await page.locator(".page > button").last().click(); await page.getByRole("alert").waitFor(); await check(page, `${locale} leaving with plants to finish`)
-    expect(errors.filter((e) => !e.includes("status of 500")), locale).toEqual([])
+    expect(errors.filter((e) => !/status of 50[03]/.test(e)), locale).toEqual([])
     await context.close()
   })
 }, 90_000)

@@ -60,6 +60,7 @@ test("an answer shows at once, on the other phone too, and can be taken back eve
   await expect.poll(() => checks.allInnerTexts()).toHaveLength(3)
   expect((await checks.allInnerTexts())[0]!.split("\n")).toEqual(["Oggi", "Annaffiata, Elena"])
   await sent(elena)
+  await tab(bruno, "Piante").click()
   await look(bruno)
   await row(bruno, "Basilico").locator(".sprout").waitFor()
   await row(bruno, "Basilico").click()
