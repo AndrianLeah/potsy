@@ -98,7 +98,7 @@ Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`. Photo
 
 `POST /api/sync` takes `{ since: number, changes: { table, id, set, add? }[] }` and gives `{ rev, rows }`: every row changed after `since`. `add` creates a row and never touches one that exists. A change carries only the fields that changed, so two people editing different things about a plant both win; on the same field, the last to arrive wins. Sending the same change twice does no harm. A `young` member cannot set `removed`, nor touch `home` and `member`.
 
-The phone sends after each answer, when it opens and when the network returns. iPhones have no way to do it in the background. Safari may also delete a site's local copy after 7 days without a visit: the app then downloads it again, and the sign-in stays because it is a cookie set by the server. Once installed, the app asks the phone to keep it. On the phone the old answers lie together in packs: three years of them open in 0.1 s instead of 0.6.
+The phone sends after each answer, when it opens and when the network returns. iPhones have no way to do it in the background. Safari may also delete a site's local copy after 7 days without a visit: the app then downloads it again, and the sign-in stays because it is a cookie set by the server. Once installed, the app asks the phone to keep it. On the phone the old answers lie together in packs: three years of them open in 0.1 s instead of 0.6. While the app is open iPhones can also lose the connection to the local copy, or not answer: the app goes on from memory, writes what is missing as soon as it can, and says to keep it open if there is no network either. A copy that cannot be read is never taken for an empty one.
 
 ### Prediction
 

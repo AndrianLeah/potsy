@@ -1,6 +1,6 @@
 # Step 2: plants and places
 
-> **For agentic workers:** use superpowers:executing-plans to carry this out task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** use superpowers:executing-plans to carry this out task by task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** add balconies, rooms and plants with photos, also offline, and see them on another phone.
 
@@ -51,9 +51,9 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 - `POST /api/sync { since, changes }` gives an `Exchange`. `fresh`: these rows replace the phone's copy, because `since` was 0 or higher than the server's own. `more`: ask again from `rev`.
 - Table `counter(rev)`, one row. Every exchange that carries changes, and every new member, raises it by one, in the same transaction as the rows.
 
-- [ ] **Tests:** what one phone adds, another receives, and only what is new to it; two people change different fields of a plant and both stay; the same field: the last one; the same changes sent twice give one row and do not undo what happened in between; an answer keeps its author, whoever sends it is the one written down; an answer can only be marked undone, never changed; a time in the future becomes the server's; a young person cannot remove, everything else in the same list goes in; a wrong table, field, kind, id or a 41-letter name is left out and reported; a plant removed on one phone while another answers stays removed and keeps the answer; nobody signed in: 401; more than 200 changes: 400; 5,000 answers arrive in pages with none missing and none twice; a phone that knows more than the server starts over.
-- [ ] Run them; they fail. Write the code; they pass.
-- [ ] Commit: `sync: phones share plants, places and answers`
+- [x] **Tests:** what one phone adds, another receives, and only what is new to it; two people change different fields of a plant and both stay; the same field: the last one; the same changes sent twice give one row and do not undo what happened in between; an answer keeps its author, whoever sends it is the one written down; an answer can only be marked undone, never changed; a time in the future becomes the server's; a young person cannot remove, everything else in the same list goes in; a wrong table, field, kind, id or a 41-letter name is left out and reported; a plant removed on one phone while another answers stays removed and keeps the answer; nobody signed in: 401; more than 200 changes: 400; 5,000 answers arrive in pages with none missing and none twice; a phone that knows more than the server starts over.
+- [x] Run them; they fail. Write the code; they pass.
+- [x] Commit: `sync: phones share plants, places and answers`
 
 ### Task 2: Photos on the server
 
@@ -63,9 +63,9 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 - Second database `PHOTOS`: `photo(id, plant, at, member, small, full, copied)`
 - `PUT /api/photo/:id`, form fields `plant`, `at`, `small`, `full`; `GET /api/photo/:id` and `GET /api/photo/:id?small`
 
-- [ ] **Tests:** both sizes come back byte for byte; the same photo sent twice is kept once and the first stays; not a JPEG, too large, a wrong id or a missing part: 400; an unknown one: 404; nobody signed in: 401.
-- [ ] Run them; they fail. Write the code; they pass.
-- [ ] Commit: `photos: two sizes, in a database of their own`
+- [x] **Tests:** both sizes come back byte for byte; the same photo sent twice is kept once and the first stays; not a JPEG, too large, a wrong id or a missing part: 400; an unknown one: 404; nobody signed in: 401.
+- [x] Run them; they fail. Write the code; they pass.
+- [x] Commit: `photos: two sizes, in a database of their own`
 
 ### Task 3: The words
 
@@ -75,8 +75,8 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 - `count.ts`: `forms(lang)` gives `(n, one, few, many, other?) => string` by the language's own rules
 - `when.ts`: `ago(at, now?)` ("today", "4 days ago", by the calendar day), `day(at)` ("Friday 9 April"), `hours(n)`, `first(text)` (capital first letter)
 
-- [ ] **Tests:** every language has every sentence, also for 1, 2, 5 and 21; "yesterday" at 00:10 for something at 23:50.
-- [ ] Commit: `words: plants and places in 15 languages`
+- [x] **Tests:** every language has every sentence, also for 1, 2, 5 and 21; "yesterday" at 00:10 for something at 23:50.
+- [x] Commit: `words: plants and places in 15 languages`
 
 ### Task 4: The phone's copy, the bar, and Home
 
@@ -88,8 +88,8 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 - `exchange(): Promise<void>`: one at a time; called meanwhile, it runs once more. `online: Ref<boolean>`
 - `openHouse()` before the app is drawn; `emptyHouse()` at sign-out or when another person signs in
 
-- [ ] **Tests:** a waiting change stays on top of an older row, and one already sent does not; a place added on one phone shows on another; direction, sun and rain are kept; added offline, it survives a reload and leaves when the network returns; removing a place leaves its plants under "No place"; a young person sees no way to remove; signing out empties the phone; another person on the same phone starts clean; invitation, PIN, reminders and sign-out work from their new places.
-- [ ] Commit: `home: places, family and settings, kept on the phone`
+- [x] **Tests:** a waiting change stays on top of an older row, and one already sent does not; a place added on one phone shows on another; direction, sun and rain are kept; added offline, it survives a reload and leaves when the network returns; removing a place leaves its plants under "No place"; a young person sees no way to remove; signing out empties the phone; another person on the same phone starts clean; invitation, PIN, reminders and sign-out work from their new places.
+- [x] Commit: `home: places, family and settings, kept on the phone`
 
 ### Task 5: Adding plants
 
@@ -99,22 +99,22 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 - `adding`: the plants being added, `{ id, name, type, photo }[]`, and the last choices of place and pot, in `localStorage`
 - `photos.ts`: `keepPhoto(file, plant): Promise<string>` (both sizes on the phone, waiting to leave), `photoUrl(id, small)`, `sendPhotos()`
 
-- [ ] **Tests:** a plant by name in one place, in the list a moment later; two photos chosen together become two plants with their names, and another phone sees the pictures; a photo that cannot be opened gives a clear sentence; the page is closed between the photo and the name: it is still there; all of it offline, then on another phone after the network returns.
-- [ ] Commit: `add: plants from photos or by name`
+- [x] **Tests:** a plant by name in one place, in the list a moment later; two photos chosen together become two plants with their names, and another phone sees the pictures; a photo that cannot be opened gives a clear sentence; the page is closed between the photo and the name: it is still there; all of it offline, then on another phone after the network returns.
+- [x] Commit: `add: plants from photos or by name`
 
 ### Task 6: Plants and one plant
 
 **Files:** create `src/screens/Plants.vue`, `Plant.vue`, `PlantForm.vue`, `src/parts/Photo.vue`, `src/effects.ts`, `tests/app/plants.test.ts`
 
-- [ ] **Tests:** grouped by place, search finds "timo" in "Timo cedrino"; the first day; offline row; an answer shows at once, in the last checks with who gave it, and "Undo" takes it back everywhere; edit name, type, place, pot and photo; remove asks first, and only adults can; the drop, the sprout and the nap play after a tap, and with reduced motion only the mark appears.
-- [ ] Commit: `plants: the list, the page, the answers`
+- [x] **Tests:** grouped by place, search finds "timo" in "Timo cedrino"; the first day; offline row; an answer shows at once, in the last checks with who gave it, and "Undo" takes it back everywhere; edit name, type, place, pot and photo; remove asks first, and only adults can; the drop, the sprout and the nap play after a tap, and with reduced motion only the mark appears.
+- [x] Commit: `plants: the list, the page, the answers`
 
 ### Task 7: The cases that go wrong
 
 **Files:** create `tests/app/apart.test.ts`
 
-- [ ] **Tests:** a phone away for three weeks comes back: its answers take their place in time among the others', none is lost or doubled, on both phones the last watering is the same; a plant removed on one phone while the other answers about it: gone from both, the answer still in the database; the reply lost after the server stored it: one plant, not two; an edit made during an exchange survives it.
-- [ ] Commit: `sync: long absences and crossed changes`
+- [x] **Tests:** a phone away for three weeks comes back: its answers take their place in time among the others', none is lost or doubled, on both phones the last watering is the same; a plant removed on one phone while the other answers about it: gone from both, the answer still in the database; the reply lost after the server stored it: one plant, not two; an edit made during an exchange survives it.
+- [x] Commit: `sync: long absences and crossed changes`
 
 ### Task 8: Small moves
 
@@ -122,16 +122,16 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 The approved moves of the prototype: the tab icons when tapped, the icon of a place or a row when coming back from it, the photo that grows from the list into the page.
 
-- [ ] **Tests:** a tap on a tab plays a move under 0.7 s, once; with reduced motion nothing plays; going back restores the scroll.
-- [ ] Commit: `moves: icons and photos answer to a tap`
+- [x] **Tests:** a tap on a tab plays a move under 0.7 s, once; with reduced motion nothing plays; going back restores the scroll.
+- [x] Commit: `moves: icons and photos answer to a tap`
 
 ### Task 9: Checks and pull request
 
-- [ ] `tests/app/languages.test.ts` walks every new screen at 320 px in the 15 languages.
-- [ ] Measures: size of the app's code under 150 KB compressed; opening offline with 3 years of answers (33,000) under 1 second; time of an exchange and of a photo on the server.
-- [ ] Pictures of every screen, light, dark, German and Japanese, next to the mockup.
-- [ ] Independent review of the whole branch, by someone who has not seen this conversation; a second one for the words. Fix the real findings.
-- [ ] Update `docs/plan.md`, `docs/plans/1-phones.md` (the trial by hand) and `README.md`.
-- [ ] Pull request with the pictures and what was not tried on a real phone.
+- [x] `tests/app/languages.test.ts` walks every new screen at 320 px in the 15 languages.
+- [x] Measures: size of the app's code under 150 KB compressed; opening offline with 3 years of answers (33,000) under 1 second; time of an exchange and of a photo on the server.
+- [x] Pictures of every screen, light, dark, German and Japanese, next to the mockup.
+- [x] Independent review of the whole branch, by someone who has not seen this conversation; a second one for the words. Fix the real findings.
+- [x] Update `docs/plan.md`, `docs/plans/1-phones.md` (the trial by hand) and `README.md`.
+- [x] Pull request with the pictures and what was not tried on a real phone.
 
 **Done when** a plant added offline on one phone, with its photo, appears on another, and the owner has seen the pictures.
