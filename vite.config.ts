@@ -1,8 +1,24 @@
 import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
+import { gunzipSync } from "node:zlib"
 import vue from "@vitejs/plugin-vue"
 import { defineConfig, type Plugin } from "vite"
+import { cut, words } from "./catalogue/parts.ts"
+
+/** Almost every plant, in small files that the app fetches while searching. They are not kept on the phone with the app. */
+function species(): Plugin {
+  const [list, names] = ["species", "names"].map((f) => readFileSync(`catalogue/${f}.txt.gz`)) as [Buffer, Buffer]
+  const at = `species/${createHash("sha256").update(list).update(names).digest("hex").slice(0, 12)}`, parts = cut(gunzipSync(list).toString())
+  return {
+    name: "species",
+    config: () => ({ define: { __SPECIES__: JSON.stringify({ at: `/${at}`, first: parts.map((p) => p.first) }) } }),
+    generateBundle() {
+      parts.forEach((p, i) => { this.emitFile({ type: "asset", fileName: `${at}/${i}.txt`, source: p.text }) })
+      for (const [lang, text] of words(gunzipSync(names).toString())) this.emitFile({ type: "asset", fileName: `${at}/names-${lang}.txt`, source: text })
+    },
+  }
+}
 
 /** Builds src/sw.ts and tells it which files to keep on the phone. */
 function offline(): Plugin {
@@ -17,7 +33,7 @@ function offline(): Plugin {
         const sw = bundle["sw.js"]
         if (sw?.type !== "chunk") throw new Error("sw.js is missing")
         const mark = createHash("sha256").update(sw.code), files = ["/"]
-        for (const [name, f] of Object.entries(bundle)) if (f !== sw) { mark.update(name).update(f.type === "chunk" ? f.code : f.source); if (name !== "index.html") files.push(`/${name}`) }
+        for (const [name, f] of Object.entries(bundle)) if (f !== sw && !name.startsWith("species/")) { mark.update(name).update(f.type === "chunk" ? f.code : f.source); if (name !== "index.html") files.push(`/${name}`) }
         for (const f of readdirSync(folder, { recursive: true, withFileTypes: true })) {
           if (!f.isFile()) continue
           const path = join(f.parentPath, f.name); mark.update(readFileSync(path))
@@ -30,4 +46,4 @@ function offline(): Plugin {
   }
 }
 
-export default defineConfig({ plugins: [vue(), offline()], build: { target: "es2022", assetsInlineLimit: 0 } })
+export default defineConfig({ plugins: [vue(), species(), offline()], build: { target: "es2022", assetsInlineLimit: 0 } })
