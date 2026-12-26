@@ -12,6 +12,9 @@ export function listed(lang: string, names: string[], more: (n: number) => strin
 /** Sentences one after the other: Chinese and Japanese put no space between them. */
 export const said = (...sentences: string[]) => sentences.join(" ").replaceAll("。 ", "。")
 
+/** Without its last full stop, for the second line of a row. */
+export const bare = (text: string) => text.replace(/[.。]$/, "")
+
 /** The day it is on this phone. */
 const here = (at: number) => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY }
 

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// What this plant needs. A value is there only if someone wrote it: for the plant, or for the ones closest to it, and then it says so.
+// Where this plant is well, and who must stay away from it; how to water and feed it is in Ways. A value is there only if someone wrote it: for the plant, or for the ones closest to it, and then it says so.
 import { computed, ref } from "vue"
-import { careOf, monthsAt } from "../../shared/care.ts"
+import { careOf } from "../../shared/care.ts"
 import type { Plant } from "../../shared/types.ts"
 import { become, typeName } from "../store/catalogue.ts"
-import { home, plants, when } from "../store/home.ts"
+import { plants, when } from "../store/home.ts"
 import { change } from "../store/sync.ts"
 import { said } from "../when.ts"
 import { t } from "../words/index.ts"
@@ -18,11 +18,10 @@ const { plant } = defineProps<{ plant: Plant }>(), asked = ref(false)
 const HARDY = -15
 const care = computed(() => careOf(plant))
 const rows = computed((): [string, string][] => {
-  const { light, kind, feed, shelter, pets } = care.value, cats: [string, string] = [t.pets, t.petsIs[pets ?? "unknown"]]
+  const { light, shelter, pets } = care.value, cats: [string, string] = [t.pets, t.petsIs[pets ?? "unknown"]]
   if (!plant.species && !plant.type) return [cats]
   return [
-    ...(light ? [[t.light, t.lights[light]] as [string, string]] : []), [t.water, t.waters[kind]],
-    ...(feed ? [[t.feed, feed === "little" ? t.little : when.months(monthsAt(feed, home.value?.lat ?? null))] as [string, string]] : []),
+    ...(light ? [[t.light, t.lights[light]] as [string, string]] : []),
     [t.cold, shelter <= HARDY ? t.hardy : t.shelterAt(when.degrees(shelter))], cats,
   ]
 })

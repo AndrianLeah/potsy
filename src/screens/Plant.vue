@@ -15,6 +15,7 @@ import Mark from "../parts/Mark.vue"
 import Photo from "../parts/Photo.vue"
 import Row from "../parts/Row.vue"
 import Soil from "../parts/Soil.vue"
+import Ways from "../parts/Ways.vue"
 import { isCrop, overText } from "../store/garden.ts"
 import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, placeOf, when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
@@ -113,6 +114,7 @@ const { wrong, send: add } = useSend(async () => {
       <Soil v-if="look" :look="look" />
       <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :aria-disabled="early || undefined" @click="undo(repot)">{{ t.undo }}</Link></Row>
       <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link :aria-disabled="early || undefined" @click="moved">{{ t.repotted }}</Link></Row>
+      <Ways v-if="!plant.ended" :plant="plant" />
       <Row v-if="!plant.ended" icon="help" :title="trouble ? t.symptoms[trouble.symptom] : t.wrong" :detail="trouble ? triedText(trouble) : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
       <Care :plant="plant" />
       <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">

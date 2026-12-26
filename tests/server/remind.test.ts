@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import worker from "../../server/index.ts"
 import { dayNumber, isoDay } from "../../shared/day.ts"
-import type { Change } from "../../shared/types.ts"
+import type { Answer, Change } from "../../shared/types.ts"
 import { browser } from "./browser.ts"
 import { call } from "./call.ts"
 import { home, person, post, second } from "./people.ts"
@@ -57,6 +57,33 @@ test("many plants: three names and how many more, and the number on the icon", a
   expect(m).toMatchObject({ title: "5 piante da controllare", body: "Basilico, Ficus, Menta e altre 2", app_badge: "5" })
   expect(m.data).toMatchObject({ count: 5, all: "Tutte annaffiate", later: "Più tardi" })
   expect(m.data.plants).toHaveLength(5)
+})
+
+test("the feed goes with the water: a second line, only for plants of the list whose time it is", async () => {
+  await weather(() => ({}))
+  // known for two months: the food of the soil they came in is over
+  const known = (name: string, kind: Answer["kind"] = "watered", days = 60) => change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids[name], kind, at: Date.now() - days * 86_400_000 } })
+  await plant("Potos", 9, 5, { species: "Epipremnum aureum", type: "climber" }); await plant("Orchidea", 9, 5, { species: "Phalaenopsis", type: "orchid" }); await plant("Lavanda", 9, 5, { species: "Lavandula angustifolia", type: "mediterranean" })
+  await plant("Ficus", 1, 5, { species: "Ficus elastica", type: "tropical" }); await plant("Monstera", 9, 5, { species: "Monstera deliciosa", type: "climber" }); await plant("Nuova", 9, 5, { species: "Monstera deliciosa", type: "climber" })
+  for (const name of ["Potos", "Orchidea", "Lavanda", "Ficus", "Monstera"]) await known(name)
+  await known("Monstera", "fed", 9)
+  await at("2027-04-13T16:30:00Z")
+  expect((await said()).body).toBe("Lavanda, Monstera, Nuova e altre 2\nDa concimare: Orchidea e Potos")
+  // in winter it is of no use
+  await env.DB.prepare("UPDATE push SET reminded = NULL").run()
+  await at("2027-12-13T17:30:00Z")
+  expect((await said()).body).not.toContain("concimare")
+})
+
+test("the evening before a holiday speaks of water alone", async () => {
+  await weather(() => ({}))
+  await plant("Potos", 9, 5, { species: "Epipremnum aureum", type: "climber" })
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Potos, kind: "watered", at: Date.now() - 60 * 86_400_000 } })
+  await env.DB.prepare("UPDATE home SET away_from = '2027-04-14', away_to = '2027-04-20'").run()
+  await at("2027-04-13T16:30:00Z")
+  const { body } = await said()
+  expect(body).toContain("Potos")
+  expect(body).not.toContain("concimare")
 })
 
 test("a hot spell makes a plant due though nobody opened the app; for one inside it changes nothing", async () => {

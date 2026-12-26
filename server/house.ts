@@ -1,6 +1,7 @@
 // What the server has to know by itself, when nobody has the app open: which plants need a look today, and what the weather does to them.
 import { baseOf, spotOf } from "../shared/base.ts"
 import { DAY, isoDay } from "../shared/day.ts"
+import type { Last } from "../shared/feed.ts"
 import { firstDay } from "../shared/pot.ts"
 import { type Sky, sky as skyOf, wear } from "../shared/sky.ts"
 import type { Answer, Place, Plant, Weather } from "../shared/types.ts"
@@ -9,17 +10,17 @@ import type { Env } from "./env.ts"
 /** Older answers say nothing any more: no pot takes this long. */
 const BACK = 400
 
-export interface House { sky: Sky; today: number; plants: Plant[]; places: Map<string, Place>; /** Of each plant, the moment of its latest answer of each kind. */ last: Map<string, Partial<Record<Answer["kind"], number>>> }
+export interface House { sky: Sky; today: number; plants: Plant[]; places: Map<string, Place>; /** Of each plant, the moment of its latest answer of each kind, and of the first. */ last: Map<string, Last> }
 export async function houseAt(env: Env, home: { tz: string; lat: number | null }, now: number): Promise<House> {
   const rows = async <T>(sql: string, ...values: unknown[]) => (await env.DB.prepare(sql).bind(...values).all<T>()).results
   const [weather, places, plants, answers] = await Promise.all([
     rows<Weather>("SELECT * FROM weather WHERE id > ?", isoDay(Math.floor(now / DAY) - BACK)),
     rows<Place>("SELECT * FROM place WHERE removed = 0"),
     rows<Plant>("SELECT * FROM plant WHERE removed = 0 AND ended IS NULL"),
-    rows<{ plant: string; kind: Answer["kind"]; at: number }>("SELECT a.plant, a.kind, max(a.at) AS at FROM plant p JOIN answer a ON a.plant = p.id AND a.at > ? WHERE p.removed = 0 AND p.ended IS NULL AND a.undone = 0 GROUP BY a.plant, a.kind", now - BACK * DAY),
+    rows<{ plant: string; kind: Answer["kind"]; at: number; first: number }>("SELECT a.plant, a.kind, max(a.at) AS at, min(a.at) AS first FROM plant p JOIN answer a ON a.plant = p.id AND a.at > ? WHERE p.removed = 0 AND p.ended IS NULL AND a.undone = 0 GROUP BY a.plant, a.kind", now - BACK * DAY),
   ])
   const sky = skyOf(weather, home), last: House["last"] = new Map()
-  for (const a of answers) last.set(a.plant, { ...last.get(a.plant), [a.kind]: a.at })
+  for (const a of answers) { const l = last.get(a.plant); last.set(a.plant, { ...l, [a.kind]: a.at, first: Math.min(l?.first ?? a.first, a.first) }) }
   return { sky, today: sky.clock.day(now), plants, places: new Map(places.map((p) => [p.id, p])), last }
 }
 

@@ -7,11 +7,14 @@ Aloe vera	kind	dry	https://plants.ces.ncsu.edu/plants/aloe-vera/
 Aloe vera	light	part	https://plants.ces.ncsu.edu/plants/aloe-vera/
 Aloe vera	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/aloe-vera/
 Aloe vera	feed	5-8	https://www.rhs.org.uk/plants/981/aloe-vera/details
+Aloe vera	food	green	https://www.rhs.org.uk/plants/981/aloe-vera/details
+Aloe vera	often	30	https://www.rhs.org.uk/plants/981/aloe-vera/details
 Aloe vera	pets	toxic	https://plants.ces.ncsu.edu/plants/aloe-vera/
 Anthurium andraeanum	kind	normal	https://www.rhs.org.uk/plants/anthuriums/how-to-grow-anthuriums
 Anthurium andraeanum	light	bright	https://www.rhs.org.uk/plants/anthuriums/how-to-grow-anthuriums
 Anthurium andraeanum	shelter	H1a	https://www.rhs.org.uk/plants/1349/anthurium-andraeanum/details
 Anthurium andraeanum	feed	4-10	https://www.rhs.org.uk/plants/anthuriums/how-to-grow-anthuriums
+Anthurium andraeanum	food	orchid	https://www.rhs.org.uk/plants/anthuriums/how-to-grow-anthuriums
 Anthurium andraeanum	pets	toxic	https://plants.ces.ncsu.edu/plants/anthurium-andraeanum/
 Anthurium andraeanum	soft	lime	https://www.rhs.org.uk/plants/anthuriums/how-to-grow-anthuriums
 Asparagus setaceus	kind	normal	https://plants.ces.ncsu.edu/plants/asparagus-setaceus/
@@ -22,32 +25,40 @@ Aspidistra elatior	kind	normal	https://www.rhs.org.uk/plants/aspidistra/how-to-g
 Aspidistra elatior	light	low	https://www.rhs.org.uk/plants/aspidistra/how-to-grow-aspidistras
 Aspidistra elatior	shelter	5 °C	https://www.rhs.org.uk/plants/aspidistra/how-to-grow-aspidistras
 Aspidistra elatior	feed	3-8	https://www.rhs.org.uk/plants/aspidistra/how-to-grow-aspidistras
+Aspidistra elatior	food	green	https://www.rhs.org.uk/plants/aspidistra/how-to-grow-aspidistras
+Aspidistra elatior	often	30	https://www.rhs.org.uk/plants/aspidistra/how-to-grow-aspidistras
 Aspidistra elatior	pets	safe	https://plants.ces.ncsu.edu/plants/aspidistra-elatior/
 Asplenium nidus	kind	normal	https://www.rhs.org.uk/plants/epiphytic-ferns/how-to-grow-epiphytic-ferns
 Asplenium nidus	light	bright	https://www.rhs.org.uk/plants/epiphytic-ferns/how-to-grow-epiphytic-ferns
 Asplenium nidus	shelter	10 °C	https://hgic.clemson.edu/how-to-grow-and-care-for-birds-nest-fern-asplenium-nidus/
 Asplenium nidus	feed	5-8	https://hgic.clemson.edu/how-to-grow-and-care-for-birds-nest-fern-asplenium-nidus/
+Asplenium nidus	often	30	https://hgic.clemson.edu/how-to-grow-and-care-for-birds-nest-fern-asplenium-nidus/
 Asplenium nidus	soft	lime	https://www.rhs.org.uk/plants/epiphytic-ferns/how-to-grow-epiphytic-ferns
 Begonia maculata	kind	normal	https://www.rhs.org.uk/plants/begonias/houseplants
 Begonia maculata	light	half	https://plants.ces.ncsu.edu/plants/begonia-cane-types/common-name/polka-dot-begonia/
 Begonia maculata	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/begonia-cane-types/common-name/polka-dot-begonia/
 Begonia maculata	feed	5-9	https://www.rhs.org.uk/plants/begonias/houseplants
+Begonia maculata	food	bloom	https://www.rhs.org.uk/plants/begonias/houseplants
 Begonia maculata	pets	toxic	https://plants.ces.ncsu.edu/plants/begonia-cane-types/common-name/polka-dot-begonia/
 Begonia rex	kind	normal	https://www.rhs.org.uk/plants/begonias/houseplants
 Begonia rex	light	bright	https://plants.ces.ncsu.edu/plants/begonia-rex-types/
 Begonia rex	shelter	10 °C	https://www.rhs.org.uk/plants/begonias/houseplants
 Begonia rex	feed	5-9	https://www.rhs.org.uk/plants/begonias/houseplants
+Begonia rex	food	green	https://www.rhs.org.uk/plants/begonias/houseplants
 Begonia rex	pets	toxic	https://plants.ces.ncsu.edu/plants/begonia-rex-types/
 Goeppertia makoyana	kind	thirsty	https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/
 Goeppertia makoyana	light	bright	https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/
 Goeppertia makoyana	shelter	zone 11a	https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/
 Goeppertia makoyana	feed	3-9	https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/
+Goeppertia makoyana	food	green	https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/
+Goeppertia makoyana	often	28	https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/
 Goeppertia makoyana	pets	safe	https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/
 Goeppertia makoyana	soft	lime	https://plants.ces.ncsu.edu/plants/goeppertia-makoyana/
 Goeppertia ornata	kind	thirsty	https://plants.ces.ncsu.edu/plants/goeppertia-ornata/
 Goeppertia ornata	light	bright	https://plants.ces.ncsu.edu/plants/goeppertia-ornata/
 Goeppertia ornata	shelter	zone 11a	https://plants.ces.ncsu.edu/plants/goeppertia-ornata/
 Goeppertia ornata	feed	3-9	https://plants.ces.ncsu.edu/plants/goeppertia-ornata/
+Goeppertia ornata	often	30	https://plants.ces.ncsu.edu/plants/goeppertia-ornata/
 Goeppertia ornata	pets	safe	https://plants.ces.ncsu.edu/plants/goeppertia-ornata/
 Goeppertia ornata	soft	lime	https://www.rhs.org.uk/plants/calathea/growing-guide
 Maranta leuconeura	kind	thirsty	https://plants.ces.ncsu.edu/plants/maranta-leuconeura/
@@ -57,15 +68,20 @@ Stromanthe thalia	kind	thirsty	https://plants.ces.ncsu.edu/plants/stromanthe-tha
 Stromanthe thalia	light	half	https://plants.ces.ncsu.edu/plants/stromanthe-thalia/
 Stromanthe thalia	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/stromanthe-thalia/
 Stromanthe thalia	feed	4-9	https://www.rhs.org.uk/plants/calathea/growing-guide
+Stromanthe thalia	food	green	https://www.rhs.org.uk/plants/calathea/growing-guide
+Stromanthe thalia	often	30	https://www.rhs.org.uk/plants/calathea/growing-guide
 Stromanthe thalia	soft	lime	https://www.rhs.org.uk/plants/calathea/growing-guide
 Ceropegia woodii	kind	dry	https://plants.ces.ncsu.edu/plants/ceropegia-woodii/
 Ceropegia woodii	light	bright	https://plants.ces.ncsu.edu/plants/ceropegia-woodii/
 Ceropegia woodii	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/ceropegia-woodii/
 Ceropegia woodii	feed	3-9	https://www.rhs.org.uk/plants/74288/ceropegia-linearis-subsp-woodii/details
+Ceropegia woodii	food	cactus	https://www.rhs.org.uk/plants/74288/ceropegia-linearis-subsp-woodii/details
+Ceropegia woodii	often	70-105	https://www.rhs.org.uk/plants/74288/ceropegia-linearis-subsp-woodii/details
 Chamaedorea elegans	kind	normal	https://plants.ces.ncsu.edu/plants/chamaedorea-elegans/
 Chamaedorea elegans	light	bright	https://plants.ces.ncsu.edu/plants/chamaedorea-elegans/
 Chamaedorea elegans	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/chamaedorea-elegans/
 Chamaedorea elegans	feed	3-9	https://plants.ces.ncsu.edu/plants/chamaedorea-elegans/
+Chamaedorea elegans	often	60-90	https://hgic.clemson.edu/factsheet/indoor-palms/
 Chamaedorea elegans	pets	safe	https://plants.ces.ncsu.edu/plants/chamaedorea-elegans/
 Chlorophytum comosum	kind	normal	https://hgic.clemson.edu/factsheet/spider-plant/
 Chlorophytum comosum	light	low	https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/
@@ -75,11 +91,13 @@ Cissus alata	kind	normal	https://plants.ces.ncsu.edu/plants/cissus-alata/
 Cissus alata	light	bright	https://www.rhs.org.uk/plants/64602/cissus-rhombifolia/details
 Cissus alata	shelter	10 °C	https://plants.ces.ncsu.edu/plants/cissus-alata/
 Cissus alata	feed	3-9	https://plants.ces.ncsu.edu/plants/cissus-alata/
+Cissus alata	often	52	https://plants.ces.ncsu.edu/plants/cissus-alata/
 Cissus alata	pets	safe	https://plants.ces.ncsu.edu/plants/cissus-alata/
 Clivia miniata	kind	normal	https://yardandgarden.extension.iastate.edu/how-to/growing-clivia-indoors
 Clivia miniata	light	bright	https://yardandgarden.extension.iastate.edu/how-to/growing-clivia-indoors
 Clivia miniata	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/clivia-miniata/
 Clivia miniata	feed	3-8	https://yardandgarden.extension.iastate.edu/how-to/growing-clivia-indoors
+Clivia miniata	often	30	https://yardandgarden.extension.iastate.edu/how-to/growing-clivia-indoors
 Clivia miniata	pets	toxic	https://yardandgarden.extension.iastate.edu/how-to/growing-clivia-indoors
 Codiaeum variegatum	kind	thirsty	https://plants.ces.ncsu.edu/plants/codiaeum-variegatum/
 Codiaeum variegatum	light	bright	https://plants.ces.ncsu.edu/plants/codiaeum-variegatum/
@@ -90,6 +108,8 @@ Coffea arabica	kind	thirsty	https://plants.ces.ncsu.edu/plants/coffea-arabica/
 Coffea arabica	light	bright	https://plants.ces.ncsu.edu/plants/coffea-arabica/
 Coffea arabica	shelter	12.8 °C	https://plants.ces.ncsu.edu/plants/coffea-arabica/
 Coffea arabica	feed	3-9	https://www.rhs.org.uk/plants/4159/coffea-arabica/details
+Coffea arabica	food	green	https://www.rhs.org.uk/plants/4159/coffea-arabica/details
+Coffea arabica	often	14	https://www.rhs.org.uk/plants/4159/coffea-arabica/details
 Coffea arabica	pets	toxic	https://www.petpoisonhelpline.com/poison/java-beans/
 Crassula ovata	kind	dry	https://plants.ces.ncsu.edu/plants/crassula-ovata/
 Crassula ovata	light	part	https://hgic.clemson.edu/factsheet/jade-plant/
@@ -100,20 +120,27 @@ Curio rowleyanus	kind	dry	https://plants.ces.ncsu.edu/plants/curio-rowleyanus/
 Curio rowleyanus	light	bright	https://plants.ces.ncsu.edu/plants/curio-rowleyanus/
 Curio rowleyanus	shelter	10 °C	https://www.rhs.org.uk/plants/string-of-beads/how-to-grow-string-of-beads
 Curio rowleyanus	feed	4-9	https://www.rhs.org.uk/plants/string-of-beads/how-to-grow-string-of-beads
+Curio rowleyanus	food	green	https://www.rhs.org.uk/plants/string-of-beads/how-to-grow-string-of-beads
+Curio rowleyanus	often	30	https://www.rhs.org.uk/plants/string-of-beads/how-to-grow-string-of-beads
 Curio rowleyanus	pets	toxic	https://plants.ces.ncsu.edu/plants/curio-rowleyanus/
 Cyclamen persicum	kind	normal	https://plants.ces.ncsu.edu/plants/cyclamen-persicum/
 Cyclamen persicum	light	bright	https://plants.ces.ncsu.edu/plants/cyclamen-persicum/
 Cyclamen persicum	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/cyclamen-persicum/
 Cyclamen persicum	feed	9-4	https://yardandgarden.extension.iastate.edu/how-to/all-about-cyclamen
+Cyclamen persicum	food	green	ours: the source says dilute fertilizer
+Cyclamen persicum	often	14	https://yardandgarden.extension.iastate.edu/how-to/all-about-cyclamen
 Cyclamen persicum	pets	toxic	https://plants.ces.ncsu.edu/plants/cyclamen-persicum/
 Cyperus alternifolius	kind	thirsty	https://plants.ces.ncsu.edu/plants/cyperus-alternifolius/
 Cyperus alternifolius	light	part	https://plants.ces.ncsu.edu/plants/cyperus-alternifolius/
 Cyperus alternifolius	shelter	zone 8a	https://plants.ces.ncsu.edu/plants/cyperus-alternifolius/
 Cyperus alternifolius	feed	3-9	https://www.rhs.org.uk/plants/158275/cyperus-alternifolius-l/details
+Cyperus alternifolius	food	green	https://www.rhs.org.uk/plants/158275/cyperus-alternifolius-l/details
+Cyperus alternifolius	often	30	https://www.rhs.org.uk/plants/158275/cyperus-alternifolius-l/details
 Dieffenbachia seguine	kind	normal	https://hgic.clemson.edu/factsheet/dieffenbachia/
 Dieffenbachia seguine	light	bright	https://hgic.clemson.edu/factsheet/dieffenbachia/
 Dieffenbachia seguine	shelter	15 °C	https://www.rhs.org.uk/plants/31781/dieffenbachia-seguine/details
 Dieffenbachia seguine	feed	3-9	https://hgic.clemson.edu/factsheet/dieffenbachia/
+Dieffenbachia seguine	often	14-28	https://hgic.clemson.edu/factsheet/dieffenbachia/
 Dieffenbachia seguine	pets	toxic	https://plants.ces.ncsu.edu/plants/dieffenbachia-seguine/
 Dionaea muscipula	kind	thirsty	https://plants.ces.ncsu.edu/plants/dionaea-muscipula/
 Dionaea muscipula	light	part	https://plants.ces.ncsu.edu/plants/dionaea-muscipula/
@@ -125,36 +152,48 @@ Dracaena fragrans	kind	normal	https://hgic.clemson.edu/factsheet/dracaena/
 Dracaena fragrans	light	bright	https://plants.ces.ncsu.edu/plants/dracaena-fragrans/
 Dracaena fragrans	shelter	10 °C	https://plants.ces.ncsu.edu/plants/dracaena-fragrans/
 Dracaena fragrans	feed	3-8	https://hgic.clemson.edu/factsheet/dracaena/
+Dracaena fragrans	food	green	https://hgic.clemson.edu/factsheet/dracaena/
+Dracaena fragrans	often	30	https://hgic.clemson.edu/factsheet/dracaena/
 Dracaena fragrans	pets	toxic	https://plants.ces.ncsu.edu/plants/dracaena-fragrans/
 Dracaena marginata	kind	normal	https://plants.ces.ncsu.edu/plants/dracaena-marginata/
 Dracaena marginata	light	bright	https://plants.ces.ncsu.edu/plants/dracaena-marginata/
 Dracaena marginata	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/dracaena-marginata/
 Dracaena marginata	feed	3-8	https://hgic.clemson.edu/factsheet/dracaena/
+Dracaena marginata	food	green	https://hgic.clemson.edu/factsheet/dracaena/
+Dracaena marginata	often	30	https://hgic.clemson.edu/factsheet/dracaena/
 Dracaena marginata	pets	toxic	https://plants.ces.ncsu.edu/plants/dracaena-marginata/
 Dracaena trifasciata	kind	dry	https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/
 Dracaena trifasciata	light	low	https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/
 Dracaena trifasciata	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/
 Dracaena trifasciata	feed	4-9	https://www.rhs.org.uk/plants/sansevieria/growing-guide
+Dracaena trifasciata	food	cactus	https://www.rhs.org.uk/plants/sansevieria/growing-guide
+Dracaena trifasciata	often	30	https://www.rhs.org.uk/plants/sansevieria/growing-guide
 Dracaena trifasciata	pets	toxic	https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/
 Chrysalidocarpus lutescens	kind	thirsty	https://plants.ces.ncsu.edu/plants/dypsis-lutescens/
 Chrysalidocarpus lutescens	light	bright	https://plants.ces.ncsu.edu/plants/dypsis-lutescens/
 Chrysalidocarpus lutescens	shelter	7.2 °C	https://hgic.clemson.edu/factsheet/indoor-palms/
 Chrysalidocarpus lutescens	feed	3-8	https://hgic.clemson.edu/factsheet/indoor-palms/
+Chrysalidocarpus lutescens	often	60-90	https://hgic.clemson.edu/factsheet/indoor-palms/
 Chrysalidocarpus lutescens	pets	safe	https://plants.ces.ncsu.edu/plants/dypsis-lutescens/
 Echeveria elegans	kind	dry	https://yardandgarden.extension.iastate.edu/how-to/growing-succulents-indoors
 Echeveria elegans	light	part	https://plants.ces.ncsu.edu/plants/echeveria-elegans/
 Echeveria elegans	shelter	10 °C	https://www.rhs.org.uk/plants/echeveria
 Echeveria elegans	feed	3-8	https://yardandgarden.extension.iastate.edu/how-to/growing-succulents-indoors
+Echeveria elegans	food	cactus	https://yardandgarden.extension.iastate.edu/how-to/growing-succulents-indoors
 Echeveria elegans	pets	safe	https://plants.ces.ncsu.edu/plants/echeveria-elegans/
 Epipremnum aureum	kind	dry	https://hgic.clemson.edu/factsheet/how-to-grow-pothos-indoors-epipremnum-spp-care-cultivars-and-common-problems/
 Epipremnum aureum	light	low	https://plants.ces.ncsu.edu/plants/epipremnum-aureum/
 Epipremnum aureum	shelter	H1b	https://www.rhs.org.uk/plants/91403/epipremnum-aureum/details
 Epipremnum aureum	feed	3-8	https://hgic.clemson.edu/factsheet/how-to-grow-pothos-indoors-epipremnum-spp-care-cultivars-and-common-problems/
+Epipremnum aureum	food	green	https://hgic.clemson.edu/factsheet/how-to-grow-pothos-indoors-epipremnum-spp-care-cultivars-and-common-problems/
+Epipremnum aureum	often	60	https://hgic.clemson.edu/factsheet/how-to-grow-pothos-indoors-epipremnum-spp-care-cultivars-and-common-problems/
 Epipremnum aureum	pets	toxic	https://plants.ces.ncsu.edu/plants/epipremnum-aureum/
 Euphorbia pulcherrima	kind	normal	https://hgic.clemson.edu/factsheet/poinsettia/
 Euphorbia pulcherrima	light	bright	https://hgic.clemson.edu/factsheet/poinsettia/
 Euphorbia pulcherrima	shelter	10 °C	https://hgic.clemson.edu/factsheet/poinsettia/
 Euphorbia pulcherrima	feed	3-11	https://hgic.clemson.edu/factsheet/poinsettia/
+Euphorbia pulcherrima	food	green	https://hgic.clemson.edu/factsheet/poinsettia/
+Euphorbia pulcherrima	often	14-21	https://hgic.clemson.edu/factsheet/poinsettia/
 Euphorbia pulcherrima	pets	toxic	https://plants.ces.ncsu.edu/plants/euphorbia-pulcherrima/
 Fatsia japonica	kind	normal	https://www.rhs.org.uk/plants/fatsia/how-to-grow-fatsia
 Fatsia japonica	light	half	https://plants.ces.ncsu.edu/plants/fatsia-japonica/
@@ -165,21 +204,25 @@ Ficus benjamina	kind	normal	https://plants.ces.ncsu.edu/plants/ficus-benjamina/
 Ficus benjamina	light	bright	https://plants.ces.ncsu.edu/plants/ficus-benjamina/
 Ficus benjamina	shelter	13 °C	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
 Ficus benjamina	feed	3-8	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
+Ficus benjamina	food	green	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
 Ficus benjamina	pets	toxic	https://plants.ces.ncsu.edu/plants/ficus-benjamina/
 Ficus elastica	kind	normal	https://hgic.clemson.edu/factsheet/rubber-plant/
 Ficus elastica	light	bright	https://hgic.clemson.edu/factsheet/rubber-plant/
 Ficus elastica	shelter	12.8 °C	https://hgic.clemson.edu/factsheet/rubber-plant/
 Ficus elastica	feed	3-8	https://hgic.clemson.edu/factsheet/rubber-plant/
+Ficus elastica	food	green	https://hgic.clemson.edu/factsheet/rubber-plant/
 Ficus elastica	pets	toxic	https://plants.ces.ncsu.edu/plants/ficus-elastica/
 Ficus lyrata	kind	normal	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
 Ficus lyrata	light	bright	https://plants.ces.ncsu.edu/plants/ficus-lyrata/
 Ficus lyrata	shelter	12.8 °C	https://plants.ces.ncsu.edu/plants/ficus-lyrata/
 Ficus lyrata	feed	3-8	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
+Ficus lyrata	food	green	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
 Ficus lyrata	pets	toxic	https://plants.ces.ncsu.edu/plants/ficus-lyrata/
 Ficus microcarpa	kind	normal	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
 Ficus microcarpa	light	bright	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
 Ficus microcarpa	shelter	13 °C	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
 Ficus microcarpa	feed	3-8	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
+Ficus microcarpa	food	green	https://www.rhs.org.uk/plants/ornamental-figs/growing-guide
 Ficus microcarpa	pets	toxic	https://plants.ces.ncsu.edu/plants/ficus-microcarpa-golden-gate/
 Fittonia albivenis	kind	thirsty	https://www.rhs.org.uk/plants/fittonia/how-to-grow-fittonia
 Fittonia albivenis	light	bright	https://www.rhs.org.uk/plants/fittonia/how-to-grow-fittonia
@@ -190,32 +233,41 @@ Guzmania lingulata	kind	thirsty	https://www.rhs.org.uk/plants/bromeliads/growing
 Guzmania lingulata	light	bright	https://www.rhs.org.uk/plants/bromeliads/growing-guide
 Guzmania lingulata	shelter	10 °C	https://www.rhs.org.uk/plants/bromeliads/growing-guide
 Guzmania lingulata	feed	3-8	https://www.rhs.org.uk/plants/bromeliads/growing-guide
+Guzmania lingulata	food	green	https://www.rhs.org.uk/plants/bromeliads/growing-guide
+Guzmania lingulata	often	30	https://www.rhs.org.uk/plants/bromeliads/growing-guide
 Guzmania lingulata	pets	safe	https://plants.ces.ncsu.edu/plants/guzmania-lingulata/
 Guzmania lingulata	soft	lime	https://www.rhs.org.uk/plants/bromeliads/growing-guide
 Haworthiopsis attenuata	kind	dry	https://plants.ces.ncsu.edu/plants/haworthiopsis-attenuata/
 Haworthiopsis attenuata	light	bright	https://plants.ces.ncsu.edu/plants/haworthiopsis-attenuata/
 Haworthiopsis attenuata	shelter	10 °C	https://plants.ces.ncsu.edu/plants/haworthiopsis-attenuata/
 Haworthiopsis attenuata	feed	3-8	https://extension.psu.edu/zebra-plant-as-a-houseplant
+Haworthiopsis attenuata	food	cactus	https://extension.psu.edu/zebra-plant-as-a-houseplant
 Haworthiopsis attenuata	pets	safe	https://plants.ces.ncsu.edu/plants/haworthiopsis-attenuata/
 Hedera helix	kind	normal	https://hgic.clemson.edu/factsheet/growing-english-ivy-indoors/
 Hedera helix	light	bright	https://hgic.clemson.edu/factsheet/growing-english-ivy-indoors/
 Hedera helix	shelter	zone 4a	https://plants.ces.ncsu.edu/plants/hedera-helix/
 Hedera helix	feed	3-9	https://hgic.clemson.edu/factsheet/growing-english-ivy-indoors/
+Hedera helix	food	green	https://hgic.clemson.edu/factsheet/growing-english-ivy-indoors/
+Hedera helix	often	30	https://hgic.clemson.edu/factsheet/growing-english-ivy-indoors/
 Hedera helix	pets	toxic	https://plants.ces.ncsu.edu/plants/hedera-helix/
 Heptapleurum arboricola	kind	normal	https://hgic.clemson.edu/factsheet/schefflera-2/
 Heptapleurum arboricola	light	bright	https://hgic.clemson.edu/factsheet/schefflera-2/
 Heptapleurum arboricola	shelter	15.6 °C	https://plants.ces.ncsu.edu/plants/schefflera-arboricola/
 Heptapleurum arboricola	feed	3-8	https://yardandgarden.extension.iastate.edu/faq/how-do-i-care-umbrella-tree
+Heptapleurum arboricola	often	15-30	https://yardandgarden.extension.iastate.edu/faq/how-do-i-care-umbrella-tree
 Heptapleurum arboricola	pets	toxic	https://plants.ces.ncsu.edu/plants/schefflera-arboricola/
 Hippeastrum	kind	normal	https://yardandgarden.extension.iastate.edu/how-to/all-about-amaryllis
 Hippeastrum	light	part	https://plants.ces.ncsu.edu/plants/hippeastrum/
 Hippeastrum	shelter	H2	https://www.rhs.org.uk/plants/85851/hippeastrum-galaxy-group-apple-blossom/details
 Hippeastrum	feed	3-7	https://yardandgarden.extension.iastate.edu/how-to/all-about-amaryllis
+Hippeastrum	food	green	https://yardandgarden.extension.iastate.edu/how-to/all-about-amaryllis
+Hippeastrum	often	15-30	https://yardandgarden.extension.iastate.edu/how-to/all-about-amaryllis
 Hippeastrum	pets	toxic	https://plants.ces.ncsu.edu/plants/hippeastrum/
 Howea forsteriana	kind	thirsty	https://plants.ces.ncsu.edu/plants/howea-forsteriana/
 Howea forsteriana	light	low	https://hgic.clemson.edu/factsheet/indoor-palms/
 Howea forsteriana	shelter	7.2 °C	https://hgic.clemson.edu/factsheet/indoor-palms/
 Howea forsteriana	feed	3-8	https://hgic.clemson.edu/factsheet/indoor-palms/
+Howea forsteriana	often	60-90	https://hgic.clemson.edu/factsheet/indoor-palms/
 Howea forsteriana	pets	safe	https://plants.ces.ncsu.edu/plants/howea-forsteriana/
 Hoya carnosa	kind	dry	https://plants.ces.ncsu.edu/plants/hoya-carnosa/
 Hoya carnosa	light	bright	https://plants.ces.ncsu.edu/plants/hoya-carnosa/
@@ -226,26 +278,34 @@ Kalanchoe blossfeldiana	kind	dry	https://plants.ces.ncsu.edu/plants/kalanchoe-bl
 Kalanchoe blossfeldiana	light	bright	https://plants.ces.ncsu.edu/plants/kalanchoe-blossfeldiana/
 Kalanchoe blossfeldiana	shelter	7.2 °C	https://plants.ces.ncsu.edu/plants/kalanchoe-blossfeldiana/
 Kalanchoe blossfeldiana	feed	3-9	https://hgic.clemson.edu/factsheet/kalanchoe/
+Kalanchoe blossfeldiana	food	green	https://hgic.clemson.edu/factsheet/kalanchoe/
+Kalanchoe blossfeldiana	often	30	https://hgic.clemson.edu/factsheet/kalanchoe/
 Kalanchoe blossfeldiana	pets	toxic	https://plants.ces.ncsu.edu/plants/kalanchoe-blossfeldiana/
 Monstera deliciosa	kind	normal	https://plants.ces.ncsu.edu/plants/monstera-deliciosa/
 Monstera deliciosa	light	bright	https://plants.ces.ncsu.edu/plants/monstera-deliciosa/
 Monstera deliciosa	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/monstera-deliciosa/
 Monstera deliciosa	feed	4-9	https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants
+Monstera deliciosa	food	green	https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants
 Monstera deliciosa	pets	toxic	https://plants.ces.ncsu.edu/plants/monstera-deliciosa/
 Monstera adansonii	kind	dry	https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants
 Monstera adansonii	light	bright	https://plants.ces.ncsu.edu/plants/monstera-adansonii/
 Monstera adansonii	shelter	10 °C	https://plants.ces.ncsu.edu/plants/monstera-adansonii/
 Monstera adansonii	feed	4-9	https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants
+Monstera adansonii	food	green	https://www.rhs.org.uk/plants/swiss-cheese-plants/how-to-grow-swiss-cheese-plants
 Monstera adansonii	pets	toxic	https://plants.ces.ncsu.edu/plants/monstera-adansonii/
 Nephrolepis exaltata	kind	thirsty	https://plants.ces.ncsu.edu/plants/nephrolepis-exaltata/
 Nephrolepis exaltata	light	bright	https://hgic.clemson.edu/factsheet/indoor-ferns/
 Nephrolepis exaltata	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/nephrolepis-exaltata/
 Nephrolepis exaltata	feed	4-9	https://hgic.clemson.edu/factsheet/indoor-ferns/
+Nephrolepis exaltata	food	green	https://hgic.clemson.edu/factsheet/indoor-ferns/
+Nephrolepis exaltata	often	30	https://hgic.clemson.edu/factsheet/indoor-ferns/
 Nephrolepis exaltata	pets	safe	https://plants.ces.ncsu.edu/plants/nephrolepis-exaltata/
 Adiantum raddianum	kind	thirsty	https://plants.ces.ncsu.edu/plants/adiantum-raddianum/
 Adiantum raddianum	light	half	https://plants.ces.ncsu.edu/plants/adiantum-raddianum/
 Adiantum raddianum	shelter	zone 9b	https://plants.ces.ncsu.edu/plants/adiantum-raddianum/
 Adiantum raddianum	feed	4-8	https://www.rhs.org.uk/plants/20650/adiantum-raddianum/details
+Adiantum raddianum	food	green	https://www.rhs.org.uk/plants/20650/adiantum-raddianum/details
+Adiantum raddianum	often	30	https://www.rhs.org.uk/plants/20650/adiantum-raddianum/details
 Pachira aquatica	kind	normal	https://plants.ces.ncsu.edu/plants/pachira-aquatica/
 Pachira aquatica	light	bright	https://plants.ces.ncsu.edu/plants/pachira-aquatica/
 Pachira aquatica	shelter	7.2 °C	https://plants.ces.ncsu.edu/plants/pachira-aquatica/
@@ -254,32 +314,41 @@ Peperomia obtusifolia	kind	dry	https://hgic.clemson.edu/factsheet/peperomia-pepe
 Peperomia obtusifolia	light	bright	https://plants.ces.ncsu.edu/plants/peperomia-obtusifolia/
 Peperomia obtusifolia	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/peperomia-obtusifolia/
 Peperomia obtusifolia	feed	3-8	https://hgic.clemson.edu/factsheet/peperomia-peperomia-spp-indoor-plant-care-and-growing-guide/
+Peperomia obtusifolia	often	60	ours: the source says occasionally
 Peperomia obtusifolia	pets	safe	https://plants.ces.ncsu.edu/plants/peperomia-obtusifolia/
 Phalaenopsis	kind	normal	https://plants.ces.ncsu.edu/plants/phalaenopsis/
 Phalaenopsis	light	bright	https://www.rhs.org.uk/plants/phalaenopsis/growing-guide
 Phalaenopsis	shelter	16 °C	https://www.rhs.org.uk/plants/phalaenopsis/growing-guide
 Phalaenopsis	feed	3-10	https://www.rhs.org.uk/plants/phalaenopsis/growing-guide
+Phalaenopsis	food	orchid	https://www.rhs.org.uk/plants/phalaenopsis/growing-guide
 Phalaenopsis	pets	safe	https://plants.ces.ncsu.edu/plants/phalaenopsis/
 Phalaenopsis	soft	lime	https://www.rhs.org.uk/plants/phalaenopsis/growing-guide
 Philodendron hederaceum	kind	normal	https://www.rhs.org.uk/plants/philodendron/growing-guide
 Philodendron hederaceum	light	low	https://plants.ces.ncsu.edu/plants/philodendron-hederaceum/
 Philodendron hederaceum	shelter	15 °C	https://www.rhs.org.uk/plants/philodendron/growing-guide
 Philodendron hederaceum	feed	4-9	https://www.rhs.org.uk/plants/philodendron/growing-guide
+Philodendron hederaceum	food	green	https://www.rhs.org.uk/plants/philodendron/growing-guide
 Philodendron hederaceum	pets	toxic	https://plants.ces.ncsu.edu/plants/philodendron-hederaceum/
 Pilea peperomioides	kind	normal	https://www.rhs.org.uk/plants/pilea/how-to-grow-pilea
 Pilea peperomioides	light	bright	https://www.rhs.org.uk/plants/pilea/how-to-grow-pilea
 Pilea peperomioides	shelter	10 °C	https://www.rhs.org.uk/plants/pilea/how-to-grow-pilea
 Pilea peperomioides	feed	4-9	https://www.rhs.org.uk/plants/pilea/how-to-grow-pilea
+Pilea peperomioides	food	green	https://www.rhs.org.uk/plants/pilea/how-to-grow-pilea
+Pilea peperomioides	often	30-60	https://www.rhs.org.uk/plants/pilea/how-to-grow-pilea
 Pilea peperomioides	pets	safe	https://plants.ces.ncsu.edu/plants/pilea-peperomioides/
 Platycerium bifurcatum	kind	normal	https://plants.ces.ncsu.edu/plants/platycerium-bifurcatum/
 Platycerium bifurcatum	light	bright	https://www.rhs.org.uk/plants/13234/platycerium-bifurcatum/details
 Platycerium bifurcatum	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/platycerium-bifurcatum/
 Platycerium bifurcatum	feed	4-9	https://hgic.clemson.edu/factsheet/indoor-ferns/
+Platycerium bifurcatum	food	green	https://hgic.clemson.edu/factsheet/indoor-ferns/
+Platycerium bifurcatum	often	30	https://hgic.clemson.edu/factsheet/indoor-ferns/
 Platycerium bifurcatum	pets	safe	https://plants.ces.ncsu.edu/plants/platycerium-bifurcatum/
 Rhipsalis baccifera	kind	normal	https://plants.ces.ncsu.edu/plants/rhipsalis-baccifera/
 Rhipsalis baccifera	light	bright	https://plants.ces.ncsu.edu/plants/rhipsalis-baccifera/
 Rhipsalis baccifera	shelter	zone 9b	https://plants.ces.ncsu.edu/plants/rhipsalis-baccifera/
 Rhipsalis baccifera	feed	3-9	https://www.rhs.org.uk/plants/14483/rhipsalis-baccifera/details
+Rhipsalis baccifera	food	cactus	https://www.rhs.org.uk/plants/14483/rhipsalis-baccifera/details
+Rhipsalis baccifera	often	30	https://www.rhs.org.uk/plants/14483/rhipsalis-baccifera/details
 Rhipsalis baccifera	pets	safe	https://plants.ces.ncsu.edu/plants/rhipsalis-baccifera/
 Rhipsalis baccifera	soft	lime	https://www.rhs.org.uk/plants/14483/rhipsalis-baccifera/details
 Streptocarpus ionanthus	kind	normal	https://yardandgarden.extension.iastate.edu/how-to/all-about-african-violets
@@ -290,16 +359,21 @@ Schlumbergera truncata	kind	normal	https://hgic.clemson.edu/factsheet/thanksgivi
 Schlumbergera truncata	light	half	https://hgic.clemson.edu/factsheet/thanksgiving-christmas-cacti/
 Schlumbergera truncata	shelter	10 °C	https://hgic.clemson.edu/factsheet/thanksgiving-christmas-cacti/
 Schlumbergera truncata	feed	3-8	https://hgic.clemson.edu/factsheet/thanksgiving-christmas-cacti/
+Schlumbergera truncata	food	green	https://hgic.clemson.edu/factsheet/thanksgiving-christmas-cacti/
+Schlumbergera truncata	often	30	https://hgic.clemson.edu/factsheet/thanksgiving-christmas-cacti/
 Schlumbergera truncata	pets	safe	https://plants.ces.ncsu.edu/plants/schlumbergera-truncata/
 Sedum morganianum	kind	dry	https://yardandgarden.extension.iastate.edu/how-to/growing-succulents-indoors
 Sedum morganianum	light	bright	https://www.rhs.org.uk/plants/16969/sedum-morganianum/details
 Sedum morganianum	shelter	4.4 °C	https://plants.ces.ncsu.edu/plants/sedum-morganianum/
 Sedum morganianum	feed	3-9	https://www.rhs.org.uk/plants/16969/sedum-morganianum/details
+Sedum morganianum	often	30	https://www.rhs.org.uk/plants/16969/sedum-morganianum/details
 Sedum morganianum	pets	safe	https://plants.ces.ncsu.edu/plants/sedum-morganianum/
 Spathiphyllum wallisii	kind	normal	https://hgic.clemson.edu/factsheet/peace-lily/
 Spathiphyllum wallisii	light	low	https://hgic.clemson.edu/factsheet/peace-lily/
 Spathiphyllum wallisii	shelter	15.6 °C	https://hgic.clemson.edu/factsheet/peace-lily/
 Spathiphyllum wallisii	feed	3-8	https://hgic.clemson.edu/factsheet/peace-lily/
+Spathiphyllum wallisii	food	green	https://hgic.clemson.edu/factsheet/peace-lily/
+Spathiphyllum wallisii	often	42-56	https://hgic.clemson.edu/factsheet/peace-lily/
 Spathiphyllum wallisii	pets	toxic	https://hgic.clemson.edu/factsheet/peace-lily/
 Strelitzia reginae	kind	thirsty	https://www.rhs.org.uk/plants/strelitzia/how-to-grow-strelitzia
 Strelitzia reginae	light	sun	https://plants.ces.ncsu.edu/plants/strelitzia-reginae/
@@ -310,6 +384,8 @@ Syngonium podophyllum	kind	normal	https://hgic.clemson.edu/factsheet/arrowhead-v
 Syngonium podophyllum	light	low	https://hgic.clemson.edu/factsheet/arrowhead-vine-syngonium-spp-indoor-care-growing-tips-plant-guide/
 Syngonium podophyllum	shelter	15 °C	https://www.rhs.org.uk/plants/17899/syngonium-podophyllum/details
 Syngonium podophyllum	feed	3-8	https://hgic.clemson.edu/factsheet/arrowhead-vine-syngonium-spp-indoor-care-growing-tips-plant-guide/
+Syngonium podophyllum	food	green	https://hgic.clemson.edu/factsheet/arrowhead-vine-syngonium-spp-indoor-care-growing-tips-plant-guide/
+Syngonium podophyllum	often	30	https://hgic.clemson.edu/factsheet/arrowhead-vine-syngonium-spp-indoor-care-growing-tips-plant-guide/
 Syngonium podophyllum	pets	toxic	https://plants.ces.ncsu.edu/plants/syngonium-podophyllum/
 Tillandsia ionantha	kind	normal	https://www.rhs.org.uk/plants/types/houseplants/air-plants
 Tillandsia ionantha	light	bright	https://plants.ces.ncsu.edu/plants/tillandsia-ionantha/
@@ -319,11 +395,15 @@ Tradescantia zebrina	kind	dry	https://plants.ces.ncsu.edu/plants/tradescantia-ze
 Tradescantia zebrina	light	bright	https://www.rhs.org.uk/plants/79575/tradescantia-zebrina/details
 Tradescantia zebrina	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/tradescantia-zebrina/
 Tradescantia zebrina	feed	3-9	https://www.rhs.org.uk/plants/79575/tradescantia-zebrina/details
+Tradescantia zebrina	food	green	https://www.rhs.org.uk/plants/79575/tradescantia-zebrina/details
+Tradescantia zebrina	often	30	https://www.rhs.org.uk/plants/79575/tradescantia-zebrina/details
 Tradescantia zebrina	pets	toxic	https://plants.ces.ncsu.edu/plants/tradescantia-zebrina/
 Yucca gigantea	kind	normal	https://www.rhs.org.uk/plants/yucca/growing-guide
 Yucca gigantea	light	sun	https://plants.ces.ncsu.edu/plants/yucca-gigantea/
 Yucca gigantea	shelter	10 °C	https://plants.ces.ncsu.edu/plants/yucca-gigantea/
 Yucca gigantea	feed	4-9	https://www.rhs.org.uk/plants/yucca/growing-guide
+Yucca gigantea	food	green	https://www.rhs.org.uk/plants/yucca/growing-guide
+Yucca gigantea	often	14	https://www.rhs.org.uk/plants/yucca/growing-guide
 Yucca gigantea	pets	toxic	https://plants.ces.ncsu.edu/plants/yucca-gigantea/
 Zamioculcas zamiifolia	kind	dry	https://hgic.clemson.edu/factsheet/zz-plant-zamioculcas-zamiifolia-indoor-care-growing-tips-plant-guide/
 Zamioculcas zamiifolia	light	low	https://hgic.clemson.edu/factsheet/zz-plant-zamioculcas-zamiifolia-indoor-care-growing-tips-plant-guide/
@@ -338,49 +418,65 @@ Beaucarnea recurvata	kind	dry	https://plants.ces.ncsu.edu/plants/beaucarnea-recu
 Beaucarnea recurvata	light	sun	https://plants.ces.ncsu.edu/plants/beaucarnea-recurvata/
 Beaucarnea recurvata	shelter	10 °C	https://plants.ces.ncsu.edu/plants/beaucarnea-recurvata/
 Beaucarnea recurvata	feed	3-8	https://yardandgarden.extension.iastate.edu/faq/how-do-i-care-ponytail-palm
+Beaucarnea recurvata	often	15-30	https://yardandgarden.extension.iastate.edu/faq/how-do-i-care-ponytail-palm
 Beaucarnea recurvata	pets	safe	https://plants.ces.ncsu.edu/plants/beaucarnea-recurvata/
 Zantedeschia aethiopica	kind	thirsty	https://plants.ces.ncsu.edu/plants/zantedeschia-aethiopica/
 Zantedeschia aethiopica	light	part	https://plants.ces.ncsu.edu/plants/zantedeschia-aethiopica/
 Zantedeschia aethiopica	shelter	5 °C	https://www.rhs.org.uk/plants/zantedeschia/growing-guide
 Zantedeschia aethiopica	feed	3-8	https://www.rhs.org.uk/plants/zantedeschia/growing-guide
+Zantedeschia aethiopica	food	green	https://www.rhs.org.uk/plants/zantedeschia/growing-guide
+Zantedeschia aethiopica	often	14	https://www.rhs.org.uk/plants/zantedeschia/growing-guide
 Zantedeschia aethiopica	pets	toxic	https://plants.ces.ncsu.edu/plants/zantedeschia-aethiopica/
 Alocasia × mortfontanensis	kind	normal	https://www.rhs.org.uk/plants/alocasia/growing-guide
 Alocasia × mortfontanensis	light	bright	https://plants.ces.ncsu.edu/plants/alocasia-x-amazonica/
 Alocasia × mortfontanensis	shelter	15.6 °C	https://plants.ces.ncsu.edu/plants/alocasia-x-amazonica/
 Alocasia × mortfontanensis	feed	4-10	https://www.rhs.org.uk/plants/alocasia/growing-guide
+Alocasia × mortfontanensis	food	green	https://www.rhs.org.uk/plants/alocasia/growing-guide
 Alocasia × mortfontanensis	pets	toxic	https://plants.ces.ncsu.edu/plants/alocasia-x-amazonica/
 Oxalis triangularis	kind	normal	https://yardandgarden.extension.iastate.edu/how-to/growing-shamrocks-indoors
 Oxalis triangularis	light	part	https://plants.ces.ncsu.edu/plants/oxalis-triangularis/
 Oxalis triangularis	shelter	H3	https://www.rhs.org.uk/plants/50979/oxalis-triangularis/details
 Oxalis triangularis	feed	3-9	https://hgic.clemson.edu/shamrocks-and-st-patricks-day/
+Oxalis triangularis	food	green	https://hgic.clemson.edu/shamrocks-and-st-patricks-day/
+Oxalis triangularis	often	15-30	https://hgic.clemson.edu/shamrocks-and-st-patricks-day/
 Oxalis triangularis	pets	toxic	https://plants.ces.ncsu.edu/plants/oxalis-triangularis/
 Dendrobium nobile	kind	normal	https://plants.ces.ncsu.edu/plants/dendrobium/
 Dendrobium nobile	light	bright	https://www.rhs.org.uk/plants/dendrobium/how-to-grow-dendrobium
 Dendrobium nobile	shelter	10 °C	https://www.rhs.org.uk/plants/5542/dendrobium-nobile/details
 Dendrobium nobile	feed	3-10	https://www.rhs.org.uk/plants/dendrobium/how-to-grow-dendrobium
+Dendrobium nobile	food	orchid	https://www.rhs.org.uk/plants/dendrobium/how-to-grow-dendrobium
 Dendrobium nobile	soft	lime	https://www.rhs.org.uk/plants/dendrobium/how-to-grow-dendrobium
 Cymbidium	kind	normal	https://www.rhs.org.uk/plants/cymbidium-orchids/how-to-grow-cymbidium-orchids
 Cymbidium	light	bright	https://plants.ces.ncsu.edu/plants/cymbidium/
 Cymbidium	shelter	10 °C	https://www.rhs.org.uk/plants/cymbidium-orchids/how-to-grow-cymbidium-orchids
 Cymbidium	feed	3-10	https://www.rhs.org.uk/plants/cymbidium-orchids/how-to-grow-cymbidium-orchids
+Cymbidium	food	orchid	https://www.rhs.org.uk/plants/cymbidium-orchids/how-to-grow-cymbidium-orchids
 Cymbidium	soft	lime	https://www.rhs.org.uk/plants/cymbidium-orchids/how-to-grow-cymbidium-orchids
 Mammillaria	kind	dry	https://plants.ces.ncsu.edu/plants/mammillaria/
 Mammillaria	light	sun	https://plants.ces.ncsu.edu/plants/mammillaria/
 Mammillaria	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/mammillaria/
 Mammillaria	feed	6-9	https://hgic.clemson.edu/factsheet/indoor-cacti/
+Mammillaria	food	cactus	https://hgic.clemson.edu/factsheet/indoor-cacti/
+Mammillaria	often	30	https://hgic.clemson.edu/factsheet/indoor-cacti/
 Mammillaria	pets	safe	https://plants.ces.ncsu.edu/plants/mammillaria/
 Opuntia ficus-indica	kind	dry	https://www.rhs.org.uk/plants/11871/opuntia-ficus-indica/details
 Opuntia ficus-indica	light	sun	https://www.rhs.org.uk/plants/11871/opuntia-ficus-indica/details
 Opuntia ficus-indica	shelter	H2	https://www.rhs.org.uk/plants/11871/opuntia-ficus-indica/details
 Opuntia ficus-indica	feed	3-9	https://www.rhs.org.uk/plants/11871/opuntia-ficus-indica/details
+Opuntia ficus-indica	food	green	https://www.rhs.org.uk/plants/11871/opuntia-ficus-indica/details
+Opuntia ficus-indica	often	52-70	https://www.rhs.org.uk/plants/11871/opuntia-ficus-indica/details
 Kroenleinia grusonii	kind	dry	https://www.rhs.org.uk/plants/6253/echinocactus-grusonii/details
 Kroenleinia grusonii	light	sun	https://www.rhs.org.uk/plants/6253/echinocactus-grusonii/details
 Kroenleinia grusonii	shelter	H1c	https://www.rhs.org.uk/plants/6253/echinocactus-grusonii/details
 Kroenleinia grusonii	feed	3-9	https://www.rhs.org.uk/plants/6253/echinocactus-grusonii/details
+Kroenleinia grusonii	food	green	https://www.rhs.org.uk/plants/6253/echinocactus-grusonii/details
+Kroenleinia grusonii	often	70-105	https://www.rhs.org.uk/plants/6253/echinocactus-grusonii/details
 Lithops lesliei	kind	dry	https://plants.ces.ncsu.edu/plants/lithops/
 Lithops lesliei	light	part	https://plants.ces.ncsu.edu/plants/lithops/
 Lithops lesliei	shelter	4.4 °C	https://plants.ces.ncsu.edu/plants/lithops/
 Lithops lesliei	feed	3-9	https://www.rhs.org.uk/plants/10367/lithops-lesliei/details
+Lithops lesliei	food	green	https://www.rhs.org.uk/plants/10367/lithops-lesliei/details
+Lithops lesliei	often	70-105	https://www.rhs.org.uk/plants/10367/lithops-lesliei/details
 Lithops lesliei	pets	safe	https://plants.ces.ncsu.edu/plants/lithops/
 Sempervivum tectorum	kind	dry	https://plants.ces.ncsu.edu/plants/sempervivum-tectorum/
 Sempervivum tectorum	light	sun	https://plants.ces.ncsu.edu/plants/sempervivum-tectorum/
@@ -395,6 +491,8 @@ Agave americana	kind	dry	https://www.rhs.org.uk/plants/95075/agave-americana/det
 Agave americana	light	sun	https://plants.ces.ncsu.edu/plants/agave-americana/
 Agave americana	shelter	zone 8a	https://plants.ces.ncsu.edu/plants/agave-americana/
 Agave americana	feed	3-9	https://www.rhs.org.uk/plants/95075/agave-americana/details
+Agave americana	food	green	https://www.rhs.org.uk/plants/95075/agave-americana/details
+Agave americana	often	14-21	https://www.rhs.org.uk/plants/95075/agave-americana/details
 Agave americana	pets	toxic	https://www.rhs.org.uk/plants/95075/agave-americana/details
 Ocimum basilicum	kind	thirsty	https://hgic.clemson.edu/factsheet/basil/
 Ocimum basilicum	light	sun	https://plants.ces.ncsu.edu/plants/ocimum-basilicum/
@@ -409,15 +507,21 @@ Petroselinum crispum	kind	thirsty	https://plants.ces.ncsu.edu/plants/petroselinu
 Petroselinum crispum	light	part	https://www.rhs.org.uk/herbs/parsley/grow-your-own
 Petroselinum crispum	shelter	-2 °C	https://extension.oregonstate.edu/news/plant-cold-hardy-vegetables-now-spring-harvest
 Petroselinum crispum	feed	3-9	https://www.rhs.org.uk/herbs/parsley/grow-your-own
+Petroselinum crispum	food	green	https://www.rhs.org.uk/herbs/parsley/grow-your-own
+Petroselinum crispum	often	30	ours: the source says every few weeks
 Petroselinum crispum	pets	toxic	https://plants.ces.ncsu.edu/plants/petroselinum-crispum/
 Salvia rosmarinus	kind	dry	https://www.rhs.org.uk/herbs/rosemary/grow-your-own
 Salvia rosmarinus	light	sun	https://plants.ces.ncsu.edu/plants/salvia-rosmarinus/
 Salvia rosmarinus	feed	5-6	https://www.rhs.org.uk/herbs/rosemary/grow-your-own
+Salvia rosmarinus	food	grains	https://www.rhs.org.uk/herbs/rosemary/grow-your-own
+Salvia rosmarinus	often	365	https://www.rhs.org.uk/herbs/rosemary/grow-your-own
 Salvia rosmarinus	pets	safe	https://plants.ces.ncsu.edu/plants/salvia-rosmarinus/
 Salvia officinalis	kind	dry	https://plants.ces.ncsu.edu/plants/salvia-officinalis/
 Salvia officinalis	light	sun	https://www.rhs.org.uk/herbs/sage/grow-your-own
 Salvia officinalis	shelter	zone 4a	https://plants.ces.ncsu.edu/plants/salvia-officinalis/
 Salvia officinalis	feed	5-6	https://www.rhs.org.uk/herbs/sage/grow-your-own
+Salvia officinalis	food	grains	https://www.rhs.org.uk/herbs/sage/grow-your-own
+Salvia officinalis	often	365	https://www.rhs.org.uk/herbs/sage/grow-your-own
 Salvia officinalis	pets	safe	https://plants.ces.ncsu.edu/plants/salvia-officinalis/
 Thymus vulgaris	kind	dry	https://www.rhs.org.uk/herbs/thyme/grow-your-own
 Thymus vulgaris	light	sun	https://www.rhs.org.uk/herbs/thyme/grow-your-own
@@ -428,11 +532,15 @@ Origanum vulgare	kind	dry	https://plants.ces.ncsu.edu/plants/origanum-vulgare/
 Origanum vulgare	light	sun	https://www.rhs.org.uk/herbs/oregano/grow-your-own
 Origanum vulgare	shelter	zone 4a	https://plants.ces.ncsu.edu/plants/origanum-vulgare/
 Origanum vulgare	feed	5-6	https://www.rhs.org.uk/herbs/oregano/grow-your-own
+Origanum vulgare	food	grains	https://www.rhs.org.uk/herbs/oregano/grow-your-own
+Origanum vulgare	often	365	https://www.rhs.org.uk/herbs/oregano/grow-your-own
 Origanum vulgare	pets	toxic	https://plants.ces.ncsu.edu/plants/origanum-vulgare-subsp-hirtum/
 Origanum majorana	kind	normal	https://hgic.clemson.edu/factsheet/herbs/
 Origanum majorana	light	sun	https://plants.ces.ncsu.edu/plants/origanum-majorana/
 Origanum majorana	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/origanum-majorana/
 Origanum majorana	feed	5-6	https://www.rhs.org.uk/herbs/marjoram/grow-your-own
+Origanum majorana	food	grains	https://www.rhs.org.uk/herbs/marjoram/grow-your-own
+Origanum majorana	often	365	https://www.rhs.org.uk/herbs/marjoram/grow-your-own
 Origanum majorana	pets	toxic	https://plants.ces.ncsu.edu/plants/origanum-majorana/
 Allium schoenoprasum	kind	thirsty	https://www.rhs.org.uk/herbs/chives/grow-your-own
 Allium schoenoprasum	light	part	https://plants.ces.ncsu.edu/plants/allium-schoenoprasum/
@@ -457,6 +565,8 @@ Laurus nobilis	kind	normal	https://hgic.clemson.edu/factsheet/herbs/
 Laurus nobilis	light	part	https://plants.ces.ncsu.edu/plants/laurus-nobilis/
 Laurus nobilis	shelter	zone 8b	https://plants.ces.ncsu.edu/plants/laurus-nobilis/
 Laurus nobilis	feed	4-8	https://www.rhs.org.uk/herbs/bay/grow-your-own
+Laurus nobilis	food	green	https://www.rhs.org.uk/herbs/bay/grow-your-own
+Laurus nobilis	often	14-21	https://www.rhs.org.uk/herbs/bay/grow-your-own
 Laurus nobilis	pets	toxic	https://plants.ces.ncsu.edu/plants/laurus-nobilis/
 Melissa officinalis	kind	thirsty	https://www.rhs.org.uk/herbs/lemon-balm/grow-your-own
 Melissa officinalis	light	part	https://plants.ces.ncsu.edu/plants/melissa-officinalis/
@@ -479,15 +589,20 @@ Satureja montana	kind	dry	https://www.rhs.org.uk/herbs/savory/grow-your-own
 Satureja montana	light	sun	https://plants.ces.ncsu.edu/plants/satureja-montana/
 Satureja montana	shelter	zone 5a	https://plants.ces.ncsu.edu/plants/satureja-montana/
 Satureja montana	feed	5-6	https://www.rhs.org.uk/herbs/savory/grow-your-own
+Satureja montana	food	grains	https://www.rhs.org.uk/herbs/savory/grow-your-own
+Satureja montana	often	365	https://www.rhs.org.uk/herbs/savory/grow-your-own
 Stevia rebaudiana	kind	normal	https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/
 Stevia rebaudiana	light	sun	https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/
 Stevia rebaudiana	shelter	zone 10a	https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/
 Stevia rebaudiana	feed	3-9	https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/
+Stevia rebaudiana	often	28-42	https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/
 Stevia rebaudiana	pets	safe	https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/
 Cymbopogon citratus	kind	thirsty	https://www.rhs.org.uk/herbs/lemongrass/grow-your-own
 Cymbopogon citratus	light	sun	https://www.rhs.org.uk/herbs/lemongrass/grow-your-own
 Cymbopogon citratus	shelter	7 °C	https://www.rhs.org.uk/herbs/lemongrass/grow-your-own
 Cymbopogon citratus	feed	3-8	https://www.rhs.org.uk/herbs/lemongrass/grow-your-own
+Cymbopogon citratus	food	green	https://www.rhs.org.uk/herbs/lemongrass/grow-your-own
+Cymbopogon citratus	often	14-21	https://www.rhs.org.uk/herbs/lemongrass/grow-your-own
 Cymbopogon citratus	pets	toxic	https://plants.ces.ncsu.edu/plants/cymbopogon-citratus/
 Calendula officinalis	kind	normal	https://extension.usu.edu/yardandgarden/research/calendula-in-the-garden
 Calendula officinalis	light	part	https://extension.usu.edu/yardandgarden/research/calendula-in-the-garden
@@ -520,35 +635,49 @@ Solanum lycopersicum	kind	thirsty	https://plants.ces.ncsu.edu/plants/solanum-lyc
 Solanum lycopersicum	light	sun	https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/
 Solanum lycopersicum	shelter	H1c	https://www.rhs.org.uk/plants/293619/solanum-lycopersicum/details
 Solanum lycopersicum	feed	6-9	https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own
+Solanum lycopersicum	food	bloom	https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own
+Solanum lycopersicum	often	10-14	https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own
 Solanum lycopersicum	pets	toxic	https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/
 Capsicum annuum	kind	thirsty	https://plants.ces.ncsu.edu/plants/capsicum-annuum/
 Capsicum annuum	light	sun	https://www.rhs.org.uk/vegetables/peppers/grow-your-own
 Capsicum annuum	shelter	H1c	https://www.rhs.org.uk/plants/71018/capsicum-annuum/details
 Capsicum annuum	feed	6-9	https://www.rhs.org.uk/vegetables/peppers/grow-your-own
+Capsicum annuum	food	bloom	https://www.rhs.org.uk/vegetables/peppers/grow-your-own
+Capsicum annuum	often	7	https://www.rhs.org.uk/vegetables/peppers/grow-your-own
 Capsicum annuum	pets	toxic	https://www.merckvetmanual.com/toxicology/poisonous-plants/houseplants-and-ornamentals-toxic-to-animals
 Solanum melongena	kind	thirsty	https://www.rhs.org.uk/vegetables/aubergines/grow-your-own
 Solanum melongena	light	sun	https://plants.ces.ncsu.edu/plants/solanum-melongena/
 Solanum melongena	shelter	10 °C	ours: like its close relatives, tomato and pepper
 Solanum melongena	feed	6-9	https://www.rhs.org.uk/vegetables/aubergines/grow-your-own
+Solanum melongena	food	bloom	https://www.rhs.org.uk/vegetables/aubergines/grow-your-own
+Solanum melongena	often	14	https://www.rhs.org.uk/vegetables/aubergines/grow-your-own
 Solanum melongena	pets	toxic	https://plants.ces.ncsu.edu/plants/solanum-melongena/
 Cucurbita pepo	kind	thirsty	https://www.rhs.org.uk/vegetables/courgettes/grow-your-own
 Cucurbita pepo	light	sun	https://www.rhs.org.uk/vegetables/courgettes/grow-your-own
 Cucurbita pepo	shelter	H2	https://www.rhs.org.uk/plants/106106/cucurbita-pepo/details
 Cucurbita pepo	feed	6-9	https://www.rhs.org.uk/vegetables/courgettes/grow-your-own
+Cucurbita pepo	food	bloom	https://www.rhs.org.uk/vegetables/courgettes/grow-your-own
+Cucurbita pepo	often	10-14	https://www.rhs.org.uk/vegetables/courgettes/grow-your-own
 Cucurbita pepo	pets	safe	https://plants.ces.ncsu.edu/plants/cucurbita-pepo/
 Cucurbita maxima	kind	thirsty	https://www.rhs.org.uk/vegetables/pumpkins/grow-your-own
 Cucurbita maxima	light	sun	https://www.rhs.org.uk/vegetables/pumpkins/grow-your-own
 Cucurbita maxima	feed	6-9	https://www.rhs.org.uk/vegetables/pumpkins/grow-your-own
+Cucurbita maxima	food	bloom	https://www.rhs.org.uk/vegetables/pumpkins/grow-your-own
+Cucurbita maxima	often	10-14	https://www.rhs.org.uk/vegetables/pumpkins/grow-your-own
 Cucurbita maxima	pets	safe	https://plants.ces.ncsu.edu/plants/cucurbita-maxima/
 Cucumis sativus	kind	thirsty	https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own
 Cucumis sativus	light	sun	https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own
 Cucumis sativus	shelter	12 °C	https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own
 Cucumis sativus	feed	6-9	https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own
+Cucumis sativus	food	bloom	https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own
+Cucumis sativus	often	10-14	https://www.rhs.org.uk/vegetables/cucumbers/grow-your-own
 Cucumis sativus	pets	safe	https://plants.ces.ncsu.edu/plants/cucumis-sativus/
 Cucumis melo	kind	thirsty	https://www.rhs.org.uk/fruit/melons/grow-your-own
 Cucumis melo	light	sun	https://www.rhs.org.uk/fruit/melons/grow-your-own
 Cucumis melo	shelter	12 °C	https://www.rhs.org.uk/fruit/melons/grow-your-own
 Cucumis melo	feed	6-7	https://www.rhs.org.uk/fruit/melons/grow-your-own
+Cucumis melo	food	bloom	https://www.rhs.org.uk/fruit/melons/grow-your-own
+Cucumis melo	often	10-14	https://www.rhs.org.uk/fruit/melons/grow-your-own
 Cucumis melo	pets	safe	https://plants.ces.ncsu.edu/plants/cucumis-melo/
 Citrullus lanatus	kind	thirsty	https://plants.ces.ncsu.edu/plants/citrullus-lanatus/
 Citrullus lanatus	light	sun	https://plants.ces.ncsu.edu/plants/citrullus-lanatus/
@@ -556,13 +685,19 @@ Lactuca sativa	kind	thirsty	https://www.rhs.org.uk/vegetables/lettuce/grow-your-
 Lactuca sativa	light	part	https://plants.ces.ncsu.edu/plants/lactuca-sativa/
 Lactuca sativa	shelter	H2	https://www.rhs.org.uk/plants/106151/lactuca-sativa/details
 Lactuca sativa	feed	6-8	https://www.rhs.org.uk/vegetables/lettuce/grow-your-own
+Lactuca sativa	food	green	https://www.rhs.org.uk/vegetables/lettuce/grow-your-own
+Lactuca sativa	often	14	https://www.rhs.org.uk/vegetables/lettuce/grow-your-own
 Cichorium intybus	kind	normal	https://www.rhs.org.uk/vegetables/chicory/grow-your-own
 Cichorium intybus	light	sun	https://plants.ces.ncsu.edu/plants/cichorium-intybus/
 Cichorium intybus	shelter	zone 3a	https://plants.ces.ncsu.edu/plants/cichorium-intybus/
 Cichorium intybus	feed	6-8	https://www.rhs.org.uk/vegetables/chicory/grow-your-own
+Cichorium intybus	food	green	https://www.rhs.org.uk/vegetables/chicory/grow-your-own
+Cichorium intybus	often	14	https://www.rhs.org.uk/vegetables/chicory/grow-your-own
 Cichorium endivia	kind	thirsty	https://www.rhs.org.uk/vegetables/endive/grow-your-own
 Cichorium endivia	light	sun	https://www.rhs.org.uk/vegetables/endive/grow-your-own
 Cichorium endivia	feed	6-8	https://www.rhs.org.uk/vegetables/endive/grow-your-own
+Cichorium endivia	food	green	https://www.rhs.org.uk/vegetables/endive/grow-your-own
+Cichorium endivia	often	14	https://www.rhs.org.uk/vegetables/endive/grow-your-own
 Spinacia oleracea	kind	thirsty	https://www.rhs.org.uk/vegetables/spinach/grow-your-own
 Spinacia oleracea	light	part	https://plants.ces.ncsu.edu/plants/spinacia-oleracea/
 Spinacia oleracea	shelter	H4	https://www.rhs.org.uk/plants/105498/spinacia-oleracea/details
@@ -618,11 +753,15 @@ Fragaria × ananassa	kind	normal	https://www.rhs.org.uk/fruit/strawberries/grow-
 Fragaria × ananassa	light	part	https://plants.ces.ncsu.edu/plants/fragaria-x-ananassa/
 Fragaria × ananassa	shelter	zone 5a	https://plants.ces.ncsu.edu/plants/fragaria-x-ananassa/
 Fragaria × ananassa	feed	3-9	https://www.rhs.org.uk/fruit/strawberries/grow-your-own
+Fragaria × ananassa	food	bloom	https://www.rhs.org.uk/fruit/strawberries/grow-your-own
+Fragaria × ananassa	often	14	https://www.rhs.org.uk/fruit/strawberries/grow-your-own
 Fragaria × ananassa	pets	safe	https://plants.ces.ncsu.edu/plants/fragaria-x-ananassa/
 Apium graveolens	kind	thirsty	https://www.rhs.org.uk/vegetables/celery/grow-your-own
 Apium graveolens	light	sun	https://plants.ces.ncsu.edu/plants/apium-graveolens/
 Apium graveolens	shelter	-2 °C	https://extension.oregonstate.edu/news/plant-cold-hardy-vegetables-now-spring-harvest
 Apium graveolens	feed	6-8	https://www.rhs.org.uk/vegetables/celery/grow-your-own
+Apium graveolens	food	green	https://www.rhs.org.uk/vegetables/celery/grow-your-own
+Apium graveolens	often	14	https://www.rhs.org.uk/vegetables/celery/grow-your-own
 Cynara cardunculus	kind	normal	https://plants.ces.ncsu.edu/plants/cynara-cardunculus/
 Cynara cardunculus	light	sun	https://plants.ces.ncsu.edu/plants/cynara-cardunculus/
 Cynara cardunculus	shelter	zone 7a	https://plants.ces.ncsu.edu/plants/cynara-cardunculus/
@@ -631,11 +770,15 @@ Pelargonium zonale	kind	normal	https://www.rhs.org.uk/plants/pelargonium/growing
 Pelargonium zonale	light	sun	https://plants.ces.ncsu.edu/plants/pelargonium-x-hybridum/
 Pelargonium zonale	shelter	H2	https://www.rhs.org.uk/plants/160286/pelargonium-%C3%97-hortorum/details
 Pelargonium zonale	feed	3-8	https://www.rhs.org.uk/plants/pelargonium/growing-guide
+Pelargonium zonale	food	bloom	https://www.rhs.org.uk/plants/pelargonium/growing-guide
+Pelargonium zonale	often	10-14	https://www.rhs.org.uk/plants/pelargonium/growing-guide
 Pelargonium zonale	pets	toxic	https://plants.ces.ncsu.edu/plants/pelargonium-x-hybridum/
 Pelargonium peltatum	kind	normal	https://plants.ces.ncsu.edu/plants/pelargonium-peltatum/
 Pelargonium peltatum	light	sun	https://plants.ces.ncsu.edu/plants/pelargonium-peltatum/
 Pelargonium peltatum	shelter	zone 9b	https://plants.ces.ncsu.edu/plants/pelargonium-peltatum/
 Pelargonium peltatum	feed	3-8	https://www.rhs.org.uk/plants/pelargonium/growing-guide
+Pelargonium peltatum	food	bloom	https://www.rhs.org.uk/plants/pelargonium/growing-guide
+Pelargonium peltatum	often	10-14	https://www.rhs.org.uk/plants/pelargonium/growing-guide
 Pelargonium peltatum	pets	toxic	https://plants.ces.ncsu.edu/plants/pelargonium-peltatum/
 Petunia × atkinsiana	kind	normal	https://hgic.clemson.edu/factsheet/petunia/
 Petunia × atkinsiana	light	sun	https://hgic.clemson.edu/factsheet/petunia/
@@ -667,6 +810,8 @@ Dahlia pinnata	kind	thirsty	https://www.rhs.org.uk/plants/dahlia/growing-guide
 Dahlia pinnata	light	sun	https://www.rhs.org.uk/plants/dahlia/growing-guide
 Dahlia pinnata	shelter	5 °C	https://www.rhs.org.uk/plants/dahlia/growing-guide
 Dahlia pinnata	feed	7-9	https://www.rhs.org.uk/plants/dahlia/growing-guide
+Dahlia pinnata	food	bloom	https://www.rhs.org.uk/plants/dahlia/growing-guide
+Dahlia pinnata	often	14	https://www.rhs.org.uk/plants/dahlia/growing-guide
 Dahlia pinnata	pets	toxic	https://plants.ces.ncsu.edu/plants/dahlia/
 Chrysanthemum × morifolium	kind	normal	https://www.rhs.org.uk/plants/chrysanthemum/growing-guide
 Chrysanthemum × morifolium	light	sun	https://plants.ces.ncsu.edu/plants/chrysanthemum-x-morifolium/
@@ -676,19 +821,26 @@ Dianthus caryophyllus	kind	normal	https://www.rhs.org.uk/plants/297653/dianthus-
 Dianthus caryophyllus	light	sun	https://plants.ces.ncsu.edu/plants/dianthus-caryophyllus/
 Dianthus caryophyllus	shelter	zone 6a	https://plants.ces.ncsu.edu/plants/dianthus-caryophyllus/
 Dianthus caryophyllus	feed	3-9	https://www.rhs.org.uk/plants/297653/dianthus-caryophyllus-coquette-pf/details
+Dianthus caryophyllus	food	green	https://www.rhs.org.uk/plants/297653/dianthus-caryophyllus-coquette-pf/details
+Dianthus caryophyllus	often	10	https://www.rhs.org.uk/plants/297653/dianthus-caryophyllus-coquette-pf/details
 Dianthus caryophyllus	pets	toxic	https://plants.ces.ncsu.edu/plants/dianthus-caryophyllus/
 Fuchsia	kind	normal	https://hgic.clemson.edu/factsheet/fuchsia/
 Fuchsia	light	half	https://hgic.clemson.edu/factsheet/fuchsia/
 Fuchsia	shelter	4 °C	https://www.rhs.org.uk/plants/fuchsia/tender/growing-guide
 Fuchsia	feed	3-9	https://hgic.clemson.edu/factsheet/fuchsia/
+Fuchsia	food	green	https://hgic.clemson.edu/factsheet/fuchsia/
+Fuchsia	often	14-28	https://hgic.clemson.edu/factsheet/fuchsia/
 Lobelia erinus	kind	thirsty	https://plants.ces.ncsu.edu/plants/lobelia-erinus/
 Lobelia erinus	light	part	https://plants.ces.ncsu.edu/plants/lobelia-erinus/
 Lobelia erinus	shelter	H2	https://www.rhs.org.uk/plants/142728/lobelia-erinus/details
 Lobelia erinus	feed	3-9	https://plants.ces.ncsu.edu/plants/lobelia-erinus/
+Lobelia erinus	often	14	https://plants.ces.ncsu.edu/plants/lobelia-erinus/
 Mandevilla sanderi	kind	normal	https://www.rhs.org.uk/plants/mandevilla/how-to-grow-mandevillas
 Mandevilla sanderi	light	part	https://plants.ces.ncsu.edu/plants/mandevilla/
 Mandevilla sanderi	shelter	7.2 °C	https://hgic.clemson.edu/factsheet/mandevilla/
 Mandevilla sanderi	feed	3-8	https://hgic.clemson.edu/factsheet/mandevilla/
+Mandevilla sanderi	food	bloom	https://hgic.clemson.edu/factsheet/mandevilla/
+Mandevilla sanderi	often	14	https://hgic.clemson.edu/factsheet/mandevilla/
 Bellis perennis	kind	thirsty	https://plants.ces.ncsu.edu/plants/bellis-perennis/
 Bellis perennis	light	part	https://plants.ces.ncsu.edu/plants/bellis-perennis/
 Bellis perennis	shelter	zone 4a	https://plants.ces.ncsu.edu/plants/bellis-perennis/
@@ -738,16 +890,21 @@ Lilium candidum	kind	thirsty	https://hgic.clemson.edu/factsheet/summer-and-fall-
 Lilium candidum	light	sun	https://hgic.clemson.edu/factsheet/summer-and-fall-flowering-bulbs/
 Lilium candidum	shelter	zone 3a	https://plants.ces.ncsu.edu/plants/lilium/
 Lilium candidum	feed	3-9	https://hgic.clemson.edu/factsheet/summer-and-fall-flowering-bulbs/
+Lilium candidum	food	bloom	https://hgic.clemson.edu/factsheet/summer-and-fall-flowering-bulbs/
+Lilium candidum	often	30	https://hgic.clemson.edu/factsheet/summer-and-fall-flowering-bulbs/
 Lilium candidum	pets	toxic	https://www.petpoisonhelpline.com/uncategorized/poisonous-springtime-plants/
 Iris × germanica	kind	dry	https://plants.ces.ncsu.edu/plants/iris-germanica/
 Iris × germanica	light	sun	https://plants.ces.ncsu.edu/plants/iris-germanica/
 Iris × germanica	shelter	H6	https://www.rhs.org.uk/plants/9256/iris-germanica/details
 Iris × germanica	feed	3-4	https://plants.ces.ncsu.edu/plants/iris-germanica/
+Iris × germanica	often	365	https://plants.ces.ncsu.edu/plants/iris-germanica/
 Iris × germanica	pets	toxic	https://plants.ces.ncsu.edu/plants/iris-germanica/
 Paeonia lactiflora	kind	normal	https://hgic.clemson.edu/factsheet/how-to-grow-peonies-in-south-carolina/
 Paeonia lactiflora	light	part	https://hgic.clemson.edu/factsheet/how-to-grow-peonies-in-south-carolina/
 Paeonia lactiflora	shelter	H6	https://www.rhs.org.uk/plants/12123/paeonia-lactiflora/details
 Paeonia lactiflora	feed	3-5	https://hgic.clemson.edu/factsheet/how-to-grow-peonies-in-south-carolina/
+Paeonia lactiflora	food	grains	https://hgic.clemson.edu/factsheet/how-to-grow-peonies-in-south-carolina/
+Paeonia lactiflora	often	365	https://hgic.clemson.edu/factsheet/how-to-grow-peonies-in-south-carolina/
 Paeonia lactiflora	pets	toxic	https://www.petpoisonhelpline.com/poison/peony/
 Convallaria majalis	kind	normal	https://plants.ces.ncsu.edu/plants/convallaria-majalis/
 Convallaria majalis	light	half	https://plants.ces.ncsu.edu/plants/convallaria-majalis/
@@ -757,23 +914,31 @@ Hosta plantaginea	kind	normal	https://yardandgarden.extension.iastate.edu/how-to
 Hosta plantaginea	light	half	https://plants.ces.ncsu.edu/plants/hosta-plantaginea/
 Hosta plantaginea	shelter	zone 3a	https://plants.ces.ncsu.edu/plants/hosta-plantaginea/
 Hosta plantaginea	feed	3-5	https://yardandgarden.extension.iastate.edu/how-to/all-about-hostas
+Hosta plantaginea	food	grains	https://yardandgarden.extension.iastate.edu/how-to/all-about-hostas
+Hosta plantaginea	often	365	https://yardandgarden.extension.iastate.edu/how-to/all-about-hostas
 Hosta plantaginea	pets	toxic	https://plants.ces.ncsu.edu/plants/hosta-plantaginea/
 Plumbago auriculata	kind	normal	https://www.rhs.org.uk/plants/details?plantid=3851
 Plumbago auriculata	light	sun	https://www.rhs.org.uk/plants/details?plantid=3851
 Plumbago auriculata	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/plumbago-auriculata/
 Plumbago auriculata	feed	3-9	https://www.rhs.org.uk/plants/details?plantid=3851
+Plumbago auriculata	food	green	https://www.rhs.org.uk/plants/details?plantid=3851
+Plumbago auriculata	often	30	https://www.rhs.org.uk/plants/details?plantid=3851
 Bougainvillea glabra	kind	dry	https://plants.ces.ncsu.edu/plants/bougainvillea-glabra/
 Bougainvillea glabra	light	sun	https://hgic.clemson.edu/factsheet/bougainvillea-2/
 Bougainvillea glabra	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/bougainvillea-glabra/
 Bougainvillea glabra	feed	3-7	https://hgic.clemson.edu/factsheet/bougainvillea-2/
+Bougainvillea glabra	food	green	https://hgic.clemson.edu/factsheet/bougainvillea-2/
+Bougainvillea glabra	often	30	https://hgic.clemson.edu/factsheet/bougainvillea-2/
 Rosa	kind	normal	https://yardandgarden.extension.iastate.edu/how-to/growing-roses-iowa
 Rosa	light	sun	https://yardandgarden.extension.iastate.edu/how-to/growing-roses-iowa
 Rosa	shelter	H6	https://www.rhs.org.uk/plants/242144/rosa-our-dream-(patio)/details
 Rosa	feed	3-7	https://yardandgarden.extension.iastate.edu/how-to/growing-roses-iowa
+Rosa	often	50-75	https://yardandgarden.extension.iastate.edu/how-to/growing-roses-iowa
 Hydrangea macrophylla	kind	normal	https://hgic.clemson.edu/factsheet/hydrangea-care-in-south-carolina/
 Hydrangea macrophylla	light	part	https://plants.ces.ncsu.edu/plants/hydrangea-macrophylla/
 Hydrangea macrophylla	shelter	zone 6a	https://plants.ces.ncsu.edu/plants/hydrangea-macrophylla/
 Hydrangea macrophylla	feed	3-7	https://hgic.clemson.edu/factsheet/hydrangea-care-in-south-carolina/
+Hydrangea macrophylla	food	grains	https://hgic.clemson.edu/factsheet/hydrangea-care-in-south-carolina/
 Hydrangea macrophylla	pets	toxic	https://plants.ces.ncsu.edu/plants/hydrangea-macrophylla/
 Rhododendron simsii	kind	thirsty	https://www.rhs.org.uk/plants/rhododendron/indoor-azaleas
 Rhododendron simsii	light	bright	https://www.rhs.org.uk/plants/rhododendron/indoor-azaleas
@@ -785,12 +950,16 @@ Camellia japonica	kind	normal	https://hgic.clemson.edu/factsheet/camellia/
 Camellia japonica	light	half	https://plants.ces.ncsu.edu/plants/camellia-japonica/
 Camellia japonica	shelter	zone 7a	https://plants.ces.ncsu.edu/plants/camellia-japonica/
 Camellia japonica	feed	3-5	https://hgic.clemson.edu/factsheet/camellia/
+Camellia japonica	food	acid	https://hgic.clemson.edu/factsheet/camellia/
+Camellia japonica	often	30	ours: the source says light applications in spring
 Camellia japonica	pets	safe	https://plants.ces.ncsu.edu/plants/camellia-japonica/
 Camellia japonica	soft	lime	https://hgic.clemson.edu/factsheet/camellia/
 Gardenia jasminoides	kind	thirsty	https://www.rhs.org.uk/plants/gardenia/how-to-grow
 Gardenia jasminoides	light	bright	https://www.rhs.org.uk/plants/gardenia/how-to-grow
 Gardenia jasminoides	shelter	10 °C	https://www.rhs.org.uk/plants/gardenia/how-to-grow
 Gardenia jasminoides	feed	3-8	https://www.rhs.org.uk/plants/gardenia/how-to-grow
+Gardenia jasminoides	food	green	https://www.rhs.org.uk/plants/gardenia/how-to-grow
+Gardenia jasminoides	often	7	https://www.rhs.org.uk/plants/gardenia/how-to-grow
 Gardenia jasminoides	pets	toxic	https://plants.ces.ncsu.edu/plants/gardenia-jasminoides/
 Gardenia jasminoides	soft	lime	https://www.rhs.org.uk/plants/gardenia/how-to-grow
 Jasminum officinale	kind	normal	https://plants.ces.ncsu.edu/plants/jasminum-officinale/
@@ -801,6 +970,8 @@ Trachelospermum jasminoides	kind	normal	https://www.rhs.org.uk/plants/trachelosp
 Trachelospermum jasminoides	light	part	https://www.rhs.org.uk/plants/trachelospermum/growing-guide
 Trachelospermum jasminoides	shelter	zone 8a	https://plants.ces.ncsu.edu/plants/trachelospermum-jasminoides/
 Trachelospermum jasminoides	feed	3-5	https://www.rhs.org.uk/plants/trachelospermum/growing-guide
+Trachelospermum jasminoides	food	grains	https://www.rhs.org.uk/plants/trachelospermum/growing-guide
+Trachelospermum jasminoides	often	365	https://www.rhs.org.uk/plants/trachelospermum/growing-guide
 Nerium oleander	kind	dry	https://hgic.clemson.edu/factsheet/oleander/
 Nerium oleander	light	sun	https://hgic.clemson.edu/factsheet/oleander/
 Nerium oleander	shelter	0 °C	https://plants.ces.ncsu.edu/plants/nerium-oleander/
@@ -809,31 +980,43 @@ Hibiscus × rosa-sinensis	kind	thirsty	https://plants.ces.ncsu.edu/plants/hibisc
 Hibiscus × rosa-sinensis	light	part	https://www.rhs.org.uk/plants/hibiscus/tropical/growing-guide
 Hibiscus × rosa-sinensis	shelter	12 °C	https://www.rhs.org.uk/plants/hibiscus/tropical/growing-guide
 Hibiscus × rosa-sinensis	feed	3-10	https://www.rhs.org.uk/plants/hibiscus/tropical/growing-guide
+Hibiscus × rosa-sinensis	food	green	https://www.rhs.org.uk/plants/hibiscus/tropical/growing-guide
+Hibiscus × rosa-sinensis	often	14	https://www.rhs.org.uk/plants/hibiscus/tropical/growing-guide
 Citrus × limon	kind	normal	https://extension.umd.edu/resource/growing-dwarf-citrus
 Citrus × limon	light	sun	https://plants.ces.ncsu.edu/plants/citrus-x-limon/
 Citrus × limon	shelter	5 °C	https://www.rhs.org.uk/fruit/citrus/grow-your-own
 Citrus × limon	feed	3-10	https://www.rhs.org.uk/fruit/citrus/grow-your-own
+Citrus × limon	food	citrus	https://www.rhs.org.uk/fruit/citrus/grow-your-own
+Citrus × limon	often	14	ours: the source says regularly, for hungry plants
 Citrus × limon	pets	toxic	https://plants.ces.ncsu.edu/plants/citrus-x-limon/
 Citrus × limon	soft	lime	https://www.rhs.org.uk/fruit/citrus/grow-your-own
 Citrus × aurantium	kind	normal	https://extension.umd.edu/resource/growing-dwarf-citrus
 Citrus × aurantium	light	sun	https://plants.ces.ncsu.edu/plants/citrus-x-sinensis/
 Citrus × aurantium	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/citrus-x-sinensis/
 Citrus × aurantium	feed	3-10	https://www.rhs.org.uk/fruit/citrus/grow-your-own
+Citrus × aurantium	food	citrus	https://www.rhs.org.uk/fruit/citrus/grow-your-own
+Citrus × aurantium	often	14	ours: the source says regularly, for hungry plants
 Citrus × aurantium	pets	toxic	https://plants.ces.ncsu.edu/plants/citrus-x-sinensis/
 Citrus × aurantium	soft	lime	https://www.rhs.org.uk/fruit/citrus/grow-your-own
 Citrus japonica	kind	normal	https://extension.umd.edu/resource/growing-dwarf-citrus
 Citrus japonica	light	sun	https://hgic.clemson.edu/factsheet/container-citrus-production/
 Citrus japonica	shelter	7 °C	https://www.rhs.org.uk/fruit/citrus/grow-your-own
 Citrus japonica	feed	3-10	https://www.rhs.org.uk/fruit/citrus/grow-your-own
+Citrus japonica	food	citrus	https://www.rhs.org.uk/fruit/citrus/grow-your-own
+Citrus japonica	often	14	ours: the source says regularly, for hungry plants
 Citrus japonica	soft	lime	https://www.rhs.org.uk/fruit/citrus/grow-your-own
 Olea europaea	kind	normal	https://www.rhs.org.uk/plants/olives/how-to-grow-olives
 Olea europaea	light	sun	https://www.rhs.org.uk/fruit/olives/grow-your-own
 Olea europaea	shelter	-5 °C	https://www.rhs.org.uk/plants/olives/how-to-grow-olives
 Olea europaea	feed	3-10	https://www.rhs.org.uk/fruit/olives/grow-your-own
+Olea europaea	food	green	https://www.rhs.org.uk/fruit/olives/grow-your-own
+Olea europaea	often	30	https://www.rhs.org.uk/fruit/olives/grow-your-own
 Ficus carica	kind	thirsty	https://www.rhs.org.uk/fruit/figs/grow-your-own
 Ficus carica	light	sun	https://www.rhs.org.uk/fruit/figs/grow-your-own
 Ficus carica	shelter	H4	https://www.rhs.org.uk/plants/7199/ficus-carica-f/details
 Ficus carica	feed	3-8	https://www.rhs.org.uk/fruit/figs/grow-your-own
+Ficus carica	food	bloom	https://www.rhs.org.uk/fruit/figs/grow-your-own
+Ficus carica	often	14	https://www.rhs.org.uk/fruit/figs/grow-your-own
 Ficus carica	pets	toxic	https://www.merckvetmanual.com/toxicology/poisonous-plants/houseplants-and-ornamentals-toxic-to-animals
 Punica granatum	kind	normal	https://hgic.clemson.edu/factsheet/pomegranate-punica-granatum-how-to-grow-care-for-and-enjoy-in-south-carolina/
 Punica granatum	light	sun	https://hgic.clemson.edu/factsheet/pomegranate-punica-granatum-how-to-grow-care-for-and-enjoy-in-south-carolina/
@@ -843,20 +1026,28 @@ Vitis vinifera	kind	normal	https://www.rhs.org.uk/fruit/grapes/grow-your-own
 Vitis vinifera	light	sun	https://www.rhs.org.uk/fruit/grapes/grow-your-own
 Vitis vinifera	shelter	H5	https://www.rhs.org.uk/plants/134401/vitis-vinifera/details
 Vitis vinifera	feed	4-8	https://www.rhs.org.uk/fruit/grapes/grow-your-own
+Vitis vinifera	food	bloom	https://www.rhs.org.uk/fruit/grapes/grow-your-own
+Vitis vinifera	often	14-21	https://www.rhs.org.uk/fruit/grapes/grow-your-own
 Vitis vinifera	pets	toxic	https://www.petpoisonhelpline.com/poison/grapes/
 Vaccinium corymbosum	kind	thirsty	https://www.rhs.org.uk/fruit/blueberries/grow-your-own
 Vaccinium corymbosum	light	sun	https://www.rhs.org.uk/fruit/blueberries/grow-your-own
 Vaccinium corymbosum	shelter	zone 3a	https://plants.ces.ncsu.edu/plants/vaccinium-corymbosum/
 Vaccinium corymbosum	feed	4-8	https://www.rhs.org.uk/fruit/blueberries/grow-your-own
+Vaccinium corymbosum	food	acid	https://www.rhs.org.uk/fruit/blueberries/grow-your-own
+Vaccinium corymbosum	often	14-21	https://www.rhs.org.uk/fruit/blueberries/grow-your-own
 Vaccinium corymbosum	soft	lime	https://www.rhs.org.uk/fruit/blueberries/grow-your-own
 Rubus idaeus	kind	thirsty	https://www.rhs.org.uk/fruit/raspberries/grow-your-own
 Rubus idaeus	light	sun	https://www.rhs.org.uk/fruit/raspberries/grow-your-own
 Rubus idaeus	shelter	zone 4a	https://plants.ces.ncsu.edu/plants/rubus-idaeus/
 Rubus idaeus	feed	3-9	https://www.rhs.org.uk/fruit/raspberries/grow-your-own
+Rubus idaeus	food	green	https://www.rhs.org.uk/fruit/raspberries/grow-your-own
+Rubus idaeus	often	30	https://www.rhs.org.uk/fruit/raspberries/grow-your-own
 Buxus sempervirens	kind	normal	https://www.rhs.org.uk/plants/box/growing-guide
 Buxus sempervirens	light	half	https://hgic.clemson.edu/factsheet/boxwood/
 Buxus sempervirens	shelter	zone 5a	https://plants.ces.ncsu.edu/plants/buxus-sempervirens/
 Buxus sempervirens	feed	6-8	https://www.rhs.org.uk/plants/box/growing-guide
+Buxus sempervirens	food	green	https://www.rhs.org.uk/plants/box/growing-guide
+Buxus sempervirens	often	30	ours: the source says as on the packet
 Buxus sempervirens	pets	toxic	https://plants.ces.ncsu.edu/plants/buxus-sempervirens/
 Photinia × fraseri	kind	normal	https://www.rhs.org.uk/plants/photinia/growing-guide
 Photinia × fraseri	light	part	https://plants.ces.ncsu.edu/plants/photinia-x-fraseri/
@@ -866,10 +1057,14 @@ Acer palmatum	kind	thirsty	https://plants.ces.ncsu.edu/plants/acer-palmatum/
 Acer palmatum	light	half	https://plants.ces.ncsu.edu/plants/acer-palmatum/
 Acer palmatum	shelter	zone 5a	https://plants.ces.ncsu.edu/plants/acer-palmatum/
 Acer palmatum	feed	3-5	https://www.rhs.org.uk/plants/acer/japanese-maples/growing-guide
+Acer palmatum	food	grains	https://www.rhs.org.uk/plants/acer/japanese-maples/growing-guide
+Acer palmatum	often	365	https://www.rhs.org.uk/plants/acer/japanese-maples/growing-guide
 Wisteria sinensis	kind	normal	https://plants.ces.ncsu.edu/plants/wisteria-sinensis/
 Wisteria sinensis	light	sun	https://www.rhs.org.uk/plants/wisteria/growing-guide
 Wisteria sinensis	shelter	zone 5a	https://plants.ces.ncsu.edu/plants/wisteria-sinensis/
 Wisteria sinensis	feed	3-5	https://www.rhs.org.uk/plants/wisteria/growing-guide
+Wisteria sinensis	food	grains	https://www.rhs.org.uk/plants/wisteria/growing-guide
+Wisteria sinensis	often	365	https://www.rhs.org.uk/plants/wisteria/growing-guide
 Wisteria sinensis	pets	toxic	https://plants.ces.ncsu.edu/plants/wisteria-sinensis/
 Lantana camara	kind	normal	https://plants.ces.ncsu.edu/plants/lantana-camara/
 Lantana camara	light	sun	https://hgic.clemson.edu/factsheet/lantana/
@@ -880,11 +1075,15 @@ Malus domestica	kind	thirsty	https://www.rhs.org.uk/fruit/apples/grow-your-own
 Malus domestica	light	sun	https://www.rhs.org.uk/fruit/apples/grow-your-own
 Malus domestica	shelter	zone 4a	https://plants.ces.ncsu.edu/plants/malus-domestica/
 Malus domestica	feed	3-9	https://www.rhs.org.uk/fruit/apples/grow-your-own
+Malus domestica	food	bloom	https://www.rhs.org.uk/fruit/apples/grow-your-own
+Malus domestica	often	14	https://www.rhs.org.uk/fruit/apples/grow-your-own
 Malus domestica	pets	toxic	https://www.merckvetmanual.com/toxicology/poisonous-plants/houseplants-and-ornamentals-toxic-to-animals
 Prunus persica	kind	thirsty	https://www.rhs.org.uk/fruit/peaches/grow-your-own
 Prunus persica	light	sun	https://plants.ces.ncsu.edu/plants/prunus-persica/
 Prunus persica	shelter	zone 5a	https://plants.ces.ncsu.edu/plants/prunus-persica/
 Prunus persica	feed	3-9	https://www.rhs.org.uk/fruit/peaches/grow-your-own
+Prunus persica	food	bloom	https://www.rhs.org.uk/fruit/peaches/grow-your-own
+Prunus persica	often	14	https://www.rhs.org.uk/fruit/peaches/grow-your-own
 Prunus persica	pets	toxic	https://plants.ces.ncsu.edu/plants/prunus-persica/
 Myrtus communis	kind	normal	https://www.rhs.org.uk/plants/11311/i-myrtus-communis-i/details
 Myrtus communis	light	sun	https://www.rhs.org.uk/plants/11311/i-myrtus-communis-i/details
@@ -893,6 +1092,8 @@ Passiflora caerulea	kind	normal	https://www.rhs.org.uk/plants/passion-flower/gro
 Passiflora caerulea	light	part	https://plants.ces.ncsu.edu/plants/passiflora-caerulea/
 Passiflora caerulea	shelter	zone 6a	https://plants.ces.ncsu.edu/plants/passiflora-caerulea/
 Passiflora caerulea	feed	3-9	https://www.rhs.org.uk/plants/passion-flower/growing-guide
+Passiflora caerulea	food	green	https://www.rhs.org.uk/plants/passion-flower/growing-guide
+Passiflora caerulea	often	28-42	https://www.rhs.org.uk/plants/passion-flower/growing-guide
 Passiflora caerulea	pets	toxic	https://plants.ces.ncsu.edu/plants/passiflora-caerulea/
 Trachycarpus fortunei	kind	normal	https://hgic.clemson.edu/factsheet/palms-cycads/
 Trachycarpus fortunei	light	sun	https://plants.ces.ncsu.edu/plants/trachycarpus-fortunei/
@@ -903,6 +1104,8 @@ Chamaerops humilis	kind	normal	https://www.rhs.org.uk/plants/3695/chamaerops-hum
 Chamaerops humilis	light	sun	https://plants.ces.ncsu.edu/plants/chamaerops-humilis/
 Chamaerops humilis	shelter	zone 8a	https://plants.ces.ncsu.edu/plants/chamaerops-humilis/
 Chamaerops humilis	feed	3-9	https://www.rhs.org.uk/plants/3695/chamaerops-humilis/details
+Chamaerops humilis	food	green	https://www.rhs.org.uk/plants/3695/chamaerops-humilis/details
+Chamaerops humilis	often	30	https://www.rhs.org.uk/plants/3695/chamaerops-humilis/details
 Viburnum tinus	kind	normal	https://www.rhs.org.uk/plants/18950/viburnum-tinus/details
 Viburnum tinus	light	part	https://plants.ces.ncsu.edu/plants/viburnum-tinus/
 Viburnum tinus	shelter	H4	https://www.rhs.org.uk/plants/18950/viburnum-tinus/details

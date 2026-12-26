@@ -1,5 +1,5 @@
 // What a plant needs before it has taught us anything: from the plant itself, else from its genus, else from its type and from where it grows wild.
-import { COMMON, type Common, type Light } from "./common.ts"
+import { COMMON, type Common, type Food, type Light, type Often } from "./common.ts"
 import type { Level } from "./predict.ts"
 import type { Plant } from "./types.ts"
 
@@ -33,6 +33,7 @@ export interface Care {
   /** Where the values come from; with the genus, its name. */
   level: Level
   genus?: string
+  type: Type | null
   kind: Kind
   /** Days between two waterings in a medium pot, counted in a room or on a balcony in summer. */
   days: number
@@ -40,6 +41,8 @@ export interface Care {
   shelter: number
   light: Light | null
   feed: Common["feed"]
+  food: Food
+  often: Often
   /** null: nobody we trust has written it. */
   pets: Common["pets"]
   /** It minds lime in the water. */
@@ -57,6 +60,12 @@ const LIGHT: Record<Type, Light> = {
   succulent: "sun", tropical: "bright", climber: "bright", palm: "bright", fern: "bright", orchid: "bright", flowers: "sun", bulb: "part", herb: "sun", mediterranean: "sun", shrub: "sun", tree: "sun", leafveg: "sun", fruitveg: "sun", rootveg: "sun",
 }
 const FEED: Partial<Record<Type, Common["feed"]>> = { succulent: [3, 9], tropical: [3, 8], palm: [3, 8], fern: [4, 9], orchid: [3, 10], bulb: [3, 5], herb: "little", mediterranean: [5, 6], tree: [3, 10], leafveg: [6, 8], fruitveg: [6, 9] }
+
+/** With what, and every how many days, where a plant has no values of its own: ours, from most of its common ones, and the rarer of two. */
+const FOOD: Record<Type, [Food, Often]> = {
+  succulent: ["cactus", 30], tropical: ["green", 30], climber: ["green", 30], palm: ["green", 30], fern: ["green", 30], orchid: ["orchid", 14], flowers: ["bloom", 14], bulb: ["grains", 365], herb: ["green", 30],
+  mediterranean: ["grains", 365], shrub: ["grains", 365], tree: ["grains", 365], leafveg: ["green", 14], fruitveg: ["bloom", 14], rootveg: ["grains", 365],
+}
 
 /** What a genus says of its other plants: the one that speaks for all, and whether any of them is toxic. */
 const GENERA = new Map<string, { all?: Common; toxic?: true }>()
@@ -85,10 +94,11 @@ export function careOf(plant: Pick<Plant, "type" | "species" | "wild">): Care {
   const climate = CLIMATE[wild?.[0] ?? ""], usual = near?.shelter ?? base.shelter, tender = climate !== undefined && climate > 5
   // what comes from cold places bears more than the others of its genus, what comes from the tropics less; what comes from mild ones is not left to freeze
   const shelter = own || climate === undefined ? usual : tender ? Math.max(usual, climate) : near && climate > 0 ? Math.max(usual, 0) : near ? Math.min(usual, climate) : climate
+  const [food, often] = FOOD[type ?? "tropical"]
   return {
-    level: own ? "species" : near ? "genus" : type ? "type" : "family", ...(near && !own && { genus: genus! }),
+    level: own ? "species" : near ? "genus" : type ? "type" : "family", ...(near && !own && { genus: genus! }), type,
     kind, days: kind === base.kind ? base.days : (base.days * WAIT[kind]) / WAIT[base.kind], from: base.from, shelter,
-    light: near ? near.light : seen.light ?? (type ? LIGHT[type] : null), feed: near ? near.feed : (type && FEED[type]) ?? null,
+    light: near ? near.light : seen.light ?? (type ? LIGHT[type] : null), feed: near ? near.feed : (type && FEED[type]) ?? null, food: near?.food ?? food, often: near?.often ?? often,
     // what is toxic passes on to the whole genus, what is safe never does
     pets: own?.pets ?? (g?.toxic ? "toxic" : null), soft: near?.soft ?? false,
   }

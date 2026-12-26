@@ -34,18 +34,29 @@ test("only one plant speaks for its whole genus", () => {
 test("every value has its source, and every source its value", () => {
   const written = new Map(sources.map((s) => [`${s[0]} ${s[1]}`, s]))
   expect(written.size, "one line a value").toBe(sources.length)
-  for (const [name, c] of all) for (const k of ["kind", "light", "shelter", "feed", "pets", "soft"] as const) {
+  for (const [name, c] of all) for (const k of ["kind", "light", "shelter", "feed", "food", "often", "pets", "soft"] as const) {
     const line = written.get(`${name} ${k}`)
     expect(line !== undefined, `${name}, ${k}: ${c[k]}`).toBe(c[k] !== undefined && c[k] !== null)
     if (!line) continue
     written.delete(`${name} ${k}`)
-    // the limit of the cold is worked out from what the source says: below
-    if (k !== "shelter") expect(line[2], `${name}, ${k}`).toBe(k === "soft" ? "lime" : Array.isArray(c[k]) ? c[k].join("-") : String(c[k]))
+    // the limit of the cold and the days between two feeds are worked out from what the source says: below
+    if (k !== "shelter" && k !== "often") expect(line[2], `${name}, ${k}`).toBe(k === "soft" ? "lime" : Array.isArray(c[k]) ? c[k].join("-") : String(c[k]))
     // about pets nothing is ours: a source says it, or it is unknown
     expect(line[3], name).toMatch(k === "pets" ? /^https:\/\/\S+$/ : /^(https:\/\/\S+|ours: .+)$/)
     expect(line[3]).not.toMatch(/aspca|growli|wikipedia/i)
   }
   expect([...written.keys()]).toEqual([])
+})
+
+test("the days between two feeds are the closest to what the source says", () => {
+  const STEPS = [7, 14, 30, 60, 90, 365]
+  for (const [name, value, says, where] of sources.filter((s) => s[1] === "often")) {
+    const [from, to = from] = says.split("-").map(Number), middle = (from! + to!) / 2, far = (step: number) => Math.abs(Math.log(step / middle))
+    expect(says, name).toMatch(/^\d+(-\d+)?$/)
+    expect((COMMON as Record<string, Common>)[name]!.often, `${name}, ${value}: ${says}, ${where}`).toBe(STEPS.reduce((a, b) => (far(b) < far(a) ? b : a)))
+  }
+  // only what is fed has a feed, and nothing is given to a plant that takes none
+  for (const [name, c] of all) if (c.food || c.often) expect(Array.isArray(c.feed), name).toBe(true)
 })
 
 test("no name says that a plant can be eaten", () => {

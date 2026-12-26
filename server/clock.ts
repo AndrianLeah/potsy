@@ -2,6 +2,7 @@
 import { waits } from "../shared/away.ts"
 import { outside, shelterOf } from "../shared/base.ts"
 import { clock, dayNumber, due, isoDay, localTime } from "../shared/day.ts"
+import { feedDay } from "../shared/feed.ts"
 import type { Lang } from "../shared/langs.ts"
 import { cold, goesOn, HOT, night as nightAt } from "../shared/sky.ts"
 import type { Plant } from "../shared/types.ts"
@@ -49,11 +50,13 @@ export async function remind(env: Env, at: number): Promise<void> {
   const said = (p: Plant) => { const l = house.last.get(p.id); return Math.max(l?.watered ?? 0, l?.all ?? 0, l?.moist ?? 0) >= dawn }
   // the same as on Today of the phones
   const plants = house.plants.filter((p) => isDue(house, p) || (eve && !said(p) && !waits(p) && isDue(house, p, dayNumber(to!) - 1)))
+  // the feed goes with the water; before leaving there is enough to do
+  const hungry = eve ? [] : plants.filter((p) => feedDay(p, house.last.get(p.id) ?? {}, home.lat, house.sky.clock.day, house.today) === house.today)
   for (const p of phones) {
     const message = (): Message | null => {
       if (!plants.length) return null
-      const t = wordsOf(p.lang), names = listed(p.lang, byName(p.lang, plants), t.count.more), few = plants.length <= MOST ? { plants: plants.map((x) => x.id), all: plants.length > 1 ? t.allWatered : t.watered, later: t.afterwards } : {}
-      return { title: eve ? t.leaving : t.count.toCheck(plants.length), body: eve ? t.waterBefore(names) : names, lang: p.lang, tag: "day", count: plants.length, ...few }
+      const t = wordsOf(p.lang), list = (of: Plant[]) => listed(p.lang, byName(p.lang, of), t.count.more), names = list(plants), few = plants.length <= MOST ? { plants: plants.map((x) => x.id), all: plants.length > 1 ? t.allWatered : t.watered, later: t.afterwards } : {}
+      return { title: eve ? t.leaving : t.count.toCheck(plants.length), body: eve ? t.waterBefore(names) : hungry.length ? `${names}\n${t.toFeed(list(hungry))}` : names, lang: p.lang, tag: "day", count: plants.length, ...few }
     }
     if (due(p, now)) await once(env, p, "reminded", p.reminded, now.day, message)
     // put off, but the day is over
