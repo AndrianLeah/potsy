@@ -260,3 +260,56 @@ test("the phones hear how full the space for the photos is", async () => {
   // the same again is not news
   expect((await rows()).home[0]!.rev).toBe(rev)
 })
+
+const bin = (...plants: string[]) => call("/api/bin", { method: "DELETE", body: JSON.stringify({ plants }), headers: { "content-type": "application/json", cookie: elena } })
+const written = () => Object.keys(github.files).filter((f) => f.endsWith(".json")).map((f) => github.text(f)).join("\n")
+
+test("a plant in the bin is in the copy; gone for good, it is gone from there too, and from the older versions", async () => {
+  const { plants, photos } = await full()
+  await at("2027-04-13T16:30:00Z")
+  await github.commit("mine", { ...github.files, "note.txt": await github.blob(btoa("hello")) })
+  await tell({ table: "plant", id: plants[0], set: { removed: 1 } })
+  await at("2027-04-14T01:00:00Z")
+  expect(written()).toContain(plants[0]!)
+  expect(github.messages.length).toBeGreaterThan(3)
+
+  expect((await bin(plants[0]!)).status).toBe(200)
+  await at("2027-04-15T01:00:00Z")
+  expect(written()).not.toContain(plants[0]!)
+  // all its answers: the months that had only those are gone, as its photo is
+  expect(Object.keys(github.files).sort()).toEqual(["README.md", "home.json", "note.txt", `photos/${photos[1]!}.jpg`, `photos/${photos[1]!}.small.jpg`, "photos.json", "weather/2026.json", "weather/2027.json"].sort())
+  expect(github.messages).toEqual(["2027-04-15"])
+  expect(await last()).toBe(Date.parse("2027-04-15T01:00:00Z"))
+
+  // from here on as every other night
+  await tell(add("answer", { plant: plants[1], kind: "watered", at: Date.now() }))
+  await at("2027-04-16T01:00:00Z")
+  expect(github.messages).toEqual(["2027-04-15", "2027-04-16"])
+  const { head } = github
+  await at("2027-04-17T01:00:00Z")
+  expect(github.head).toBe(head)
+})
+
+test("starting over never writes over what someone just put there, and tries again", async () => {
+  const { plants } = await full()
+  await at("2027-04-13T16:30:00Z")
+  await tell({ table: "plant", id: plants[0], set: { removed: 1 } }); await bin(plants[0]!)
+  github.trouble = { "POST git/commits": async () => { github.trouble = {}; await github.commit("a note", { ...github.files, "note.txt": await github.blob(btoa("hello")) }) } }
+  await at("2027-04-14T01:00:00Z")
+  expect(github.messages.at(-1)).toBe("a note")
+  await at("2027-04-14T01:30:00Z")
+  expect(github.text("note.txt")).toBe("hello")
+  expect(github.messages).toEqual(["2027-04-14"])
+  expect(written()).not.toContain(plants[0]!)
+})
+
+test("emptied while a copy is being written, the next one takes it out", async () => {
+  const { plants } = await full()
+  await at("2027-04-13T16:30:00Z")
+  await tell({ table: "plant", id: plants[0], set: { removed: 1 } })
+  github.trouble = { "POST git/commits": async () => { github.trouble = {}; expect((await bin(plants[0]!)).status).toBe(200) } }
+  await at("2027-04-14T01:00:00Z")
+  await at("2027-04-15T01:00:00Z")
+  expect(written()).not.toContain(plants[0]!)
+  expect(github.messages).toEqual(["2027-04-15"])
+})

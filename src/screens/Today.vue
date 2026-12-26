@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUpdate, ref, watch } from "vue"
 import { useRouter } from "vue-router"
+import { DAY } from "../../shared/day.ts"
 import type { Plant } from "../../shared/types.ts"
 import { device } from "../device.ts"
 import { burst, buzz, cheer, move, POP } from "../effects.ts"
@@ -17,7 +18,7 @@ import { home, places, plants, sky, unknown, when } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { reminders } from "../store/push.ts"
 import { session } from "../store/session.ts"
-import { change } from "../store/sync.ts"
+import { change, heard } from "../store/sync.ts"
 import { heat, inCold, left, list, type Listed, night, soon, spared, today, total } from "../store/today.ts"
 import { again } from "../taps.ts"
 import { first, listed } from "../when.ts"
@@ -47,6 +48,9 @@ const rainToday = computed(() => spared(today.value)), rainNext = computed(() =>
 const days = computed(() => (next.value.length || !rainNext.value.length ? next.value : [{ day: today.value + 1, looks: [] }]))
 const weather = computed(() => inCold.value.length || heat.value !== undefined || rainToday.value.length || rainNext.value.length)
 const mayBeReminded = computed(() => device !== "computer" && reminders.value !== "on" && plants.value.length && house.member.get(session.me?.id ?? "")?.remind === 1)
+
+/** A night may fail, three in a row need someone. What this phone knew before it was opened does not count. */
+const copyStopped = computed(() => session.me?.role === "adult" && heard.value > 0 && !!home.value?.copied && heard.value - home.value.copied > 3 * DAY)
 
 /** The rows, for what moves in each when a whole place is answered. */
 let rows = new Map<string, InstanceType<typeof CheckRow>>()
@@ -78,6 +82,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
         <Row v-if="heat !== undefined" icon="today" :title="t.hotDay(when.degrees(heat))" :detail="t.hotAbout" />
         <Row v-if="rainToday.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainToday))" />
         <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>
+        <Row v-if="copyStopped" icon="save" :title="t.copyStopped" :detail="t.copyStoppedAbout" to="/settings" />
       </div>
     </div>
     <div class="half">

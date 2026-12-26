@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import type { Words } from "../../src/words/it.ts"
-import { add, type House, look, openHouse, tell, town, picture } from "./house.ts"
+import { add, copies, type House, look, openHouse, tell, town, picture } from "./house.ts"
 
 /** Every screen, in these languages. Half of them in each of two files, which run side by side. */
 export function everyScreen(langs: readonly string[]): void {
@@ -109,7 +109,7 @@ export function everyScreen(langs: readonly string[]): void {
   }, 60_000)
 
   test("every screen of the home", async () => {
-    const place = crypto.randomUUID(), plant = crypto.randomUUID(), other = crypto.randomUUID(), odd = crypto.randomUUID(), DAY = 86_400_000
+    const place = crypto.randomUUID(), plant = crypto.randomUUID(), other = crypto.randomUUID(), odd = crypto.randomUUID(), old = crypto.randomUUID(), DAY = 86_400_000
     // everything at once, which no real day has
     Object.assign(house.sky, { 0: { tmin: 1, rain: 12 }, 1: { tmin: 1, tmax: 38, rain: 14 } })
     await town(elena)
@@ -120,15 +120,19 @@ export function everyScreen(langs: readonly string[]): void {
     await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }),
       ...Array.from({ length: 18 }, (_, i) => add("answer", { plant: odd, kind: "watered", at: Date.now() - (i < 9 ? 3 + i * 3 : 27 + (i - 8) * 11) * DAY })))
     expect((await elena.request.put("/api/water", { data: { hardness: 32 } })).ok()).toBe(true)
+    await tell(elena, add("plant", { name: "Falangio variegato del corridoio", pot: "small" }, old), { table: "plant", id: old, set: { removed: 1 } })
     await inEach(async (locale, who) => {
       const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
+      await page.addInitScript(() => { navigator.canShare = () => true })
       const tap = (selector: string, nth = 0) => page.locator(selector).nth(nth).click()
       const open = async (path: string, name = path) => { await page.goto(path); await page.locator("h1, form").first().waitFor(); await check(page, `${locale} ${name}`); await onComputer(page, `${locale} ${name}`) }
       const sheet = async (name: string) => { await page.locator("dialog[open]").waitFor(); await check(page, `${locale} ${name}`); await tap("dialog header button") }
       const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
+      await copies(page, { copied: Date.now() - 4 * DAY, photos: 85 })
       await open("/", "today")
-      for (const line of [t.offHere, t.shelter("").trim().slice(0, 5)]) await page.getByText(line).first().waitFor()
+      for (const line of [t.copyStopped, t.offHere, t.shelter("").trim().slice(0, 5)]) await page.getByText(line).first().waitFor()
       await page.locator(".act button.small").first().waitFor(); await check(page, `${locale} today with its plants`)
+      await page.unroute("**/api/sync")
       await open("/plants")
       await context.setOffline(true); await page.getByText(t.offlineNow).waitFor(); await check(page, `${locale} no network`); await context.setOffline(false)
       // a server in trouble
@@ -136,6 +140,7 @@ export function everyScreen(langs: readonly string[]): void {
       await page.unroute("**/api/sync")
       await page.route("**/api/sync", (r) => r.fulfill({ status: 503, json: { error: "limit" } })); await look(page); await page.getByText(t.limitAbout).waitFor(); await check(page, `${locale} over the limit`)
       await page.unroute("**/api/sync")
+      await open("/bin"); await tap(".bad"); await sheet("empty the bin")
       await open(`/plant/${odd}`, "plant unlike itself")
       await page.getByText(t.sooner, { exact: true }).waitFor()
       await tap(".soil .when button"); await sheet("why")
@@ -154,7 +159,10 @@ export function everyScreen(langs: readonly string[]): void {
       await tap(".bad"); await sheet("remove a place")
       await open("/place/new")
       await tap("[role=radio]", 1); await check(page, `${locale} new balcony`)
-      await open("/settings"); await page.locator("select").first().waitFor()
+      await copies(page, { copied: Date.now(), photos: 85 })
+      await open("/settings"); await page.getByText(t.photosFull).waitFor(); await check(page, `${locale} settings, photos full`)
+      await page.getByText(t.downloadAll).click(); await page.getByText(t.saveFile).waitFor(); await check(page, `${locale} the file is ready`)
+      await page.unroute("**/api/sync")
       await open("/sources")
       await open("/area"); await page.getByText(t.rainBetter).waitFor(); await check(page, `${locale} hard water`)
       await page.locator("form input").nth(1).fill("x"); await page.locator("form button:not([role])").click(); await page.getByText(t.errors.hardness).waitFor(); await check(page, `${locale} not a hardness`)

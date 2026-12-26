@@ -55,7 +55,7 @@ async function save(): Promise<void> {
   goBack(router, parent)
 }
 async function remove(): Promise<void> {
-  await change({ table: "plant", id, set: { removed: 1 } })
+  await change({ table: "plant", id, set: { removed: Date.now() } })
   await router.replace("/plants")
 }
 </script>
@@ -81,7 +81,7 @@ async function remove(): Promise<void> {
       <Link v-if="session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlant }}</Link>
       <What v-if="choosing === 'what'" :photo="photo" :type="species ? undefined : type" @close="choosing = undefined" @match="is" @type="onlyType" />
       <TypeSheet v-if="choosing === 'type'" :type="type" @close="choosing = undefined" @choose="type = $event; choosing = undefined" />
-      <Remove v-if="removing" :name="old.name" @yes="remove" @no="removing = false" />
+      <Remove v-if="removing" :name="old.name" :about="t.toBin" @yes="remove" @no="removing = false" />
     </div>
   </form>
 </template>

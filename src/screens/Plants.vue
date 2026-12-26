@@ -6,7 +6,9 @@ import FirstDay from "../parts/FirstDay.vue"
 import Group from "../parts/Group.vue"
 import PlantRow from "../parts/PlantRow.vue"
 import Pot from "../parts/Pot.vue"
-import { places, plants, plantsIn, unknown } from "../store/home.ts"
+import Row from "../parts/Row.vue"
+import { binned, places, plants, plantsIn, unknown } from "../store/home.ts"
+import { session } from "../store/session.ts"
 import { t } from "../words/index.ts"
 
 const sought = ref("")
@@ -38,5 +40,6 @@ const used = computed(() => places.value.filter((p) => plantsIn.value.has(p.id))
       <p v-if="!groups.length" role="status">{{ t.noneFound }}</p>
     </template>
     <FirstDay v-else-if="!unknown" />
+    <Row v-if="binned.length && session.me?.role === 'adult'" icon="bin" :title="t.bin" :detail="t.count.plants(binned.length)" to="/bin" />
   </div>
 </template>

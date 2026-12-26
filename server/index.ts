@@ -1,5 +1,6 @@
 import { authRoutes, who } from "./auth.ts"
 import { clockRoutes, remind, warn } from "./clock.ts"
+import { binRoutes, tidy } from "./bin.ts"
 import { copy, copyRoutes } from "./copy.ts"
 import type { Env } from "./env.ts"
 import { familyRoutes } from "./family.ts"
@@ -26,6 +27,7 @@ const routes: Record<string, Handler> = {
   ...recogniseRoutes,
   ...weatherRoutes,
   ...copyRoutes,
+  ...binRoutes,
 }
 
 async function answer(request: Request, env: Env, url: URL): Promise<Response> {
@@ -60,6 +62,7 @@ export default {
     await refresh(env, event.scheduledTime)
     await remind(env, event.scheduledTime)
     await warn(env, event.scheduledTime)
+    await tidy(env, event.scheduledTime)
     await copy(env, event.scheduledTime)
   },
 } satisfies ExportedHandler<Env>

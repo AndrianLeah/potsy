@@ -15,7 +15,7 @@ const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string,
   // people come in by invitation, and each decides on their own reminders
   member: { may: {}, edit: { remind: flag, remind_at: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[03]0$/.test(v), cold: flag } },
   place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: flag }, { removed: flag }),
-  plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), species: orNone(isSpecies), wild: orNone(isWild), place: orNone(isId), photo: orNone(isId) }, { ask: days, still: days, removed: flag }),
+  plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), species: orNone(isSpecies), wild: orNone(isWild), place: orNone(isId), photo: orNone(isId) }, { ask: days, still: days, removed: (v) => Number.isSafeInteger(v) && (v as number) >= 0 }),
   answer: { must: { plant: isId, kind: oneOf(ANSWERS), at: (v) => Number.isSafeInteger(v) && (v as number) > 0 }, may: {}, edit: { undone: flag } },
 }
 function table(must: Record<string, Check>, may: Record<string, Check>, later: Record<string, Check>) { return { must, may, edit: { ...must, ...may, ...later } } }
@@ -32,12 +32,17 @@ function statement(db: D1Database, me: Me, change: unknown, now: number): D1Prep
   if (table === "member" && id !== me.id) return
 
   // the names of the columns are ours: the checks above let no other through
-  if (add !== true) return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${given.map(([k]) => `${k} = ?`).join(", ")} WHERE id = ?`).bind(...given.map(([, v]) => v), id)
+  if (add !== true) {
+    // the week in the bin counts from the first removal, by our clock; and what is gone for good does not come back
+    const bin = (k: string) => table === "plant" && k === "removed"
+    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${given.map(([k]) => (bin(k) ? "removed = CASE WHEN ? = 0 THEN 0 WHEN removed > 0 THEN removed ELSE ? END" : `${k} = ?`)).join(", ")} WHERE id = ?${table === "plant" ? " AND removed <> 1" : ""}`)
+      .bind(...given.flatMap(([k, v]) => (bin(k) ? [v, now] : [v])), id)
+  }
   if (!known.must || !Object.keys(known.must).every((k) => k in set)) return
   const row: Record<string, unknown> = { ...set, id }
   if (table === "answer") { row.member = me.id; row.at = Math.min(row.at as number, now) }
   const columns = Object.keys(row)
-  return db.prepare(`INSERT INTO ${table} (rev, ${columns.join(", ")}) VALUES (${REV}, ${columns.map(() => "?").join(", ")}) ON CONFLICT DO NOTHING`).bind(...Object.values(row))
+  return db.prepare(`INSERT INTO ${table} (rev, ${columns.join(", ")}) SELECT ${REV}, ${columns.map(() => "?").join(", ")} WHERE ${table === "answer" ? "NOT EXISTS (SELECT 1 FROM plant WHERE id = ? AND removed = 1)" : "true"} ON CONFLICT DO NOTHING`).bind(...Object.values(row), ...(table === "answer" ? [row.plant] : []))
 }
 
 /** What can be written of these changes, and the ids of those that cannot. */

@@ -79,6 +79,9 @@ export function take(answer: Exchange, sent: Waiting[]): void {
     for (const c of mine) if (c.add) rowsOf(c.table).set(c.id, merge(c.table, create(c, seen.me), mine))
   }
   for (const t of TABLES) for (const row of answer.rows[t]) rowsOf(t).set(row.id, merge(t, row as never, mine))
+  // a plant that is gone for good takes its answers along, also those given here meanwhile
+  const lost = [...house.answer.values()].filter((a) => house.plant.get(a.plant)?.removed === 1)
+  for (const { id } of lost) house.answer.delete(id)
   // something was refused: the next exchange starts over, so that this phone shows what is really there
   seen.rev = answer.refused.length ? 0 : answer.rev
   void writeKeep(STORES, (of) => {
@@ -88,6 +91,8 @@ export function take(answer: Exchange, sent: Waiting[]): void {
       if (answer.fresh) { of(t).clear(); for (const id of house[t].keys()) put(of, t, id) }
       else for (const { id } of answer.rows[t]) put(of, t, id)
     }
+    // they may lie in a pack: what is left makes a new one
+    if (lost.length) { of("pack").clear(); of("answer").clear(); of("pack").add([...house.answer.values()]) }
     of("about").put(seen.rev, "rev")
   }).then(() => {
     single += answer.rows.answer.length

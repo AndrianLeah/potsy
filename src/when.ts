@@ -28,6 +28,8 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
   return {
     /** "today", "4 days ago". */
     ago: (at: number, now = Date.now()) => near.format(days(at, now), "day"),
+    /** "today", "tomorrow", "in 4 days". */
+    ahead: (at: number, now = Date.now()) => near.format(Math.max(0, dayOf(at) - dayOf(now)), "day"),
     /** "Yesterday", "Friday 9 April". */
     day: (at: number, now = Date.now()) => first(days(at, now) >= -1 ? near.format(days(at, now), "day") : long(dayOf(at))),
     /** A day to come: "tomorrow", "Sunday", "30 April", and which of the three it is. */

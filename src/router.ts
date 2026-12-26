@@ -4,6 +4,7 @@ import { device, installed } from "./device.ts"
 import { calm } from "./effects.ts"
 import Add from "./screens/Add.vue"
 import Area from "./screens/Area.vue"
+import Bin from "./screens/Bin.vue"
 import Enter from "./screens/Enter.vue"
 import Family from "./screens/Family.vue"
 import Home from "./screens/Home.vue"
@@ -46,6 +47,7 @@ export const router = createRouter({
     { path: "/plants", component: Plants, meta: plants },
     { path: "/plant/:id", component: Plant, props: true, meta: plants },
     { path: "/plant/:id/edit", component: PlantForm, meta: { ...plants, form: true } },
+    { path: "/bin", component: Bin, meta: plants },
     { path: "/add", component: Add, meta: adding },
     { path: "/add/names", component: Names, meta: { ...adding, form: true } },
     { path: "/add/where", component: Where, meta: { tab: "add", form: true } },

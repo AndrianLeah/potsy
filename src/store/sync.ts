@@ -2,9 +2,9 @@
 import { ref } from "vue"
 import { AT_ONCE, type Change, type Exchange } from "../../shared/types.ts"
 import { forgetAdding } from "./adding.ts"
-import { emptyHouse, gather, record, seen, take, unread, waiting } from "./house.ts"
+import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
 import { mend } from "./keep.ts"
-import { forgetPhotos, sendPhotos, toSend } from "./photos.ts"
+import { discard, forgetPhotos, sendPhotos, toSend } from "./photos.ts"
 import { api, leave, session } from "./session.ts"
 import { newAsks } from "./today.ts"
 
@@ -12,6 +12,8 @@ import { newAsks } from "./today.ts"
 export const online = ref(navigator.onLine), failing = ref(false)
 /** It answers again only when Cloudflare's day starts over. */
 export const limited = ref(false)
+/** When this phone last heard from the server since it was opened: what it knew before may be old. */
+export const heard = ref(0)
 
 let running: Promise<void> | null = null, again = false
 /** One at a time. Asked for meanwhile, it runs once more. It never fails: what could not go waits for the next. */
@@ -28,9 +30,12 @@ async function go(): Promise<void> {
     const me = seen.me, sent = waiting.slice(0, AT_ONCE)
     const answer = await api<Exchange>("POST", "sync", { since: seen.rev, changes: sent.map((s) => s.change) })
     if (seen.me !== me) return
+    const gone = answer.rows.plant.flatMap((p) => (p.removed === 1 ? house.plant.get(p.id)?.photo ?? [] : []))
     take(answer, sent)
+    for (const photo of gone) void discard(photo)
     more = answer.more || answer.refused.length > 0 || waiting.length > 0
   }
+  heard.value = Date.now()
   await sendPhotos()
   if (unread) await gather()
   // now that this phone knows what the others know, it tells the server when each plant is due

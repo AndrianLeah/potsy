@@ -75,7 +75,7 @@ test("a young person cannot remove; the rest of what they sent goes in", async (
   expect(r.refused).toEqual([id])
   expect(r.rows.plant).toMatchObject([{ name: "Salvia", removed: 0 }])
   expect(r.rows.answer).toHaveLength(1)
-  expect((await sync(elena, 0, [{ table: "plant", id, set: { removed: 1 } }])).rows.plant).toMatchObject([{ removed: 1 }])
+  expect((await sync(elena, 0, [{ table: "plant", id, set: { removed: 1 } }])).rows.plant).toMatchObject([{ removed: NOW }])
 })
 
 test("one bad change is left out and named, the others go in", async () => {
@@ -94,13 +94,13 @@ test("one bad change is left out and named, the others go in", async () => {
   expect(r.rows.member).toMatchObject([{ role: "adult" }])
 })
 
-test("a plant removed on one phone while another answers stays removed, and the answer is kept", async () => {
+test("a plant put in the bin on one phone while another answers stays there, with the answer and the new name", async () => {
   const elena = await home(), bruno = await person(elena), id = uuid(), drink = uuid()
   await sync(elena, 0, [plant(id)])
   await sync(elena, 0, [{ table: "plant", id, set: { removed: 1 } }])
   const his = await sync(bruno, 0, [answer(drink, id), { table: "plant", id, set: { name: "Menta" } }])
   expect(his.refused).toEqual([])
-  expect(his.rows.plant).toMatchObject([{ removed: 1 }])
+  expect(his.rows.plant).toMatchObject([{ removed: NOW, name: "Menta" }])
   expect(his.rows.answer).toMatchObject([{ id: drink, plant: id }])
 })
 

@@ -152,7 +152,7 @@ test("removing asks first; a young person is not offered it", async () => {
   await row(elena, "Aloe").click()
   await button(elena, "Modifica").click()
   await button(elena, "Togli la pianta").click()
-  await elena.getByRole("dialog", { name: "Togliere Aloe?" }).getByText("Sparisce per tutta la famiglia.").waitFor()
+  await elena.getByRole("dialog", { name: "Togliere Aloe?" }).getByText("Va nel cestino. Dopo una settimana sparisce per sempre.").waitFor()
   await button(elena, "Togli").click()
   await elena.getByText("7 in 2 posti").waitFor()
   await sent(elena)

@@ -7,6 +7,7 @@ import { type Browser, type BrowserContext, type BrowserContextOptions, chromium
 import { unstable_startWorker } from "wrangler"
 import { newKeys } from "../../scripts/keys.ts"
 import { dayNumber, isoDay, localTime } from "../../shared/day.ts"
+import type { Exchange } from "../../shared/types.ts"
 
 export const SETUP = "a-setup-code-for-the-app-tests"
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
@@ -144,4 +145,12 @@ export async function picture(p: Page, colour = "#3a3"): Promise<{ name: string;
     return Array.from(new Uint8Array(await (await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg")))!.arrayBuffer()))
   }, colour)
   return { name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) }
+}
+/** What the server says of the nightly copies, from now on, to this phone. */
+export async function copies(p: Page, set: { copied: number | null; photos: number }): Promise<void> {
+  await p.unroute("**/api/sync")
+  await p.route("**/api/sync", async (r) => {
+    const all = (await (await r.fetch()).json()) as Exchange, whole = (await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange
+    await r.fulfill({ json: { ...all, rows: { ...all.rows, home: whole.rows.home.map((h) => ({ ...h, ...set })) } } })
+  })
 }

@@ -26,6 +26,8 @@ const byName = new Intl.Collator(lang, { numeric: true, sensitivity: "base" }).c
 export const members = computed(() => [...house.member.values()].filter((m) => !m.removed).sort((a, b) => byName(a.name, b.name)))
 export const places = computed(() => [...house.place.values()].filter((p) => !p.removed).sort((a, b) => a.position - b.position || byName(a.name, b.name)))
 export const plants = computed(() => [...house.plant.values()].filter((p) => !p.removed).sort((a, b) => byName(a.name, b.name)))
+/** In the bin, the last one first: 1 is not a moment, it is one that is gone. */
+export const binned = computed(() => [...house.plant.values()].filter((p) => p.removed > 1).sort((a, b) => b.removed - a.removed))
 /** Where a plant is, or "" when its place is gone or was never chosen. */
 export const placeOf = (p: Plant): Place | undefined => { const place = p.place ? house.place.get(p.place) : undefined; return place?.removed ? undefined : place }
 export const plantsIn = computed(() => group(plants.value, (p) => placeOf(p)?.id ?? ""))

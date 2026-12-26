@@ -56,11 +56,13 @@ export class GitHub {
     if (line === `GET git/ref/heads/${this.branch}`) return Response.json({ object: { sha: this.head } })
     const [, kind, id] = /^GET git\/(commits|trees)\/(\w+)$/.exec(line) ?? []
     if (kind === "commits") return Response.json({ sha: id, tree: { sha: this.commits.get(id!)!.tree } })
+    if (kind === "trees" && url.searchParams.has("recursive")) return Response.json({ sha: id, tree: Object.keys(this.trees.get(id!)!).map((p) => ({ path: p, type: "blob" })) })
     if (kind === "trees") return Response.json({ sha: id, tree: [...new Set(Object.keys(this.trees.get(id!)!).map((p) => p.split("/")[0]!))].map((p) => ({ path: p })) })
     if (line === "POST git/blobs") return Response.json({ sha: await this.blob(String(body.content)) }, { status: 201 })
     if (line === "POST git/trees") {
       const files = { ...this.trees.get(String(body.base_tree)) }
-      for (const f of body.tree as { path: string; mode: string; type: string; content?: string; sha?: string }[]) {
+      for (const f of body.tree as { path: string; mode: string; type: string; content?: string; sha?: string | null }[]) {
+        if (f.sha === null) { if (!(f.path in files)) return no(422, "GitRPC::BadObjectState"); delete files[f.path]; continue }
         if (f.mode !== "100644" || f.type !== "blob" || (f.sha && !this.blobs.has(f.sha))) return no(422, "Invalid tree")
         files[f.path] = f.sha ?? (await this.blob(btoa(String.fromCharCode(...new TextEncoder().encode(f.content)))))
       }
@@ -73,7 +75,7 @@ export class GitHub {
     }
     if (line === `PATCH git/refs/heads/${this.branch}`) {
       const to = String(body.sha)
-      if (body.force || this.commits.get(to)!.parents[0] !== this.head) return no(422, "Update is not a fast forward")
+      if (!body.force && this.commits.get(to)!.parents[0] !== this.head) return no(422, "Update is not a fast forward")
       this.head = to
       return Response.json({})
     }
