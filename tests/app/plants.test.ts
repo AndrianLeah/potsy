@@ -210,8 +210,9 @@ test("a double tap waters once and does not take it back", async () => {
 
 test("the server does not answer: the list says so, and a phone that knows nothing yet does not say there are no plants", async () => {
   const down = (p: Page) => p.route("**/api/sync", (r) => r.fulfill({ status: 500, json: { error: "other" } }))
+  // before the page opens: a request that leaves while the interception starts is seen by nobody
   await down(elena)
-  await look(elena)
+  await elena.goto("/plants")
   await elena.getByText("Il server non risponde").waitFor()
   await elena.getByText("Rispondi pure: l'app riprova da sola").waitFor()
   await elena.unroute("**/api/sync")

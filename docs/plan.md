@@ -78,7 +78,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 | `home` (one row) | town, lat, lon, tz, hardness, away_from, away_to |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
 | `place` | name, kind, faces, sun, rain, soil, position, removed |
-| `plant` | name, species, type, place, pot, amount, photo, ask, removed |
+| `plant` | name, species, type, place, pot, amount, photo, ask, still, removed |
 | `answer` | plant, member, kind, at, undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |
 
@@ -103,13 +103,13 @@ The phone sends after each answer, when it opens and when the network returns. i
 ### Prediction
 
 - **Computed on the phone, by replaying the answers.** Same answers and same weather give the same result on every phone, so there is no learned state to share or to lose.
-- **`plant.ask` is a number of typical days since the last watering, not a date.** The server adds up the weather of the days gone by and compares, which costs almost nothing. The reminder follows a sudden hot spell even if nobody opened the app.
-- Two waterings of the same plant within 12 hours count once.
+- **`plant.ask` is a number of typical days since the last water, not a date**, and `plant.still` the same number while "still moist" is the last answer. The server adds up the weather of the days gone by and compares, which costs almost nothing. The reminder follows a sudden hot spell even if nobody opened the app.
+- Two waterings of the same plant within 12 hours teach once, and the days count from the second.
 - "Likely dry" when the chance is 80% or more, "maybe dry" below that.
 
 ### Reminders
 
-One scheduled run every 30 minutes, in the home's time zone. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act: once for each spell of cold, for the plants whose own limit is passed. On Android the message has "All watered" and "Later" (2 hours, at most until 23:30); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
+One scheduled run every 30 minutes, in the home's time zone. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act: once for each spell of cold, for the plants whose own limit is passed. On Android the message has "All watered" and "Later" (2 hours, at most until 23:30, and not at all between midnight and 5); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
 
 ### Copies
 
