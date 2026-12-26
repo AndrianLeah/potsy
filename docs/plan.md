@@ -23,7 +23,7 @@ Why this order: the iPhone facts nobody could confirm come first, because remind
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
-A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md).
+A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md).
 
 ### Which screens belong to which step
 
@@ -45,8 +45,10 @@ A step's detailed plan is written when the step starts, since each one teaches s
 - One answer is one tap, visible within 100 ms and saved before its animation starts. It never waits for the network.
 - Today opens in less than 1 second on an installed phone, offline too. The app's own code stays under 150 KB compressed.
 - Colours, sizes, text styles, icons and components have the names and values of the mockup; since step 4 the text is lighter and the lists are quieter than there (`src/style.css`), and the mockup follows once the owner is happy with it. No tap target under 44 px. Text contrast at least 4.5.
+- Distances are only 4, 8, 12, 16 and 24, by their names. Between two things of a screen: none between a title and its line, 8 after what goes back, 12 between things alike, 24 before a new part. Sizes are multiples of 4, and there is one corner. The tests refuse anything else.
+- Every screen also works on its side: from 640 px of width the bar stands at the left, from 720 px the page has two halves (`half` in the screens, the rules in `src/style.css`). `tests/app/wide.test.ts` and the language test check it.
 - Animations: under 0.7 s, once, only after a tap; none with reduced motion or when turned off in the settings.
-- Every sentence exists in all 15 languages in the same change: it, en, es, pt-BR, fr, de, nl, pl, tr, ru, uk, ja, ko, zh-Hans, zh-Hant, the same as the owner's TV apps. The device's language by default, English if it is none of them, and one choice per person in Settings. The build stops if one is missing.
+- Every sentence exists in all 15 languages in the same change: it, en, es, pt-BR, fr, de, nl, pl, tr, ru, uk, ja, ko, zh-Hans, zh-Hant, the same as the owner's TV apps. The device's language by default, English if it is none of them, and one choice per device in Settings. The build stops if one is missing.
 - Every care value has a source and our own words. No source for pets means "unknown", never "safe". No doses, no remedies, never "edible".
 - Tests run with at most 2 workers, one heavy job at a time.
 
@@ -65,7 +67,7 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
 | `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
-| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `house`, `clock` for what happens every half hour; `copy` to come) |
+| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `family`, `bin`, `copy`, `restore`, `clock` for what happens every half hour) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
 
@@ -75,11 +77,11 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 | Table | Fields besides `id` and `rev` |
 |---|---|
-| `home` (one row) | town, lat, lon, tz, hardness, away_from, away_to |
+| `home` (one row) | town, lat, lon, tz, hardness, frost_last, frost_late, frost_first (days of the year, 0 where it hardly ever freezes), away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths) |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
 | `place` | name, kind, faces, sun, rain, soil, position, removed |
-| `plant` | name, species, wild (where it grows wild), type, place, pot, amount, photo, ask, still, removed |
-| `answer` | plant, member, kind, at, undone |
+| `plant` | name, species, wild (where it grows wild), type, place, pot, amount, photo, ask, still, ended (the moment a crop was over), removed (the moment it went to the bin; 1 with no name is gone for good) |
+| `answer` | plant, member, kind, at, note (what a trouble was taken for), undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |
 
 | Field | Allowed values |
@@ -88,11 +90,11 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 | `place.kind` | room, balcony, garden |
 | `plant.pot` | small, medium, large, bed, ground |
 | `plant.type` | one of 15 in `shared/care.ts`; the species fills it in, or a person picks it |
-| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, seen (a problem looked at) |
+| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, trouble (something is wrong), better, same (as before), seen (a plant brought in from the cold) |
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
 
-Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced). Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1600 px, about 200 KB, and 240 px for the lists, with hidden position and date removed.
+Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced), `owed` (what of the copy is still to be written). Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
 
 ### Exchange between phone and server
 
@@ -113,7 +115,7 @@ One scheduled run every 30 minutes, in the home's time zone. At each member's ti
 
 ### Copies
 
-Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos, 10 per run until none is left. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
+Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos: 5 months and 3 photos per run until none is left. A plant that is gone for good goes from there too, with the older versions. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
 
 ## Where it is most likely to go wrong
 
@@ -125,7 +127,7 @@ Five cases the drawings do not show. Each has a test in the step that owns it.
 | A phone comes back after three weeks without network | Its answers take their place in time, the dates are computed again, nothing is asked twice | 2 |
 | A phone's clock is wrong, or an answer is "in the future" | The server never accepts a time later than its own; the learning ignores impossible intervals | 3 |
 | The clocks change in March and October | One reminder that day: not zero, not two | 1 |
-| A plant is deleted on one phone while another answers about it | It stays deleted; the answer is kept in the history and breaks nothing | 2 |
+| A plant is removed on one phone while another answers about it | It stays in the bin, and the answer with it. Once it is gone for good, what still arrives leaves nothing | 2 |
 
 ## Checks at the end of each step
 

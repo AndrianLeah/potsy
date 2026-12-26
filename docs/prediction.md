@@ -4,8 +4,8 @@ The app never counts "every N days". It estimates when each pot will be dry enou
 
 ## The four steps
 
-1. **Common base.** The plant, the pot size and the place give a first guess in "typical days". Every plant has one, from the closest level that has data: species, then genus, then type (succulent, tropical climber, Mediterranean shrub, leaf vegetable…), then family. The type comes before the family because one family can hold both oleander and hoya. The further the level, the wider the doubt the model starts with, and the app says which one it used. In the open ground the base will come from the soil, the depth of the roots and the growth stage, with FAO's published coefficients ([garden.md](research/garden.md)).
-2. **Weather and season.** A hot, dry, windy day counts for more than one typical day and a cool one for less. Balconies and gardens use the reference evapotranspiration of Open-Meteo and the rain, if the place gets rained on. Rooms use only the light of the season, because outdoor weather says little about them (see [data.md](research/data.md)). A day whose weather is not known counts as usual for its month.
+1. **Common base.** The plant, the pot size and the place give a first guess in "typical days". Every plant has one, from the closest level that has data: species, then genus, then type (succulent, tropical climber, Mediterranean shrub, leaf vegetable…), then family. The type comes before the family because one family can hold both oleander and hoya. The further the level, the wider the doubt the model starts with, and the app says which one it used. For a crop in the open ground or in a raised bed the base comes from the soil, the depth of the roots and its age, with FAO's published coefficients ([garden.md](research/garden.md)).
+2. **Weather and season.** A hot, dry, windy day counts for more than one typical day and a cool one for less. Balconies and gardens use the reference evapotranspiration of Open-Meteo and the rain, if the place gets rained on. Rooms use only the light of the season, because outdoor weather says little about them (see [data.md](research/data.md)). A day whose weather is not known counts as usual for its month. Rain fills a pot from 10 mm on; to the ground it gives back as many days as it brings water for.
 3. **This pot.** "Umida" at day 4 and "Annaffiata" at day 6 mean it dried in between. Each answer narrows the range of speeds the pot may have. "Tutte annaffiate" counts for less, since nobody felt every pot. Recent answers count more, because plants grow.
 4. **The neighbours.** A new plant starts from what the other pots in the same place have taught.
 
@@ -15,7 +15,8 @@ It asks when the chance of being dry passes 50%: 35% for plants that suffer when
 
 - **Why this date:** base, this pot, weather, each in days.
 - **Unlike itself:** a pot that dries much faster or slower than it used to gets a remark (pot too small, water not draining).
-- **Holidays:** which plants will dry out between two dates.
+- **Holidays:** which plants will dry out between two dates, and on which days someone has to come by, as few as possible: whoever would not last until the next visit is watered on this one. It counts from the evening before they leave, with a crop as old as it will be then. After the return, "someone watered" writes those days down as done: the count starts again from them, but nothing is learnt, since nobody saw the soil.
+- **A trouble:** after "too much water" a pot waits as those that like to dry out do, after "too little" it is asked about sooner, until someone says it did not help ([trouble.md](research/trouble.md)).
 - **How sure it is:** after how many answers, in words.
 
 ## Test

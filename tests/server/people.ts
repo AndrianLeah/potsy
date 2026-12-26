@@ -31,3 +31,8 @@ export async function person(by: string, name = "Bruno", role = "adult"): Promis
   expect(r.status).toBe(200)
   return cookieOf(r)
 }
+/** The same person on one more device. */
+export async function second(cookie: string, device = "Computer"): Promise<string> {
+  const { pin } = await (await post("/api/pin", {}, cookie)).json<{ pin: string }>()
+  return cookieOf(await post("/api/pin/use", { pin, device }))
+}

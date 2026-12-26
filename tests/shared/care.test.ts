@@ -10,8 +10,8 @@ import { cold, sky } from "../../shared/sky.ts"
 import { isSpecies, isWild, parse, starting } from "../../shared/species.ts"
 import { type Place, type Plant, TYPES } from "../../shared/types.ts"
 
-const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Pianta", type: null, species: null, wild: null, place: "p", pot: "medium", photo: null, ask: null, still: null, removed: 0, ...p })
-const balcony: Place = { id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, position: 1, removed: 0 }
+const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Pianta", type: null, species: null, wild: null, place: "p", pot: "medium", photo: null, ask: null, still: null, amount: null, ended: null, removed: 0, ...p })
+const balcony: Place = { id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, soil: null, position: 1, removed: 0 }
 
 test("a common plant has its own values, whatever type was chosen", () => {
   expect(careOf(plant({ species: "Ocimum basilicum", type: "herb", wild: "d476" }))).toMatchObject({ level: "species", kind: "thirsty", light: "sun", shelter: 10, pets: "safe" })

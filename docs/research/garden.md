@@ -8,7 +8,7 @@ Checked 2026-12-25. "(search)" = seen only in a search summary, page not opened.
 2. Ground base: soil type (sand, loam, clay) × root depth × allowed depletion, emptied by ET0 × Kc, refilled by rain (exposed places only).
 3. Pots and raised beds dry faster, with no published multiplier: start short and let answers learn it, per planting.
 4. A plant with no Kc (basil, parsley, most herbs) borrows its family or type, and the app says so.
-5. Our own calendar (north, centre, south), editable, shifted by frost dates computed from Open-Meteo history. No open official Italian one was found.
+5. Our own calendar, in weeks from the frost dates computed from Open-Meteo history: see "The calendar of the app". No open official Italian one was found.
 6. Garden extras: sow, transplant and harvest reminders, harvest log, plant family for rotation; quantities and spacing later.
 7. Medicinal: no doses, recipes or "good for". Only identity, care, safety warnings and a link to the EMA monograph.
 8. A photo result is a suggestion: never "edible", always confirmed by a person, look-alike warnings, poison centre number.
@@ -114,6 +114,62 @@ Months are numbers (4–6 = April to June). N = its "Centro Nord", S = its "Cent
 | Parsley | 2–4 / 1–3 | 3–8 / 3–7 | 4–11 / 3–12 |
 | Cabbage (cappuccio) | 2–4 / 1, 6–8 | 3–8 / 7–8 | 5–10 / 4–6, 9–12 |
 
+### The calendar of the app
+
+Checked 2026-12-26. `shared/crops.ts` holds these rows. Weeks are counted from the last frost of spring (seedbed, place) and from the first frost of autumn (autumn). Crops that die in the frost (tomato, pepper, aubergine, the gourds, bean, maize, basil) count from the last frost of a late year, one in ten; the others from the usual one.
+
+| Crop | Start | Seedbed | Place | Autumn | Ready after days | Sources |
+|---|---|---|---|---|---|---|
+| Solanum lycopersicum | bed | -7 … -4 | +1 … +9 |  | 65–80 from planting out | UNH, VCE, Clemson, CSU |
+| Capsicum annuum | bed | -8 … -6 | +2 … +13 |  | 60–75 from planting out | UNH, VCE, Clemson, CSU |
+| Solanum melongena | bed | -8 … -5 | +2 … +13 |  | 60–80 from planting out | UNH, VCE, Clemson, CSU |
+| Solanum tuberosum | set |  | -2 … +4 |  | 90–125 from sowing | UNH, VCE, Clemson, CSU |
+| Cucurbita pepo | straight |  | +2 … +9 | goes on until -17 | 50–60 from sowing | UNH, CSU, VCE, Clemson |
+| Cucurbita maxima | straight |  | +2 … +10 |  | 90–120 from sowing | UNH, CSU, VCE, Clemson |
+| Cucumis sativus | straight |  | +1 … +9 | goes on until -15 | 50–60 from sowing | UNH, CSU, VCE, Clemson |
+| Cucumis melo | bed | -2 … -1 | +2 … +10 |  | 75–85 from sowing | UNH, VCE, Clemson, CSU |
+| Citrullus lanatus | straight |  | +2 … +12 |  | 80–100 from sowing | USU, CSU, VCE, Clemson |
+| Phaseolus vulgaris | straight |  | 0 … +7 | goes on until -14 | 50–60 from sowing | UNH, VCE, Clemson, CSU |
+| Lathyrus oleraceus | straight |  | -6 … -3 |  | 60–80 from sowing | Montana, VCE, CSU, Clemson |
+| Vicia faba | straight |  | -5 … -1 |  | 70–100 from sowing | PSU, NCSU, RHS-beans, PSU-autumn |
+| Lactuca sativa | bed | -9 … -7 | -4 … +3 | -10 … -4 | 40–70 from sowing | UNH, VCE, Clemson, CSU |
+| Cichorium intybus | bed | -6 … -5 | 0 … +2 | -9 … -7 | 60–90 from sowing | USU-chicory, Wisconsin-salads |
+| Cichorium endivia | straight |  | -3 … -1 | -17 … -13 | 52–95 from sowing | USU, Purdue, Wisconsin-salads |
+| Spinacia oleracea | straight |  | -6 … -1 | -12 … -7 | 40–60 from sowing | UNH, VCE, UMD, CSU, Montana |
+| Beta vulgaris | straight |  | -4 … +14 | -11 … -6 | 50–60 from sowing | UNH, UMD, VCE, Purdue, CSU |
+| Eruca vesicaria | straight |  | -4 … +7 | -12 … -4 | 21–40 from sowing | UMD, Wisconsin-rocket |
+| Brassica oleracea | bed | -10 … -8 | -4 … +2 | -15 … -10 | 60–90 from planting out | UNH, VCE, Clemson, Montana |
+| Raphanus sativus | straight |  | -4 … +2 | -9 … -3 | 25–30 from sowing | UNH, VCE, Clemson, CSU, Purdue |
+| Daucus carota | straight |  | -4 … +7 | -19 … -12 | 60–80 from sowing | Montana, UMD, VCE, Clemson, CSU |
+| Apium graveolens | bed | -12 … -10 | 0 … +4 |  | 125 from sowing | UNH, PSU, Montana, USU-celery |
+| Petroselinum crispum | straight |  | -3 … +1 |  | 60–75 from sowing | UNH, USU, PSU, UMD |
+| Coriandrum sativum | straight |  | 0 … +8 |  | 60 from sowing | USU-coriander, UC-coriander |
+| Anethum graveolens | straight |  | +2 … +8 |  | 42–56 from sowing | Alabama-dill, USU-dill |
+| Allium cepa | bed | -14 … -12 | -4 … +2 |  | 100–120 from sowing | UNH, VCE, Clemson, CSU |
+| Allium sativum | set |  | -4 … 0 | -3 … +1 | 250–270 from sowing | UMD, VCE, UMD-garlic |
+| Allium porrum | bed | -14 … -12 | -4 … 0 | -26 … -16 | 70–120 from planting out | UNH, VCE, UMD-leeks |
+| Zea mays | straight |  | 0 … +13 |  | 80–95 from sowing | USU, CSU, VCE, Clemson |
+| Ocimum basilicum | bed | -6 … -4 | +2 … +10 |  | 42 from sowing | UNH, PSU, UMD-basil |
+
+Sources: [UNH](https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet), [VCE](https://www.pubs.ext.vt.edu/426/426-331/426-331.html), [Clemson](https://hgic.clemson.edu/factsheet/planning-a-garden/), [CSU](https://extension.colostate.edu/resource/vegetable-planting-guide/), [USU](https://extension.usu.edu/yardandgarden/research/suggested-vegetable-planting-dates-for-utah.php), [Montana](https://extension-store.montana.edu/montguides/can-i-grow-that-here-vegetable-seed-and-transplant-schedules-for-garden-or-container), [PSU](https://extension.psu.edu/programs/master-gardener/counties/philadelphia/hotline/master-gardeners-philadelphia-planting-guide), [NCSU](https://plants.ces.ncsu.edu/plants/vicia-faba/), [RHS-beans](https://www.rhs.org.uk/advice/grow-your-own/features/sowing-broad-beans), [PSU-autumn](https://extension.psu.edu/programs/master-gardener/counties/allegheny/news/fall-vegetables-with-succession-planting), [USU-chicory](https://extension.usu.edu/yardandgarden/research/chicory-in-the-garden.php), [Wisconsin-salads](https://hort.extension.wisc.edu/articles/growing-salad-greens-wisconsin/), [Purdue](https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-66-w.html), [UMD](https://extension.umd.edu/resource/when-plant-vegetables), [Wisconsin-rocket](https://hort.extension.wisc.edu/articles/arugula), [USU-celery](https://extension.usu.edu/yardandgarden/research/celery-in-the-garden), [USU-coriander](https://extension.usu.edu/yardandgarden/research/cilantro-coriander-in-the-garden.php), [UC-coriander](https://ucanr.edu/site/mg-sonoma/cilantro-and-coriander), [Alabama-dill](https://www.aces.edu/blog/topics/lawn-garden/grow-more-dill/), [USU-dill](https://extension.usu.edu/yardandgarden/research/dill-in-the-garden), [UMD-garlic](https://extension.umd.edu/resource/growing-garlic-home-garden/), [UMD-leeks](https://extension.umd.edu/resource/growing-leeks-home-garden), [UMD-basil](https://extension.umd.edu/resource/growing-basil-home-garden).
+
+What is ours, not the sources':
+- Most ends of a window, and the autumn weeks, were worked out from calendar dates: Virginia (zone 7a, frosts taken as 20 April and 20 October) and Maryland (15 April, 25 October). Where the two differ the earlier autumn was taken, because their autumns are mild.
+- The seedbed is the week of planting out minus the age of the seedlings by UNH.
+- Weak: chicory, endive, celery, parsley, coriander and dill. Their windows were widened by a week or more where a source gave a single one.
+- Bean, courgette and cucumber go on being sown from spring into the summer until the week written there.
+- Seedlings from a shop count as 35 days old; a seed put straight in its place needs 42 more than a seedling where the days count from planting out.
+- A day on which less than 2 mm evaporate counts for less, in proportion: in winter little grows. Not for garlic, whose days have a winter in them.
+- What was picked here before corrects the days for the same plant, with the source as one voice among the last three.
+
+### In the open ground
+Days until a check = share × water the soil holds × depth of the roots ÷ (Kc × 3.5 mm). From FAO: Kc, share and the smaller root depth of section 1; the soil is the middle of its range, loam until someone says otherwise. Chard has the row of table beet. Chicory, endive, rocket and the herbs have no row: Kc of "small vegetables" and the roots of a lettuce; leek those of an onion.
+Ours: a seed drinks from the first 10 cm and the roots reach their depth halfway to the harvest; a raised bed is 30 cm deep; nobody pours more than 25 mm at once (about an inch, the weekly watering most extension pages advise), so a deep-rooted crop is asked about sooner than FAO's theory says.
+Rain in the ground takes back as many days as it brings water. In a pot 10 mm are enough to fill it.
+
+### Rotation
+A family should wait 3 to 4 years before it comes back to the same soil, 5 or more if it can: [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/crop-rotation-vegetable-garden). RHS groups by kind of crop, in 3 or 4 years, and lets cucurbits, salads and sweetcorn go anywhere, only not too often: [RHS](https://www.rhs.org.uk/vegetables/crop-rotation). The app warns for 3 years, by family, and only in the open ground: pots get new soil (that fresh soil needs no rotation is our reading; no source says it in so many words).
+
 ### Frost dates
 | Point | Fact | Source |
 |---|---|---|
@@ -121,7 +177,7 @@ Months are numbers (4–6 = April to June). N = its "Centro Nord", S = its "Cent
 | Meaning | "Median last frost" = half the years have a later one; a 1-in-10 date is safer | https://extension.missouri.edu/media/wysiwyg/Extensiondata/Pub/pdf/agguides/pests/ipm1033.pdf (search) |
 | Margin | planting out is typically 2–4 weeks after the last air frost | https://www.rhs.org.uk/garden-jobs/when-to-plant-out-tender-plants-avoiding-late-frosts |
 
-Our method (not from a source): for the home's coordinates, take the last spring day at or below 0 °C in each of 20–30 years, then the median and the 9-in-10 date. A grid cell misses frost hollows and balconies, so the user can move the date.
+Our method (not from a source): for the home's coordinates, take the last spring day at or below 0 °C in each of 20–30 years, then the median and the 9-in-10 date. A grid cell misses frost hollows and balconies: before planting out, the app looks at the forecast too.
 
 ## 3. What garden apps offer beyond watering
 

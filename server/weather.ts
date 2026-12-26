@@ -28,9 +28,48 @@ function daysOf(answer: unknown): Day[] {
   })
 }
 
+/** Days of a year before each month. The 29th of February counts as the day after it. */
+const BEFORE = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+/** Years of the past from which the frost is known. */
+const YEARS = 20
+/** When it usually stops freezing, when it does in a year that is late (one of ten), and when it usually starts again: days of the year, 0 where most years have none. In the south the winter lies in the middle of the year. */
+export function frosts(time: readonly string[], lowest: readonly (number | null)[], south: boolean): { last: number; late: number; first: number } {
+  /** The day of a year that begins in the middle of winter, and back. */
+  const turn = (day: number) => (south ? (day > 182 ? day - 182 : day + 183) : day)
+  const spring = new Map<string, number>(), autumn = new Map<string, number>()
+  let year = ""
+  time.forEach((day, i) => {
+    // read piece by piece, thousands of times: a date for each would take longer than what is free
+    if (day.slice(0, 4) !== year) { year = day.slice(0, 4); spring.set(year, 0); autumn.set(year, 366) }
+    const t = lowest[i]
+    if (typeof t !== "number" || t > 0) return
+    const n = turn(BEFORE[Number(day.slice(5, 7)) - 1]! + Number(day.slice(8)))
+    if (n <= 182) spring.set(year, Math.max(spring.get(year)!, n))
+    else autumn.set(year, Math.min(autumn.get(year)!, n))
+  })
+  const sorted = (of: Map<string, number>) => [...of.values()].sort((a, b) => a - b), back = (n: number) => (south ? (n > 183 ? n - 183 : n + 182) : n)
+  const a = sorted(spring), b = sorted(autumn), last = a[Math.floor(a.length / 2)] ?? 0, late = a[Math.floor(a.length * 0.9)] ?? 0, start = b[Math.floor((b.length - 1) / 2)] ?? 366
+  return { last: last && back(last), late: last && back(late), first: start === 366 ? 0 : back(start) }
+}
+/** Asked once for each town, and again at the next weather if it does not answer. */
+async function learnFrost(env: Env, home: { lat: number; lon: number; tz: string }, now: number): Promise<void> {
+  try {
+    const before = new Date(now).getUTCFullYear(), { daily } = await ask<{ daily?: { time?: unknown; temperature_2m_min?: unknown } }>("archive-api", "archive", {
+      latitude: String(home.lat), longitude: String(home.lon), start_date: `${before - YEARS}-01-01`, end_date: `${before - 1}-12-31`, daily: "temperature_2m_min", timezone: home.tz,
+    })
+    // not whole: another time
+    if (!Array.isArray(daily?.time) || !Array.isArray(daily.temperature_2m_min) || daily.time.length < YEARS * 365 || daily.temperature_2m_min.filter((t) => typeof t === "number").length < YEARS * 330) return
+    const { last, late, first } = frosts(daily.time as string[], daily.temperature_2m_min as (number | null)[], home.lat < 0)
+    await env.DB.batch([
+      env.DB.prepare("UPDATE counter SET rev = rev + 1"),
+      env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), frost_last = ?, frost_late = ?, frost_first = ? WHERE lat = ? AND lon = ?").bind(last, late, first, home.lat, home.lon),
+    ])
+  } catch (e) { console.warn("frost", String(e)) }
+}
+
 /** Brings the weather up to date, if a town was chosen and the last one is six hours old. It never fails: without it the phones go on with the season. */
 export async function refresh(env: Env, now: number): Promise<void> {
-  const home = await env.DB.prepare("SELECT lat, lon, tz, weather_at FROM home").first<{ lat: number | null; lon: number | null; tz: string; weather_at: number | null }>()
+  const home = await env.DB.prepare("SELECT lat, lon, tz, weather_at, frost_last FROM home").first<{ lat: number | null; lon: number | null; tz: string; weather_at: number | null; frost_last: number | null }>()
   // a scheduled run may come some seconds early
   if (!home || home.lat === null || home.lon === null || (home.weather_at !== null && now - home.weather_at < 6 * HOUR - 60_000)) return
   try {
@@ -38,9 +77,8 @@ export async function refresh(env: Env, now: number): Promise<void> {
       latitude: String(home.lat), longitude: String(home.lon), daily: VALUES.map(([, theirs]) => theirs).join(","),
       past_days: String(home.weather_at === null ? FIRST : 2), forecast_days: "8", timezone: home.tz,
     }))
-    if (!days.length) return
     const names = VALUES.map(([name]) => name)
-    await env.DB.batch([
+    if (days.length) await env.DB.batch([
       env.DB.prepare("UPDATE counter SET rev = rev + 1"),
       // the same value again is not news: it would travel to every phone
       ...days.map((d) => env.DB.prepare(
@@ -50,6 +88,7 @@ export async function refresh(env: Env, now: number): Promise<void> {
       env.DB.prepare("UPDATE home SET weather_at = ?").bind(now),
     ])
   } catch (e) { console.warn("weather", String(e)) }
+  if (home.frost_last === null) await learnFrost(env, { lat: home.lat, lon: home.lon, tz: home.tz }, now)
 }
 
 const search: Handler = async (c) => {
@@ -70,7 +109,7 @@ const choose: Handler = async (c) => {
   if (!isZone(tz)) throw new Refused(400, "broken")
   await c.env.DB.batch([
     c.env.DB.prepare("UPDATE counter SET rev = rev + 1"),
-    c.env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), town = ?, lat = ?, lon = ?, tz = ?, weather_at = NULL").bind(name, lat, lon, tz),
+    c.env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), town = ?, lat = ?, lon = ?, tz = ?, weather_at = NULL, frost_last = NULL, frost_late = NULL, frost_first = NULL").bind(name, lat, lon, tz),
   ])
   await refresh(c.env, Date.now())
   return Response.json({ ok: true })

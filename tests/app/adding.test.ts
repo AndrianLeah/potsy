@@ -75,7 +75,7 @@ test("photos chosen together become plants with their names, upright, and anothe
   for (const path of sent) {
     const full = await bruno.request.get(path), small = await bruno.request.get(`${path}?small`)
     expect([full.status(), small.status()]).toEqual([200, 200])
-    expect((await full.body()).length).toBeLessThanOrEqual(300_000)
+    expect((await full.body()).length).toBeLessThanOrEqual(200_000)
     expect((await small.body()).length).toBeLessThanOrEqual(20_000)
   }
   await look(bruno)

@@ -53,13 +53,13 @@ Counted for 3 people, 25 plants, 30 answers a day, the app opened 10 times a day
 | Scheduled runs | 5 per account | 1, every half hour | 20% | A sixth cannot be created |
 | D1 rows read | 5 million a day | about 17,000 | 0.4% | Same pause as the requests |
 | D1 rows written | 100,000 a day | about 250 | 0.3% | Same pause; answers wait on the phone |
-| D1 space | 5 GB, 500 MB per database, 10 databases | 260 MB a year, nearly all photos | about 19 years | The app warns at 80%; old photos can be thinned out, since the GitHub copy keeps them |
+| D1 space | 5 GB, 500 MB per database, 10 databases | about 150 MB a year, nearly all photos | about 30 years | The app warns at 80% |
 | Open-Meteo | 10,000 calls a day | 4 | 0.04% | Yesterday's forecast already covers the next days |
 | Pl@ntNet | 500 photos a day | 25 on the first day, then a few a month | 5% once | Search by name instead |
 | Web push | no published limit | 3 to 6 a day | – | – |
 | GitHub | 500 changes an hour | 1 a night | 0.2% | The copy is made the night after |
 
-One photo database fills in about 2 years; adding the next is part of a normal update.
+One photo database fills in about 3 years; adding the next is part of a normal update.
 
 The Cloudflare limits are per account, so One AI Memory shares the requests and the scheduled runs. It uses a different store (KV), whose 1,000 writes a day this app leaves alone.
 
@@ -81,7 +81,7 @@ A domain of our own (about 10 euros a year) would keep the address the same thro
 
 1. **On each phone:** all the plants and answers, and the photos already seen.
 2. **At Cloudflare:** the database can go back to any minute of the last 7 days.
-3. **On GitHub, every night at 3:** plants, answers and settings as readable text, plus the day's new photos. Deleting something in the app does not delete it there.
+3. **On GitHub, every night at 3:** plants, answers and settings as readable text, plus the day's new photos. A plant in the bin is there too; once it is gone for good, the next copy starts again without it, older versions included.
 4. **By hand:** "Download everything" in the settings makes one file with data and photos.
 
 To take the data elsewhere: the text and photos open with any program, and one command loads them into an empty database. That restore is one of the automatic tests, because a copy never tried is not a copy. GitHub itself says Git is not meant as a backup tool; at this size it works, and copy 4 does not depend on it.

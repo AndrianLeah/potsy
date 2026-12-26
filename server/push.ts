@@ -1,4 +1,5 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push"
+import { langOf } from "./auth.ts"
 import type { Env } from "./env.ts"
 import { type Handler, read, Refused, signedIn } from "./http.ts"
 
@@ -45,9 +46,12 @@ const register: Handler = async (c) => {
   const me = signedIn(c), body = await read(c), keys = (body.keys ?? {}) as Record<string, unknown>
   const endpoint = typeof body.endpoint === "string" && body.endpoint.length < 1000 && URL.canParse(body.endpoint) ? body.endpoint : ""
   if (!endpoint.startsWith("https://")) throw new Refused(400, "broken")
-  await c.env.DB.prepare(
-    "INSERT INTO push (endpoint, member, p256dh, auth, origin, created) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (endpoint) DO UPDATE SET member = ?2, p256dh = ?3, auth = ?4, origin = ?5",
-  ).bind(endpoint, me.id, browserKey(keys.p256dh, 65), browserKey(keys.auth, 16), c.url.origin, Date.now()).run()
+  await c.env.DB.batch([c.env.DB.prepare(
+    "INSERT INTO push (endpoint, member, p256dh, auth, origin, created, session, lang) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT (endpoint) DO UPDATE SET member = ?2, p256dh = ?3, auth = ?4, origin = ?5, session = ?7, lang = ?8",
+  ).bind(endpoint, me.id, browserKey(keys.p256dh, 65), browserKey(keys.auth, 16), c.url.origin, Date.now(), me.session, body.lang === undefined ? null : langOf(body.lang)),
+    // a phone has one address at a time: what it had before no longer reaches anyone, though Google may still take messages for it
+    c.env.DB.prepare("DELETE FROM push WHERE session = ? AND endpoint <> ?").bind(me.session, endpoint),
+  ])
   return Response.json({ ok: true })
 }
 const forget: Handler = async (c) => {

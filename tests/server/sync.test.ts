@@ -23,9 +23,9 @@ test("what one phone adds, another receives, and then only what is new", async (
   const his = await sync(bruno)
   expect(his).toMatchObject({ rev: mine.rev, fresh: true, more: false })
   expect(his.rows.member.map((m) => [m.name, m.role, m.removed])).toEqual([["Elena", "adult", 0], ["Bruno", "adult", 0]])
-  expect(his.rows.place).toEqual([{ id: south, rev: mine.rev, name: "Balcone sud", kind: "balcony", faces: "S", sun: 6, rain: 0, position: 1, removed: 0 }])
-  expect(his.rows.plant).toEqual([{ id: basil, rev: mine.rev, name: "Basilico", type: "herb", species: "Ocimum basilicum", wild: "d476", place: south, pot: "medium", photo: null, ask: null, still: null, removed: 0 }])
-  expect(his.rows.answer).toEqual([{ id: watered, rev: mine.rev, plant: basil, member: (await me(elena) as { id: string }).id, kind: "watered", at: NOW - DAY, undone: 0 }])
+  expect(his.rows.place).toEqual([{ id: south, rev: mine.rev, name: "Balcone sud", kind: "balcony", faces: "S", sun: 6, rain: 0, soil: null, position: 1, removed: 0 }])
+  expect(his.rows.plant).toEqual([{ id: basil, rev: mine.rev, name: "Basilico", type: "herb", species: "Ocimum basilicum", wild: "d476", place: south, pot: "medium", photo: null, ask: null, still: null, amount: null, ended: null, removed: 0 }])
+  expect(his.rows.answer).toEqual([{ id: watered, rev: mine.rev, plant: basil, member: (await me(elena) as { id: string }).id, kind: "watered", at: NOW - DAY, undone: 0, note: null }])
 
   expect(await sync(bruno, his.rev)).toEqual({ rev: his.rev, rows: { home: [], weather: [], member: [], place: [], plant: [], answer: [] }, fresh: false, more: false, refused: [] })
   await sync(elena, mine.rev, [{ table: "place", id: south, set: { rain: 1 } }])
@@ -75,7 +75,7 @@ test("a young person cannot remove; the rest of what they sent goes in", async (
   expect(r.refused).toEqual([id])
   expect(r.rows.plant).toMatchObject([{ name: "Salvia", removed: 0 }])
   expect(r.rows.answer).toHaveLength(1)
-  expect((await sync(elena, 0, [{ table: "plant", id, set: { removed: 1 } }])).rows.plant).toMatchObject([{ removed: 1 }])
+  expect((await sync(elena, 0, [{ table: "plant", id, set: { removed: 1 } }])).rows.plant).toMatchObject([{ removed: NOW }])
 })
 
 test("one bad change is left out and named, the others go in", async () => {
@@ -94,13 +94,13 @@ test("one bad change is left out and named, the others go in", async () => {
   expect(r.rows.member).toMatchObject([{ role: "adult" }])
 })
 
-test("a plant removed on one phone while another answers stays removed, and the answer is kept", async () => {
+test("a plant put in the bin on one phone while another answers stays there, with the answer and the new name", async () => {
   const elena = await home(), bruno = await person(elena), id = uuid(), drink = uuid()
   await sync(elena, 0, [plant(id)])
   await sync(elena, 0, [{ table: "plant", id, set: { removed: 1 } }])
   const his = await sync(bruno, 0, [answer(drink, id), { table: "plant", id, set: { name: "Menta" } }])
   expect(his.refused).toEqual([])
-  expect(his.rows.plant).toMatchObject([{ removed: 1 }])
+  expect(his.rows.plant).toMatchObject([{ removed: NOW, name: "Menta" }])
   expect(his.rows.answer).toMatchObject([{ id: drink, plant: id }])
 })
 

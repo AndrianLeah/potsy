@@ -4,18 +4,24 @@ export const FACES = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const
 export const POTS = ["small", "medium", "large", "bed", "ground"] as const
 /** Plants that drink alike. The species tells it, or someone picks it. */
 export const TYPES = ["succulent", "tropical", "climber", "palm", "fern", "orchid", "flowers", "bulb", "herb", "mediterranean", "shrub", "tree", "leafveg", "fruitveg", "rootveg"] as const
-export const ANSWERS = ["watered", "moist", "all", "repotted", "fed", "sown", "planted", "harvested", "seen"] as const
+export const ANSWERS = ["watered", "moist", "all", "repotted", "fed", "sown", "planted", "harvested", "seen", "trouble", "better", "same"] as const
+/** What the ground of a garden is made of. */
+export const SOILS = ["sand", "loam", "clay"] as const
 type Flag = 0 | 1
 
 interface Row { id: string; /** The exchange that last changed it, counted by the server. */ rev: number }
 /** The one home: its town, to know its weather, and the clock everyone's days follow. */
-export interface Home extends Row { town: string | null; lat: number | null; tz: string; /** Of the tap water, in French degrees: 10 mg of limestone in a litre each. */ hardness: number | null }
+export interface Home extends Row { town: string | null; lat: number | null; tz: string; /** Of the tap water, in French degrees: 10 mg of limestone in a litre each. */ hardness: number | null; /** When the last nightly copy ended. */ copied: number | null; /** How full the space for the photos is, in hundredths. */ photos: number; /** Everyone is away from this day until that one: "2027-04-24". */ away_from: string | null; away_to: string | null; /** When it usually stops freezing there, when it does in a late year, and when it usually starts again, as days of the year. 0 where it hardly ever freezes, null until it is known. */ frost_last: number | null; frost_late: number | null; frost_first: number | null }
 /** A day at home, "2027-04-13": water evaporated and fallen in mm, light in MJ per square metre, the lowest and the highest temperature. Days to come are the forecast. */
 export interface Weather extends Row { et0: number; rain: number; radiation: number; tmin: number; tmax: number }
 export interface Member extends Row { name: string; role: "adult" | "young"; /** Wants the daily reminder, at this time, and the warnings of frost and heat. */ remind: Flag; remind_at: string; cold: Flag; removed: Flag }
-export interface Place extends Row { name: string; kind: (typeof KINDS)[number]; faces: (typeof FACES)[number] | null; /** Hours of direct sun. */ sun: number | null; rain: Flag; position: number; removed: Flag }
-export interface Plant extends Row { name: string; type: (typeof TYPES)[number] | null; /** Its scientific name, as Kew writes it or as in common.ts. */ species: string | null; /** Where it grows wild: see `Found`. */ wild: string | null; place: string | null; pot: (typeof POTS)[number]; photo: string | null; /** Typical days after water at which to ask. A phone works it out, the server compares. */ ask: number | null; /** The same number once "still moist" is the last answer: it counts from the water too, or from that answer when no water is known. */ still: number | null; removed: Flag }
-export interface Answer extends Row { plant: string; member: string; kind: (typeof ANSWERS)[number]; at: number; undone: Flag }
+export interface Place extends Row { name: string; kind: (typeof KINDS)[number]; faces: (typeof FACES)[number] | null; /** Hours of direct sun. */ sun: number | null; rain: Flag; soil: (typeof SOILS)[number] | null; position: number; removed: Flag }
+/** How long a plant stays in the bin. */
+export const BIN = 7 * 86_400_000
+export interface Plant extends Row { name: string; type: (typeof TYPES)[number] | null; /** Its scientific name, as Kew writes it or as in common.ts. */ species: string | null; /** Where it grows wild: see `Found`. */ wild: string | null; place: string | null; pot: (typeof POTS)[number]; photo: string | null; /** Typical days after water at which to ask. A phone works it out, the server compares. */ ask: number | null; /** The same number once "still moist" is the last answer: it counts from the water too, or from that answer when no water is known. */ still: number | null; /** "12 plants", "2 rows": of a crop, in anyone's words. */ amount: string | null; /** When this crop was over: it leaves the lists, and its story stays. */ ended: number | null; /** 0, or the moment it went to the bin; 1 when it is gone for good. */ removed: number }
+/** Gone for good: only its id is left, so that every phone hears of it. */
+export const isGone = (plant: Plant): boolean => plant.removed === 1 && plant.name === ""
+export interface Answer extends Row { plant: string; member: string; kind: (typeof ANSWERS)[number]; at: number; undone: Flag; /** Of a trouble: what was seen, on which leaves, and the cause that was thought of. "yellow.all.wet" */ note: string | null }
 export interface Tables { home: Home; weather: Weather; member: Member; place: Place; plant: Plant; answer: Answer }
 export type Table = keyof Tables
 
@@ -32,4 +38,10 @@ export interface Exchange {
   more: boolean
   /** Ids of changes that were not accepted. */
   refused: string[]
+}
+
+/** Who is on the way in, and on which devices everyone is: only for the screen that shows it. */
+export interface Family {
+  invites: { id: string; name: string; role: Member["role"]; expires: number }[]
+  devices: { id: string; member: string; device: string; seen: number; /** The one that asks. */ here: boolean }[]
 }

@@ -1,0 +1,266 @@
+import type { Page } from "playwright-core"
+import { afterAll, beforeAll, expect, test } from "vitest"
+import { ASKED, type Symptom } from "../../shared/trouble.ts"
+import type { Words } from "../../src/words/it.ts"
+import { add, copies, type House, look, openHouse, tell, town, picture } from "./house.ts"
+
+/** Every screen, in these languages. Half of them in each of two files, which run side by side. */
+export function everyScreen(langs: readonly string[]): void {
+  let house: House, elena: Page
+  const PEOPLE = ["Elena", "Sara", "Ugo", "Ivo"]
+  beforeAll(async () => {
+    house = await openHouse()
+    elena = (await house.person("Elena", { kind: "computer" })).page
+    for (const who of PEOPLE.slice(1)) await house.person(who, { kind: "computer" })
+  }, 60_000)
+  afterAll(async () => { await house?.close() })
+
+  async function invite(name: string): Promise<string> {
+    const r = await elena.request.post("/api/invite", { data: { name, role: "adult" } })
+    return new URL(((await r.json()) as { link: string }).link).pathname
+  }
+
+  const small = { width: 320, height: 640 }
+  /** What was found, in all languages, before saying so. */
+  let faults: string[] = []
+  /** Four languages at a time, each on the phone of someone else: a PIN is good for one phone. */
+  async function inEach(what: (locale: string, who: string) => Promise<void>): Promise<void> {
+    const waiting = [...langs]
+    faults = []
+    await Promise.all(PEOPLE.map(async (who) => { for (let locale = waiting.shift(); locale; locale = waiting.shift()) await what(locale, who) }))
+    expect(faults).toEqual([])
+  }
+  let turn = Promise.resolve()
+  /** One phone at a time: all four stand on the same plant, and who answers last takes the line away from the others. */
+  function alone(what: () => Promise<void>): Promise<void> { const mine = turn.then(what); turn = mine.catch(() => {}); return mine }
+  /** Upright, then on its side: on the narrowest phone with two halves, and on one too narrow for them. */
+  async function check(page: Page, where: string): Promise<void> {
+    for (const [name, size] of [["", small], [", on its side", { width: 740, height: 360 }], [", on its side and small", { width: 667, height: 375 }]] as const) {
+      if (name) await page.setViewportSize(size)
+      faults.push(...(await measure(page)).map((w) => `${where}${name}: ${w}`))
+    }
+    await page.setViewportSize(small)
+  }
+  /** With a list and a page beside it, or alone in its middle. What was open may go when the window changes: only for a screen just opened. */
+  async function onComputer(page: Page, where: string): Promise<void> {
+    await page.setViewportSize({ width: 1100, height: 700 })
+    await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))
+    faults.push(...(await measure(page)).map((w) => `${where}, on a computer: ${w}`))
+    await page.setViewportSize(small)
+  }
+  /** What is done on a screen, and then looked at. */
+  const on = (page: Page, locale: string) => {
+    const tap = (selector: string, nth = 0) => page.locator(selector).nth(nth).click()
+    const seen = (name: string) => check(page, `${locale} ${name}`)
+    const open = async (path: string, name = path) => { await page.goto(path); await page.locator("h1, form").first().waitFor(); await seen(name); await onComputer(page, `${locale} ${name}`) }
+    const sheet = async (name: string) => { await page.locator("dialog[open]").waitFor(); await seen(name); await tap("dialog header button") }
+    return { tap, seen, open, sheet }
+  }
+  const measure = (page: Page): Promise<string[]> => page.evaluate(() => {
+    const out: string[] = [], wide = document.documentElement.clientWidth
+    if (document.documentElement.scrollWidth > wide) out.push(`page ${document.documentElement.scrollWidth} wide`)
+    for (const e of document.querySelectorAll<HTMLElement>("button, input:not([hidden]), a, [role=switch]")) {
+      const r = e.getBoundingClientRect()
+      if (r.height < 43.5 || r.width < 43.5) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
+    }
+    for (const e of document.querySelectorAll<HTMLElement>("main :not(input, .heard)")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
+    // words that leave the thing they are written on
+    for (const e of document.querySelectorAll<HTMLElement>("button, a, .fact, .words, h1, h2")) {
+      const box = e.getBoundingClientRect(), text = document.createRange()
+      text.selectNodeContents(e)
+      for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
+    }
+    for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button, .act > button:last-child:not([class])")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
+    for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
+    // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
+    const parts = [...document.querySelectorAll<HTMLElement>(".page > :not(.half), .half > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))
+    const column = (e: Element) => (getComputedStyle(e.parentElement!).display === "contents" ? e.parentElement!.parentElement : e.parentElement)
+    parts.forEach((e, i) => {
+      const at = e.getBoundingClientRect(), above = parts.slice(0, i).filter((u) => { const r = u.getBoundingClientRect(); return column(u) === column(e) && r.left < at.right && r.right > at.left }), up = above.reduce<Element | undefined>((low, u) => (low && low.getBoundingClientRect().bottom > u.getBoundingClientRect().bottom ? low : u), undefined)
+      if (!up) return
+      const gap = Math.round((at.top - up.getBoundingClientRect().bottom) * 10) / 10
+      if (![0, 8, 12, 24].includes(gap)) out.push(`${gap} between ${up.textContent!.slice(0, 20)} and ${e.textContent!.slice(0, 20)}`) })
+    // a field scrolls what is written in it, but its placeholder has to fit
+    const pen = document.createElement("canvas").getContext("2d")!
+    for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (!e.value && pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
+    return out
+  })
+
+  test("the way in: nothing is cut and every target is large enough, on narrow phones, in all languages", async () => {
+    await inEach(async (locale) => {
+      for (const kind of ["iphone", "android"] as const) {
+        const { page, context, errors } = await house.device(kind, { locale, viewport: small })
+        await page.goto(await invite("Bartolomeo"))
+        await page.getByRole("textbox").waitFor()
+        expect(await page.locator("html").getAttribute("lang")).toBe(locale)
+        await check(page, `${kind} ${locale} invitation`)
+        await page.getByRole("button").first().click()
+        await page.waitForURL("**/install")
+        await page.getByRole("button").first().waitFor()
+        await check(page, `${kind} ${locale} install`)
+        expect(errors).toEqual([])
+        await context.close()
+      }
+      const { page, context } = await house.device("iphone", { locale, viewport: small })
+      await page.goto("/")
+      await page.getByRole("textbox").waitFor()
+      await check(page, `${locale} sign in`)
+      await context.close()
+    })
+  }, 60_000)
+
+  test("the first day, without plants or places", async () => {
+    await inEach(async (locale, who) => {
+      const { page, context } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
+      await page.locator("header button, .page > button, .half > button").first().waitFor()
+      await check(page, `${locale} no plants`)
+      await page.goto("/home"); await page.locator("nav").waitFor()
+      await check(page, `${locale} no places`)
+      await context.close()
+    })
+  }, 60_000)
+
+  test("every screen of the home", async () => {
+    const place = crypto.randomUUID(), plant = crypto.randomUUID(), other = crypto.randomUUID(), odd = crypto.randomUUID(), old = crypto.randomUUID(), DAY = 86_400_000
+    // everything at once, which no real day has
+    Object.assign(house.sky, { 0: { tmin: 1, rain: 12 }, 1: { tmin: 1, tmax: 38, rain: 14 } })
+    await town(elena)
+    await house.person("Bartolomeo", { role: "young" }); await invite("Massimiliano")
+    await tell(elena,
+      add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "NW", sun: 4, rain: 1, position: 1 }, place), add("place", { name: "Orto", kind: "garden", position: 2 }), add("place", { name: "Soggiorno", kind: "room", faces: "SE", sun: 2, position: 3 }),
+      add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "bed" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small", ...(i === 0 && { species: "Goeppertia makoyana", type: "tropical" }) })))
+    await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }),
+      ...Array.from({ length: 18 }, (_, i) => add("answer", { plant: odd, kind: "watered", at: Date.now() - (i < 9 ? 3 + i * 3 : 27 + (i - 8) * 11) * DAY })))
+    expect((await elena.request.put("/api/water", { data: { hardness: 32 } })).ok()).toBe(true)
+    await tell(elena, add("plant", { name: "Falangio variegato del corridoio", pot: "small" }, old), { table: "plant", id: old, set: { removed: 1 } })
+    await inEach(async (locale, who) => {
+      const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
+      await page.addInitScript(() => { navigator.canShare = () => true })
+      const { tap, open, sheet } = on(page, locale)
+      const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
+      await copies(page, { copied: Date.now() - 4 * DAY, photos: 85 })
+      await open("/", "today")
+      for (const line of [t.copyStopped, t.offHere, t.shelter("").trim().slice(0, 5)]) await page.getByText(line).first().waitFor()
+      await page.locator(".act button.small").first().waitFor(); await check(page, `${locale} today with its plants`)
+      await page.unroute("**/api/sync")
+      await open("/plants")
+      await context.setOffline(true); await page.getByText(t.offlineNow).waitFor(); await check(page, `${locale} no network`); await context.setOffline(false)
+      // a server in trouble
+      await page.route("**/api/sync", (r) => r.fulfill({ status: 500, json: { error: "other" } })); await look(page); await page.getByText(t.serverDown).waitFor(); await check(page, `${locale} server down`)
+      await page.unroute("**/api/sync")
+      await page.route("**/api/sync", (r) => r.fulfill({ status: 503, json: { error: "limit" } })); await look(page); await page.getByText(t.limitAbout).waitFor(); await check(page, `${locale} over the limit`)
+      await page.unroute("**/api/sync")
+      await open("/bin"); await tap(".bad"); await sheet("empty the bin")
+      await open(`/plant/${odd}`, "plant unlike itself")
+      await page.getByText(t.sooner, { exact: true }).waitFor()
+      await tap(".soil .when button"); await sheet("why")
+      await open(`/plant/${other}`, "plant already watered")
+      await open(`/plant/${plant}`, "plant")
+      await alone(async () => { await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button"); await page.locator(".said").waitFor({ state: "detached" }) })
+      await open(`/plant/${plant}/edit`, "plant form")
+      await tap(".fact"); await page.locator("dialog input").fill("me"); await page.locator(".found button").nth(3).waitFor(); await check(page, `${locale} search`); await page.locator("dialog input").fill("qwertyuiop"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} not found`); await page.getByRole("button", { name: t.typeAsk, exact: true }).click(); await page.locator("dialog [role=radio]").first().waitFor(); await sheet("the types")
+      await tap(".fact", 1); await sheet("types")
+      await tap(".bad"); await sheet("remove a plant")
+      await open("/home")
+      await open(`/place/${place}`, "place")
+      await tap(".fact"); await sheet("faces")
+      await tap(".fact", 1); await sheet("sun")
+      await open(`/place/${place}/edit`, "place form")
+      await tap(".bad"); await sheet("remove a place")
+      await open("/place/new")
+      await tap("[role=radio]", 1); await check(page, `${locale} new balcony`)
+      await copies(page, { copied: Date.now(), photos: 85 })
+      await open("/settings"); await page.getByText(t.photosFull).waitFor(); await check(page, `${locale} settings, photos full`)
+      await page.getByText(t.downloadAll).click(); await page.getByText(t.saveFile).waitFor(); await check(page, `${locale} the file is ready`)
+      await page.unroute("**/api/sync")
+      await open("/sources")
+      await open("/area"); await page.getByText(t.rainBetter).waitFor(); await check(page, `${locale} hard water`)
+      await page.locator("form input").nth(1).fill("x"); await page.locator("form button:not([role])").click(); await page.getByText(t.errors.hardness).waitFor(); await check(page, `${locale} not a hardness`)
+      await page.locator("form input").first().fill("Mila"); await page.locator(".row").nth(1).waitFor(); await check(page, `${locale} towns`)
+      await open("/family")
+      await page.locator("button.open").first().click(); await sheet("an invitation")
+      await page.locator("a.open", { hasNotText: who }).first().click(); await page.locator(".row .act button").first().waitFor(); await check(page, `${locale} someone's page`)
+      await tap(".row .act button"); await sheet("disconnect a phone")
+      await tap(".bad"); await sheet("remove a person")
+      await tap("button.second"); await page.locator(".pin").waitFor(); await check(page, `${locale} a pin for someone`)
+      await open("/family")
+      await page.locator("button.second").last().click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
+      await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)
+      await tap("form button:not([role])"); await page.locator(".link").waitFor(); await check(page, `${locale} link`)
+      await open("/add")
+      await page.locator("[type=search]").fill("Zia Bartola"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} by name`)
+      await tap(".own button"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
+      await open("/add/names", "names")
+      // names from the photos: found, unsure, still looking; then each trouble
+      let unblock = () => {}
+      const wait = new Promise<void>((go) => { unblock = go })
+      let trouble = "names-down"
+      const answers = [{ guesses: [{ species: "Pelargonium peltatum", score: 0.9 }, { species: "Hoya kerrii", score: 0.1 }] }, { guesses: [] }]
+      await context.route("**/api/recognise", async (r) => { const is = answers.shift(); if (is) { await r.fulfill({ json: is }); return } await wait; await r.fulfill({ status: 503, json: { error: trouble } }) })
+      await page.locator("input[type=file]").setInputFiles(await picture(page)); await page.getByText(t.neverEat).waitFor()
+      for (const colour of ["#a33", "#33a"]) await page.locator("input[type=file]").setInputFiles(await picture(page, colour))
+      await page.getByText(t.dontKnow).waitFor(); await page.locator(`input[placeholder="${t.lookingFor}"]`).waitFor(); await check(page, `${locale} names from photos`)
+      await tap(".what", 1); await page.getByRole("heading", { name: t.fromPhoto }).waitFor(); await sheet("guesses")
+      unblock()
+      for (trouble of ["names-down", "names-limit", "no-names"] as const) { await page.goto("/add/names"); await page.getByText(t.errors[trouble as "no-names"]).waitFor(); await check(page, `${locale} ${trouble}`) }
+      await tap(".what", 3); await page.getByRole("button", { name: t.askPhoto }).waitFor(); await sheet("ask the photo")
+      await open("/settings"); await page.locator(".half > button").last().click(); await page.getByRole("alert").waitFor(); await check(page, `${locale} leaving with plants to finish`)
+      expect(errors.filter((e) => !/status of 50[03]/.test(e)), locale).toEqual([])
+      await context.close()
+    })
+  }, 150_000)
+
+  test("the garden, a holiday, and what is wrong with a plant", async () => {
+    // a home of its own, on a day of spring
+    const spring = await openHouse(), at = (iso: string) => Date.parse(`${iso}T10:00:00Z`), id = () => crypto.randomUUID()
+    try {
+      const page = (await spring.person("Elena", { kind: "computer" })).page
+      for (const who of PEOPLE.slice(1)) await spring.person(who, { kind: "computer" })
+      await town(page); await page.request.put("/api/water", { data: { hardness: 32 } })
+      const garden = id(), balcony = id(), tomatoes = id(), peas = id(), over = id(), basil = id(), ficus = id(), tried = id()
+      const crop = (key: string, name: string, species: string, set: object, kind: "sown" | "planted", day: string) => [add("plant", { name, species, type: "fruitveg", place: garden, pot: "ground", ...set }, key), add("answer", { plant: key, kind, at: at(day) })]
+      await tell(page, add("place", { name: "Orto dietro la casa della zia", kind: "garden", position: 1, soil: "clay" }, garden), add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "N", sun: 1, position: 2 }, balcony),
+        ...crop(tomatoes, "Pomodori cuore di bue", "Solanum lycopersicum", { place: balcony, pot: "small", amount: "12 piante" }, "sown", "2026-02-01"), ...crop(peas, "Piselli rampicanti", "Lathyrus oleraceus", { amount: "2 file" }, "sown", "2025-12-20"), ...crop(over, "Peperoni", "Capsicum annuum", {}, "planted", "2025-05-01"),
+        add("plant", { name: "Basilico", species: "Ocimum basilicum", type: "herb", place: balcony, pot: "medium" }, basil), add("plant", { name: "Potos", species: "Epipremnum aureum", type: "tropical", place: balcony, pot: "medium" }, tried), add("plant", { name: "Ficus elastica variegato", species: "Ficus elastica", type: "tropical", place: balcony, pot: "medium" }, ficus),
+        ...["2026-03-02", "2026-03-12", "2026-03-22", "2026-03-30"].map((day, i) => add("answer", { plant: ficus, kind: i ? "moist" : "watered", at: at(day) })), add("answer", { plant: tried, kind: "trouble", note: "yellow.all.wet", at: at("2026-03-10") }))
+      await tell(page, { table: "plant", id: over, set: { ended: at("2025-10-10") } })
+      const visit = async (locale: string, who: string) => {
+        const { page, context, errors } = await spring.person(who, { kind: "iphone", more: { locale, viewport: small } })
+        await context.clock.setSystemTime(at("2026-04-01"))
+        return { page, context, errors, ...on(page, locale) }
+      }
+      await inEach(async (locale, who) => {
+        const { context, open, tap, sheet } = await visit(locale, who)
+        await open("/away", "no holiday"); await tap("button.fact"); await sheet("the day to leave")
+        await context.close()
+      })
+      await tell(page, { table: "home", id: "home", set: { away_from: "2026-04-02", away_to: "2026-04-22" } })
+      await inEach(async (locale, who) => {
+        const { page, context, errors, tap, seen, open, sheet } = await visit(locale, who), { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
+        await open("/", "today, the evening before"); await page.getByText(t.leaving, { exact: true }).waitFor(); await page.getByText(t.isBetter("Potos")).waitFor()
+        await open("/away", "a holiday"); await page.getByText(t.dropDates).waitFor()
+        await open(`/place/${garden}`, "garden"); await tap("button.fact"); await sheet("soils")
+        await open(`/place/${balcony}`, "seedlings on the balcony"); await page.getByText(t.toDo, { exact: true }).waitFor()
+        await open(`/place/${garden}/sow`, "sow"); await page.getByText(t.soonOn, { exact: true }).waitFor()
+        await tap("section > button"); await sheet("sow one")
+        await open(`/plant/${tomatoes}`, "seedlings"); await tap("button.fact"); await sheet("the day it was sown")
+        await open(`/plant/${peas}`, "crop"); await open(`/plant/${peas}/edit`, "crop form"); await open(`/plant/${over}`, "past crop")
+        await open("/area", "frost"); await open("/home", "home with a holiday")
+        await open(`/plant/${tried}`, "plant with a trouble"); await open(`/plant/${tried}/help`, "what is being tried"); await page.getByText(t.better, { exact: true }).waitFor()
+        await open(`/plant/${ficus}/help`, "what do you see")
+        // by the address, as going back does: without opening the app again
+        const go = (query: string) => page.evaluate((q) => { history.pushState(history.state, "", q); dispatchEvent(new PopStateEvent("popstate", { state: history.state })) }, query)
+        // the causes are laid out alike: upright is the narrowest, and the last one is looked at on its side too
+        const upright = async (name: string) => { faults.push(...(await measure(page)).map((w) => `${locale} ${name}: ${w}`)) }
+        for (const [see, details] of Object.entries(ASKED)) {
+          await go(`?see=${see}`); await page.getByText(t.asks[see as Symptom], { exact: true }).waitFor(); await seen(see)
+          for (const how of details) { await go(`?see=${see}&how=${how}`); await page.getByText(t.tryIt, { exact: true }).waitFor(); await upright(`${see} ${how}`) }
+        }
+        await seen("a cause"); await onComputer(page, `${locale} a cause`)
+        for (const [day, text] of [["2026-04-10", t.awayQuiet], ["2026-04-23", t.wereWatered]] as const) { await context.clock.setSystemTime(at(day)); await open("/", `today, ${day}`); await page.getByText(text, { exact: true }).waitFor(); await seen(day) }
+        expect(errors, locale).toEqual([])
+        await context.close()
+      })
+    } finally { await spring.close() }
+  }, 150_000)
+}

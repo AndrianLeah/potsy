@@ -55,7 +55,7 @@ export const looks = computed(() => {
     // as it was this morning: what someone answers does not move the row, nor take it away
     const before = list.filter((a) => a.at < dawn), morning = before.length === list.length ? soil : soilOf("before", before, plant, place, near)
     out.set(plant.id, once(`look ${plant.id}`, [s, day, plant, place, soil, morning, ...list], () => ({
-      plant, place, soil, due: dueDay(soil, place, s, day), listed: dueDay(morning, place, s, day) <= day, chance: likely(morning, place, s, day),
+      plant, place, soil, due: dueDay(soil, soil.spot, s, day), listed: dueDay(morning, soil.spot, s, day) <= day, chance: likely(morning, soil.spot, s, day),
       said: list.find((a) => a.at >= dawn && (a.kind === "watered" || a.kind === "all" || a.kind === "moist")),
     })))
   }
@@ -87,7 +87,7 @@ export function spared(day: number): Plant[] {
   const s = sky.value, rain = s.at(day)?.rain ?? 0
   if (rain < 3) return []
   const dry: Sky = { ...s, at: (d) => { const w = s.at(d); return d === day && w ? { ...w, rain: 0 } : w } }
-  return [...looks.value.values()].filter((l) => !l.said && l.due > day && l.place?.rain === 1 && outside(l.place) && dueDay(l.soil, l.place, dry, today.value) <= day).map((l) => l.plant)
+  return [...looks.value.values()].filter((l) => !l.said && l.due > day && l.place?.rain === 1 && outside(l.place) && dueDay(l.soil, l.soil.spot, dry, today.value) <= day).map((l) => l.plant)
 }
 
 /** The night to come, or the one that is still going on. */

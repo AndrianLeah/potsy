@@ -1,6 +1,6 @@
 // The whole home, in memory and on the phone. Every screen draws from here, never from the server.
 import { shallowReactive } from "vue"
-import type { Answer, Change, Exchange, Home, Member, Place, Plant, Table, Tables, Weather } from "../../shared/types.ts"
+import { type Answer, type Change, type Exchange, type Home, isGone, type Member, type Place, type Plant, type Table, type Tables, type Weather } from "../../shared/types.ts"
 import { openKeep, packAnswers, readKeep, STORES, type Waiting, writeKeep } from "./keep.ts"
 import { create, merge } from "./merge.ts"
 
@@ -58,7 +58,7 @@ export async function record(changes: Change[]): Promise<void> {
   const items = changes.map((change): Waiting => ({ key: [start, n++], change }))
   for (const c of changes) {
     const rows = rowsOf(c.table), old = rows.get(c.id)
-    if (c.add ? !old : old) rows.set(c.id, c.add ? create(c, seen.me) : { ...old!, ...c.set } as Tables[Table])
+    if (c.add ? !old : old) rows.set(c.id, c.add ? create(c, seen.me) : merge(c.table, old!, [c]))
   }
   waiting.push(...items)
   await writeKeep([...new Set(changes.map((c) => c.table)), "waiting"], (of) => {
@@ -79,6 +79,9 @@ export function take(answer: Exchange, sent: Waiting[]): void {
     for (const c of mine) if (c.add) rowsOf(c.table).set(c.id, merge(c.table, create(c, seen.me), mine))
   }
   for (const t of TABLES) for (const row of answer.rows[t]) rowsOf(t).set(row.id, merge(t, row as never, mine))
+  // a plant that is gone for good takes its answers along, also those given here meanwhile
+  const lost = [...house.answer.values()].filter((a) => { const p = house.plant.get(a.plant); return p && isGone(p) })
+  for (const { id } of lost) house.answer.delete(id)
   // something was refused: the next exchange starts over, so that this phone shows what is really there
   seen.rev = answer.refused.length ? 0 : answer.rev
   void writeKeep(STORES, (of) => {
@@ -88,6 +91,8 @@ export function take(answer: Exchange, sent: Waiting[]): void {
       if (answer.fresh) { of(t).clear(); for (const id of house[t].keys()) put(of, t, id) }
       else for (const { id } of answer.rows[t]) put(of, t, id)
     }
+    // they may lie in a pack: what is left makes a new one
+    if (lost.length) { of("pack").clear(); of("answer").clear(); of("pack").add([...house.answer.values()]) }
     of("about").put(seen.rev, "rev")
   }).then(() => {
     single += answer.rows.answer.length

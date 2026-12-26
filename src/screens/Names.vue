@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watchEffect } from "vue"
+import { computed, onBeforeUnmount, ref, watchEffect } from "vue"
 import { useRouter } from "vue-router"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -9,6 +9,7 @@ import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
 import What from "../parts/What.vue"
 import Small from "../parts/Small.vue"
+import Tool from "../parts/Tool.vue"
 import { adding, addPhotos, allMade, type Draft, is, making, named, onlyType, photoWrong, typed, unasked } from "../store/adding.ts"
 import { plants } from "../store/home.ts"
 import { discard } from "../store/photos.ts"
@@ -16,6 +17,8 @@ import { looking, recognise, trouble } from "../store/recognise.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked = ref("")
+let here = true
+onBeforeUnmount(() => { here = false })
 // nothing left to name
 watchEffect(() => { if (!adding.plants.length && !making.value && router.currentRoute.value.path === "/add/names") void router.replace("/add") })
 const names = computed(() => named(plants.value.map((p) => p.name))), typing = computed(() => adding.plants.find((p) => p.id === asked.value))
@@ -30,34 +33,40 @@ async function next(): Promise<void> {
   const wait = making.value > 0
   going.value = true; await allMade(); going.value = false
   // one of them could not be opened: that is to be read first
-  if (!(wait && photoWrong.value) && adding.plants.length && router.currentRoute.value.path === "/add/names") void router.push("/add/where")
+  if (!(wait && photoWrong.value) && adding.plants.length && here) void router.push("/add/where")
 }
 </script>
 
 <template>
   <form class="page" @submit.prevent="next">
-    <Bar to="/add" />
-    <h1>{{ t.whatTitle }}</h1>
-    <p class="lead">{{ known ? t.count.recognised(known, adding.plants.length) : t.whatAbout }}</p>
-    <div>
-      <div v-for="(p, i) in adding.plants" :key="p.id" class="plant">
-        <Photo :id="p.photo" />
-        <div>
-          <input v-model="p.name" :aria-label="t.plantName" :placeholder="looking && unasked(p) ? t.lookingFor : names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
-          <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" /></Link>
-        </div>
-        <button type="button" :aria-label="`${t.remove} ${names[i]}`" @click="drop(p)"><Icon name="close" /></button>
-      </div>
-      <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
+    <div class="half">
+      <Bar to="/add" />
+      <h1>{{ t.whatTitle }}</h1>
+      <p class="lead">{{ known ? t.count.recognised(known, adding.plants.length) : t.whatAbout }}</p>
     </div>
-    <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
-    <p v-if="trouble" role="alert">{{ trouble }}</p>
-    <Small v-if="known">{{ t.neverEat }}</Small>
-    <Camera ref="camera" from="camera" @photos="addPhotos" />
-    <Link type="button" @click="camera!.open()">{{ t.anotherPhoto }}</Link>
-    <Button :busy="going">{{ t.next }}</Button>
-    <Small v-if="known">{{ t.namesBy }}</Small>
-    <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? undefined : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
+    <div class="half far">
+      <div>
+        <div v-for="(p, i) in adding.plants" :key="p.id" class="plant">
+          <Photo :id="p.photo" />
+          <div>
+            <input v-model="p.name" :aria-label="t.plantName" :placeholder="looking && unasked(p) ? t.lookingFor : names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
+            <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" class="end" /></Link>
+          </div>
+          <Tool name="close" :label="`${t.remove} ${names[i]}`" @click="drop(p)" />
+        </div>
+        <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
+      </div>
+    </div>
+    <div class="half">
+      <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
+      <p v-if="trouble" role="alert">{{ trouble }}</p>
+      <Small v-if="known">{{ t.neverEat }}</Small>
+      <Camera ref="camera" from="camera" @photos="addPhotos" />
+      <Link type="button" @click="camera!.open()">{{ t.anotherPhoto }}</Link>
+      <Button :busy="going">{{ t.next }}</Button>
+      <Small v-if="known">{{ t.namesBy }}</Small>
+      <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? undefined : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
+    </div>
   </form>
 </template>
 
@@ -69,9 +78,8 @@ async function next(): Promise<void> {
 .what { display: flex; align-items: center; overflow-wrap: anywhere; }
 /* said already: it is there to be checked, not to be done */
 .known { font: var(--small); color: var(--ink2); }
-.what .icon { flex: none; width: 22px; height: 22px; }
 .plant input:focus { outline: 0; box-shadow: inset 0 0 0 1.5px var(--act); }
 .plant input::placeholder { color: var(--ink2); opacity: 1; }
-@media (prefers-reduced-motion: no-preference) { .coming { animation: coming 1s ease-in-out infinite alternate; } @keyframes coming { from { opacity: .4; } } }
-.plant > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: var(--ink2); }
+.coming { animation: coming 1s ease-in-out infinite alternate; }
+@keyframes coming { from { opacity: .4; } }
 </style>

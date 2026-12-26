@@ -17,7 +17,7 @@ import Sheet from "./Sheet.vue"
 import WeatherBy from "./WeatherBy.vue"
 
 const { look } = defineProps<{ look: Look }>(), asked = ref(false)
-const days = computed(() => strip(look.soil, look.place, sky.value, today.value)), reason = computed(() => why(look.soil, look.place, sky.value, today.value))
+const days = computed(() => strip(look.soil, look.soil.spot, sky.value, today.value)), reason = computed(() => why(look.soil, look.soil.spot, sky.value, today.value))
 const now = computed(() => look.due <= today.value)
 const sentence = computed(() => (!look.soil.last ? t.neverWatered : !now.value ? t.checkOn(...when.on(look.due, today.value)) : look.chance >= LIKELY ? t.likelyToday : t.maybeToday))
 /** The plants those days are counted for: this one, or the closest there are. */
@@ -48,7 +48,7 @@ const name = (day: number): [string, string] => { const word = when.on(day, toda
 </template>
 
 <style scoped>
-ol { display: flex; justify-content: space-between; gap: 3px; margin: 0; padding: 6px 0 8px; list-style: none; }
+ol { display: flex; justify-content: space-between; gap: var(--space-4); margin: 0; padding: var(--space-8) 0; list-style: none; }
 .when { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: var(--space-12); min-height: 44px; }
-.when p { flex: 1 1 150px; font: var(--lead); color: var(--ink2); }
+.when p { flex: 1 1 150px; font: var(--lead); }
 </style>

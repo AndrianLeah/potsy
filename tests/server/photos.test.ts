@@ -33,7 +33,7 @@ test("sent twice it is kept once, and the first stays", async () => {
 test("only photos, of a phone's size, from the family", async () => {
   const elena = await home(), id = uuid(), good = { plant: uuid(), at: "1", small: jpeg(100), full: jpeg(200) }
   for (const [where, parts] of [
-    [id, { ...good, full: new Uint8Array(200) }], [id, { ...good, small: new Uint8Array(0) }], [id, { ...good, full: jpeg(500_001) }], [id, { ...good, small: jpeg(50_001) }],
+    [id, { ...good, full: new Uint8Array(200) }], [id, { ...good, small: new Uint8Array(0) }], [id, { ...good, full: jpeg(300_001) }], [id, { ...good, small: jpeg(50_001) }],
     [id, { ...good, full: "<svg onload=alert(1)>" }], [id, { ...good, plant: "basil" }], [id, { ...good, at: "today" }], [id, { plant: good.plant, at: "1" }], ["not-an-id", good],
   ] as [string, Record<string, Uint8Array | string>][]) expect((await put(where, parts, elena)).status, JSON.stringify(Object.keys(parts))).toBe(400)
   expect((await call(`/api/photo/${id}`, { method: "PUT", body: "nothing", headers: { cookie: elena } })).status).toBe(400)

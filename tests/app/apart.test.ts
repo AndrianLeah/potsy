@@ -48,7 +48,7 @@ test("a phone away for three weeks: its answers take their place in time, none l
   expect(errors).toEqual([])
 })
 
-test("a plant taken away on one phone while the other answers about it: gone from both, the answer is kept", async () => {
+test("a plant put in the bin on one phone while the other answers about it: gone from both lists, the answer is kept with it", async () => {
   const { page: marta, context, errors } = await house.person("Marta")
   await context.setOffline(true)
   await row(marta, "Menta").click()
@@ -60,14 +60,14 @@ test("a plant taken away on one phone while the other answers about it: gone fro
 
   await context.setOffline(false)
   // it was open there: the list comes back
-  await marta.waitForURL("**/plants")
+  await marta.waitForURL(`${house.url}/`)
   await expect.poll(() => row(marta, "Menta").count()).toBe(0)
   await sent(marta)
   await look(elena)
   expect(await row(elena, "Menta").count()).toBe(0)
   const rows = await all(elena)
   expect(rows.answer.filter((a) => a.plant === id.menta).map((a) => a.kind)).toEqual(["watered"])
-  expect(rows.plant.find((p) => p.id === id.menta)!.removed).toBe(1)
+  expect(rows.plant.find((p) => p.id === id.menta)!.removed).toBeGreaterThan(1)
   expect(errors).toEqual([])
 })
 

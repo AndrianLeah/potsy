@@ -146,9 +146,9 @@ test("another website cannot act for someone who is signed in", async () => {
 
 test("the session is renewed by use and ends after a year without", async () => {
   const elena = await home()
-  later(6 * DAY)
+  later(DAY - MINUTE)
   expect((await call("/api/me", { headers: { cookie: elena } })).headers.get("set-cookie")).toBeNull()
-  later(2 * DAY)
+  later(2 * MINUTE)
   const renewed = await call("/api/me", { headers: { cookie: elena } })
   expect(renewed.headers.get("set-cookie")).toContain(`${elena}; `)
   expect(renewed.headers.get("set-cookie")).toContain("Max-Age=31536000")

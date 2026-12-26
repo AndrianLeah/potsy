@@ -6,8 +6,8 @@ import type { Place, Plant, Weather } from "../../shared/types.ts"
 const HOME = { lat: 45.46, tz: "Europe/Rome" }, d = dayNumber
 /** So many days alike, from the first. */
 const days = (from: string, n: number, w: Partial<Weather> = {}): Weather[] => Array.from({ length: n }, (_, i) => ({ id: isoDay(d(from) + i), rev: 1, et0: 3.5, rain: 0, radiation: 14, tmin: 12, tmax: 22, ...w }))
-const place = (p: Partial<Place> = {}): Place => ({ id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, position: 1, removed: 0, ...p })
-const plant = (name: string, type: Plant["type"], p: Partial<Plant> = {}): Plant => ({ id: name, rev: 1, name, type, place: "p", pot: "medium", species: null, wild: null, photo: null, ask: null, still: null, removed: 0, ...p })
+const place = (p: Partial<Place> = {}): Place => ({ id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, soil: null, position: 1, removed: 0, ...p })
+const plant = (name: string, type: Plant["type"], p: Partial<Plant> = {}): Plant => ({ id: name, rev: 1, name, type, place: "p", pot: "medium", species: null, wild: null, photo: null, ask: null, still: null, amount: null, ended: null, removed: 0, ...p })
 const noon = (iso: string) => Date.parse(`${iso}T10:00:00Z`)
 
 test("a day is the home's day, also around the change of the clocks and seen from elsewhere", () => {
@@ -48,6 +48,10 @@ test("days add up, with their parts, and rain wets only what it reaches", () => 
   expect(wear(from, end("2027-04-15"), open, s).x).toBeCloseTo(1)
   // at noon nobody knows yet whether it has fallen
   expect(wear(from, noon("2027-04-14"), open, s).x).toBeGreaterThan(2)
+  // in the open ground it takes back the days it gives water for, no more
+  expect(wear({ ...from, x: 9, lo: 8 }, end("2027-04-13"), { ...open, ground: true }, s)).toMatchObject({ x: expect.closeTo(13 - 4 / 3.5), lo: 8 })
+  expect(wear({ ...from, x: 9, lo: 8.5 }, end("2027-04-14"), { ...open, ground: true }, s)).toMatchObject({ x: expect.closeTo(14 - 19 / 3.5), lo: 8.5 })
+  expect(wear(from, end("2027-04-14"), { ...open, ground: true }, s)).toMatchObject({ x: 0, lo: 0 })
   // rain does not come into a room, whatever its switch says
   expect(wear(from, end("2027-04-15"), place({ kind: "room", rain: 1 }), s).x).toBeGreaterThan(5)
   // backwards or nowhere: nothing happens

@@ -1,4 +1,5 @@
 import { ref } from "vue"
+import { lang } from "../words/index.ts"
 import { api } from "./session.ts"
 
 /** "none": this browser cannot. "refused": only the phone's own settings can change it. */
@@ -11,8 +12,11 @@ const able = "serviceWorker" in navigator && "PushManager" in window && "Notific
 const settled = () => Promise.race([navigator.serviceWorker.ready, new Promise<never>((_, fail) => { setTimeout(fail, 10_000, new Error("other")) })])
 const base64url = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
 
+/** One at a time, in all the windows of the app together: two that ask for an address at once get two, and only the last one works. */
+const alone = <T>(work: () => Promise<T>): Promise<T> => ("locks" in navigator ? navigator.locks.request("reminders", work) as Promise<T> : work())
+
 /** Gives the server this phone's address for messages. Phones drop it now and then, so every opening does it again. */
-async function register(): Promise<void> {
+const register = () => alone(async (): Promise<void> => {
   const { pushManager } = await settled(), { key } = await api<{ key: string }>("GET", "push")
   if (!key) throw new Error("other")
   let mine = await pushManager.getSubscription()
@@ -20,10 +24,10 @@ async function register(): Promise<void> {
   if (mine && madeWith && base64url(madeWith) !== key) { await mine.unsubscribe(); mine = null }
   mine ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
   const { endpoint, keys } = mine.toJSON()
-  await api("PUT", "push", { endpoint, keys })
+  await api("PUT", "push", { endpoint, keys, lang })
   localStorage.setItem(KEPT, "2")
   reminders.value = "on"
-}
+})
 
 let busy = false
 /** Says how things stand and, where they are wanted, registers this phone again. For every opening. */
@@ -51,8 +55,10 @@ export async function turnOn(): Promise<void> {
 
 /** Before signing out: whoever holds the phone next must not get this person's reminders. */
 export async function turnOff(): Promise<void> {
-  const mine = able ? await navigator.serviceWorker.getRegistration().then((r) => r?.pushManager.getSubscription()) : null
-  if (mine) { await api("DELETE", "push", { endpoint: mine.endpoint }); await mine.unsubscribe() }
-  localStorage.removeItem(KEPT)
+  await alone(async () => {
+    const mine = able ? await navigator.serviceWorker.getRegistration().then((r) => r?.pushManager.getSubscription()) : null
+    if (mine) { await api("DELETE", "push", { endpoint: mine.endpoint }); await mine.unsubscribe() }
+    localStorage.removeItem(KEPT)
+  })
   await lookAtReminders()
 }

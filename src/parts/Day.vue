@@ -17,9 +17,9 @@ const DROP = "M12 1.5 C12 1.5 3.5 10.6 3.5 16 C3.5 20.7 7.3 24.5 12 24.5 C16.7 2
 </template>
 
 <style scoped>
-li { flex: 1; min-width: 0; max-width: 54px; min-height: 78px; padding: 12px 1px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; border-radius: var(--corner); color: var(--ink2); }
+li { flex: 1; min-width: 0; max-width: 56px; padding: var(--space-12) 0 var(--space-8); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--space-4); border-radius: var(--corner); color: var(--ink2); }
 [data-soil="check"] { background: var(--act2); color: var(--onAct2); }
-svg { width: 26px; height: 28px; overflow: visible; }
+svg { width: 28px; height: 28px; overflow: visible; }
 .edge { fill: none; stroke: var(--water); stroke-width: 2; }
 .water { fill: var(--water); transform-box: fill-box; }
 .stem { fill: none; stroke: var(--leaf); stroke-width: 3; stroke-linecap: round; }

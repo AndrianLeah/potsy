@@ -1,6 +1,9 @@
 import { authRoutes, who } from "./auth.ts"
 import { clockRoutes, remind, warn } from "./clock.ts"
+import { binRoutes, tidy } from "./bin.ts"
+import { copy, copyRoutes } from "./copy.ts"
 import type { Env } from "./env.ts"
+import { familyRoutes } from "./family.ts"
 import { type Handler, Refused } from "./http.ts"
 import { passkeyRoutes } from "./passkey.ts"
 import { photoRoutes } from "./photos.ts"
@@ -14,6 +17,7 @@ import { refresh, weatherRoutes } from "./weather.ts"
 const routes: Record<string, Handler> = {
   "GET /api/health": async () => Response.json({ ok: true }),
   ...authRoutes,
+  ...familyRoutes,
   ...pinRoutes,
   ...passkeyRoutes,
   ...pushRoutes,
@@ -22,6 +26,8 @@ const routes: Record<string, Handler> = {
   ...photoRoutes,
   ...recogniseRoutes,
   ...weatherRoutes,
+  ...copyRoutes,
+  ...binRoutes,
 }
 
 async function answer(request: Request, env: Env, url: URL): Promise<Response> {
@@ -56,5 +62,7 @@ export default {
     await refresh(env, event.scheduledTime)
     await remind(env, event.scheduledTime)
     await warn(env, event.scheduledTime)
+    await tidy(env, event.scheduledTime)
+    await copy(env, event.scheduledTime)
   },
 } satisfies ExportedHandler<Env>

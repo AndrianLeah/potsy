@@ -1,22 +1,27 @@
 <script setup lang="ts">
-import { goBack } from "../router.ts"
+import { computed } from "vue"
+import { useRouter } from "vue-router"
+import { goBack } from "../back.ts"
 import { t } from "../words/index.ts"
-import Icon from "./Icon.vue"
+import { shown } from "../wide.ts"
 import Link from "./Link.vue"
+import Tool from "./Tool.vue"
 
-defineProps<{ /** The screen above this one. */ to: string; action?: string }>()
+const { to } = defineProps<{ /** The screen above this one. */ to: string; action?: string }>()
 defineEmits<{ action: [] }>()
+const router = useRouter()
+/** The screen above this one is a list that is already there, at its left. */
+const there = computed(() => shown.value !== "" && ["/", "/home", "/add"].includes(to))
 </script>
 
 <template>
-  <div class="bar">
-    <button type="button" :aria-label="t.back" @click="goBack(to)"><Icon name="back" /></button>
-    <Link v-if="action" type="button" @click="$emit('action')">{{ action }}</Link>
+  <div v-if="!there || action" class="bar">
+    <Tool v-if="!there" name="back" :label="t.back" @click="goBack(router, to)" />
+    <Link v-if="action" class="do" type="button" @click="$emit('action')">{{ action }}</Link>
   </div>
 </template>
 
 <style scoped>
-.bar { display: flex; justify-content: space-between; margin: -12px 0 -4px -10px; }
-.bar > :first-child { display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink); }
-.bar > :nth-child(2) { text-align: right; }
+.bar { display: flex; justify-content: space-between; margin: calc(-1 * var(--space-12)) 0 calc(-1 * var(--space-4)); }
+.do { margin-left: auto; text-align: right; }
 </style>

@@ -52,8 +52,8 @@ const save: Handler = async (c) => {
   const { registrationInfo } = await verifyRegistrationResponse({ response: answer, expectedChallenge, ...here(c) }).catch(() => { throw no() })
   if (!registrationInfo) throw no()
   const { id, publicKey, counter, transports } = registrationInfo.credential
-  const made = await c.env.DB.prepare("INSERT INTO passkey (id, member, public_key, counter, transports, device, created) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
-    .bind(id, me.id, publicKey, counter, (transports ?? []).join(" "), deviceOf(body.device), Date.now()).run()
+  const made = await c.env.DB.prepare("INSERT INTO passkey (id, member, public_key, counter, transports, device, created, session) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
+    .bind(id, me.id, publicKey, counter, (transports ?? []).join(" "), deviceOf(body.device), Date.now(), me.session).run()
   if (!made.meta.changes) throw no()
   return Response.json({ id })
 }
@@ -75,7 +75,7 @@ const enter: Handler = async (c) => {
   }).catch(() => { throw no() })
   if (!verified) throw no()
   await c.env.DB.prepare("UPDATE passkey SET counter = ?, used = ? WHERE id = ?").bind(authenticationInfo.newCounter, Date.now(), key.id).run()
-  return Response.json({ id: key.member }, { headers: { "set-cookie": await signIn(c.env, key.member, String(body.device ?? "")) } })
+  return Response.json({ id: key.member }, { headers: { "set-cookie": await signIn(c.env, key.member, String(body.device ?? ""), key.id) } })
 }
 
 const remove: Handler = async (c) => {

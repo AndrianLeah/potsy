@@ -48,8 +48,12 @@ test("why that day: what is usual, this pot, the weather, and what it learnt fro
   await elena.getByRole("button", { name: /^Perché/ }).click()
   const dialog = elena.getByRole("dialog")
   await fact(elena, "Rampicante o ricadente, vaso medio").waitFor()
-  const days = async (label: string) => parseInt((await fact(elena, label).locator("b").innerText()).replace("+", ""))
-  expect(await days("Rampicante o ricadente, vaso medio") + await days("Il tuo vaso asciuga dopo")).toBe(await days("In tutto"))
+  // whatever is shown adds up: the weather has its line only when it changes something
+  const all = await elena.locator("dialog .fact b").allInnerTexts(), days = all.map((d) => parseInt(d.replace("+", "").replace("−", "-"))), total = days.pop()
+  expect(days.length).toBeGreaterThan(1)
+  expect(days.reduce((sum, d) => sum + d, 0)).toBe(total)
+  await fact(elena, "In tutto").waitFor()
+  await fact(elena, "Il tuo vaso asciuga dopo").waitFor()
   await dialog.getByText("Ho imparato da 5 annaffiature.").waitFor()
   await button(elena, "Chiudi").click()
   // a plant of which it knows nothing yet

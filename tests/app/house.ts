@@ -7,6 +7,7 @@ import { type Browser, type BrowserContext, type BrowserContextOptions, chromium
 import { unstable_startWorker } from "wrangler"
 import { newKeys } from "../../scripts/keys.ts"
 import { dayNumber, isoDay, localTime } from "../../shared/day.ts"
+import type { Exchange } from "../../shared/types.ts"
 
 export const SETUP = "a-setup-code-for-the-app-tests"
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
@@ -58,6 +59,8 @@ export async function openHouse(): Promise<House> {
       if (typeof is === "number") return Response.json({ message: is === 404 ? "Species not found" : "no" }, { status: is })
       return Response.json({ results: Object.entries(is).map(([scientificNameWithoutAuthor, score]) => ({ score, species: { scientificNameWithoutAuthor } })) })
     }
+    // until the 20th of March and from the 23rd of November it freezes
+    if (url.hostname === "archive-api.open-meteo.com") { const from = dayNumber(url.searchParams.get("start_date")!), time = Array.from({ length: dayNumber(url.searchParams.get("end_date")!) - from + 1 }, (_, i) => isoDay(from + i)); return Response.json({ daily: { time, temperature_2m_min: time.map((d) => (d.slice(5) <= "03-20" || d.slice(5) >= "11-23" ? -1 : 8)) } }) }
     if (url.hostname === "geocoding-api.open-meteo.com") return Response.json(TOWNS(url.searchParams.get("name")!))
     if (url.hostname !== "api.open-meteo.com") return new Response("nobody plays this one", { status: 500 })
     const past = Number(url.searchParams.get("past_days")), days = Array.from({ length: past + Number(url.searchParams.get("forecast_days")) }, (_, i) => i - past)
@@ -66,7 +69,7 @@ export async function openHouse(): Promise<House> {
   }
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
-    bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, PLANTNET_KEY: "a-key-for-the-app-tests", ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
+    bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, PLANTNET_KEY: "a-key-for-the-app-tests", COPY_REPO: "", COPY_KEY: "", ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
     dev: { server: { port: 0 }, inspector: false, persist: dir, watch: false, logLevel: "error", outboundService: (request) => outside(request as never) as never },
   })
   const url = (await worker.url).origin.replace("127.0.0.1", "localhost")
@@ -77,7 +80,7 @@ export async function openHouse(): Promise<House> {
     async person(name, { kind = "android", role = "adult", more } = {}) {
       const made = await house.device(kind, more), { page } = made, [first] = people.values(), known = people.get(name)
       const ask = async (from: Page, path: string, data: object) => { const r = await from.request.post(path, { data }); if (!r.ok()) throw new Error(`${path}: ${await r.text()}`); return (await r.json()) as Record<string, string> }
-      const who = { name, device: kind, lang: "it" }
+      const who = { name, device: { iphone: "iPhone", android: "Android", computer: "Computer" }[kind], lang: "it" }
       if (!first) await ask(page, "/api/home", { setup: SETUP, ...who })
       else if (known) await ask(page, "/api/pin/use", { pin: (await ask(known, "/api/pin", {})).pin, ...who })
       else await ask(page, "/api/join", { invite: (await ask(first, "/api/invite", { name, role })).link!.split("/").at(-1), ...who })
@@ -144,4 +147,13 @@ export async function picture(p: Page, colour = "#3a3"): Promise<{ name: string;
     return Array.from(new Uint8Array(await (await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg")))!.arrayBuffer()))
   }, colour)
   return { name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) }
+}
+/** What the server says of the nightly copies, from now on, to this phone. */
+export async function copies(p: Page, set: { copied: number | null; photos: number }): Promise<void> {
+  await p.unroute("**/api/sync")
+  await p.route("**/api/sync", async (r) => {
+    const all = (await (await r.fetch()).json()) as Exchange, whole = (await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange
+    // a test that has moved on has closed this request already
+    await r.fulfill({ json: { ...all, rows: { ...all.rows, home: whole.rows.home.map((h) => ({ ...h, ...set })) } } }).catch(() => {})
+  })
 }

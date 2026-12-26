@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import worker from "../../server/index.ts"
 import { browser, bytes } from "./browser.ts"
 import { call, HOST } from "./call.ts"
-import { home as empty, person, post } from "./people.ts"
+import { home as empty, person, post, second } from "./people.ts"
 
 /** Every request that left for a push service. */
 let sent: Request[] = [], answer = 201
@@ -62,7 +62,7 @@ test("everyone at their own time and in their own language, on each of their dev
   const elena = await home(), bruno = await person(elena), phone = await browser("bruno-phone")
   await put((await browser("elena")).subscription, elena)
   await put(phone.subscription, bruno)
-  await put((await browser("bruno-pc")).subscription, bruno)
+  await put((await browser("bruno-pc")).subscription, await second(bruno))
   await env.DB.prepare("UPDATE member SET remind_at = '08:00', lang = 'de' WHERE name = 'Bruno'").run()
   await at("2027-04-14T06:00:00Z")
   expect(sent.map((r) => r.url.split("/").pop()).sort()).toEqual(["bruno-pc", "bruno-phone"])
@@ -81,10 +81,36 @@ test("nobody is reminded who does not want it or was removed", async () => {
 test.each([404, 410])("a phone that is gone (%i) is forgotten, the others are not", async (status) => {
   const elena = await home()
   await put((await browser("old")).subscription, elena)
-  await put((await browser("new")).subscription, elena)
+  await put((await browser("new")).subscription, await second(elena))
+  await env.DB.prepare("UPDATE push SET created = 0").run()
   vi.mocked(fetch).mockImplementation(async (to) => new Response(null, { status: String(to instanceof Request ? to.url : to).endsWith("old") ? status : 201 }))
   await at("2027-04-13T16:30:00Z")
   expect(await left()).toEqual(["new"])
+})
+
+test("a phone just registered that Google does not know yet is kept, and the next run reaches it", async () => {
+  vi.setSystemTime(new Date("2027-04-13T16:29:55Z"))
+  const elena = await home()
+  await put((await browser("elena")).subscription, elena)
+  answer = 410
+  await at("2027-04-13T16:30:00Z")
+  expect(await left()).toEqual(["elena"])
+  answer = 201; sent = []
+  await at("2027-04-13T17:00:00Z")
+  await at("2027-04-13T17:30:00Z")
+  expect(sent).toHaveLength(1)
+})
+
+test("still unknown after an hour, it is forgotten", async () => {
+  vi.setSystemTime(new Date("2027-04-13T16:29:55Z"))
+  const elena = await home()
+  await put((await browser("elena")).subscription, elena)
+  answer = 410
+  await at("2027-04-13T16:30:00Z")
+  await at("2027-04-13T17:00:00Z")
+  expect(await left()).toEqual(["elena"])
+  await at("2027-04-13T17:30:00Z")
+  expect(await left()).toEqual([])
 })
 
 test("when the push service is down, the next run tries again, only where it failed", async () => {
@@ -104,7 +130,7 @@ test("when the push service is down, the next run tries again, only where it fai
 test("one broken registration does not stop the others", async () => {
   const elena = await home()
   await put((await browser("a-broken")).subscription, elena)
-  await put((await browser("b-good")).subscription, elena)
+  await put((await browser("b-good")).subscription, await second(elena))
   await env.DB.prepare("UPDATE push SET p256dh = 'AAAA' WHERE endpoint LIKE '%broken'").run()
   await at("2027-04-13T16:30:00Z")
   expect(sent.map((r) => r.url)).toEqual(["https://push.example/b-good"])
@@ -122,6 +148,16 @@ test("a phone registers for who is on it now, and can be taken off", async () =>
   expect(await left()).toEqual([])
 })
 
+test("a phone that comes with a new address leaves the old one, the person's other phone keeps its own", async () => {
+  const elena = await home(), bruno = await person(elena)
+  await put((await browser("elena")).subscription, elena)
+  await put((await browser("other")).subscription, await second(bruno))
+  await put((await browser("old")).subscription, bruno)
+  await put((await browser("new")).subscription, bruno)
+  await put((await browser("new")).subscription, bruno)
+  expect(await left()).toEqual(["elena", "new", "other"])
+})
+
 test("only who is in can register, and only a real registration", async () => {
   const elena = await home(), { subscription } = await browser("x")
   expect((await put(subscription)).status).toBe(401)
@@ -134,7 +170,7 @@ test("only who is in can register, and only a real registration", async () => {
 
 test("a run that is cut short leaves the others for the next one", async () => {
   const elena = await home()
-  for (const name of ["a", "b", "c"]) await put((await browser(name)).subscription, elena)
+  for (const name of ["a", "b", "c"]) await put((await browser(name)).subscription, await second(elena))
   vi.mocked(fetch).mockImplementation((to) => { sent.push(new Request(to as string)); return new Promise(() => {}) })
   void at("2027-04-13T16:30:00Z")
   await vi.waitFor(() => { expect(sent).toHaveLength(1) })

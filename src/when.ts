@@ -20,7 +20,7 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
   const near = new Intl.RelativeTimeFormat(lang, { numeric: "auto" }), one = lang === "fr" ? "1er" : lang === "pt-BR" ? "1º" : ""
   // the first of the month, before its name
   const written = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat(lang, { ...o, timeZone: "UTC" }); return (day: number) => { const s = f.format(day * DAY); return one ? s.replace(/\b1(?=\s\p{L})/u, one) : s } }
-  const long = written({ weekday: "long", day: "numeric", month: "long" }), weekday = written({ weekday: "long" }), date = written({ day: "numeric", month: "long" }), brief = written({ weekday: "short" }), number = written({ day: "numeric" })
+  const long = written({ weekday: "long", day: "numeric", month: "long" }), weekday = written({ weekday: "long" }), date = written({ day: "numeric", month: "long" }), brief = written({ weekday: "short" }), number = written({ day: "numeric" }), withYear = written({ day: "numeric", month: "long", year: "numeric" })
   const unit = (unit: string, o: Intl.NumberFormatOptions = {}) => { const f = new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "long", ...o }); return (n: number) => f.format(n) }
   const month = new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }), middle = (m: number) => Date.UTC(2026, m - 1, 15)
   const degrees = unit("celsius", { unitDisplay: "short", maximumFractionDigits: 0 }), clock = new Intl.DateTimeFormat(lang, { timeStyle: "short" })
@@ -28,10 +28,20 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
   return {
     /** "today", "4 days ago". */
     ago: (at: number, now = Date.now()) => near.format(days(at, now), "day"),
+    /** "today", "tomorrow", "in 4 days". */
+    ahead: (at: number, now = Date.now()) => near.format(Math.max(0, dayOf(at) - dayOf(now)), "day"),
     /** "Yesterday", "Friday 9 April". */
     day: (at: number, now = Date.now()) => first(days(at, now) >= -1 ? near.format(days(at, now), "day") : long(dayOf(at))),
     /** A day to come: "tomorrow", "Sunday", "30 April", and which of the three it is. */
     on: (day: number, today: number): [text: string, how: "near" | "week" | "date"] => (day - today < 2 ? [near.format(day - today, "day"), "near"] : day - today < 7 ? [weekday(day), "week"] : [date(day), "date"]),
+    /** "20 March", "2 July 2026" for another year. */
+    date: (day: number, today = day) => (Math.abs(day - today) > 300 ? withYear(day) : date(day)),
+    /** "October 2025". */
+    monthYear: written({ month: "long", year: "numeric" }),
+    /** "Friday 23 April". */
+    long,
+    /** "tomorrow", "in 9 days", "in 3 weeks". */
+    within: (day: number, today: number) => (day - today < 14 ? near.format(day - today, "day") : near.format(Math.round((day - today) / 7), "week")),
     /** "Fri", "9". */
     short: (day: number): [weekday: string, number: string] => [brief(day), number(day)],
     hours: unit("hour"), days: unit("day"),

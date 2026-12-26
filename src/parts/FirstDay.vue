@@ -13,13 +13,9 @@ function photographed(files: File[]): void { void addPhotos(files); void router.
 
 <template>
   <div class="page">
-    <p>{{ t.firstDay }}</p>
+    <p class="lead">{{ t.firstDay }}</p>
     <Camera ref="camera" from="camera" @photos="photographed" />
-    <Button @click="camera!.open()">{{ t.photograph }}</Button>
+    <Button class="part" @click="camera!.open()">{{ t.photograph }}</Button>
     <Button second @click="router.push('/add')">{{ t.searchName }}</Button>
   </div>
 </template>
-
-<style scoped>
-p { margin: var(--space-12) 0 var(--space-8); font: var(--lead); color: var(--ink2); }
-</style>

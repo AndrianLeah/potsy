@@ -42,28 +42,26 @@ async function install(): Promise<void> {
 
 <template>
   <div v-if="device === 'iphone'" class="page">
-    <h1>{{ t.reminders }}</h1>
-    <p class="lead">{{ t.remindersIphone }}</p>
-    <div>
-      <Row icon="share" :title="t.share" :detail="t.shareWhere" />
-      <Row icon="addbox" :title="t.addHome" :detail="t.addHomeWhere" />
-      <Row icon="plants" :title="t.openThere" :detail="t.openTherePin" />
+    <div class="half">
+      <h1>{{ t.reminders }}</h1>
+      <p class="lead">{{ t.remindersIphone }}</p>
+      <div>
+        <Row icon="share" :title="t.share" :detail="t.shareWhere" />
+        <Row icon="addbox" :title="t.addHome" :detail="t.addHomeWhere" />
+        <Row icon="plants" :title="t.openThere" :detail="t.openTherePin" />
+      </div>
     </div>
-    <PinBox :pin="pin" />
-    <Button second @click="stay">{{ t.stay }}</Button>
+    <div class="half">
+      <PinBox :pin="pin" />
+      <Button second @click="stay">{{ t.stay }}</Button>
+    </div>
   </div>
   <div v-else class="page">
     <h1>{{ t.install }}</h1>
     <p class="lead">{{ t.installAbout }}</p>
-    <Switch v-if="reader" class="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
-    <Button :class="{ first: !reader }" @click="install">{{ t.installNow }}</Button>
+    <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
+    <Button :class="{ part: !reader }" @click="install">{{ t.installNow }}</Button>
     <p v-if="byHand" role="status">{{ t.installByHand }}</p>
-    <Button second class="close" @click="stay">{{ t.stay }}</Button>
+    <Button second @click="stay">{{ t.stay }}</Button>
   </div>
 </template>
-
-<style scoped>
-.first { margin-top: var(--space-24); }
-.reader { margin-top: var(--space-8); }
-.close { margin-top: -4px; }
-</style>

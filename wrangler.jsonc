@@ -15,7 +15,7 @@
   "triggers": { "crons": ["*/30 * * * *"] },
   // The real ids are written here when the databases are created: they open nothing without the account.
   "d1_databases": [
-    { "binding": "DB", "database_name": "potsy", "database_id": "local", "migrations_dir": "migrations" },
-    { "binding": "PHOTOS", "database_name": "potsy-photos", "database_id": "local-photos", "migrations_dir": "migrations-photos" }
+    { "binding": "DB", "database_name": "potsy", "database_id": "218954ac-e9b5-467f-a313-bafb875bb2a7", "migrations_dir": "migrations" },
+    { "binding": "PHOTOS", "database_name": "potsy-photos", "database_id": "755ce8e0-41ff-40c8-bc30-c18f66b15feb", "migrations_dir": "migrations-photos" }
   ]
 }

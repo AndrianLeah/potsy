@@ -4,7 +4,8 @@ import { house, record } from "./house.ts"
 import { api } from "./session.ts"
 
 interface Waiting { id: string; plant: string; at: number }
-const KEPT = "photos", path = (id: string, small: boolean) => `/api/photo/${id}${small ? "?small" : ""}`
+const KEPT = "photos"
+export const path = (id: string, small: boolean) => `/api/photo/${id}${small ? "?small" : ""}`
 /** The bytes just made, for a browser that keeps nothing. */
 const made = new Map<string, Blob>()
 /** What an <img> can show, once for each photo. */
@@ -18,7 +19,7 @@ async function keep(at: string, blob: Blob): Promise<void> {
   await cache().then((c) => c?.put(at, new Response(blob, { headers: { "content-type": "image/jpeg" } }))).catch(() => { /* the phone is full: it stays in memory until it is sent */ })
 }
 /** Fails when the phone cannot say whether it has it. */
-async function bytes(id: string, small: boolean): Promise<Blob | undefined> {
+export async function bytes(id: string, small: boolean): Promise<Blob | undefined> {
   const at = path(id, small)
   return made.get(at) ?? (await (await caches.open("photos")).match(at))?.blob()
 }

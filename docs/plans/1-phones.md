@@ -168,7 +168,7 @@ There is no way to look inside Safari from a Windows PC, so the app reports by i
 
 - [x] Independent review of the branch; fix the real findings.
 - [x] With the owner's OK: private repository on GitHub, then two pull requests: the approved design and documents (`design/directions`), and this step with its pictures.
-- [ ] The owner signs Wrangler in (`npx wrangler login`), if it is not already. With their OK the database is created and the app deployed; then the owner runs `npm run keys` and `npx wrangler secret put SETUP_CODE`.
+- [ ] The owner runs `npm run setup`: it signs in to Cloudflare if needed, makes the databases, publishes the app, sets its keys, and gives the address and the setup code.
 - [ ] The owner opens the app on the Android phone, creates the home, switches on the fingerprint, signs out and enters again with it, then sends two invitations.
 - [ ] On each iPhone: open the link from the chat, write the name, enter, and use it in the browser first.
 - [ ] Then add it to the Home Screen and open it from the icon, with the PIN if it asks. Switch the reminders on, add a plant with a photo, then open the app with the network off, now and the next day. Note the iOS version from the phone's settings.

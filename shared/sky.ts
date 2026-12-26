@@ -8,6 +8,9 @@ const TYPICAL = 3.5, LIGHT = 13.3
 /** Below this, nothing really dries outside, but no pot stays wet forever. */
 const LEAST = 0.12
 
+/** Where a pot stands, as far as the weather goes: a place is one. */
+export type Spot = Pick<Place, "kind" | "rain"> & { /** In the open ground, where the rain counts for the water it brings. */ ground?: boolean }
+
 export interface Sky { clock: Clock; at(day: number): Weather | undefined; /** How many typical days that day counts for. */ typical(day: number, out: boolean): number }
 
 /** The usual water and light of a day of the year, for the days nobody measured: Milano in 2024 and 2025, turned round in the south. */
@@ -30,14 +33,14 @@ export function sky(rows: Iterable<Weather>, home: Pick<Home, "lat" | "tz">): Sk
 
 /** Where a pot stands: typical days since it was full, as counted at a moment, and until when it was surely still moist. */
 export interface Wear { at: number; x: number; lo: number }
-/** The same pot, later. Rain counts at the end of its day: 3 mm start to help, 10 fill the pot. */
-export function wear(from: Wear, until: number, place: Place | undefined, { clock, at, typical }: Sky): Wear {
-  const out = outside(place), wet = out && place!.rain === 1
+/** The same pot, later. Rain counts at the end of its day: 3 mm start to help, 10 fill a pot, and the ground takes back as many days as it got water for. */
+export function wear(from: Wear, until: number, spot: Spot | undefined, { clock, at, typical }: Sky): Wear {
+  const out = outside(spot), wet = out && spot!.rain === 1
   let { x, lo } = from
   for (let day = clock.day(from.at), begins = clock.start(day); begins < until && until > from.at; day++) {
     const ends = clock.start(day + 1), rain = wet && until >= ends ? at(day)?.rain ?? 0 : 0
     x += typical(day, out) * ((Math.min(ends, until) - Math.max(begins, from.at)) / (ends - begins))
-    if (rain >= 3) { x = rain >= 10 ? 0 : x * (1 - rain / 12); lo = Math.min(lo, x) }
+    if (rain >= 3) { x = spot!.ground ? Math.max(0, x - rain / TYPICAL) : rain >= 10 ? 0 : x * (1 - rain / 12); lo = Math.min(lo, x) }
     begins = ends
   }
   return { at: Math.max(from.at, until), x, lo }

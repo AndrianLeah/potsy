@@ -2,16 +2,16 @@ import { expect, test } from "vitest"
 import { TYPES, type Answer, type Place, type Plant, POTS, type Weather } from "../../shared/types.ts"
 import { baseOf } from "../../shared/base.ts"
 import { dayNumber, isoDay } from "../../shared/day.ts"
-import { askOf, dueDay, likely, replay, strip, why } from "../../shared/pot.ts"
+import { askOf, dueDay, likely, PLANNED, replay, strip, why } from "../../shared/pot.ts"
 import { sky } from "../../shared/sky.ts"
 
 const HOME = { lat: 45.46, tz: "Europe/Rome" }, FIRST = "2027-03-01", DAY = 86_400_000
 const weather = (w: (i: number) => Partial<Weather> = () => ({})): Weather[] => Array.from({ length: 200 }, (_, i) => ({ id: isoDay(dayNumber(FIRST) + i), rev: 1, et0: 3.5, rain: 0, radiation: 14, tmin: 12, tmax: 22, ...w(i) }))
 const plain = sky(weather(), HOME)
-const balcony: Place = { id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, position: 1, removed: 0 }
-const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Basilico", type: "mediterranean", place: "p", pot: "medium", species: null, wild: null, photo: null, ask: null, still: null, removed: 0, ...p })
+const balcony: Place = { id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, soil: null, position: 1, removed: 0 }
+const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Basilico", type: "mediterranean", place: "p", pot: "medium", species: null, wild: null, photo: null, ask: null, still: null, amount: null, ended: null, removed: 0, ...p })
 /** The answer given on day n at ten in the morning. */
-const said = (kind: Answer["kind"], n: number, more: Partial<Answer> = {}): Answer => ({ id: `${kind}${n}`, rev: 1, plant: "a", member: "e", kind, at: Date.parse(`${FIRST}T09:00:00Z`) + n * DAY, undone: 0, ...more })
+const said = (kind: Answer["kind"], n: number, more: Partial<Answer> = {}): Answer => ({ id: `${kind}${n}`, rev: 1, plant: "a", member: "e", kind, at: Date.parse(`${FIRST}T09:00:00Z`) + n * DAY, undone: 0, note: null, ...more })
 const look = (answers: Answer[], { p = plant(), where = balcony as Place | undefined, s = plain } = {}) => replay(answers, p, where, s)
 const today = (n: number) => dayNumber(FIRST) + n
 const due = (answers: Answer[], n: number, o: Parameters<typeof look>[1] = {}) => dueDay(look(answers, o), o.where ?? balcony, o.s ?? plain, today(n)) - today(0)
@@ -171,4 +171,15 @@ test("years of answers are replayed at once", () => {
   const all = Array.from({ length: 1000 }, (_, i) => said(i % 3 ? "watered" : "moist", i / 8, { id: String(i), at: said("watered", 0).at - i * 2 * DAY })), t = performance.now()
   look(all)
   expect(performance.now() - t).toBeLessThan(40)
+})
+
+test("the waterings planned for a holiday start the days again, and teach nothing", () => {
+  const before = [said("watered", 0), said("watered", 6), said("watered", 12), said("watered", 18)], known = look(before)
+  const planned = [said("all", 20, { note: PLANNED }), said("all", 22, { note: PLANNED }), said("all", 24, { note: PLANNED })]
+  const back = look([...before, ...planned])
+  expect(back.belief).toEqual(known.belief); expect(back.learnt).toBe(known.learnt)
+  expect(back.since).toBe(planned.at(-1)!.at)
+  // nobody saw the day of the last one either
+  expect(look([...before, ...planned, said("watered", 27)]).belief).toEqual(known.belief)
+  expect(look([...before, ...planned, said("watered", 27), said("watered", 30)]).learnt).toBe(known.learnt + 1)
 })
