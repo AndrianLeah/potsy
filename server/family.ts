@@ -1,10 +1,6 @@
 // Who is in, on which phones, and how to take one out. Only the screen that shows it asks: it is nobody else's business.
+import type { Family } from "../shared/types.ts"
 import { type Call, type Handler, type Me, read, Refused, signedIn } from "./http.ts"
-
-export interface Family {
-  invites: { id: string; name: string; role: Me["role"]; expires: number }[]
-  devices: { id: string; member: string; device: string; seen: number; /** The one that asks. */ here: boolean }[]
-}
 
 const adult = (c: Call): Me => { const me = signedIn(c); if (me.role !== "adult") throw new Refused(403, "adults-only"); return me }
 const idOf = async (c: Call) => String((await read(c)).id ?? "")

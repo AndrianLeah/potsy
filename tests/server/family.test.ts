@@ -3,7 +3,7 @@ import { createScheduledController } from "cloudflare:test"
 import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import worker from "../../server/index.ts"
-import type { Family } from "../../server/family.ts"
+import type { Family } from "../../shared/types.ts"
 import { browser } from "./browser.ts"
 import { call } from "./call.ts"
 import { cookieOf, DAY, home, invite, me, person, post } from "./people.ts"
@@ -34,7 +34,7 @@ async function evening(cookie: string): Promise<string[]> {
 test("an adult sees the invitations nobody has used and everyone's devices, a young person their own devices", async () => {
   const elena = await home(), bruno = await person(elena), paolo = await person(elena, "Paolo", "young"), pc = await second(elena)
   await invite(elena, "Marta", "young")
-  const seen = await family(pc), [, now] = [0, Date.now()]
+  const seen = await family(pc), now = Date.now()
   expect(seen.invites).toEqual([{ id: expect.any(String), name: "Marta", role: "young", expires: now + 7 * DAY }])
   expect(seen.devices.map(({ id, ...d }) => d)).toEqual(expect.arrayContaining([
     { member: await idOf(elena), device: "Android", seen: now, here: false }, { member: await idOf(elena), device: "Computer", seen: now, here: true },

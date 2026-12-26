@@ -68,5 +68,4 @@ async function remove(): Promise<void> {
 </template>
 
 <style scoped>
-.bad { color: var(--bad); align-self: flex-start; }
 </style>

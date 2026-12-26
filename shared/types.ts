@@ -33,3 +33,9 @@ export interface Exchange {
   /** Ids of changes that were not accepted. */
   refused: string[]
 }
+
+/** Who is on the way in, and on which devices everyone is: only for the screen that shows it. */
+export interface Family {
+  invites: { id: string; name: string; role: Member["role"]; expires: number }[]
+  devices: { id: string; member: string; device: string; seen: number; /** The one that asks. */ here: boolean }[]
+}

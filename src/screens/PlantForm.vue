@@ -88,5 +88,4 @@ async function remove(): Promise<void> {
 
 <style scoped>
 .photo-link { align-self: flex-start; }
-.bad { align-self: flex-start; color: var(--bad); }
 </style>

@@ -77,7 +77,7 @@ export async function openHouse(): Promise<House> {
     async person(name, { kind = "android", role = "adult", more } = {}) {
       const made = await house.device(kind, more), { page } = made, [first] = people.values(), known = people.get(name)
       const ask = async (from: Page, path: string, data: object) => { const r = await from.request.post(path, { data }); if (!r.ok()) throw new Error(`${path}: ${await r.text()}`); return (await r.json()) as Record<string, string> }
-      const who = { name, device: kind, lang: "it" }
+      const who = { name, device: { iphone: "iPhone", android: "Android", computer: "Computer" }[kind], lang: "it" }
       if (!first) await ask(page, "/api/home", { setup: SETUP, ...who })
       else if (known) await ask(page, "/api/pin/use", { pin: (await ask(known, "/api/pin", {})).pin, ...who })
       else await ask(page, "/api/join", { invite: (await ask(first, "/api/invite", { name, role })).link!.split("/").at(-1), ...who })

@@ -10,6 +10,7 @@ import Install from "./screens/Install.vue"
 import Join from "./screens/Join.vue"
 import Names from "./screens/Names.vue"
 import NewHome from "./screens/NewHome.vue"
+import Person from "./screens/Person.vue"
 import Place from "./screens/Place.vue"
 import PlaceForm from "./screens/PlaceForm.vue"
 import Plant from "./screens/Plant.vue"
@@ -39,6 +40,7 @@ export const router = createRouter({
     { path: "/place/:id/edit", component: PlaceForm },
     { path: "/area", component: Area, meta: { tab: "home" } },
     { path: "/family", component: Family, meta: { tab: "home" } },
+    { path: "/family/:id", component: Person, meta: { tab: "home" } },
     { path: "/settings", component: Settings, meta: { tab: "home" } },
     { path: "/sources", component: Sources, meta: { tab: "home" } },
     { path: "/enter", component: Enter },

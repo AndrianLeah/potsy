@@ -95,6 +95,8 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 /* its line is there before its words are */
 .page .lead { min-height: 1lh; font: var(--lead); }
 .page p[role="alert"]:not(.lead) { color: var(--bad); }
+/* what takes something away */
+.page .bad { align-self: flex-start; color: var(--bad); }
 /* in a group what is to be read stands off what is above it, but not off the group's name */
 .page section > :not(header) + p { margin-top: var(--space-12); }
 .credit { align-self: flex-start; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font: var(--small); color: var(--ink2); text-decoration: underline; text-underline-offset: 3px; }
