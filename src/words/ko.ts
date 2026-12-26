@@ -48,7 +48,7 @@ export default {
   pair: (a: string, b: string) => `${a}, ${b}`,
   count: {
     toCheck: (n: number) => `확인할 식물 ${n}개`,
-    learnt: (n: number) => `물 준 기록 ${n}번에서 배웠어요.`,
+    learnt: (n: number) => `물을 ${n}번 준 기록에서 배웠어요.`,
     more: (n: number) => `그 밖에 ${n}개`,
     plants: (n: number) => `식물 ${n}개`,
     people: (n: number) => `${n}명`,

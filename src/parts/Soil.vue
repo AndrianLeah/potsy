@@ -34,7 +34,7 @@ const name = (day: number): [string, string] => { const word = when.on(day, toda
         <Fact v-if="reason.weather" :label="outside(look.place) ? t.weatherOut : t.weatherIn" :value="when.more(reason.weather)" />
         <Fact :label="t.inAll" :value="when.days(reason.total)" />
       </div>
-      <p>{{ look.soil.learnt ? `${t.count.learnt(look.soil.learnt)} ${t.learntHow}` : t.learntNone }}</p>
+      <p>{{ look.soil.learnt ? `${t.count.learnt(look.soil.learnt)} ${t.learntHow}`.replace("。 ", "。") : t.learntNone }}</p>
       <p v-if="!look.plant.type">{{ t.learntNoType }}</p>
       <WeatherBy v-if="reason.weather" />
     </Sheet>

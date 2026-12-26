@@ -133,7 +133,7 @@ const it = {
   tonight: (degrees: string) => `Stanotte ${degrees}`,
   shelter: (names: string) => `Porta dentro o copri: ${names}`,
   hotDay: (degrees: string) => `Domani ${degrees}`,
-  canWait: (names: string) => `Possono aspettare: ${names}`,
+  canWait: (names: string) => `Nessuna fretta per: ${names}`,
   limit: (hour: string) => `Gli altri vedranno dopo le ${hour}`,
   addPhoto: "Aggiungi una foto",
   changePhoto: "Cambia la foto",

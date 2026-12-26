@@ -14,7 +14,9 @@ const here = (at: number) => { const d = new Date(at); return Date.UTC(d.getFull
 
 /** Days, hours and degrees in words: every browser knows them in every language. `dayOf` counts the days where the home is. */
 export function dates(lang: string, dayOf: (at: number) => number = here) {
-  const near = new Intl.RelativeTimeFormat(lang, { numeric: "auto" }), written = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat(lang, { ...o, timeZone: "UTC" }); return (day: number) => f.format(day * DAY) }
+  const near = new Intl.RelativeTimeFormat(lang, { numeric: "auto" }), one = lang === "fr" ? "1er" : lang === "pt-BR" ? "1º" : ""
+  // the first of the month, before its name
+  const written = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat(lang, { ...o, timeZone: "UTC" }); return (day: number) => { const s = f.format(day * DAY); return one ? s.replace(/\b1(?=\s\p{L})/u, one) : s } }
   const long = written({ weekday: "long", day: "numeric", month: "long" }), weekday = written({ weekday: "long" }), date = written({ day: "numeric", month: "long" }), brief = written({ weekday: "short" }), number = written({ day: "numeric" })
   const unit = (unit: string, o: Intl.NumberFormatOptions = {}) => { const f = new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "long", ...o }); return (n: number) => f.format(n) }
   const degrees = unit("celsius", { unitDisplay: "short", maximumFractionDigits: 0 }), clock = new Intl.DateTimeFormat(lang, { timeStyle: "short" })

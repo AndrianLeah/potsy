@@ -134,7 +134,7 @@ export default {
   tonight: (degrees: string) => `Cette nuit ${degrees}`,
   shelter: (names: string) => `À rentrer ou couvrir : ${names}`,
   hotDay: (degrees: string) => `Demain ${degrees}`,
-  canWait: (names: string) => `Peuvent attendre : ${names}`,
+  canWait: (names: string) => `Rien ne presse\u00a0: ${names}`,
   limit: (hour: string) => `Les autres le verront après ${hour}`,
   addPhoto: "Ajouter une photo",
   changePhoto: "Changer la photo",

@@ -51,7 +51,7 @@ export default {
   pair: (a: string, b: string) => `${a}, ${b}`,
   count: {
     toCheck: (n: number) => `${n} ${f(n, "roślina", "rośliny", "roślin")} do sprawdzenia`,
-    learnt: (n: number) => `Uczę się z ${n} ${f(n, "podlania", "podlań")}.`,
+    learnt: (n: number) => `Uczę się na podstawie ${n} ${f(n, "podlania", "podlań")}.`,
     more: (n: number) => `jeszcze ${n}`,
     plants: (n: number) => `${n} ${f(n, "roślina", "rośliny", "roślin")}`,
     people: (n: number) => `${n} ${f(n, "osoba", "osoby", "osób")}`,
@@ -134,7 +134,7 @@ export default {
   tonight: (degrees: string) => `Dziś w nocy ${degrees}`,
   shelter: (names: string) => `Schowaj lub okryj: ${names}`,
   hotDay: (degrees: string) => `Jutro ${degrees}`,
-  canWait: (names: string) => `Mogą poczekać: ${names}`,
+  canWait: (names: string) => `Bez pośpiechu: ${names}`,
   limit: (hour: string) => `Inni zobaczą to po ${hour}`,
   addPhoto: "Dodaj zdjęcie",
   changePhoto: "Zmień zdjęcie",

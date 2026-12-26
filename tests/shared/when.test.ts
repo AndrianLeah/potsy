@@ -60,6 +60,23 @@ test("numbers of days, differences and degrees", () => {
   expect(dates("ja").short(dayNumber("2027-04-09"))).toEqual(["金", "9日"])
 })
 
+test("the first of the month has its own form in French and in Brazil", () => {
+  const today = dayNumber("2027-04-13"), on = (lang: string, day: string) => dates(lang).on(dayNumber(day), today)[0]
+  expect([on("fr", "2027-05-01"), on("fr", "2027-05-11"), on("fr", "2027-05-21")]).toEqual(["1er mai", "11 mai", "21 mai"])
+  expect([on("pt-BR", "2027-05-01"), on("pt-BR", "2027-05-31"), on("it", "2027-05-01")]).toEqual(["1º de maio", "31 de maio", "1 maggio"])
+  expect(dates("fr").day(new Date("2027-05-01T08:00").getTime(), new Date("2027-05-13T08:00").getTime())).toBe("Samedi 1er mai")
+  expect(dates("fr").short(dayNumber("2027-05-01"))[1]).toBe("1")
+})
+
+test("one o'clock is singular in Spanish and Portuguese", async () => {
+  for (const [lang, one, two] of [["es", "la 1:00", "las 2:00"], ["pt-BR", "da 01:00", "das 02:00"]] as const) {
+    const w = (await import(`../../src/words/${lang}.ts`) as { default: Words }).default
+    expect(w.limit(one.split(" ")[1]!)).toContain(one)
+    expect(w.limit(two.split(" ")[1]!)).toContain(two)
+    expect(w.limit("13:00")).toMatch(/(las|das) 13:00/)
+  }
+})
+
 test("every language can say on which day to check", async () => {
   for (const lang of LANGS) {
     const w = (await import(`../../src/words/${lang}.ts`) as { default: Words }).default, { on } = dates(lang), today = dayNumber("2027-04-13")
