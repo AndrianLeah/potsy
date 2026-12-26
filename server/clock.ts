@@ -75,7 +75,7 @@ export async function warn(env: Env, at: number): Promise<void> {
   const news = [
     ...inCold.filter((p) => !goesOn(told.get(p.id)?.day, night, sky, (w) => w.tmin < shelterOf(p))).map((p) => ({ id: p.id, day: night, at })),
     ...(hot && !goesOn(told.get("heat")?.day, tomorrow, sky, (w) => w.tmax >= HOT) ? [{ id: "heat", day: tomorrow, at }] : []),
-  ].filter((n) => told.get(n.id)?.day !== n.day)
+  ]
   if (news.length) await env.DB.batch(news.map((n) => env.DB.prepare("INSERT OR REPLACE INTO warning (id, day, at) VALUES (?, ?, ?)").bind(n.id, n.day, n.at)))
   for (const n of news) told.set(n.id, n)
 

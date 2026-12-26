@@ -48,15 +48,15 @@ export function leaningOf(place: string | undefined, but = ""): number {
 }
 
 export const looks = computed(() => {
-  const s = sky.value, day = today.value, out = new Map<string, Look>()
+  const s = sky.value, day = today.value, dawn = s.clock.start(day), out = new Map<string, Look>()
   for (const plant of plants.value) {
     const place = placeOf(plant), list = answers.value.get(plant.id) ?? [], near = alone.value.get(plant.id)!.learnt < NEW ? leaningOf(place?.id, plant.id) : 0
     const soil = near ? soilOf("near", list, plant, place, near) : alone.value.get(plant.id)!
     // as it was this morning: what someone answers does not move the row, nor take it away
-    const before = list.filter((a) => s.clock.day(a.at) < day), morning = before.length === list.length ? soil : soilOf("before", before, plant, place, near)
+    const before = list.filter((a) => a.at < dawn), morning = before.length === list.length ? soil : soilOf("before", before, plant, place, near)
     out.set(plant.id, once(`look ${plant.id}`, [s, day, plant, place, soil, morning, ...list], () => ({
       plant, place, soil, due: dueDay(soil, place, s, day), listed: dueDay(morning, place, s, day) <= day, chance: likely(morning, place, s, day),
-      said: list.find((a) => s.clock.day(a.at) >= day && (a.kind === "watered" || a.kind === "all" || a.kind === "moist")),
+      said: list.find((a) => a.at >= dawn && (a.kind === "watered" || a.kind === "all" || a.kind === "moist")),
     })))
   }
   return out

@@ -76,8 +76,8 @@ test("rain has watered it: no message", async () => {
 })
 
 test("answered today, or taken away, it is not in it; a watering taken back does not count", async () => {
-  await plant("Ficus", null, null); await plant("Menta", null, null); await plant("Salvia", 0, 5); await plant("Timo", 0, 5); await plant("Alloro", null, null)
-  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Ficus, kind: "moist", at: Date.now() } }, { table: "plant", id: ids.Menta!, set: { removed: 1 } })
+  await plant("Ficus", null, null); await plant("Menta", null, null); await plant("Salvia", 0, 5); await plant("Timo", 0, 5); await plant("Alloro", null, null); await plant("Edera", 9, 5)
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Edera, kind: "moist", at: Date.now() } }, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Ficus, kind: "moist", at: Date.now() } }, { table: "plant", id: ids.Menta!, set: { removed: 1 } })
   await env.DB.prepare("UPDATE answer SET undone = 1 WHERE plant = ?").bind(ids.Timo).run()
   await at("2027-04-13T16:30:00Z")
   expect((await said()).body).toBe("Alloro e Timo")
@@ -136,7 +136,6 @@ test("'Later' in the evening: at half past eleven at most, never the next day; a
   await env.DB.prepare("UPDATE member SET remind_at = '22:30'").run()
   await at("2027-04-13T20:30:00Z")
   expect(sent).toHaveLength(1)
-  await later(await person(elena))
   await at("2027-04-13T21:00:00Z")
   await later()
   await at("2027-04-13T21:30:00Z")
@@ -144,6 +143,13 @@ test("'Later' in the evening: at half past eleven at most, never the next day; a
   vi.setSystemTime(new Date("2027-04-13T21:40:00Z")); await later()
   await at("2027-04-13T22:00:00Z"); await at("2027-04-14T00:00:00Z")
   expect(sent).toHaveLength(2)
+  // the run of half past eleven did not come: after midnight it is too late
+  await at("2027-04-14T20:30:00Z"); await later()
+  await at("2027-04-14T22:00:00Z")
+  expect(sent).toHaveLength(3)
+  await at("2027-04-15T20:30:00Z"); await later(await person(elena))
+  await at("2027-04-15T21:30:00Z")
+  expect(sent).toHaveLength(4)
 })
 
 test("cold to come: in the afternoon, the plants outside that cannot stand it, once for the whole spell", async () => {

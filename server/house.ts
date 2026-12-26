@@ -2,7 +2,7 @@
 import { baseOf } from "../shared/base.ts"
 import { DAY, isoDay } from "../shared/day.ts"
 import { firstDay } from "../shared/pot.ts"
-import { type Sky, sky as skyOf, type Wear, wear } from "../shared/sky.ts"
+import { type Sky, sky as skyOf, wear } from "../shared/sky.ts"
 import type { Answer, Place, Plant, Weather } from "../shared/types.ts"
 import type { Env } from "./env.ts"
 
@@ -28,7 +28,5 @@ export function isDue({ sky, today, places, last }: House, plant: Plant): boolea
   const place = plant.place ? places.get(plant.place) : undefined, l = last.get(plant.id) ?? {}
   const watered = Math.max(l.watered ?? 0, l.all ?? 0), moist = l.moist ?? 0
   if (!watered && !moist) return true
-  let from: Wear = { at: watered || moist, x: 0, lo: 0 }
-  if (watered && moist > watered) { from = wear(from, moist, place, sky); from.lo = from.x }
-  return firstDay(from, plant.ask ?? baseOf(plant, place).days, place, sky, today + 1) <= today
+  return firstDay(wear({ at: watered || moist, x: 0, lo: 0 }, Math.max(watered, moist), place, sky), plant.ask ?? baseOf(plant, place).days, place, sky, today + 1) <= today
 }
