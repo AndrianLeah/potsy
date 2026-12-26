@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { visits } from "../../shared/away.ts"
 import { outside } from "../../shared/base.ts"
 import { dayNumber, isoDay } from "../../shared/day.ts"
-import { asksOf, baseThen } from "../../shared/pot.ts"
+import { asksOf, baseThen, PLANNED } from "../../shared/pot.ts"
 import type { Change, Plant } from "../../shared/types.ts"
 import { first } from "../when.ts"
 import { t } from "../words/index.ts"
@@ -31,9 +31,11 @@ const plan = computed(() => {
   return is ? visits([...looks.value.values()].map((l) => ({ id: l.plant.id, ask: ask(l), spot: l.soil.spot })), is.from, is.to, sky.value) : { days: [], of: new Map<string, number[]>() }
 })
 export interface Thirsty { plant: Plant; days: number[]; /** Rain may spare the visit. */ rain: boolean }
+/** Whether it was already here on that day: of one that came later nobody can have watered it. */
+const here = (plant: string, day: number) => (answers.value.get(plant) ?? []).some((a) => sky.value.clock.day(a.at) <= day)
 /** Those that do not last, and the days still to come on which they want water. */
 export const thirsty = computed(() => plants.value.flatMap((plant): Thirsty[] => {
-  const days = plan.value.of.get(plant.id)?.filter((d) => phase.value === "back" || d >= today.value), place = placeOf(plant)
+  const days = plan.value.of.get(plant.id)?.filter((d) => (phase.value === "back" ? here(plant.id, d) : d >= today.value)), place = placeOf(plant)
   return days?.length ? [{ plant, days, rain: place?.rain === 1 && outside(place) }] : []
 }))
 /** Whether to ask, now that they are back, if someone came by. */
@@ -51,6 +53,6 @@ export const save = (from: number | undefined, to: number | undefined): Change =
 export function back(watered: boolean): Change[] {
   const { from, to } = trip.value!, begins = sky.value.clock.start(from), ends = sky.value.clock.start(to)
   const told = ({ id }: Plant) => (answers.value.get(id) ?? []).some((a) => a.at >= begins && a.at < ends && (a.kind === "watered" || a.kind === "all"))
-  const came = watered ? thirsty.value.filter((p) => !told(p.plant)).flatMap((p) => p.days.map((d): Change => ({ table: "answer", id: crypto.randomUUID(), add: true, set: { plant: p.plant.id, kind: "all", at: sky.value.clock.start(d) + 18 * 3_600_000 } }))) : []
+  const came = watered ? thirsty.value.filter((p) => !told(p.plant)).flatMap((p) => p.days.map((d): Change => ({ table: "answer", id: crypto.randomUUID(), add: true, set: { plant: p.plant.id, kind: "all", note: PLANNED, at: sky.value.clock.start(d) + 18 * 3_600_000 } }))) : []
   return [...came, save(undefined, undefined)]
 }

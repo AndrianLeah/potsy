@@ -35,6 +35,9 @@ test("what the app knows moves the causes, and says why", () => {
   // what the finger says today is worth more than three weeks of answers
   expect(first("limp", "dry", { looks: 5, moist: 5 })!.cause).toBe("dry")
   expect(first("limp", "wet", { waters: 4, late: 4 })!.cause).toBe("wet")
+  // no hot afternoon in winter
+  expect(causes("limp", "moist", { ...NONE, winter: true }).map((c) => c.cause)).not.toContain("heat")
+  expect(causes("limp", "moist", { ...NONE, winter: false }).map((c) => c.cause)).toContain("heat")
   // the air of a room is not that of a balcony
   expect(causes("tips", "none", { ...NONE, out: true }).map((c) => c.cause)).not.toContain("air")
 })
@@ -84,6 +87,8 @@ test("a trouble waits for an answer, and what it was taken for changes when this
   expect(ask(told)).toBeGreaterThan(ask(water) * 1.05)
   expect(ask([...told, answer("better", 1)])).toBe(ask(told))
   expect(ask([...told, answer("same", 1)])).toBe(ask(water))
+  // "as before" is said of the last trouble, and only about that
+  expect(ask([...told, answer("better", 10), answer("trouble", 8, "yellow.old.age"), answer("same", 1)])).toBe(ask(told))
   expect(ask([...water, answer("trouble", 15, "limp.dry.dry")])).toBeLessThan(ask(water) * 0.95)
   expect(ask([...water, answer("trouble", 15, "spots.splash.splash")])).toBe(ask(water))
 })

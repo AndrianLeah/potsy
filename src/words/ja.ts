@@ -156,7 +156,6 @@ export default {
   hotDay: (degrees: string) => `明日は${degrees}`,
   canWait: (names: string) => `待っても大丈夫：${names}`,
   leaving: "明日から留守にします",
-  leavingAbout: "まだ待てる植物も、土が湿っていなければ水をあげてください",
   limit: (hour: string) => `ほかの人に見えるのは${hour}以降`,
   addPhoto: "写真を追加",
   changePhoto: "写真を変更",

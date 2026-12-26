@@ -7,6 +7,7 @@ import Group from "../parts/Group.vue"
 import PlantRow from "../parts/PlantRow.vue"
 import Pot from "../parts/Pot.vue"
 import Row from "../parts/Row.vue"
+import { overText, pastIn } from "../store/garden.ts"
 import { binned, places, plants, plantsIn, unknown } from "../store/home.ts"
 import { session } from "../store/session.ts"
 import { t } from "../words/index.ts"
@@ -19,6 +20,8 @@ const groups = computed(() => {
   return [...places.value.map((p) => [p.id, p.name] as const), ["", places.value.length ? t.noPlace : ""] as const]
     .map(([id, name]) => ({ id, name, plants: (plantsIn.value.get(id) ?? []).filter((p) => plain(p.name).includes(word)) })).filter((g) => g.plants.length)
 })
+/** Those of a place are on its page. */
+const lost = computed(() => pastIn(""))
 const used = computed(() => places.value.filter((p) => plantsIn.value.has(p.id)).length)
 </script>
 
@@ -40,6 +43,7 @@ const used = computed(() => places.value.filter((p) => plantsIn.value.has(p.id))
       <p v-if="!groups.length" role="status">{{ t.noneFound }}</p>
     </template>
     <FirstDay v-else-if="!unknown" />
+    <Group v-if="lost.length" :title="t.pastHere"><PlantRow v-for="p in lost" :key="p.id" :plant="p" :detail="overText(p)" /></Group>
     <Row v-if="binned.length && session.me?.role === 'adult'" icon="bin" :title="t.bin" :detail="t.count.plants(binned.length)" to="/bin" />
   </div>
 </template>

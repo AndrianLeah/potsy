@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
 import { COMMON } from "../../shared/common.ts"
-import { CROPS, clashes, cropOf, paceOf, stageOf, took, windows } from "../../shared/crops.ts"
+import { CROPS, clashes, cropOf, outFrom, paceOf, stageOf, took, windows } from "../../shared/crops.ts"
 import { dayNumber as d, isoDay } from "../../shared/day.ts"
 import { baseThen, replay } from "../../shared/pot.ts"
 import { sky } from "../../shared/sky.ts"
@@ -36,6 +36,20 @@ test("no window is upside down, empty or far away, wherever the home is", () => 
   // in the south the spring is in September
   expect(show("Solanum lycopersicum", SYDNEY, "2027-07-01")[0]!.slice(4, 11)).toBe("2027-06")
   expect(show("Solanum lycopersicum", at(-45, 262, 275, 144), "2027-07-01")[1]!.slice(4, 11)).toBe("2027-10")
+})
+
+test("a seedling has a day to go out that comes, also when it is late: none waits in its pot for the next year", () => {
+  const out = (species: string, sown: string, home = MILANO) => isoDay(outFrom(CROPS[species]!, home, d(sown)))
+  expect(out("Solanum lycopersicum", "2027-03-06")).toBe("2027-04-10")
+  // the time to do it has begun: three weeks after the seed
+  expect(out("Lactuca sativa", "2027-03-10")).toBe("2027-03-31")
+  // too late for this year's, too early for the next: as soon as it can
+  expect(out("Solanum lycopersicum", "2027-05-25")).toBe("2027-06-15")
+  expect(out("Lactuca sativa", "2027-05-01")).toBe("2027-05-22")
+  for (const home of [MILANO, HELSINKI, SYDNEY, at(-45, 262, 275, 144)]) for (const [name, crop] of Object.entries(CROPS)) for (let day = d("2027-01-01"); crop.bed && day < d("2028-01-01"); day += 9) {
+    const wait = outFrom(crop, home, day) - day
+    expect(wait, `${name} ${isoDay(day)}`).toBeGreaterThanOrEqual(21); expect(wait, `${name} ${isoDay(day)}`).toBeLessThanOrEqual(90)
+  }
 })
 
 const NOON = (iso: string) => Date.parse(`${iso}T10:00:00Z`)

@@ -21,7 +21,7 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 | Which plants are crops? | Those with a row in `shared/crops.ts`: about 30 vegetables and herbs that live one season. All others stay as they are |
 | A calendar for which climate? | Windows are weeks from the last frost in spring and the first in autumn, as universities write them, so they fit any place. The dates come from 20 years of lowest temperatures there |
 | Which last frost? | "Usually" is the middle one of the 20 years. What does not bear frost waits for the one that was later in only 1 year out of 10. Where it hardly ever freezes, half February and half December stand in (turned round in the south) |
-| And if this year is different? | With a colder night in the forecast than the plant bears, the row says to wait |
+| And if this year is different? | With a colder night in the forecast than the plant bears, the row says to wait. Who was not planted out in time can still be: the row stays, and a seed sown late goes out after three weeks |
 | When is it ready? | Days from the source, counted slower in the cold months, when little grows. A crop picked here before corrects them for the next one |
 | How does a crop drink in the ground? | From FAO's values: what the soil holds, how deep the roots are at that age, how much the crop takes. In pots as before. Soil is loam until someone says otherwise |
 | And the rain, in the ground? | It takes back as many days as it gives water. In a pot 10 mm are still enough to fill it |
@@ -31,8 +31,8 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 | "12 plants", "2 rows" | Free words of up to 20 letters, only for crops |
 | Who sets the holiday? | An adult. The dates are shared, and work offline |
 | Which days on the helper's list? | As few visits as possible: a plant that would not last until the next visit is watered on this one |
-| "Remind me on Friday" | No button: the evening before leaving, the daily reminder asks to water also who could wait, unless the soil is still moist (a cactus needs nothing more). While everyone is away no reminder comes; frost and heat still do |
-| And the learning, after a holiday? | On return Today asks if someone watered them. "Yes" writes the waterings of the list, so a pot does not seem to have lasted two weeks |
+| "Remind me on Friday" | No button: the evening before leaving, the daily reminder names those that would not last until the return, the same as on Today. A cactus is not among them unless it is its time. While everyone is away no reminder comes; frost and heat still do |
+| And the learning, after a holiday? | On return Today asks if someone watered them. "Yes" writes the waterings of the list with the note "away", so a pot does not seem to have lasted two weeks. Nobody saw the soil, so they teach nothing |
 | What does "something wrong" know? | The symptom, one question about it, and what the app has: how often the soil was still moist, how late it was watered, cold nights, heat, sun, lime, a new pot, the season, a pot that dries differently |
 | Does it change anything? | "Too much water" makes the app wait longer with that pot, "too little" shorter, until someone says it did not help |
 | And then? | After two weeks Today asks "better?". If not, that cause is out and the next one comes first |

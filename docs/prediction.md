@@ -15,7 +15,7 @@ It asks when the chance of being dry passes 50%: 35% for plants that suffer when
 
 - **Why this date:** base, this pot, weather, each in days.
 - **Unlike itself:** a pot that dries much faster or slower than it used to gets a remark (pot too small, water not draining).
-- **Holidays:** which plants will dry out between two dates, and on which days someone has to come by, as few as possible: whoever would not last until the next visit is watered on this one. It counts from the evening before they leave, with a crop as old as it will be then. After the return, "someone watered" writes those days down as done.
+- **Holidays:** which plants will dry out between two dates, and on which days someone has to come by, as few as possible: whoever would not last until the next visit is watered on this one. It counts from the evening before they leave, with a crop as old as it will be then. After the return, "someone watered" writes those days down as done: the count starts again from them, but nothing is learnt, since nobody saw the soil.
 - **A trouble:** after "too much water" a pot waits as those that like to dry out do, after "too little" it is asked about sooner, until someone says it did not help ([trouble.md](research/trouble.md)).
 - **How sure it is:** after how many answers, in words.
 

@@ -1,8 +1,13 @@
 import { expect, test } from "vitest"
-import { visits } from "../../shared/away.ts"
+import { visits, waits } from "../../shared/away.ts"
 import { dayNumber as d, isoDay } from "../../shared/day.ts"
 import { sky } from "../../shared/sky.ts"
 import type { Weather } from "../../shared/types.ts"
+
+test("cacti and succulents are not watered in advance", () => {
+  expect(waits({ type: "succulent", species: null })).toBe(true); expect(waits({ type: null, species: "Aloe vera" })).toBe(true)
+  expect(waits({ type: "herb", species: null })).toBe(false); expect(waits({ type: null, species: null })).toBe(false); expect(waits({ type: "herb", species: "constructor" })).toBe(false)
+})
 
 const HOME = { lat: 45.46, tz: "Europe/Rome" }, OUT = { kind: "balcony", rain: 0 } as const, WET = { kind: "balcony", rain: 1 } as const
 /** Forty days of typical weather, in which a day counts for a day. */

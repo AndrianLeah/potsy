@@ -58,7 +58,7 @@ async function learnFrost(env: Env, home: { lat: number; lon: number; tz: string
       latitude: String(home.lat), longitude: String(home.lon), start_date: `${before - YEARS}-01-01`, end_date: `${before - 1}-12-31`, daily: "temperature_2m_min", timezone: home.tz,
     })
     // not whole: another time
-    if (!Array.isArray(daily?.time) || !Array.isArray(daily.temperature_2m_min) || daily.time.length < YEARS * 365) return
+    if (!Array.isArray(daily?.time) || !Array.isArray(daily.temperature_2m_min) || daily.time.length < YEARS * 365 || daily.temperature_2m_min.filter((t) => typeof t === "number").length < YEARS * 330) return
     const { last, late, first } = frosts(daily.time as string[], daily.temperature_2m_min as (number | null)[], home.lat < 0)
     await env.DB.batch([
       env.DB.prepare("UPDATE counter SET rev = rev + 1"),

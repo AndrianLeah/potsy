@@ -70,6 +70,10 @@ test("the evening before, away, and back: one tap each, and the plan becomes wha
   await sent(elena)
   expect((await answers()).answer.filter((a) => a.kind === "all").map((a) => a.plant).sort()).toEqual([basil])
 
+  // a pot that comes to the house while they are away
+  const late = crypto.randomUUID()
+  await tell(elena, add("plant", { name: "Menta", type: "herb", species: "Mentha spicata", place: balcony, pot: "small" }, late), add("answer", { plant: late, kind: "moist", at: at("2026-07-18") }))
+
   await day("2026-07-12")
   await elena.getByText("Siete via fino al 20 luglio").waitFor()
 
@@ -81,6 +85,9 @@ test("the evening before, away, and back: one tap each, and the plan becomes wha
   await sent(elena)
   const { answer, home } = await answers(), came = answer.filter((a) => a.kind === "all" && a.at > at("2026-07-10"))
   expect(came.length).toBeGreaterThan(0)
-  expect(came.every((a) => a.plant === basil && a.at < at("2026-07-20"))).toBe(true)
+  // nobody saw the soil: the app learns nothing from them
+  expect(came.every((a) => a.note === "away")).toBe(true)
+  expect(came.every((a) => a.at < at("2026-07-20"))).toBe(true); expect(new Set(came.map((a) => a.plant))).not.toContain(cactus)
+  expect(came.filter((a) => a.plant === late && a.at < at("2026-07-17"))).toEqual([])
   expect(home[0]).toMatchObject({ away_from: null, away_to: null })
 })

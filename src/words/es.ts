@@ -159,7 +159,6 @@ export default {
   hotDay: (degrees: string) => `Mañana ${degrees}`,
   canWait: (names: string) => `Sin prisa: ${names}`,
   leaving: "Mañana os vais",
-  leavingAbout: "Riega también las que pueden esperar, si su tierra ya no está húmeda",
   limit: (hour: string) => `Los demás lo verán después de ${/^0?1:/.test(hour) ? "la" : "las"} ${hour}`,
   addPhoto: "Añadir una foto",
   changePhoto: "Cambiar la foto",

@@ -156,7 +156,6 @@ export default {
   hotDay: (degrees: string) => `내일 ${degrees}`,
   canWait: (names: string) => `기다려도 돼요: ${names}`,
   leaving: "내일 집을 비워요",
-  leavingAbout: "기다려도 되는 식물도 흙이 촉촉하지 않으면 물을 주세요",
   limit: (hour: string) => `다른 사람은 ${hour} 이후에 볼 수 있어요`,
   addPhoto: "사진 추가",
   changePhoto: "사진 바꾸기",

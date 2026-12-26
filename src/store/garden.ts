@@ -1,13 +1,13 @@
 // The crops of the home: how far each one is, what to do with it today, and what can be sown.
 import { computed } from "vue"
 import { outside, shelterOf } from "../../shared/base.ts"
-import { clashes, type Crop, cropOf, CROPS, paceOf, type Stage, stageOf, took, type Window, windows } from "../../shared/crops.ts"
+import { clashes, type Crop, cropOf, CROPS, outFrom, paceOf, type Stage, stageOf, took, type Window, windows } from "../../shared/crops.ts"
 import { COMMON, type Species } from "../../shared/common.ts"
 import type { Change, Place, Plant } from "../../shared/types.ts"
 import { t } from "../words/index.ts"
 import { nameOf } from "./catalogue.ts"
 import { answers, freeName, home, past, placeOf, places, plants, sky, when } from "./home.ts"
-import { today } from "./today.ts"
+import { night, today } from "./today.ts"
 
 const NOWHERE = { lat: null, frost_last: null, frost_late: null, frost_first: null }
 const open = (crop: Crop): Window[] => windows(crop, home.value ?? NOWHERE, today.value)
@@ -32,14 +32,14 @@ export const stages = computed(() => {
 })
 /** Whether it is shown as a crop: a pot of basil in the kitchen is only a plant, unless someone wrote when it was sown. */
 export const isCrop = (p: Plant): boolean => cropOf(p) !== undefined && (stages.value.has(p.id) || (outside(placeOf(p)) && (p.pot === "ground" || p.pot === "bed" || (p.type?.endsWith("veg") ?? false))))
-/** When what is in the seedbed can go to its place. */
-const outWindow = (p: Plant): Window | undefined => open(cropOf(p)!).find((w) => w.how === "out")
+/** From which day on what is in the seedbed can go to its place. */
+const outDay = (p: Plant, sown: number): number => outFrom(cropOf(p)!, home.value ?? NOWHERE, sown)
 
 /** "in flower: now it drinks more", "to be picked in 2 weeks". */
 export function stageText(p: Plant): string | undefined {
   const is = stages.value.get(p.id)
   if (!is) return
-  if (is.step === "bed") { const w = outWindow(p); return w && w.from > today.value ? t.moveOutFrom(when.date(w.from)) : t.stages.bed }
+  if (is.step === "bed") { const from = outDay(p, is.sown!); return from > today.value ? t.moveOutFrom(when.date(from)) : t.stages.bed }
   if (is.last !== undefined) return t.pickedWhen(when.ago(sky.value.clock.start(is.last), sky.value.clock.start(today.value)))
   return is.step !== "ready" && is.ripe! - today.value <= 21 ? t.harvestIn(when.within(is.ripe!, today.value)) : t.stages[is.step]
 }
@@ -49,15 +49,15 @@ export const overText = (p: Plant): string => t.pair(t.over, Date.now() - p.ende
 
 /** Something to do with a crop. `since`: the day from which it can be done. */
 export interface Task { plant: Plant; what: "out" | "pick"; since: number; /** A night to come that is too cold for it. */ cold?: number }
-/** A seedling younger than this stays in the seedbed. */
-const YOUNG = 21
 export const tasks = computed(() => plants.value.flatMap((plant): Task[] => {
   const is = stages.value.get(plant.id)
   if (is?.step === "bed") {
-    const w = outWindow(plant), since = Math.max(w?.from ?? Infinity, is.sown! + YOUNG)
-    if (since > today.value) return []
-    const cold = Math.min(...Array.from({ length: 7 }, (_, i) => sky.value.at(today.value + i)?.tmin ?? Infinity))
-    return [{ plant, what: "out", since, ...(cold < Math.min(shelterOf(plant), 5) && { cold }) }]
+    const from = outDay(plant, is.sown!), low = (day: number) => sky.value.at(day)?.tmin ?? Infinity
+    if (from > today.value) return []
+    // it can go out since the last night that was too cold for it; with one still to come it waits
+    const last = Array.from({ length: today.value + 7 - from }, (_, i) => from + i).findLast((day) => low(day) < shelterOf(plant))
+    const cold = Math.min(...Array.from({ length: today.value + 7 - night.value }, (_, i) => low(night.value + i)))
+    return [{ plant, what: "out", since: Math.max(from, last ?? from), ...(cold < shelterOf(plant) && { cold }) }]
   }
   return is?.step === "ready" && !is.picked && is.ripe !== undefined ? [{ plant, what: "pick", since: is.ripe }] : []
 }))
@@ -83,7 +83,8 @@ export const sowings = computed(() => {
 export const wayOf = (s: Sowing): string => (s.how === "bed" ? t.ways.bed : s.crop.start === "bed" ? t.ways.plant : t.ways[s.crop.start])
 export const windowText = (s: Sowing): string => t.pair(wayOf(s), s.now ? t.until(when.date(s.to)) : t.from(when.date(s.from)))
 
-export const pastIn = (place: string): Plant[] => past.value.filter((p) => p.place === place)
+/** Those that are over; `""`: those whose place is no more, or that never had one. */
+export const pastIn = (place: string): Plant[] => past.value.filter((p) => (placeOf(p)?.id ?? "") === place)
 /** What grew here in the last year and can be sown again now, and does not grow already. */
 export function again(place: string): Sowing[] {
   const year = Date.now() - 400 * 86_400_000, before = new Set(pastIn(place).filter((p) => p.ended! > year).map((p) => p.species)), there = new Set(plants.value.map((p) => p.species))

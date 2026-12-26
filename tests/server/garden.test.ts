@@ -11,7 +11,7 @@ import { call } from "./call.ts"
 import { home, person, post } from "./people.ts"
 
 const MILANO = { name: "Milano", lat: 45.46427, lon: 9.18951, tz: "Europe/Rome" }
-let asked: URL[] = [], sent: Request[] = [], down = false, lowest: (iso: string) => number = () => 10
+let asked: URL[] = [], sent: Request[] = [], down = false, lowest: (iso: string) => number | null = () => 10
 beforeEach(() => {
   asked = []; sent = []; down = false; lowest = () => 10
   vi.spyOn(globalThis, "fetch").mockImplementation(async (to, init) => {
@@ -96,20 +96,24 @@ test("it is asked once for a town, again for another and after a failure", async
   expect([on(frost_last!), on(frost_late!), on(frost_first!)]).toEqual(["03-20", "03-20", "11-23"])
   await at("2027-04-13T04:30:00Z"); await at("2027-04-13T16:30:00Z")
   expect(history()).toHaveLength(2)
+  // whole, but empty: it says nothing, and is asked again
+  lowest = () => null
+  await put(elena, { ...MILANO, name: "Lontano", lat: 40 })
+  expect((await sync(elena)).rows.home).toMatchObject([{ frost_last: null, frost_late: null, frost_first: null }])
   lowest = () => 8
   await put(elena, { ...MILANO, name: "Altrove", lat: 38 })
-  expect(history()).toHaveLength(3)
+  expect(history()).toHaveLength(4)
   expect((await sync(elena)).rows.home).toMatchObject([{ frost_last: 0, frost_late: 0, frost_first: 0 }])
 })
 
-test("nobody is reminded while they are away, and the evening before all of it is to be watered", async () => {
+test("nobody is reminded while they are away, and the evening before it names who would not last", async () => {
   vi.setSystemTime(new Date("2027-04-20T10:00:00Z"))
-  const elena = await home(), phone = await browser("elena"), basil = id(), cactus = id(), peas = id(), wet = id()
+  const elena = await home(), phone = await browser("elena"), basil = id(), cactus = id(), peas = id(), wet = id(), fern = id(), ivy = id()
   await call("/api/push", { method: "PUT", body: JSON.stringify(phone.subscription), headers: { cookie: elena } })
   const plant = (id: string, name: string, more = {}): Change => ({ table: "plant", id, add: true, set: { name, pot: "small", ...more } })
   const water = (plant: string, at = Date.now()): Change => ({ table: "answer", id: id(), add: true, set: { plant, kind: "watered", at } })
-  await sync(elena, plant(basil, "Basilico"), plant(cactus, "Cactus", { type: "succulent" }), plant(peas, "Piselli"), plant(wet, "Menta"), water(basil), water(cactus), water(peas), water(wet),
-    { table: "plant", id: basil, set: { ask: 2 } }, { table: "plant", id: cactus, set: { ask: 40 } }, { table: "plant", id: peas, set: { ask: 1, ended: Date.now() } }, { table: "plant", id: wet, set: { ask: 2 } },
+  await sync(elena, plant(basil, "Basilico"), plant(cactus, "Cactus", { type: "succulent" }), plant(peas, "Piselli"), plant(wet, "Menta"), plant(fern, "Felce"), plant(ivy, "Edera"), water(fern), water(ivy), water(basil), water(cactus), water(peas), water(wet),
+    { table: "plant", id: basil, set: { ask: 2 } }, { table: "plant", id: cactus, set: { ask: 9 } }, { table: "plant", id: fern, set: { ask: 6 } }, { table: "plant", id: ivy, set: { ask: 40 } }, { table: "plant", id: peas, set: { ask: 1, ended: Date.now() } }, { table: "plant", id: wet, set: { ask: 2 } },
     { table: "home", id: "home", set: { away_from: "2027-04-24", away_to: "2027-05-02" } })
   const last = async () => (await phone.open(sent.at(-1)!.clone())).notification as { title: string; body: string; data: Record<string, unknown> }
   // an ended crop asks for nothing
@@ -119,11 +123,11 @@ test("nobody is reminded while they are away, and the evening before all of it i
   await at("2027-04-23T16:30:00Z")
   expect(sent).toHaveLength(2)
   const eve = await last()
-  expect(eve).toMatchObject({ title: "Domani partite", body: "Bagna anche chi può aspettare, se la terra non è ancora umida", data: { all: "Tutte annaffiate" } })
-  expect([...(eve.data.plants as string[])].sort()).toEqual([basil, cactus].sort())
+  expect(eve).toMatchObject({ title: "Domani partite", body: "Da bagnare prima di partire: Basilico e Felce", data: { all: "Tutte annaffiate" } })
+  expect([...(eve.data.plants as string[])].sort()).toEqual([basil, fern].sort())
   for (const day of ["24", "27", "30"]) await at(`2027-04-${day}T16:30:00Z`)
   await at("2027-05-01T16:30:00Z")
   expect(sent).toHaveLength(2)
   await at("2027-05-02T16:30:00Z")
-  expect(sent).toHaveLength(3); expect(await last()).toMatchObject({ body: "Basilico e Menta" })
+  expect(sent).toHaveLength(3); expect(await last()).toMatchObject({ body: "Basilico, Cactus, Felce e Menta" })
 })

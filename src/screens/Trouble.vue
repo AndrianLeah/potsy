@@ -36,11 +36,16 @@ const guess = computed(() => (trying.value ? { cause: trying.value.cause } : all
 const why = computed(() => (trying.value ? triedText(trying.value) : said(not.value.length ? t.otherCause : t.likelyCause, ...[signText(guess.value!, signs(plant.value!))].filter((x) => x))))
 
 const see = (what: string) => router.push({ query: { see: what } }), how = (what: string) => router.push({ query: { ...route.query, how: what } })
-async function start(): Promise<void> {
+/** Which screen of this visit was the first: once there is an answer, going back does not lead through the questions again. */
+const at = () => (history.state as { position?: number } | null)?.position ?? 0, first = at()
+function start(): void {
   if (early.value) return
   buzz(12)
-  await change(tell(id, "trouble", `${symptom.value}.${detail.value}.${guess.value!.cause}`))
-  await router.replace({ query: {} })
+  void change(tell(id, "trouble", `${symptom.value}.${detail.value}.${guess.value!.cause}`))
+  const settle = () => void router.replace({ query: {} }), asked = at() - first
+  if (asked <= 0) { settle(); return }
+  const off = router.afterEach(() => { off(); settle() })
+  router.go(-asked)
 }
 function other(): void { if (!early.value) not.value.push(guess.value!.cause) }
 function better(): void { if (early.value) return; buzz(24); void change(tell(id, "better")); goBack(router, parent) }

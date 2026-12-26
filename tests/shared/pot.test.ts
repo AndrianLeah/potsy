@@ -2,7 +2,7 @@ import { expect, test } from "vitest"
 import { TYPES, type Answer, type Place, type Plant, POTS, type Weather } from "../../shared/types.ts"
 import { baseOf } from "../../shared/base.ts"
 import { dayNumber, isoDay } from "../../shared/day.ts"
-import { askOf, dueDay, likely, replay, strip, why } from "../../shared/pot.ts"
+import { askOf, dueDay, likely, PLANNED, replay, strip, why } from "../../shared/pot.ts"
 import { sky } from "../../shared/sky.ts"
 
 const HOME = { lat: 45.46, tz: "Europe/Rome" }, FIRST = "2027-03-01", DAY = 86_400_000
@@ -171,4 +171,15 @@ test("years of answers are replayed at once", () => {
   const all = Array.from({ length: 1000 }, (_, i) => said(i % 3 ? "watered" : "moist", i / 8, { id: String(i), at: said("watered", 0).at - i * 2 * DAY })), t = performance.now()
   look(all)
   expect(performance.now() - t).toBeLessThan(40)
+})
+
+test("the waterings planned for a holiday start the days again, and teach nothing", () => {
+  const before = [said("watered", 0), said("watered", 6), said("watered", 12), said("watered", 18)], known = look(before)
+  const planned = [said("all", 20, { note: PLANNED }), said("all", 22, { note: PLANNED }), said("all", 24, { note: PLANNED })]
+  const back = look([...before, ...planned])
+  expect(back.belief).toEqual(known.belief); expect(back.learnt).toBe(known.learnt)
+  expect(back.since).toBe(planned.at(-1)!.at)
+  // nobody saw the day of the last one either
+  expect(look([...before, ...planned, said("watered", 27)]).belief).toEqual(known.belief)
+  expect(look([...before, ...planned, said("watered", 27), said("watered", 30)]).learnt).toBe(known.learnt + 1)
 })

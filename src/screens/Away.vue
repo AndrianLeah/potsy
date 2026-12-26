@@ -56,7 +56,7 @@ async function send(): Promise<void> {
       </div>
       <Link v-if="adult && dates.from !== undefined" @click="drop">{{ t.dropDates }}</Link>
       <When v-if="asked === 'from'" :title="t.goingOn" :day="dates.from" :min="today" @close="asked = undefined" @choose="choose" />
-      <When v-if="asked === 'to'" :title="t.backOn" :day="dates.to" :min="Math.max(dates.from! + 1, today)" @close="asked = undefined" @choose="choose" />
+      <When v-if="asked === 'to' && dates.from !== undefined" :title="t.backOn" :day="dates.to" :min="Math.max(dates.from + 1, today)" @close="asked = undefined" @choose="choose" />
     </div>
     <div v-if="trip && phase !== 'back' && plants.length" class="half">
       <Group :title="thirsty.length ? t.thirstyWill(thirsty.length) : t.noneWill">

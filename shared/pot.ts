@@ -15,6 +15,8 @@ const SAME = 12 * 3_600_000
 const BACK = 40
 /** This many times the usual, and nobody was writing it down: nothing to learn from. */
 const PAUSE = 9
+/** Written to a watering of a holiday: it was planned for that day, and nobody saw the soil. */
+export const PLANNED = "away"
 /** A pot that was never seen dry, only moist: this part of its usual time until the next look. */
 const AGAIN = 0.35
 
@@ -46,15 +48,17 @@ export function replay(answers: readonly Answer[], plant: Plant, place: Place | 
   let from = all.length
   for (let n = 0; from > 0 && n <= BACK; from--) if (all[from - 1]!.kind === "watered" || all[from - 1]!.kind === "all") n++
   let base = aged && answers.length ? baseOf(plant, place, aged(Math.max(...answers.map((a) => a.at)))).days : usually
-  let belief = start(level, near), since: number | null = null, last: Wear | null = null, learnt = 0, past: number[] = []
+  let belief = start(level, near), since: number | null = null, last: Wear | null = null, learnt = 0, past: number[] = [], sure = true
   for (const a of all.slice(from)) {
     // a crop drinks more as it grows
     if (aged) base = baseOf(plant, place, aged(a.at)).days
     if (a.kind === "repotted") { belief = repot(belief); past = []; continue }
     const now: Wear = last ? wear(last, a.at, spot, sky) : { at: a.at, x: 0, lo: 0 }
     if (a.kind === "moist") { last = since === null ? { at: a.at, x: 0, lo: 0 } : { ...now, lo: now.x }; continue }
-    if (since !== null && a.at - since >= SAME && now.x > 0 && now.x < base * PAUSE) { belief = water(belief, base, now.x, now.lo, a.kind === "all"); learnt++; past.push(speed(belief).m) }
-    since = a.at; last = { at: a.at, x: 0, lo: 0 }
+    const planned = a.note === PLANNED
+    // neither the days until a planned one teach anything, nor those after it
+    if (sure && !planned && since !== null && a.at - since >= SAME && now.x > 0 && now.x < base * PAUSE) { belief = water(belief, base, now.x, now.lo, a.kind === "all"); learnt++; past.push(speed(belief).m) }
+    since = a.at; last = { at: a.at, x: 0, lo: 0 }; sure = !planned
   }
   return { spot, base, kind, level, belief, since, last, learnt, past }
 }

@@ -160,7 +160,6 @@ export default {
   hotDay: (degrees: string) => `Morgen ${degrees}`,
   canWait: (names: string) => `Geen haast: ${names}`,
   leaving: "Morgen gaan jullie weg",
-  leavingAbout: "Geef ook wie kan wachten water, als de aarde niet meer vochtig is",
   limit: (hour: string) => `De anderen zien het na ${hour} uur`,
   addPhoto: "Foto toevoegen",
   changePhoto: "Foto wijzigen",

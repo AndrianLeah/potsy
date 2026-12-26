@@ -159,7 +159,6 @@ export default {
   hotDay: (degrees: string) => `Завтра ${degrees}`,
   canWait: (names: string) => `Можна почекати: ${names}`,
   leaving: "Завтра ви їдете",
-  leavingAbout: "Полий і ті, що можуть почекати, якщо земля вже не волога",
   limit: (hour: string) => `Інші побачать це після ${hour}`,
   addPhoto: "Додати фото",
   changePhoto: "Змінити фото",

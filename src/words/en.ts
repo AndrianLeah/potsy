@@ -159,7 +159,6 @@ export default {
   hotDay: (degrees: string) => `${degrees} tomorrow`,
   canWait: (names: string) => `Can wait: ${names}`,
   leaving: "You leave tomorrow",
-  leavingAbout: "Water those that could wait too, if their soil is not still moist",
   limit: (hour: string) => `Others will see this after ${hour}`,
   addPhoto: "Add a photo",
   changePhoto: "Change the photo",

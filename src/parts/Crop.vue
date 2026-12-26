@@ -20,9 +20,9 @@ import When from "./When.vue"
 const { plant } = defineProps<{ plant: Plant }>()
 const crop = computed(() => cropOf(plant)!), stage = computed(() => stages.value.get(plant.id)), todo = computed(() => tasks.value.filter((k) => k.plant.id === plant.id && k.what === "out"))
 const asked = ref<"sown" | "planted">(), early = justChanged(() => stage.value?.picked)
-/** The day it was sown, unless it goes in as a bulb; the day it was planted, if it may have been. */
-const days = computed(() => (["sown", "planted"] as const).filter((k) => stage.value?.[k] !== undefined || (k === "sown" ? crop.value.start !== "set" : crop.value.start !== "straight" && stage.value?.step !== "bed")))
-const dayOf = (day: number | undefined) => (day === undefined ? t.dayGone : first(when.date(day, today.value)))
+/** The day it was sown, unless it goes in as a bulb; the day it was planted, if it may have been. One that should wait for a warmer night may be out already. */
+const days = computed(() => (["sown", "planted"] as const).filter((k) => stage.value?.[k] !== undefined || (k === "sown" ? crop.value.start !== "set" : crop.value.start !== "straight" && (stage.value?.step !== "bed" || todo.value.some((k) => k.cold !== undefined)))))
+const dayOf = (day: number | undefined) => (day === undefined ? (stage.value?.step === "bed" ? t.notSet : t.dayGone) : first(when.date(day, today.value)))
 const harvest = computed(() => {
   const is = stage.value
   if (!is || is.step === "bed") return
@@ -44,9 +44,9 @@ function over(): void { if (early.value) return; buzz(12); void change({ table: 
       <Fact v-if="harvest" :label="t.harvest" :value="harvest" />
       <Fact v-if="plant.amount" :label="t.amount" :value="plant.amount" />
     </div>
-    <div v-if="stage?.step !== 'bed'" class="do">
+    <div class="do">
       <Link v-if="pickedToday" :aria-disabled="early || undefined" @click="unpick">{{ t.undo }}</Link>
-      <Link v-else-if="stage" :aria-disabled="early || undefined" @click="pick">{{ t.pickNow }}</Link>
+      <Link v-else-if="stage && stage.step !== 'bed'" :aria-disabled="early || undefined" @click="pick">{{ t.pickNow }}</Link>
       <Link :aria-disabled="early || undefined" @click="over">{{ t.over }}</Link>
     </div>
     <When v-if="asked" :title="t[asked]" :day="stage?.[asked]" :min="asked === 'planted' ? stage?.sown : undefined" :max="today" :none="t.dayGone" @close="asked = undefined" @choose="choose" />

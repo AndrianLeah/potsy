@@ -74,7 +74,7 @@ One row for each cause the app knows (`CAUSES` in [trouble.ts](../../shared/trou
 - The weights of the causes, and how much each thing the app knows moves them (`LIKELY` and `heard`). A finger in the soil today counts more than weeks of answers.
 - The signs: moist in 3 of the last 5 looks; dry for long in half of the waterings; a night colder than the plant bears in the last 10 days; 30 °C in the last 3; a new pot in the last 5 weeks; water harder than the plant bears; under 3 hours of sun for who wants it, 5 or more for who does not.
 - **Two weeks** until the app asks whether it helped, then until 60 days from when it was noted.
-- After "too much water" the pot waits as those that like to dry out do, after "too little" it is asked about sooner, until someone says it did not help.
+- After "too much water" the pot waits as those that like to dry out do, after "too little" it is asked about sooner, until someone says of that trouble that it did not help.
 
 ## Holidays
 
@@ -82,7 +82,7 @@ One row for each cause the app knows (`CAUSES` in [trouble.ts](../../shared/trou
 |---|---|
 | Out of direct sun and close together, pots dry more slowly | RHS-hol, RHS-gardenhol, UF, UGA |
 | Water well just before leaving | RHS-hol, UF |
-| Cacti and succulents need no extra water | RHS-hol |
+| Cacti and succulents need no extra water: the evening before, the app names them only if it is their time | RHS-hol |
 | Roots that stay wet rot: no pot standing in water | ISU-care, IL-care |
 | Most house plants bear a few days; one or two weeks in a cool room in winter | RHS-hol, RHS-grow |
 | Over a couple of weeks, ask someone | RHS-hol, UF |

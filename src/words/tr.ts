@@ -157,7 +157,6 @@ export default {
   hotDay: (degrees: string) => `Yarın ${degrees}`,
   canWait: (names: string) => `Bekleyebilir: ${names}`,
   leaving: "Yarın yola çıkıyorsunuz",
-  leavingAbout: "Bekleyebilecekleri de sula, toprakları artık nemli değilse",
   limit: (hour: string) => `Diğerleri bunu saat ${hour} sonrası görecek`,
   addPhoto: "Fotoğraf ekle",
   changePhoto: "Fotoğrafı değiştir",

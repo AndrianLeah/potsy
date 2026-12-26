@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUpdate, ref, watch } from "vue"
 import { useRouter } from "vue-router"
+import { waits } from "../../shared/away.ts"
 import { DAY } from "../../shared/day.ts"
 import type { Plant } from "../../shared/types.ts"
 import { device } from "../device.ts"
@@ -67,8 +68,8 @@ async function all(g: Listed): Promise<void> {
   await nextTick()
   ids.forEach((id, i) => { rows.get(id)?.show("watered", undefined, i * 90) })
 }
-/** On the evening before a holiday, those that as they are now would not last until the return. */
-const dry = computed(() => (phase.value === "eve" ? [...looks.value.values()].filter((l) => !l.said && l.due < trip.value!.to).map((l) => l.plant) : []))
+/** On the evening before a holiday, those that as they are now would not last until the return: the same as in the reminder of that evening. */
+const dry = computed(() => (phase.value === "eve" ? [...looks.value.values()].filter((l) => !l.said && (l.due <= today.value || (!waits(l.plant) && l.due < trip.value!.to))).map((l) => l.plant) : []))
 function allNow(): void { buzz(18); const at = Date.now(); void change(...dry.value.map(({ id: plant }) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant, kind: "all", at } }))) }
 function returned(watered: boolean): void { buzz(12); void change(...back(watered)) }
 /** Still the same: its page goes on with the next cause. */

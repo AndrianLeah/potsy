@@ -56,6 +56,29 @@ test("what is tried is on the plant's page, can be taken back, and the pot waits
   await elena.getByRole("link").filter({ hasText: "Foglie gialle" }).getByText(/^Troppa acqua, dal /).waitFor()
 })
 
+test("back from what is being tried goes to the plant, not through the questions again", async () => {
+  await elena.goto(`/plant/${pothos}`)
+  await elena.getByRole("link").filter({ hasText: "Foglie gialle" }).click()
+  await button(elena, "Sta meglio").waitFor()
+  await choose(elena, "Macchie")
+  await elena.getByRole("button", { name: "Scure, con un bordo giallo" }).click()
+  await button(elena, "Lo provo").waitFor()
+  await elena.waitForTimeout(600)
+  await choose(elena, "Lo provo")
+  await button(elena, "Sta meglio").waitFor()
+  await elena.waitForTimeout(600)
+  await elena.goBack()
+  await elena.waitForURL((u) => u.pathname === `/plant/${pothos}`)
+  await sent(elena)
+  // taken back: the test after this one goes on with the yellow leaves
+  await elena.goForward()
+  await choose(elena, "Annulla")
+  await button(elena, "Lo provo").waitFor()
+  await elena.goBack()
+  await elena.waitForURL((u) => u.pathname === `/plant/${pothos}`)
+  await sent(elena)
+})
+
 test("after two weeks Today asks; still the same goes on with the next cause, better ends it", async () => {
   expect(await elena.goto("/").then(() => elena.getByText("Potos sta meglio?").count())).toBe(0)
   // not a clock that stands still: Vue ignores a tap of the same moment in which its row was drawn

@@ -70,7 +70,7 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
       <Group v-if="others.length" :title="t.tabs.plants">
         <PlantRow v-for="p in others" :key="p.id" :plant="p" />
       </Group>
-      <Group v-if="open && before.length" :title="t.pastHere" :action="!whole && before.length > 3 ? t.showMore : undefined" @action="whole = true">
+      <Group v-if="before.length" :title="t.pastHere" :action="!whole && before.length > 3 ? t.showMore : undefined" @action="whole = true">
         <p v-if="rests.length">{{ t.avoid(listed(lang, rests, t.count.more)) }}</p>
         <PlantRow v-for="p in before.slice(0, whole ? undefined : 3)" :key="p.id" :plant="p" :detail="overText(p)" />
       </Group>

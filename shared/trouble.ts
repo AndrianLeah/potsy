@@ -2,7 +2,7 @@
 import { outside, shelterOf } from "./base.ts"
 import { careOf, LIMY } from "./care.ts"
 import { DAY } from "./day.ts"
-import { asksOf, type Soil } from "./pot.ts"
+import { asksOf, PLANNED, type Soil } from "./pot.ts"
 import { changed } from "./predict.ts"
 import { type Sky, wear } from "./sky.ts"
 import type { Answer, Home, Place, Plant } from "./types.ts"
@@ -82,7 +82,7 @@ function heard(cause: Cause, s: Signs): [number, Sign?] {
     case "wet": { const p = share(s.moist, s.looks, 3); return p === undefined ? [0] : p >= 0.6 ? [4, "moist"] : p <= 0.2 ? [-1] : [0] }
     case "dry": { const p = share(s.late, s.waters, 2); return p === undefined ? [0] : p >= 0.5 ? [4, "late"] : [0] }
     case "cold": return s.cold === undefined ? [0] : [5, "cold"]
-    case "heat": return s.hot === undefined ? [0] : [5, "hot"]
+    case "heat": return s.hot === undefined ? [s.winter ? -Infinity : 0] : [5, "hot"]
     case "lime": return s.lime ? [4, "hard"] : [s.lime === false ? -1.5 : 0]
     case "pot": return s.ground ? [-Infinity] : s.faster ? [5, "faster"] : [0]
     case "moved": return s.repotted === undefined ? [0] : [4, "repotted"]
@@ -117,6 +117,8 @@ export function signsOf(plant: Plant, place: Place | undefined, answers: readonl
   for (const a of list) {
     if (a.kind === "moist") moist = a.at
     if (a.kind !== "watered" && a.kind !== "all") continue
+    // the day of a planned one is not known
+    if (a.note === PLANNED) { full = undefined; continue }
     if (full !== undefined && now - a.at < MONTHS) {
       waters++
       // moist not long before: it was not dry for long
@@ -161,10 +163,11 @@ export function ruled(answers: readonly Answer[], symptom: Symptom): Cause[] {
 }
 /** Too much water: 1, wait longer with this pot. Too little: -1, less. Until someone says that it did not help. */
 export function leans(answers: readonly Answer[]): -1 | 0 | 1 {
-  let by: -1 | 0 | 1 = 0
+  let by: -1 | 0 | 1 = 0, cause: Cause | undefined
   for (const a of inOrder(answers)) {
-    if (a.kind === "same") by = 0
-    const cause = toldOf(a)?.cause
+    // said of the last trouble: another one takes nothing back
+    if (a.kind === "same" && (cause === "wet" || cause === "dry")) by = 0
+    cause = toldOf(a)?.cause
     if (cause === "wet") by = 1
     if (cause === "dry") by = -1
   }

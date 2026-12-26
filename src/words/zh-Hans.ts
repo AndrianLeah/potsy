@@ -156,7 +156,6 @@ export default {
   hotDay: (degrees: string) => `明天 ${degrees}`,
   canWait: (names: string) => `可以再等等：${names}`,
   leaving: "明天你们出门",
-  leavingAbout: "还能等的植物，如果土已经不湿，也浇一下",
   limit: (hour: string) => `其他人在 ${hour} 之后才能看到`,
   addPhoto: "添加照片",
   changePhoto: "更换照片",

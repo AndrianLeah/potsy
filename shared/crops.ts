@@ -95,6 +95,14 @@ export function windows(crop: Crop, home: Pick<Home, "lat" | "frost_last" | "fro
   return out.filter((w) => w.to >= today).sort((a, b) => a.from - b.from)
 }
 
+/** Days that a seedling stays in the seedbed at least, and those after which it does not wait for the next good time: ours. A seed sown when it should be waits up to 84. */
+const YOUNG = 21, OLD = 90
+/** From which day on a seedling can go to its place. It does not pass: who was not planted out in time still wants to be. */
+export function outFrom(crop: Crop, home: Parameters<typeof windows>[1], sown: number): number {
+  const ready = sown + YOUNG, next = windows(crop, home, ready).find((w) => w.how === "out")
+  return next && next.from > ready && next.from - sown <= OLD ? next.from : ready
+}
+
 export interface Stage {
   /** In the seedbed, just come up or planted out, growing, in flower, its root or bulb swelling, ready. */
   step: "bed" | "new" | "grows" | "flower" | "swell" | "ready"

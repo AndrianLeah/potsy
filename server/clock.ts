@@ -1,4 +1,5 @@
 // Every half hour: who hears that a plant needs a look, and that frost or heat is coming.
+import { waits } from "../shared/away.ts"
 import { outside, shelterOf } from "../shared/base.ts"
 import { clock, dayNumber, due, isoDay, localTime } from "../shared/day.ts"
 import type { Lang } from "../shared/langs.ts"
@@ -32,7 +33,7 @@ const byName = (lang: Lang, plants: Plant[]) => { const c = new Intl.Collator(la
 
 /** More would not fit in a message. */
 const MOST = 50
-/** A reminder to each phone whose person chose this time, or an earlier one that did not get through, or put it off until now. On a day with nothing to look at, none; none while everyone is away, and the evening before all is to be watered. */
+/** A reminder to each phone whose person chose this time, or an earlier one that did not get through, or put it off until now. On a day with nothing to look at, none; none while everyone is away, and the evening before it names those that would not last until the return. */
 export async function remind(env: Env, at: number): Promise<void> {
   const home = await homeOf(env)
   if (!home) return
@@ -44,13 +45,14 @@ export async function remind(env: Env, at: number): Promise<void> {
   const phones = results.filter((r) => due(r, now) || (r.later !== null && r.later <= at))
   if (!phones.length) return
   const house = await houseAt(env, home, at), eve = away && isoDay(dayNumber(from) - 1) === now.day, dawn = house.sky.clock.start(house.today)
-  const wet = (p: Plant) => { const l = house.last.get(p.id); return Math.max(l?.watered ?? 0, l?.all ?? 0) >= dawn }, plants = house.plants.filter((p) => (eve ? !wet(p) : isDue(house, p)))
+  const said = (p: Plant) => { const l = house.last.get(p.id); return Math.max(l?.watered ?? 0, l?.all ?? 0, l?.moist ?? 0) >= dawn }
+  // the same as on Today of the phones
+  const plants = house.plants.filter((p) => isDue(house, p) || (eve && !said(p) && !waits(p) && isDue(house, p, dayNumber(to!) - 1)))
   for (const p of phones) {
     const message = (): Message | null => {
       if (!plants.length) return null
-      const t = wordsOf(p.lang), few = plants.length <= MOST ? { plants: plants.map((x) => x.id), all: plants.length > 1 ? t.allWatered : t.watered, later: t.afterwards } : {}
-      if (eve) return { title: t.leaving, body: t.leavingAbout, lang: p.lang, tag: "day", count: plants.length, ...few }
-      return { title: t.count.toCheck(plants.length), body: listed(p.lang, byName(p.lang, plants), t.count.more), lang: p.lang, tag: "day", count: plants.length, ...few }
+      const t = wordsOf(p.lang), names = listed(p.lang, byName(p.lang, plants), t.count.more), few = plants.length <= MOST ? { plants: plants.map((x) => x.id), all: plants.length > 1 ? t.allWatered : t.watered, later: t.afterwards } : {}
+      return { title: eve ? t.leaving : t.count.toCheck(plants.length), body: eve ? t.waterBefore(names) : names, lang: p.lang, tag: "day", count: plants.length, ...few }
     }
     if (due(p, now)) await once(env, p, "reminded", p.reminded, now.day, message)
     // put off, but the day is over

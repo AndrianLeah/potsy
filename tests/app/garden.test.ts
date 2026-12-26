@@ -110,16 +110,48 @@ test("a cold night to come: it says to wait, and Today does not call for it", as
   // the pretend weather is that of the real days: this night is put in by hand
   await elena.route("**/api/sync", async (r) => {
     const answer = await r.fetch(), body = (await answer.json()) as Exchange
-    body.rows.weather = [...(body.rows.weather ?? []), { id: "2026-04-04", rev: 1, et0: 2, rain: 0, radiation: 14, tmin: 2, tmax: 12 }]
+    body.rows.weather = [...(body.rows.weather ?? []), { id: "2026-04-04", rev: 1, et0: 2, rain: 0, radiation: 14, tmin: 7, tmax: 14 }]
     await r.fulfill({ response: answer, json: body })
   })
   await look(elena)
   await elena.goto(`/place/${balcony}`)
-  await row(elena, "Ciliegini").getByText("Aspetta ancora: in arrivo una notte a 2").waitFor()
+  await row(elena, "Ciliegini").getByText("Aspetta ancora: in arrivo una notte a 7").waitFor()
   expect(await button(elena, "Piantata, Ciliegini").count()).toBe(0)
   await elena.goto("/"); await inside(elena)
   expect(await elena.getByText("Da trapiantare").count()).toBe(0)
+  // who put them out all the same writes the day, and those that died are over
+  await elena.goto(`/plant/${seedlings}`)
+  await button(elena, "Coltura finita").waitFor()
+  await elena.getByRole("button", { name: "Piantata Da scegliere" }).click()
+  await elena.getByLabel("Che giorno?").fill("2026-03-30")
+  await button(elena, "Salva").click()
+  await elena.getByRole("button", { name: "Piantata 30 marzo" }).waitFor()
   await elena.unroute("**/api/sync")
+})
+
+test("seedlings whose time has passed can still go out, and do not wait for the next year", async () => {
+  const leeks = crypto.randomUUID()
+  await tell(elena, add("plant", { name: "Porri", type: "rootveg", species: "Allium porrum", place: balcony, pot: "small" }, leeks), add("answer", { plant: leeks, kind: "sown", at: at("2026-01-02") }))
+  await look(elena)
+  await elena.goto(`/plant/${leeks}`)
+  await elena.getByText("Da trapiantare").waitFor()
+  await button(elena, "Piantata, Porri").click()
+  await elena.locator("dialog").getByRole("button", { name: "Orto" }).click()
+  await elena.getByRole("button", { name: "Piantata 1 aprile" }).waitFor()
+})
+
+test("a crop that is over is found again also where nothing else is a crop, and without a place", async () => {
+  const kitchen = crypto.randomUUID(), [basil, parsley] = [crypto.randomUUID(), crypto.randomUUID()]
+  await tell(elena, add("place", { name: "Veranda", kind: "room", position: 4 }, kitchen), add("plant", { name: "Basilico", type: "herb", species: "Ocimum basilicum", place: kitchen, pot: "medium" }, basil), add("plant", { name: "Prezzemolo", type: "herb", species: "Petroselinum crispum", pot: "medium" }, parsley))
+  await tell(elena, ...[basil, parsley].map((id) => ({ table: "plant" as const, id, set: { ended: TODAY } })))
+  await look(elena)
+  await elena.goto(`/place/${kitchen}`)
+  await heading(elena, "Colture passate").waitFor()
+  await row(elena, "Basilico").waitFor()
+  await elena.goto("/plants")
+  await heading(elena, "Colture passate").waitFor()
+  await row(elena, "Prezzemolo").click()
+  await button(elena, "Rimetti").waitFor()
 })
 
 test("without a network one sows all the same, and it is sent later", async () => {

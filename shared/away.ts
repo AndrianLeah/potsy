@@ -1,10 +1,14 @@
 // A holiday: which pots will not last until everyone is back, and on which days someone has to come by.
+import { COMMON, type Species } from "./common.ts"
 import { DAY } from "./day.ts"
 import { firstDay } from "./pot.ts"
 import type { Sky, Spot } from "./sky.ts"
+import type { Plant } from "./types.ts"
 
 /** A pot, and the typical days after water at which it wants to be looked at. */
 export interface Thirst { id: string; ask: number; spot: Spot | undefined }
+/** Cacti and succulents want no water before the others leave, unless it is their time (RHS). */
+export const waits = ({ type, species }: Pick<Plant, "type" | "species">): boolean => (species && Object.hasOwn(COMMON, species) ? COMMON[species as Species].type : type) === "succulent"
 /** When people water: towards evening. */
 const EVENING = (DAY / 24) * 18
 
