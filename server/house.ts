@@ -1,5 +1,5 @@
 // What the server has to know by itself, when nobody has the app open: which plants need a look today, and what the weather does to them.
-import { baseOf } from "../shared/base.ts"
+import { baseOf, spotOf } from "../shared/base.ts"
 import { DAY, isoDay } from "../shared/day.ts"
 import { firstDay } from "../shared/pot.ts"
 import { type Sky, sky as skyOf, wear } from "../shared/sky.ts"
@@ -25,12 +25,12 @@ export async function houseAt(env: Env, home: { tz: string; lat: number | null }
 
 /** Whether to look at it today. The phones work out when, from every answer; here only the days since the last one are counted, with their weather. */
 export function isDue({ sky, today, places, last }: House, plant: Plant): boolean {
-  const place = plant.place ? places.get(plant.place) : undefined, l = last.get(plant.id) ?? {}
+  const place = plant.place ? places.get(plant.place) : undefined, spot = spotOf(plant, place), l = last.get(plant.id) ?? {}
   const watered = Math.max(l.watered ?? 0, l.all ?? 0), moist = l.moist ?? 0
   if (!watered && !moist) return true
   const ask = plant.ask ?? baseOf(plant, place).days, limit = today + 1
   // also answered from a message, when no phone has worked it out again
-  if (watered >= moist) return firstDay({ at: watered, x: 0, lo: 0 }, ask, place, sky, limit) <= today
-  const then = wear({ at: watered || moist, x: 0, lo: 0 }, moist, place, sky), still = plant.still ?? ask
-  return firstDay({ ...then, lo: then.x }, still, place, sky, limit, () => (watered ? ask : still)) <= today
+  if (watered >= moist) return firstDay({ at: watered, x: 0, lo: 0 }, ask, spot, sky, limit) <= today
+  const then = wear({ at: watered || moist, x: 0, lo: 0 }, moist, spot, sky), still = plant.still ?? ask
+  return firstDay({ ...then, lo: then.x }, still, spot, sky, limit, () => (watered ? ask : still)) <= today
 }

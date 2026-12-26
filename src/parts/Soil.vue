@@ -17,7 +17,7 @@ import Sheet from "./Sheet.vue"
 import WeatherBy from "./WeatherBy.vue"
 
 const { look } = defineProps<{ look: Look }>(), asked = ref(false)
-const days = computed(() => strip(look.soil, look.place, sky.value, today.value)), reason = computed(() => why(look.soil, look.place, sky.value, today.value))
+const days = computed(() => strip(look.soil, look.soil.spot, sky.value, today.value)), reason = computed(() => why(look.soil, look.soil.spot, sky.value, today.value))
 const now = computed(() => look.due <= today.value)
 const sentence = computed(() => (!look.soil.last ? t.neverWatered : !now.value ? t.checkOn(...when.on(look.due, today.value)) : look.chance >= LIKELY ? t.likelyToday : t.maybeToday))
 /** The plants those days are counted for: this one, or the closest there are. */

@@ -27,6 +27,8 @@ export const BASE: Record<Type, Base> = {
   rootveg: { days: 2, from: "out", kind: "normal", shelter: 2 },
 }
 
+/** French degrees from which on the water leaves lime, and plants that mind it suffer. */
+export const LIMY = 15
 export interface Care {
   /** Where the values come from; with the genus, its name. */
   level: Level

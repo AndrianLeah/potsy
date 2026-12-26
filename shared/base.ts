@@ -1,5 +1,6 @@
 import { careOf, type Kind } from "./care.ts"
 import type { Level } from "./predict.ts"
+import type { Spot } from "./sky.ts"
 import type { Place, Plant } from "./types.ts"
 
 const POT: Record<Plant["pot"], number> = { small: 0.6, medium: 1, large: 1.5, bed: 2, ground: 3 }
@@ -7,7 +8,9 @@ const POT: Record<Plant["pot"], number> = { small: 0.6, medium: 1, large: 1.5, b
 const SUMMER = 1.4
 
 /** Balcony or garden: the weather reaches it. */
-export const outside = (place: Place | undefined): boolean => place !== undefined && place.kind !== "room"
+export const outside = (place: Pick<Place, "kind"> | undefined): boolean => place !== undefined && place.kind !== "room"
+/** Where this plant stands. */
+export const spotOf = (plant: Pick<Plant, "pot">, place: Place | undefined): Spot | undefined => (place && plant.pot === "ground" && outside(place) ? { kind: place.kind, rain: place.rain, ground: true } : place)
 /** Below these degrees it comes inside, or is covered. */
 export const shelterOf = (p: Plant): number => careOf(p).shelter
 

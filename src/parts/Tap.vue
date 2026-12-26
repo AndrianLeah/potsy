@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // How hard the tap water is, in the unit written on the bill, and which plants mind the lime in it.
 import { computed, ref, watch } from "vue"
-import { careOf } from "../../shared/care.ts"
+import { careOf, LIMY } from "../../shared/care.ts"
 import { home, plants } from "../store/home.ts"
 import { useSend } from "../store/send.ts"
 import { api, session } from "../store/session.ts"
@@ -18,8 +18,8 @@ import PlantRow from "./PlantRow.vue"
 /** French degrees in one of each: it is kept in those. */
 const IN = { f: 1, d: 1.783, mg: 0.1, eq: 5.005 }
 type Unit = keyof typeof IN
-/** From here on it leaves lime, and from here on much of it. */
-const SOME = 15, HARD = 30
+/** From here on it leaves much lime. */
+const HARD = 30
 /** Where it is counted in milliequivalents, and how they are written there. */
 const eq = { ru: "мг-экв/л", uk: "ммоль/дм³" }[lang as string]
 const units: [Unit, string][] = [...(eq ? [["eq", eq] as [Unit, string]] : []), ["f", t.units.f], ["d", t.units.d], ["mg", "mg/L"]], KEPT = "unit"
@@ -40,8 +40,8 @@ const { wrong, busy, send } = useSend(async () => {
   await exchange()
   text.value = shown.value
 })
-const about = computed(() => (known.value === null ? "" : t.waterIs[known.value >= HARD ? "hard" : known.value > SOME ? "medium" : "soft"]))
-const minds = computed(() => (known.value !== null && known.value > SOME ? plants.value.filter((p) => careOf(p).soft) : []))
+const about = computed(() => (known.value === null ? "" : t.waterIs[known.value >= HARD ? "hard" : known.value > LIMY ? "medium" : "soft"]))
+const minds = computed(() => (known.value !== null && known.value > LIMY ? plants.value.filter((p) => careOf(p).soft) : []))
 </script>
 
 <template>
