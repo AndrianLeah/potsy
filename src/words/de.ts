@@ -181,7 +181,7 @@ export default {
   dontKnow: "Ich kenne sie nicht. Namen suchen",
   neverEat: "Der Name ist ein Vorschlag. Iss nie eine Pflanze, nur weil die App sie erkennt.",
   namesLater: "Kein Netz. Die Namen kommen, sobald es wieder da ist.",
-  namesBy: "Namen nach Fotos von Pl@ntNet",
+  namesBy: "Namen nach Fotos: Pl@ntNet",
   anotherPhoto: "Noch ein Foto",
   type: "Art",
   typeAsk: "Was für eine ist es?",

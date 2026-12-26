@@ -53,6 +53,19 @@ test("the same water in other units; what is typed is in the unit chosen", async
   expect(await minds(elena)).toEqual([])
 })
 
+test("the unit of the bills of each country is there first: seven is hard water in Russian, sixty is soft in Brazil", async () => {
+  for (const [locale, name, typed, is, says] of [["ru-RU", "мг-экв/л", "7", 35, "Это жёсткая вода."], ["uk-UA", "ммоль/дм³", "7", 35, "Це жорстка вода."], ["pt-BR", "mg/L", "60", 6, "É água mole."]] as const) {
+    await elena.request.put("/api/water", { data: { hardness: null } })
+    const { page } = await house.person("Elena", { more: { locale } })
+    await page.goto("/area"); await page.getByRole("radio", { name, exact: true }).and(page.locator("[aria-checked=true]")).waitFor()
+    await page.locator("form input").nth(1).fill(typed); await page.locator("form").nth(1).getByRole("button").last().click()
+    await page.getByText(says).waitFor()
+    expect(await known()).toBeCloseTo(is, 0)
+    await page.context().close()
+  }
+  await elena.reload(); await expect.poll(() => field(elena).inputValue()).toBe("3,4"); await field(elena).fill("5,5"); await button(elena, "Salva").click(); await elena.getByText("È acqua dolce.").waitFor()
+})
+
 test("what cannot be is refused, and an empty field takes it away", async () => {
   for (const wrong of ["dura", "900", "-3", "1,2,3"]) {
     await field(elena).fill(wrong); await button(elena, "Salva").click()

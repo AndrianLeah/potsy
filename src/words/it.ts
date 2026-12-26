@@ -179,7 +179,7 @@ const it = {
   dontKnow: "Non la riconosco. Cerca il nome",
   neverEat: "Il nome è un suggerimento. Non mangiare una pianta solo perché l'app la riconosce.",
   namesLater: "Senza rete. I nomi arrivano quando torna.",
-  namesBy: "Nomi dalle foto di Pl@ntNet",
+  namesBy: "Nomi dalle foto: Pl@ntNet",
   anotherPhoto: "Un'altra foto",
   type: "Tipo",
   typeAsk: "Che tipo è?",

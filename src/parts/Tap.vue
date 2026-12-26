@@ -16,14 +16,16 @@ import Group from "./Group.vue"
 import PlantRow from "./PlantRow.vue"
 
 /** French degrees in one of each: it is kept in those. */
-const IN = { f: 1, d: 1.783, mg: 0.1 }
+const IN = { f: 1, d: 1.783, mg: 0.1, eq: 5.005 }
 type Unit = keyof typeof IN
 /** From here on it leaves lime, and from here on much of it. */
 const SOME = 15, HARD = 30
-const units: [Unit, string][] = [["f", t.units.f], ["d", t.units.d], ["mg", "mg/L"]], KEPT = "unit"
+/** Where it is counted in milliequivalents, and how they are written there. */
+const eq = { ru: "мг-экв/л", uk: "ммоль/дм³" }[lang as string]
+const units: [Unit, string][] = [...(eq ? [["eq", eq] as [Unit, string]] : []), ["f", t.units.f], ["d", t.units.d], ["mg", "mg/L"]], KEPT = "unit"
 /** What the water companies of each country write. */
-const usual: Unit = ["it", "fr", "es", "pt-BR"].includes(lang) ? "f" : ["de", "nl", "pl"].includes(lang) ? "d" : "mg"
-const old = localStorage.getItem(KEPT), unit = ref<Unit>(old && Object.hasOwn(IN, old) ? (old as Unit) : usual)
+const usual: Unit = eq ? "eq" : ["it", "fr", "es"].includes(lang) ? "f" : ["de", "nl", "pl"].includes(lang) ? "d" : "mg"
+const old = localStorage.getItem(KEPT), unit = ref<Unit>(units.find(([u]) => u === old)?.[0] ?? usual)
 const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1, useGrouping: false })
 const known = computed(() => home.value?.hardness ?? null), shown = computed(() => (known.value === null ? "" : number.format(known.value / IN[unit.value])))
 const text = ref(shown.value)

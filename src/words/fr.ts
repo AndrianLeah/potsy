@@ -269,7 +269,7 @@ export default {
     finger: "Ça n'a pas marché. Utilise un PIN.",
     photo: "Cette photo ne s'ouvre pas. Essaies-en une autre.",
     "no-names": "Les noms d'après les photos ne sont pas encore activés. Cherche-les ou écris-les.",
-    "names-limit": "Plus de photos à reconnaître pour aujourd'hui. Cherche les noms ou écris-les.",
+    "names-limit": "Impossible de reconnaître d'autres photos aujourd'hui. Cherche les noms ou écris-les.",
     "names-down": "Le service qui trouve les noms ne répond pas. Cherche-les ou écris-les.",
     hardness: "Écris seulement le chiffre. S'il est très élevé, vérifie l'unité.",
   },

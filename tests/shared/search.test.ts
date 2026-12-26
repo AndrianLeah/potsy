@@ -19,6 +19,13 @@ test("each plant is found by each of its names, and by its scientific one", () =
   for (const lang of LANGS) for (const [species, all] of Object.entries(names(lang))) expect(exactly(names(lang), all.split("|")[0]!)?.species, `${lang} ${all}`).toBe(species)
 })
 
+test("a name that belongs to another plant does not lead to this one", () => {
+  // each of these would come with the cold limit, or the word about pets, of the wrong plant
+  for (const [lang, text, not] of [["zh-Hans", "茉莉", "Jasminum officinale"], ["zh-Hant", "茉莉", "Jasminum officinale"], ["tr", "mercanköşk", "Origanum vulgare"], ["nl", "kamerpalm", "Zamioculcas zamiifolia"], ["ko", "진달래", "Rhododendron simsii"], ["pt-BR", "saião", "Sempervivum tectorum"], ["es", "rocío", "Delosperma cooperi"], ["it", "erba cristallina", "Delosperma cooperi"]] as const) expect(found(lang, text), `${lang} ${text}`).not.toContain(not)
+  expect(exactly(names("fr"), "palmier nain")?.species).toBe("Chamaerops humilis")
+  expect(exactly(names("tr"), "mercanköşk")?.species).toBe("Origanum majorana")
+})
+
 test("what begins like the text comes first, and a word in the middle counts", () => {
   expect(found("it", "limone")[0]).toBe("Citrus × limon")
   expect(among(names("it"), "sansevi")[0]).toMatchObject({ species: "Dracaena trifasciata", type: "succulent", wild: "" })

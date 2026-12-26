@@ -176,7 +176,7 @@ export default {
   "Rhododendron simsii": "杜鵑花|唐杜鵑",
   "Camellia japonica": "山茶花",
   "Gardenia jasminoides": "梔子花",
-  "Jasminum officinale": "素方花|茉莉",
+  "Jasminum officinale": "素方花",
   "Trachelospermum jasminoides": "絡石",
   "Nerium oleander": "夾竹桃",
   "Hibiscus × rosa-sinensis": "朱槿|扶桑花",

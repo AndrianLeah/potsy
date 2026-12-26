@@ -180,7 +180,7 @@ export default {
   dontKnow: "Não reconheci. Procure o nome",
   neverEat: "O nome é uma sugestão. Não coma uma planta só porque o app a reconheceu.",
   namesLater: "Sem internet. Os nomes chegam quando ela voltar.",
-  namesBy: "Nomes pela foto de Pl@ntNet",
+  namesBy: "Nomes pela foto: Pl@ntNet",
   anotherPhoto: "Mais uma foto",
   type: "Tipo",
   typeAsk: "De que tipo é?",

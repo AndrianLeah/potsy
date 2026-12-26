@@ -81,8 +81,8 @@ export function careOf(plant: Pick<Plant, "type" | "species" | "wild">): Care {
   const type = own?.type ?? plant.type, base = type ? BASE[type] : UNKNOWN, seen = near ? {} : measured(wild)
   const kind = near ? near.kind ?? base.kind : seen.kind ?? base.kind
   const climate = CLIMATE[wild?.[0] ?? ""], usual = near?.shelter ?? base.shelter, tender = climate !== undefined && climate > 5
-  // what comes from cold places bears more than the others of its genus, what comes from the tropics less
-  const shelter = own || climate === undefined ? usual : tender ? Math.max(usual, climate) : near && climate > 0 ? usual : near ? Math.min(usual, climate) : climate
+  // what comes from cold places bears more than the others of its genus, what comes from the tropics less; what comes from mild ones is not left to freeze
+  const shelter = own || climate === undefined ? usual : tender ? Math.max(usual, climate) : near && climate > 0 ? Math.max(usual, 0) : near ? Math.min(usual, climate) : climate
   return {
     level: own ? "species" : near ? "genus" : type ? "type" : "family", ...(near && !own && { genus: genus! }),
     kind, days: kind === base.kind ? base.days : (base.days * WAIT[kind]) / WAIT[base.kind], from: base.from, shelter,

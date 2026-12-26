@@ -30,7 +30,7 @@ test("six photos, six plants: each with the name of its own, and of the unsure o
   await elena.getByText("5 riconosciute su 6, controlla i nomi").waitFor()
   await expect.poll(() => values(elena)).toEqual(["Basilico", "Monstera", "Hoya kerrii", "Sansevieria", "Basilico 2", ""])
   await elena.getByText("Non mangiare una pianta solo perché l'app la riconosce.").waitFor()
-  await elena.getByText("Nomi dalle foto di Pl@ntNet").waitFor()
+  await elena.getByText("Nomi dalle foto: Pl@ntNet").waitFor()
   // what it was not sure of is there to be chosen
   await button(elena, "Non la riconosco. Cerca il nome").click()
   const sheet = elena.getByRole("dialog", { name: "Che pianta è?" })

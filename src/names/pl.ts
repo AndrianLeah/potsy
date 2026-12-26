@@ -80,7 +80,7 @@ export default {
   "Kroenleinia grusonii": "Echinokaktus Grusona|Fotel teściowej",
   "Lithops lesliei": "Żywe kamienie|Litops",
   "Sempervivum tectorum": "Rojnik murowy|Rojnik",
-  "Carpobrotus edulis": "Karpobrot jadalny",
+  "Carpobrotus edulis": "Karpobrot",
   "Delosperma cooperi": "Słonecznica Coopera|Delosperma",
   "Agave americana": "Agawa amerykańska|Agawa",
   "Ocimum basilicum": "Bazylia pospolita|Bazylia",

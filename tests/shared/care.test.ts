@@ -54,6 +54,9 @@ test("where it grows corrects the cold it bears", () => {
   expect(of("w")).toBeGreaterThanOrEqual(10)
   // a tender type from a warm place stays tender
   expect(of("w", "orchid")).toBe(BASE.orchid.shelter)
+  // what grows in mild places is not left to freeze because the best known of its genus bears it
+  for (const [species, type, wild] of [["Lavandula dentata", "mediterranean", "s"], ["Lavandula stoechas", "mediterranean", "s287"], ["Lilium longiflorum", "bulb", "s"], ["Narcissus papyraceus", "bulb", "s486"]] as const) expect(of(wild, type, species), species).toBe(0)
+  expect(of("t", "mediterranean", "Lavandula latifolia")).toBeLessThan(-10)
   // the hardy cyclamen and the one of the florist
   expect(of("t355", "bulb", "Cyclamen hederifolium")).toBeLessThan(careOf(plant({ species: "Cyclamen persicum" })).shelter)
 })

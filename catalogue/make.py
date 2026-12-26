@@ -105,14 +105,19 @@ def slip(parts, science):
 def wikidata():
     """What people call each plant: language, scientific name, name."""
     folder = os.path.join(RAW, "names")
-    # the title of the article is the name most people use, the aliases the least
-    for file in sorted(os.listdir(folder), key=lambda f: ("title label common alias".split().index(f.split("-")[0]), f)):
+    # the title of the article is the name most people use, the aliases the least; names written in Taiwan come before those turned into its letters
+    for file in sorted(os.listdir(folder), key=lambda f: (not f.endswith(("zh-tw.tsv", "zh-hant.tsv")), "title label common alias".split().index(f.split("-")[0]), f)):
         lang = file[:-4].split("-", 1)[1]
         for line in open(os.path.join(folder, file), encoding="utf-8"):
             cells = line.rstrip("\n").split("\t")
             if len(cells) != 3 or not cells[0].startswith('"'): continue
             name = re.match(r'"(.*)"@', cells[2])
             if name: yield lang, cells[1].strip('"'), name.group(1)
+
+# never "edible", in no language: a name is no promise
+EATEN = re.compile("edible|commestibil|comestible|comest[ií]ve|essbar|eetba|jadaln|yenilebilir|съедобн|їстівн|食用|식용", re.I)
+# the letters that the two Chinese scripts write differently, "from" and "to": first into the traditional one, then into the simplified
+TRADITIONAL, SIMPLIFIED = ({ord(p[0]): p[1] for p in line.split()} for line in open(os.path.join(HERE, "chinese.txt"), encoding="utf-8"))
 
 def main():
     species, parent, old = lists()
@@ -159,11 +164,11 @@ def main():
         name = re.sub(r"\s*[(（].*?[)）]", "", name).strip()
         parts = [w for w in plain(name).split() if w != "x"]
         # another scientific name is no name for people; one letter too much is a slip, not a name
-        if not name or len(name) > 40 or not re.search(r"\w", name) or (len(parts) > 1 and parts[0] in genera and re.fullmatch(r"[a-z-]+", parts[1]) and find(" ".join(parts[:2]))) or len(parts) > 6 or slip(parts, plain(" ".join(species[k][:2]))) or slip(parts, plain(science)): continue
-        target = {"pt": ["pt-BR"], "pt-br": ["pt-BR"], "zh-cn": ["zh-Hans"], "zh-hans": ["zh-Hans"], "zh-tw": ["zh-Hant"], "zh-hant": ["zh-Hant"], "zh": ["zh-Hans", "zh-Hant"]}.get(lang, [lang])
+        if not name or len(name) > 40 or EATEN.search(name) or not re.search(r"\w", name) or (len(parts) > 1 and parts[0] in genera and re.fullmatch(r"[a-z-]+", parts[1]) and find(" ".join(parts[:2]))) or len(parts) > 6 or slip(parts, plain(" ".join(species[k][:2]))) or slip(parts, plain(science)): continue
+        target = {"pt": ["pt-BR"], "pt-br": ["pt-BR"], **{z: ["zh-Hans", "zh-Hant"] for z in ("zh", "zh-cn", "zh-hans", "zh-tw", "zh-hant")}}.get(lang, [lang])
         for t in target:
-            got = names[t][k]
-            if plain(name) not in map(plain, got): got.append(name[0].upper() + name[1:])
+            got, is_ = names[t][k], name.translate({"zh-Hans": SIMPLIFIED, "zh-Hant": TRADITIONAL}.get(t, {})).replace("蘿卜", "蘿蔔")
+            if plain(is_) not in map(plain, got): got.append(is_[0].upper() + is_[1:])
 
     code_of = lambda k: (LETTER[types[k]] if types[k] else "-") + climate[k] + measured.get(k, "")
     lines, by = [], collections.defaultdict(list)

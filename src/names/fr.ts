@@ -14,7 +14,7 @@ export default {
   "Maranta leuconeura": "Maranta|Plante qui prie",
   "Stromanthe thalia": "Stromanthe",
   "Ceropegia woodii": "Chaîne de cœurs|Céropégia",
-  "Chamaedorea elegans": "Palmier nain|Chamaedorea",
+  "Chamaedorea elegans": "Palmier de montagne|Chamaedorea",
   "Chlorophytum comosum": "Plante araignée|Chlorophytum",
   "Cissus alata": "Cissus|Vigne d'appartement",
   "Clivia miniata": "Clivia",
@@ -199,6 +199,6 @@ export default {
   "Myrtus communis": "Myrte",
   "Passiflora caerulea": "Passiflore|Fleur de la passion",
   "Trachycarpus fortunei": "Palmier de Chine|Palmier chanvre",
-  "Chamaerops humilis": "Palmier nain méditerranéen",
+  "Chamaerops humilis": "Palmier nain|Palmier nain méditerranéen",
   "Viburnum tinus": "Laurier-tin|Viorne tin",
 } satisfies Record<Species, string>

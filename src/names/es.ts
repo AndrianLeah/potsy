@@ -81,7 +81,7 @@ export default {
   "Lithops lesliei": "Piedras vivas|Lithops",
   "Sempervivum tectorum": "Siempreviva|Inmortal",
   "Carpobrotus edulis": "Uña de gato",
-  "Delosperma cooperi": "Delosperma|Rocío",
+  "Delosperma cooperi": "Delosperma",
   "Agave americana": "Pita|Agave",
   "Ocimum basilicum": "Albahaca",
   "Mentha spicata": "Menta|Hierbabuena",

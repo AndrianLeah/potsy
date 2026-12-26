@@ -39,11 +39,31 @@ test("every value has its source, and every source its value", () => {
     expect(line !== undefined, `${name}, ${k}: ${c[k]}`).toBe(c[k] !== undefined && c[k] !== null)
     if (!line) continue
     written.delete(`${name} ${k}`)
+    // the limit of the cold is worked out from what the source says: below
+    if (k !== "shelter") expect(line[2], `${name}, ${k}`).toBe(k === "soft" ? "lime" : Array.isArray(c[k]) ? c[k].join("-") : String(c[k]))
     // about pets nothing is ours: a source says it, or it is unknown
     expect(line[3], name).toMatch(k === "pets" ? /^https:\/\/\S+$/ : /^(https:\/\/\S+|ours: .+)$/)
     expect(line[3]).not.toMatch(/aspca|growli|wikipedia/i)
   }
   expect([...written.keys()]).toEqual([])
+})
+
+test("no name says that a plant can be eaten", () => {
+  const says = /edible|commestibil|comestible|comestíve|essbar|eetba|jadaln|yenilebilir|съедобн|їстівн|食用|식용/i
+  const people = gunzipSync(readFileSync("catalogue/names.txt.gz")).toString().split("\n").map((l) => l.split("\t")[3])
+  expect([...Object.values(NAMES).flatMap((f) => Object.values(f.default)), ...people].filter((n) => says.test(n!))).toEqual([])
+})
+
+test("each of the two Chinese scripts has only its own letters", () => {
+  const [simplified, traditional] = readFileSync("catalogue/chinese.txt", "utf8").split("\n").map((l) => new Set(l.split(" ").map((pair) => pair[0])))
+  const people = gunzipSync(readFileSync("catalogue/names.txt.gz")).toString().split("\n").map((l) => l.split("\t"))
+  for (const [lang, others] of [["zh-Hans", traditional], ["zh-Hant", simplified]] as const) {
+    const names = [...Object.values(NAMES[`../../src/names/${lang}.ts`]!.default), ...people.filter((l) => l[0] === lang).map((l) => l[3]!)]
+    expect(names.length).toBeGreaterThan(30_000)
+    expect(names.filter((n) => [...n].some((c) => others!.has(c))).slice(0, 5), lang).toEqual([])
+  }
+  const list = people.filter((l) => l[0] === "zh-Hant").map((l) => l[3]).join("|")
+  for (const name of ["大葉落地生根", "洋吊鐘", "黃蓉花"]) expect(list).toContain(name)
 })
 
 test("the cold limit follows from what its source says", () => {

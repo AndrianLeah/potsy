@@ -81,7 +81,7 @@ export default {
   "Lithops lesliei": "Lithops|Pietre vive",
   "Sempervivum tectorum": "Semprevivo",
   "Carpobrotus edulis": "Fico degli Ottentotti",
-  "Delosperma cooperi": "Delosperma|Erba cristallina",
+  "Delosperma cooperi": "Delosperma",
   "Agave americana": "Agave",
   "Ocimum basilicum": "Basilico",
   "Mentha spicata": "Menta",
