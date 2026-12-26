@@ -38,7 +38,7 @@ export async function remind(env: Env, at: number): Promise<void> {
   if (!home) return
   const now = localTime(new Date(at), home.tz)
   const { results } = await env.DB.prepare(
-    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.reminded, p.later, m.lang, m.remind_at FROM push p JOIN member m ON m.id = p.member WHERE m.remind = 1 AND m.removed = 0",
+    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.reminded, p.later, coalesce(p.lang, m.lang) AS lang, m.remind_at FROM push p JOIN member m ON m.id = p.member WHERE m.remind = 1 AND m.removed = 0",
   ).all<Phone & { remind_at: string; reminded: string | null; later: number | null }>()
   const phones = results.filter((r) => due(r, now) || (r.later !== null && r.later <= at))
   if (!phones.length) return
@@ -62,7 +62,7 @@ export async function warn(env: Env, at: number): Promise<void> {
   const home = await homeOf(env)
   if (!home || localTime(new Date(at), home.tz).minutes < AFTERNOON) return
   const { results } = await env.DB.prepare(
-    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.warned, m.lang FROM push p JOIN member m ON m.id = p.member WHERE m.cold = 1 AND m.removed = 0",
+    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.warned, coalesce(p.lang, m.lang) AS lang FROM push p JOIN member m ON m.id = p.member WHERE m.cold = 1 AND m.removed = 0",
   ).all<Phone & { warned: number | null }>()
   if (!results.length) return
   const house = await houseAt(env, home, at), { sky, plants, places, last } = house, night = nightAt(sky, at), tomorrow = house.today + 1

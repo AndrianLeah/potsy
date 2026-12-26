@@ -1,6 +1,7 @@
 import { authRoutes, who } from "./auth.ts"
 import { clockRoutes, remind, warn } from "./clock.ts"
 import type { Env } from "./env.ts"
+import { familyRoutes } from "./family.ts"
 import { type Handler, Refused } from "./http.ts"
 import { passkeyRoutes } from "./passkey.ts"
 import { photoRoutes } from "./photos.ts"
@@ -14,6 +15,7 @@ import { refresh, weatherRoutes } from "./weather.ts"
 const routes: Record<string, Handler> = {
   "GET /api/health": async () => Response.json({ ok: true }),
   ...authRoutes,
+  ...familyRoutes,
   ...pinRoutes,
   ...passkeyRoutes,
   ...pushRoutes,

@@ -8,30 +8,32 @@ const tokenOf = (request: Request) => /(?:^|;\s*)s=([\w-]+)/.exec(request.header
 export const deviceOf = (value: unknown) => (typeof value === "string" ? value.slice(0, 40) : "")
 /** Before a new member: the phones already in learn of them at the next exchange. */
 const COUNT = "UPDATE counter SET rev = rev + 1"
-const langOf = (value: unknown) => pickLang(typeof value === "string" ? [value] : LANGS)
+export const langOf = (value: unknown) => pickLang(typeof value === "string" ? [value] : LANGS)
 
-/** Who is asking. After a week of use the session starts its year again, and `renewed` is the cookie to send back. */
+/** Who is asking. Once a day of use the session starts its year again, and `renewed` is the cookie to send back. */
 export async function who(request: Request, env: Env): Promise<(Me & { renewed?: string }) | null> {
   const token = tokenOf(request)
   if (!token) return null
   const now = Date.now(), key = await hash(token)
   const s = await env.DB.prepare(
     "SELECT m.id, m.role, s.seen FROM session s JOIN member m ON m.id = s.member WHERE s.hash = ? AND s.expires > ? AND m.removed = 0",
-  ).bind(key, now).first<Me & { seen: number }>()
+  ).bind(key, now).first<Omit<Me, "session"> & { seen: number }>()
   if (!s) return null
-  const me: Me & { renewed?: string } = { id: s.id, role: s.role }
-  if (now - s.seen > 7 * DAY) {
+  const me: Me & { renewed?: string } = { id: s.id, role: s.role, session: key }
+  if (now - s.seen > DAY) {
     await env.DB.prepare("UPDATE session SET seen = ?, expires = ? WHERE hash = ?").bind(now, now + YEAR, key).run()
     me.renewed = cookie(token)
   }
   return me
 }
 
-/** Opens a session and gives its cookie. */
-export async function signIn(env: Env, member: string, device: string): Promise<string> {
-  const token = newToken(), now = Date.now()
-  await env.DB.prepare("INSERT INTO session (hash, member, device, created, seen, expires) VALUES (?, ?, ?, ?, ?, ?)")
-    .bind(await hash(token), member, deviceOf(device), now, now, now + YEAR).run()
+/** Opens a session and gives its cookie. `finger`: the key it came in with, which now belongs to this session. */
+export async function signIn(env: Env, member: string, device: string, finger = ""): Promise<string> {
+  const token = newToken(), now = Date.now(), key = await hash(token)
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO session (hash, member, device, created, seen, expires) VALUES (?, ?, ?, ?, ?, ?)").bind(key, member, deviceOf(device), now, now, now + YEAR),
+    ...(finger ? [env.DB.prepare("UPDATE passkey SET session = ? WHERE id = ?").bind(key, finger)] : []),
+  ])
   return cookie(token)
 }
 
@@ -70,12 +72,18 @@ const createHome: Handler = async (c) => {
 const createInvite: Handler = async (c) => {
   const me = signedIn(c)
   if (me.role !== "adult") throw new Refused(403, "adults-only")
-  const body = await read(c), name = words(body.name, "name")
+  const body = await read(c), token = newToken(), now = Date.now(), expires = now + 7 * DAY, link = `${c.url.origin}/i/${token}`
+  // the old link cannot be shown again, since only its mark is here: a new one takes its place
+  if (body.again !== undefined) {
+    const { meta } = await c.env.DB.prepare('UPDATE invite SET hash = ?, "by" = ?, created = ?, expires = ? WHERE hash = ? AND used IS NULL').bind(await hash(token), me.id, now, expires, String(body.again)).run()
+    if (!meta.changes) throw new Refused(404, "invite-unknown")
+    return Response.json({ link, expires })
+  }
+  const name = words(body.name, "name")
   if (body.role !== "adult" && body.role !== "young") throw new Refused(400, "role")
-  const token = newToken(), now = Date.now(), expires = now + 7 * DAY
   await c.env.DB.prepare('INSERT INTO invite (hash, name, role, "by", created, expires) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(await hash(token), name, body.role, me.id, now, expires).run()
-  return Response.json({ link: `${c.url.origin}/i/${token}`, expires })
+  return Response.json({ link, expires })
 }
 
 interface Invite { name: string; from: string; used: number | null; expires: number }

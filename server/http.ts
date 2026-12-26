@@ -1,6 +1,6 @@
 import type { Env } from "./env.ts"
 
-export interface Me { id: string; role: "adult" | "young" }
+export interface Me { id: string; role: "adult" | "young"; /** The mark of the device that asks. */ session: string }
 
 /** What every handler gets. `me` is null when nobody is signed in. */
 export interface Call {
