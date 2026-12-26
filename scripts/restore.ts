@@ -1,5 +1,5 @@
 // Puts a copy back into an empty home: npm run restore -- <folder>   (add --local to try it on this PC)
-// The folder is the repository with the nightly copies, downloaded, or what "Download everything" gave, unpacked.
+// The folder is the repository with the backups, downloaded, or what "Download everything" gave, unpacked.
 import { spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
