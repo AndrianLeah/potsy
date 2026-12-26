@@ -1,11 +1,13 @@
-# Research, round 1 (2026-12-25)
+# Research (2026-12-25)
 
-What was found before designing the app. Each report gives the source of every fact and lists what could not be confirmed.
+What was found before and while designing the app. Each report gives the source of every fact and lists what could not be confirmed.
 
 - [hosting.md](hosting.md): free plans for the server, the database and the photos
 - [reminders.md](reminders.md): what an installed web app can do on iPhone and Android, native routes, fallbacks
 - [data.md](data.md): weather, tap water, plant data, photo recognition, pictures
 - [rival-apps.md](rival-apps.md): prices, reviews, self-hosted projects, the science of watering
+- [garden.md](garden.md): vegetables, herbs and medicinal plants: water, calendar, frost, safety
+- [catalogue.md](catalogue.md): names and a starting point for almost every plant
 
 ## Checked a second time at the source
 
@@ -13,7 +15,7 @@ Workers, D1, KV and R2 limits; R2's checkout; web push on iPhone from the Home S
 
 ## Not proven yet, to test on the family's phones
 
-- Passkeys inside a web app added to the iPhone's Home Screen
+- Whether a web app added to the iPhone's Home Screen is already signed in, or needs the PIN
 - How long a push takes with battery saving on
 - The Worker's CPU time for a real push (10 ms allowed; the encryption alone took about 0.7 ms on a PC)
 
