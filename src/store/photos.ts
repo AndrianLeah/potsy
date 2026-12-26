@@ -47,6 +47,8 @@ export async function sendPhotos(): Promise<void> {
   }
 }
 
+/** The address of a photo that was shown before. */
+export const photoNow = (id: string, small: boolean): string | undefined => shown.get(path(id, small))
 /** The address of a photo for an <img>, or nothing while it cannot be had. */
 export async function photoUrl(id: string, small: boolean): Promise<string | undefined> {
   const at = path(id, small), known = shown.get(at)

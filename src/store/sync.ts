@@ -13,7 +13,7 @@ let running: Promise<void> | null = null, again = false
 /** One at a time. Asked for meanwhile, it runs once more. It never fails: what could not go waits for the next. */
 export function exchange(): Promise<void> {
   if (running) { again = true; return running }
-  running = go().then(() => { online.value = true }, (e: Error) => { if (e.message === "offline") online.value = false })
+  running = go().then(() => { online.value = navigator.onLine }, (e: Error) => { if (e.message === "offline") online.value = false })
     .finally(() => { running = null; if (again) { again = false; if (online.value) void exchange() } })
   return running
 }

@@ -3,6 +3,7 @@ import { computed, ref, watchEffect } from "vue"
 import { useRouter } from "vue-router"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
+import Camera from "../parts/Camera.vue"
 import Icon from "../parts/Icon.vue"
 import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
@@ -11,15 +12,10 @@ import { adding, addPhotos, making, named, photoWrong } from "../store/adding.ts
 import { plants } from "../store/home.ts"
 import { t } from "../words/index.ts"
 
-const router = useRouter(), camera = ref<HTMLInputElement>(), asked = ref("")
+const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked = ref("")
 // nothing left to name
 watchEffect(() => { if (!adding.plants.length && !making.value && router.currentRoute.value.path === "/add/names") void router.replace("/add") })
 const names = computed(() => named(plants.value.map((p) => p.name))), typing = computed(() => adding.plants.find((p) => p.id === asked.value))
-async function another(e: Event): Promise<void> {
-  const input = e.target as HTMLInputElement
-  await addPhotos([...(input.files ?? [])])
-  input.value = ""
-}
 function drop(id: string): void { adding.plants = adding.plants.filter((p) => p.id !== id) }
 </script>
 
@@ -40,8 +36,8 @@ function drop(id: string): void { adding.plants = adding.plants.filter((p) => p.
       <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
     </div>
     <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
-    <input ref="camera" type="file" accept="image/*" capture="environment" hidden @change="another" />
-    <Button type="button" second :busy="making > 0" @click="camera!.click()">{{ t.anotherPhoto }}</Button>
+    <Camera ref="camera" from="camera" @photos="addPhotos" />
+    <Button type="button" second :busy="making > 0" @click="camera!.open()">{{ t.anotherPhoto }}</Button>
     <Button :busy="making > 0">{{ t.next }}</Button>
     <TypeSheet v-if="typing" :type="typing.type" @close="asked = ''" @choose="typing.type = $event; asked = ''" />
   </form>

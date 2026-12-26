@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { add, button, type House, inside, look, openHouse, tab, tell } from "./house.ts"
+import { add, button, type House, inside, kept, look, openHouse, tab, tell } from "./house.ts"
 
 let house: House, elena: Page
 beforeAll(async () => { house = await openHouse(); elena = (await house.person("Elena")).page }, 60_000)
@@ -8,16 +8,6 @@ afterAll(async () => { await house?.close() })
 
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const chip = (p: Page, name: string) => p.getByRole("radio", { name, exact: true })
-/** Rows kept on the phone, to see what is left there. */
-const kept = (p: Page) => p.evaluate(() => new Promise<Record<string, number>>((done) => {
-  const asked = indexedDB.open("potsy")
-  asked.onsuccess = async () => {
-    const db = asked.result, out: Record<string, number> = {}
-    for (const s of db.objectStoreNames) await new Promise<void>((next) => { const r = db.transaction(s).objectStore(s).count(); r.onsuccess = () => { out[s] = r.result; next() } })
-    db.close(); done(out)
-  }
-}))
-
 test("a place written on one phone is on another, with where it looks, the sun and the rain", async () => {
   const bruno = await house.person("Bruno", { kind: "iphone" })
   await tab(elena, "Casa").click()

@@ -22,10 +22,11 @@ test("days go by the calendar, not by hours", () => {
 })
 
 test("the day and the hours, as each language writes them", () => {
-  const april = new Date("2027-04-09T08:00").getTime()
-  expect(dates("it").day(april)).toBe("Venerdì 9 aprile")
-  expect(dates("en").day(april)).toMatch(/^Friday,? (9 April|April 9)$/)
-  expect(dates("ja").day(april)).toContain("4月9日")
+  const april = new Date("2027-04-09T08:00").getTime(), later = new Date("2027-04-13T08:00").getTime()
+  expect(dates("it").day(april, later)).toBe("Venerdì 9 aprile")
+  expect(dates("en").day(april, later)).toMatch(/^Friday,? (9 April|April 9)$/)
+  expect(dates("ja").day(april, later)).toContain("4月9日")
+  expect(dates("it").day(later - 86_400_000, later)).toBe("Ieri")
   expect(dates("it").hours(6)).toBe("6 ore")
   expect(dates("en").hours(1)).toBe("1 hour")
   expect([first("élagage"), first("ıspanak"), first("🌿 menta"), first("")]).toEqual(["Élagage", "Ispanak", "🌿 menta", ""])

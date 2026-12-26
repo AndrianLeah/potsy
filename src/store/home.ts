@@ -34,7 +34,15 @@ export const answers = computed(() => {
   for (const list of all.values()) list.sort((a, b) => b.at - a.at)
   return all
 })
-export const lastOf = (plant: string, kind?: Answer["kind"]): Answer | undefined => { const all = answers.value.get(plant); return kind ? all?.find((a) => a.kind === kind) : all?.[0] }
+/** What is drawn on the photo for the rest of the day: half a day, so that a morning is over by the evening. */
+export const FRESH = 12 * 3_600_000
+/** The answers people give with a tap. */
+export type Tapped = Answer & { kind: keyof typeof t.did }
+const tapped = (a: Answer): a is Tapped => a.kind === "watered" || a.kind === "moist"
+export const checksOf = (plant: string): Tapped[] => answers.value.get(plant)?.filter(tapped) ?? []
+export const markOf = (plant: string): Tapped["kind"] | undefined => { const last = checksOf(plant)[0]; return last && now.value - last.at < FRESH ? last.kind : undefined }
+/** "watered 4 days ago". */
+export function lastWater(plant: string): string { const last = checksOf(plant).find((a) => a.kind === "watered"); return last ? t.wateredWhen(when.ago(last.at, now.value)) : t.notYet }
 
 /** "6 plants, full sun". */
 export function describe(p: Place): string {

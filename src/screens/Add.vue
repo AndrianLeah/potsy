@@ -2,15 +2,14 @@
 import { ref } from "vue"
 import { onBeforeRouteLeave, useRouter } from "vue-router"
 import Button from "../parts/Button.vue"
+import Camera from "../parts/Camera.vue"
 import Field from "../parts/Field.vue"
 import Group from "../parts/Group.vue"
 import { adding, addPhotos, draft, making, photoWrong } from "../store/adding.ts"
 import { t } from "../words/index.ts"
 
-const router = useRouter(), camera = ref<HTMLInputElement>(), album = ref<HTMLInputElement>(), name = ref("")
-function chosen(e: Event): void {
-  const files = [...((e.target as HTMLInputElement).files ?? [])]
-  if (!files.length) return
+const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), album = ref<InstanceType<typeof Camera>>(), name = ref("")
+function chosen(files: File[]): void {
   void addPhotos(files)
   void router.push("/add/names")
 }
@@ -28,11 +27,11 @@ function byName(): void {
   <div class="page">
     <h1>{{ t.tabs.add }}</h1>
     <p class="lead">{{ t.addAbout }}</p>
-    <input ref="camera" type="file" accept="image/*" capture="environment" hidden @change="chosen" />
-    <input ref="album" type="file" accept="image/*" multiple hidden @change="chosen" />
+    <Camera ref="camera" from="camera" @photos="chosen" />
+    <Camera ref="album" from="album" @photos="chosen" />
     <Button v-if="adding.plants.length" class="first" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>
-    <Button :class="{ first: !adding.plants.length }" :second="adding.plants.length > 0" @click="camera!.click()">{{ t.takePhotos }}</Button>
-    <Button second @click="album!.click()">{{ t.choosePhotos }}</Button>
+    <Button :class="{ first: !adding.plants.length }" :second="adding.plants.length > 0" @click="camera!.open()">{{ t.takePhotos }}</Button>
+    <Button second @click="album!.open()">{{ t.choosePhotos }}</Button>
     <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
     <Group :title="t.orName">
       <form class="page" @submit.prevent="byName">
