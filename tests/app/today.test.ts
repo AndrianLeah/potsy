@@ -118,8 +118,14 @@ test("an answer that comes from another phone: nothing jumps here, and the tap t
   expect(await moved).toBe(0)
   await sent(bruno)
   expect(await of("Basilico")).toEqual(["watered"])
+  // and the other way round: taken back there, "Watered" comes under the finger here
+  const pressed = bruno.evaluate((name) => new Promise<void>((done) => {
+    new MutationObserver((_, o) => { const b = document.querySelector<HTMLElement>(`[aria-label="${name}"]`); if (b) { o.disconnect(); b.click(); setTimeout(done, 300) } }).observe(document.body, { subtree: true, childList: true })
+  }), (await watered(elena, "Alloro").getAttribute("aria-label"))!.replace("Alloro", "Basilico"))
   await button(elena, "Annulla, Basilico").click()
   await sent(elena); await look(bruno)
+  await pressed; await sent(bruno)
+  expect(await of("Basilico")).toEqual([])
 })
 
 test("all of a place in one tap: only those still open, and each can be taken back", async () => {
