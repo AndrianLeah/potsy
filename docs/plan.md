@@ -23,7 +23,7 @@ Why this order: the iPhone facts nobody could confirm come first, because remind
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
-A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md).
+A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md).
 
 ### Which screens belong to which step
 
@@ -48,7 +48,7 @@ A step's detailed plan is written when the step starts, since each one teaches s
 - Distances are only 4, 8, 12, 16 and 24, by their names. Between two things of a screen: none between a title and its line, 8 after what goes back, 12 between things alike, 24 before a new part. Sizes are multiples of 4, and there is one corner. The tests refuse anything else.
 - Every screen also works on its side: from 640 px of width the bar stands at the left, from 720 px the page has two halves (`half` in the screens, the rules in `src/style.css`). `tests/app/wide.test.ts` and the language test check it.
 - Animations: under 0.7 s, once, only after a tap; none with reduced motion or when turned off in the settings.
-- Every sentence exists in all 15 languages in the same change: it, en, es, pt-BR, fr, de, nl, pl, tr, ru, uk, ja, ko, zh-Hans, zh-Hant, the same as the owner's TV apps. The device's language by default, English if it is none of them, and one choice per person in Settings. The build stops if one is missing.
+- Every sentence exists in all 15 languages in the same change: it, en, es, pt-BR, fr, de, nl, pl, tr, ru, uk, ja, ko, zh-Hans, zh-Hant, the same as the owner's TV apps. The device's language by default, English if it is none of them, and one choice per device in Settings. The build stops if one is missing.
 - Every care value has a source and our own words. No source for pets means "unknown", never "safe". No doses, no remedies, never "edible".
 - Tests run with at most 2 workers, one heavy job at a time.
 
