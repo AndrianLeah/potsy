@@ -47,7 +47,7 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 **Files:** create `migrations/0006_plants.sql`, `server/sync.ts`, `shared/types.ts`, `tests/server/sync.test.ts`; change `server/index.ts`, `server/auth.ts`; remove `server/trial.ts`, `tests/server/trial.test.ts`
 
 **Interfaces, produced:**
-- `shared/types.ts`: `KINDS`, `POTS`, `FACES` (`N NE E SE S SW W NW`), `TYPES` (the 15), `ANSWERS`; `Place`, `Plant`, `Answer`, `Member`; `Table = "place" | "plant" | "answer" | "member"`; `Change { table, id, set }`; `Exchange { rev, rows: { [table]: row[] }, fresh, more, refused }`; `AT_ONCE = 200`
+- `shared/types.ts`: `KINDS`, `POTS`, `FACES` (`N NE E SE S SW W NW`), `TYPES` (the 15), `ANSWERS`; `Place`, `Plant`, `Answer`, `Member`; `Table = "place" | "plant" | "answer" | "member"`; `Change { table, id, set, add? }`: `add` creates a row, without it an existing one is edited; `Exchange { rev, rows: { [table]: row[] }, fresh, more, refused }`; `AT_ONCE = 200`
 - `POST /api/sync { since, changes }` gives an `Exchange`. `fresh`: these rows replace the phone's copy, because `since` was 0 or higher than the server's own. `more`: ask again from `rev`.
 - Table `counter(rev)`, one row. Every exchange that carries changes, and every new member, raises it by one, in the same transaction as the rows.
 
