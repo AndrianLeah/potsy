@@ -25,5 +25,7 @@ label:focus-within, .filled { box-shadow: inset 0 0 0 2px var(--act); }
 .wrong { box-shadow: inset 0 0 0 2px var(--bad); }
 input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font: var(--lead); color: var(--ink); }
 input::placeholder { color: var(--ink2); opacity: 1; }
+/* the browser's own is blue */
+input::-webkit-search-cancel-button { appearance: none; width: 24px; height: 24px; margin-right: -4px; background: currentColor; mask: linear-gradient(45deg, #0000 47%, #000 47% 53%, #0000 53%) center / 13px 13px no-repeat, linear-gradient(-45deg, #0000 47%, #000 47% 53%, #0000 53%) center / 13px 13px no-repeat; }
 .why { margin-top: var(--space-8); font: var(--body); color: var(--bad); }
 </style>

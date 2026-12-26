@@ -134,7 +134,7 @@ export default {
   units: { f: "フランス硬度", d: "ドイツ硬度" },
   waterIs: { soft: "軟水です。", medium: "やや硬い水です。", hard: "硬水です。" },
   waterWhere: "数値は水道局のサイトや請求書にあります。",
-  rainBetter: "雨水かろ過した水がおすすめ",
+  rainBetter: "雨水か、ろ過した水がおすすめ",
   town: "市区町村",
   noTown: "この名前の場所はありません",
   weatherBy: "気象データ：Open-Meteo.com",

@@ -41,8 +41,9 @@ function byName(type: Plant["type"] = null): void {
     <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
     <Group :title="t.orName">
       <form class="page" @submit.prevent="byName()">
-        <Search v-model="name" @match="found" @type="byName" />
-        <Button v-if="name.trim()" second>{{ t.keepName(name.trim()) }}</Button>
+        <Search v-model="name" @match="found" @type="byName">
+          <Button v-if="name.trim()" second>{{ t.keepName(name.trim()) }}</Button>
+        </Search>
       </form>
     </Group>
   </div>

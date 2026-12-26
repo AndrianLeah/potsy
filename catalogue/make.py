@@ -1,6 +1,6 @@
 """Turns the raw lists into the files the app is built from: species.txt.gz and names.txt.gz. See README.md.
 python -I catalogue/make.py"""
-import collections, csv, gzip, io, os, re, sys, unicodedata, zipfile
+import collections, csv, difflib, gzip, io, os, re, sys, unicodedata, zipfile
 import xml.etree.ElementTree as xml
 
 HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, "raw")
@@ -98,6 +98,10 @@ def lists():
         elif rank == "Species" and status in ("Synonym", "Illegitimate", "Invalid", "Orthographic"): old.append((x["genus"], x["species"], x["accepted_plant_name_id"], status))
     return species, parent, old
 
+def slip(parts, science):
+    """A scientific name written almost right: two words, nearly the same letters, and not an Italian or French ending."""
+    return len(parts) == 2 and parts[1][-1] not in "eo" and difflib.SequenceMatcher(None, " ".join(parts), science, autojunk=False).ratio() >= .88
+
 def wikidata():
     """What people call each plant: language, scientific name, name."""
     folder = os.path.join(RAW, "names")
@@ -153,9 +157,9 @@ def main():
         if not k: continue
         if (k, lang) not in seen: seen.add((k, lang)); famous[k] += 1
         name = re.sub(r"\s*[(（].*?[)）]", "", name).strip()
-        parts = plain(name).split()
+        parts = [w for w in plain(name).split() if w != "x"]
         # another scientific name is no name for people; one letter too much is a slip, not a name
-        if not name or len(name) > 40 or not re.search(r"\w", name) or (len(parts) > 1 and parts[0] in genera and re.fullmatch(r"[a-z-]+", parts[1]) and find(" ".join(parts[:2]))) or len(parts) > 6: continue
+        if not name or len(name) > 40 or not re.search(r"\w", name) or (len(parts) > 1 and parts[0] in genera and re.fullmatch(r"[a-z-]+", parts[1]) and find(" ".join(parts[:2]))) or len(parts) > 6 or slip(parts, plain(" ".join(species[k][:2]))) or slip(parts, plain(science)): continue
         target = {"pt": ["pt-BR"], "pt-br": ["pt-BR"], "zh-cn": ["zh-Hans"], "zh-hans": ["zh-Hans"], "zh-tw": ["zh-Hant"], "zh-hant": ["zh-Hant"], "zh": ["zh-Hans", "zh-Hant"]}.get(lang, [lang])
         for t in target:
             got = names[t][k]

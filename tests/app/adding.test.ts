@@ -56,7 +56,7 @@ test("photos chosen together become plants with their names, upright, and anothe
   await expect.poll(() => names(elena).count()).toBe(2)
   await names(elena).nth(0).fill("Menta")
   // the name of a common plant says what it is; of the other at least the type is known
-  await button(elena, "Che pianta è?").nth(1).click()
+  await button(elena, "Non la riconosco. Cerca il nome").last().click()
   await button(elena, "Mentha spicata").waitFor()
   await elena.getByRole("dialog", { name: "Che pianta è?" }).getByText("Aromatica tenera").click()
   await button(elena, "Aromatica tenera").waitFor()

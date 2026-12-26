@@ -6,9 +6,9 @@ import { called, type Found, type Genus, parse, plain, resolve, starting } from 
 import { cut, words } from "../../catalogue/parts.ts"
 
 const text = gunzipSync(readFileSync("catalogue/species.txt.gz")).toString()
-const all = parse(text)
+const all = parse(text), small = all.map((g) => plain(g.name))
 /** The genera a phone would have after fetching the parts for this name. */
-const near = (name: string): Genus[] => all.filter((g) => plain(g.name).startsWith(plain(name).slice(0, 3)))
+const near = (name: string): Genus[] => { const start = plain(name).slice(0, 3); return all.filter((_, i) => small[i]!.startsWith(start)) }
 function known(name: string): Found | undefined { const is = resolve(near(name), name); return typeof is === "string" ? known(is) : is }
 
 describe("what each plant is", () => {
@@ -54,6 +54,12 @@ test("the names people use say the same of each plant as Kew's list", () => {
   const names = words(gunzipSync(readFileSync("catalogue/names.txt.gz")).toString()), italian = names.get("it")!.split("\n").map(called)
   for (const { names: own, ...is } of italian.slice(0, 200)) { expect(own.length).toBeGreaterThan(0); expect(known(is.species)).toEqual(is) }
   expect(called("Citrus ×limon\tls\tLimone|Lemon")).toEqual({ species: "Citrus × limon", type: "tree", wild: "s", names: ["Limone", "Lemon"] })
+})
+
+test("a scientific name with a slip in it is not a name people use, one in their own language is", () => {
+  const names = words(gunzipSync(readFileSync("catalogue/names.txt.gz")).toString()), has = (lang: string, name: string) => names.get(lang)!.includes(name)
+  for (const [lang, name] of [["de", "Melonenbirne"], ["de", "Pfefferminze"], ["it", "Acero platanoide"]] as const) expect(has(lang, name), name).toBe(true)
+  for (const [lang, name] of [["de", "Meliococcus bijugatus"], ["de", "Mellissia begonifolia"], ["de", "Melanoxylon brauna"], ["de", "Mentha x piperita"], ["it", "Ocymum basilicum"]] as const) expect(has(lang, name), name).toBe(false)
 })
 
 test("every plant is there once, and a genus stands on one line", () => {
