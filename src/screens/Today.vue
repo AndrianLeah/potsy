@@ -102,7 +102,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
         <Row v-if="inCold.length" icon="cold" :title="t.tonight(when.degrees(sky.at(night)!.tmin))" :detail="t.shelter(names(inCold))"><Link @click="minded">{{ t.done }}</Link></Row>
         <Row v-if="heat !== undefined" icon="today" :title="t.hotDay(when.degrees(heat))" :detail="t.hotAbout" />
         <Row v-if="rainToday.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainToday))" />
-        <Feed />
+        <Feed v-if="phase !== 'eve' && phase !== 'away'" />
         <Row v-for="n in news" :key="n.place.id" :icon="n.place.kind" :title="n.place.name" :detail="said(...(n.pick.length ? [t.toPick(names(n.pick))] : []), ...(n.out.length ? [t.toMoveOut(names(n.out))] : []))" :to="`/place/${n.place.id}`" />
         <Row v-for="{ plant, is } in toAsk" :key="plant.id" icon="help" :title="t.isBetter(plant.name)" :detail="t.pair(t.symptoms[is.symptom], triedText(is))" :to="`/today/${plant.id}/help`"><Link @click="mended(plant.id, 'same')">{{ t.same }}</Link><Link @click="mended(plant.id, 'better')">{{ t.better }}</Link></Row>
         <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>

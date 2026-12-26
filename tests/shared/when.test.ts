@@ -1,4 +1,4 @@
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import { clock, dayNumber } from "../../shared/day.ts"
 import { LANGS } from "../../shared/langs.ts"
 import { forms } from "../../src/count.ts"
@@ -97,4 +97,13 @@ test("from one month to another, also over the end of the year", () => {
   expect(dates("ja").months([3, 9])).toMatch(/^3月.9月$/u)
   expect(dates("ja").months([9, 3])).toMatch(/^9月 ?– ?3月$/u)
   for (const lang of LANGS) for (const m of [[3, 9], [9, 3], [6, 6]] as const) expect(dates(lang).months(m), lang).not.toMatch(/20\d\d/)
+})
+
+test("what writes days and numbers is made when it is needed: the server has little time, every half hour", () => {
+  const made = (["DateTimeFormat", "NumberFormat", "RelativeTimeFormat"] as const).map((what) => vi.spyOn(Intl, what)), count = () => made.map((m) => m.mock.calls.length)
+  const { degrees } = dates("it")
+  expect(count()).toEqual([0, 0, 0])
+  degrees(3); degrees(4)
+  expect(count()).toEqual([0, 1, 0])
+  vi.restoreAllMocks()
 })

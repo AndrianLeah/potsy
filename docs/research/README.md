@@ -8,6 +8,7 @@ What was found before and while designing the app. Each report gives the source 
 - [rival-apps.md](rival-apps.md): prices, reviews, self-hosted projects, the science of watering
 - [garden.md](garden.md): vegetables, herbs and medicinal plants: water, calendar, frost, safety
 - [trouble.md](trouble.md): yellow leaves, spots, insects and the rest, and plants during a holiday
+- [ways.md](ways.md): how to water each kind of plant, and what to feed it with
 - [catalogue.md](catalogue.md): names and a starting point for almost every plant
 
 ## Checked a second time at the source

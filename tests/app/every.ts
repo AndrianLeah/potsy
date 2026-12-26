@@ -217,11 +217,12 @@ export function everyScreen(langs: readonly string[]): void {
       const page = (await spring.person("Elena", { kind: "computer" })).page
       for (const who of PEOPLE.slice(1)) await spring.person(who, { kind: "computer" })
       await town(page); await page.request.put("/api/water", { data: { hardness: 32 } })
-      const garden = id(), balcony = id(), tomatoes = id(), peas = id(), over = id(), basil = id(), ficus = id(), tried = id()
+      const garden = id(), balcony = id(), tomatoes = id(), peas = id(), over = id(), basil = id(), ficus = id(), tried = id(), acid = id()
       const crop = (key: string, name: string, species: string, set: object, kind: "sown" | "planted", day: string) => [add("plant", { name, species, type: "fruitveg", place: garden, pot: "ground", ...set }, key), add("answer", { plant: key, kind, at: at(day) })]
       await tell(page, add("place", { name: "Orto dietro la casa della zia", kind: "garden", position: 1, soil: "clay" }, garden), add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "N", sun: 1, position: 2 }, balcony),
         ...crop(tomatoes, "Pomodori cuore di bue", "Solanum lycopersicum", { place: balcony, pot: "small", amount: "12 piante" }, "sown", "2026-02-01"), ...crop(peas, "Piselli rampicanti", "Lathyrus oleraceus", { amount: "2 file" }, "sown", "2025-12-20"), ...crop(over, "Peperoni", "Capsicum annuum", {}, "planted", "2025-05-01"),
         add("plant", { name: "Basilico", species: "Ocimum basilicum", type: "herb", place: balcony, pot: "medium" }, basil), add("plant", { name: "Potos", species: "Epipremnum aureum", type: "tropical", place: balcony, pot: "medium" }, tried), add("plant", { name: "Ficus elastica variegato", species: "Ficus elastica", type: "tropical", place: balcony, pot: "medium" }, ficus),
+        add("plant", { name: "Camelia", species: "Camellia japonica", type: "shrub", place: balcony, pot: "large" }, acid), add("answer", { plant: acid, kind: "watered", at: at("2026-01-02") }), add("answer", { plant: ficus, kind: "watered", at: at("2026-01-20") }),
         ...["2026-03-02", "2026-03-12", "2026-03-22", "2026-03-30"].map((day, i) => add("answer", { plant: ficus, kind: i ? "moist" : "watered", at: at(day) })), add("answer", { plant: tried, kind: "trouble", note: "yellow.all.wet", at: at("2026-03-10") }))
       await tell(page, { table: "plant", id: over, set: { ended: at("2025-10-10") } })
       const visit = async (locale: string, who: string) => {
@@ -247,6 +248,8 @@ export function everyScreen(langs: readonly string[]): void {
         await open(`/plant/${peas}`, "crop"); await open(`/plant/${peas}/edit`, "crop form"); await open(`/plant/${over}`, "past crop")
         await open("/area", "frost"); await open("/home", "home with a holiday")
         await open(`/plant/${tried}`, "plant with a trouble"); await open(`/plant/${tried}/help`, "what is being tried"); await page.getByText(t.better, { exact: true }).waitFor()
+        await open(`/plant/${acid}`, "plant to feed")
+        await page.getByText(t.watering.water, { exact: true }).click(); await sheet("how to water"); await page.getByText(t.feeding.now, { exact: true }).click(); await page.getByText(t.foods.acid, { exact: true }).waitFor(); await sheet("the feed")
         await open(`/plant/${ficus}/help`, "what do you see")
         // by the address, as going back does: without opening the app again
         const go = (query: string) => page.evaluate((q) => { history.pushState(history.state, "", q); dispatchEvent(new PopStateEvent("popstate", { state: history.state })) }, query)
@@ -258,6 +261,7 @@ export function everyScreen(langs: readonly string[]): void {
         }
         await seen("a cause"); await onComputer(page, `${locale} a cause`)
         for (const [day, text] of [["2026-04-10", t.awayQuiet], ["2026-04-23", t.wereWatered]] as const) { await context.clock.setSystemTime(at(day)); await open("/", `today, ${day}`); await page.getByText(text, { exact: true }).waitFor(); await seen(day) }
+        await page.getByText(t.feeding.now, { exact: true }).waitFor()
         expect(errors, locale).toEqual([])
         await context.close()
       })

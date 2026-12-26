@@ -66,7 +66,7 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/parts/` | One file per component of the mockup: `Row`, `Button`, `Link`, `Choice`, `Switch`, `Fact`, `Group`, `Field`, `Tile`, `Photo`, `Day`, `Pot`, `TabBar` |
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
-| `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
+| `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `water.ts` (how to water it), `feed.ts` (what to feed it with, and when), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
 | `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `family`, `bin`, `copy`, `restore`, `clock` for what happens every half hour) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |

@@ -52,11 +52,16 @@ export async function remind(env: Env, at: number): Promise<void> {
   const plants = house.plants.filter((p) => isDue(house, p) || (eve && !said(p) && !waits(p) && isDue(house, p, dayNumber(to!) - 1)))
   // the feed goes with the water; before leaving there is enough to do
   const hungry = eve ? [] : plants.filter((p) => feedDay(p, house.last.get(p.id) ?? {}, home.lat, house.sky.clock.day, house.today) === house.today)
+  /** Written once for each language. */
+  const written = new Map<Lang, Message>(), write = (lang: Lang): Message => {
+    const t = wordsOf(lang), list = (of: Plant[]) => listed(lang, byName(lang, of), t.count.more), names = list(plants), few = plants.length <= MOST ? { plants: plants.map((x) => x.id), all: plants.length > 1 ? t.allWatered : t.watered, later: t.afterwards } : {}
+    return { title: eve ? t.leaving : t.count.toCheck(plants.length), body: eve ? t.waterBefore(names) : hungry.length ? `${names}\n${t.toFeed(list(hungry))}` : names, lang, tag: "day", count: plants.length, ...few }
+  }
   for (const p of phones) {
     const message = (): Message | null => {
       if (!plants.length) return null
-      const t = wordsOf(p.lang), list = (of: Plant[]) => listed(p.lang, byName(p.lang, of), t.count.more), names = list(plants), few = plants.length <= MOST ? { plants: plants.map((x) => x.id), all: plants.length > 1 ? t.allWatered : t.watered, later: t.afterwards } : {}
-      return { title: eve ? t.leaving : t.count.toCheck(plants.length), body: eve ? t.waterBefore(names) : hungry.length ? `${names}\n${t.toFeed(list(hungry))}` : names, lang: p.lang, tag: "day", count: plants.length, ...few }
+      if (!written.has(p.lang)) written.set(p.lang, write(p.lang))
+      return written.get(p.lang)!
     }
     if (due(p, now)) await once(env, p, "reminded", p.reminded, now.day, message)
     // put off, but the day is over

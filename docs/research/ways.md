@@ -1,0 +1,38 @@
+# How to water, and what to feed with (checked 2026-12-26)
+
+Facts behind "How to water it" and "Feed" on a plant's page, the row on Today and the second line of the reminder. The wording is ours. The rules are in `shared/water.ts` and `shared/feed.ts`; the value of each plant, with its page, is in `catalogue/sources.tsv`.
+
+## Watering
+
+| Way | What the source says | Page |
+|---|---|---|
+| When, in a pot | Feel a few centimetres down; the surface alone says little | [Maryland](https://extension.umd.edu/resource/watering-indoor-plants), [RHS](https://www.rhs.org.uk/container-gardening/how-to-water-containers) |
+| In a pot | Slowly until it drains, then empty the saucer, within an hour; water at room temperature | Maryland, RHS, [Connecticut](https://homegarden.cahnr.uconn.edu/factsheets/houseplant-watering-recommendations/) |
+| Outside | Early morning or evening | RHS |
+| Succulents | Soak, then let the soil dry completely; keep water out of the rosette | [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/growing-succulents-indoors), [RHS, sansevieria](https://www.rhs.org.uk/plants/sansevieria/growing-guide) |
+| African violets | In a tray of water for half an hour, not cold | [RHS](https://www.rhs.org.uk/plants/african-violets/growing-guide) |
+| Cyclamen | Never on the corm | [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/all-about-cyclamen) |
+| Moth orchids | Lukewarm water through the pot, none left in the crown | [RHS](https://www.rhs.org.uk/plants/phalaenopsis/growing-guide) |
+| Bromeliads with a cup | The cup always full, of rainwater if possible | [RHS](https://www.rhs.org.uk/plants/bromeliads/growing-guide) |
+| Air plants | Under water a couple of times a week | the same page |
+| Carnivorous plants | Rainwater, 2.5 cm in the saucer while they grow; in winter nothing left standing | [RHS](https://www.rhs.org.uk/plants/types/carnivorous/growing-guide) |
+| Vegetables in the ground | About an inch a week with the rain (25 litres a square metre), deep, in the morning | [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/watering-home-vegetable-garden), [Clemson](https://hgic.clemson.edu/watering-the-vegetable-garden/) |
+
+Ours: half an hour from below also for cyclamen; all plants in the ground are watered like vegetables; a pot that feels light as the sign for those that want to dry out.
+
+## Feeding
+
+| Rule | Where it comes from |
+|---|---|
+| Never on dry soil: it burns the roots | [RHS](https://www.rhs.org.uk/plants/types/houseplants/growing-guide) |
+| A pot of which nobody has written: once a month in summer | Maryland: monthly in summer keeps most plants healthy, none in winter ([page](https://extension.umd.edu/resource/fertilizer-indoor-plants)) |
+| Nothing for six weeks in new soil | RHS: growing media hold food for five or six weeks. Clemson says 4 to 6 months for jade, ferns and spider plants |
+| Not while it is unwell | [trouble.md](trouble.md) |
+| The dose is the one on the packet | Ours, on purpose: the app gives no doses |
+
+- `food` and `often` of a plant come from its own page. Where the page says only "occasionally" or "every few weeks", the line in `sources.tsv` says `ours:` and why.
+- "Often" is rounded to 7, 14, 30, 60, 90 or 365 days, the closest to what the page says.
+- Without a value of its own, a plant takes its genus's, then its type's. Those of the types are ours, from the plants of that type in the list.
+- In the ground or in a raised bed the app asks for nothing: soil gives most of it, and how much is missing only a soil test tells.
+- A plant that has just been added is left alone for six weeks too: nobody knows when it was last fed. Once a year means the next season, whatever day it was given in this one.
+- The app never sends a message only for the feed: it goes with the water, in the same row and the same reminder.
