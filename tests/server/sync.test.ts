@@ -24,10 +24,10 @@ test("what one phone adds, another receives, and then only what is new", async (
   expect(his).toMatchObject({ rev: mine.rev, fresh: true, more: false })
   expect(his.rows.member.map((m) => [m.name, m.role, m.removed])).toEqual([["Elena", "adult", 0], ["Bruno", "adult", 0]])
   expect(his.rows.place).toEqual([{ id: south, rev: mine.rev, name: "Balcone sud", kind: "balcony", faces: "S", sun: 6, rain: 0, position: 1, removed: 0 }])
-  expect(his.rows.plant).toEqual([{ id: basil, rev: mine.rev, name: "Basilico", type: "herb", place: south, pot: "medium", photo: null, removed: 0 }])
+  expect(his.rows.plant).toEqual([{ id: basil, rev: mine.rev, name: "Basilico", type: "herb", place: south, pot: "medium", photo: null, ask: null, removed: 0 }])
   expect(his.rows.answer).toEqual([{ id: watered, rev: mine.rev, plant: basil, member: (await me(elena) as { id: string }).id, kind: "watered", at: NOW - DAY, undone: 0 }])
 
-  expect(await sync(bruno, his.rev)).toEqual({ rev: his.rev, rows: { member: [], place: [], plant: [], answer: [] }, fresh: false, more: false, refused: [] })
+  expect(await sync(bruno, his.rev)).toEqual({ rev: his.rev, rows: { home: [], weather: [], member: [], place: [], plant: [], answer: [] }, fresh: false, more: false, refused: [] })
   await sync(elena, mine.rev, [{ table: "place", id: south, set: { rain: 1 } }])
   const news = await sync(bruno, his.rev)
   expect(news.rows.place).toMatchObject([{ id: south, rain: 1, sun: 6 }])

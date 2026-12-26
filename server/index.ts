@@ -7,6 +7,7 @@ import { photoRoutes } from "./photos.ts"
 import { pinRoutes } from "./pin.ts"
 import { pushRoutes } from "./push.ts"
 import { syncRoutes } from "./sync.ts"
+import { refresh, weatherRoutes } from "./weather.ts"
 
 /** A route that ends with "/" takes the rest of the address. */
 const routes: Record<string, Handler> = {
@@ -17,6 +18,7 @@ const routes: Record<string, Handler> = {
   ...pushRoutes,
   ...syncRoutes,
   ...photoRoutes,
+  ...weatherRoutes,
 }
 
 async function answer(request: Request, env: Env, url: URL): Promise<Response> {
@@ -26,13 +28,15 @@ async function answer(request: Request, env: Env, url: URL): Promise<Response> {
   const origin = request.headers.get("origin")
   if (request.method !== "GET" && origin && origin !== url.origin) return Response.json({ error: "elsewhere" }, { status: 403 })
 
-  const me = await who(request, env)
   try {
+    const me = await who(request, env)
     const response = await handler({ request, env, url, me }, line.slice(cut))
     if (me?.renewed && !response.headers.has("set-cookie")) response.headers.append("set-cookie", me.renewed)
     return response
   } catch (e) {
     if (e instanceof Refused) return Response.json({ error: e.code }, { status: e.status })
+    // the free plan of Cloudflare counts rows by the day, and starts again at midnight UTC
+    if (/free tier daily row (read|write) limit/.test(String(e))) return Response.json({ error: "limit" }, { status: 503 })
     throw e
   }
 }
@@ -45,5 +49,8 @@ export default {
     response.headers.set("cache-control", "no-store")
     return response
   },
-  async scheduled(event, env) { await remind(env, new Date(event.scheduledTime)) },
+  async scheduled(event, env) {
+    await refresh(env, event.scheduledTime)
+    await remind(env, new Date(event.scheduledTime))
+  },
 } satisfies ExportedHandler<Env>
