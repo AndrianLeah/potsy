@@ -2,6 +2,7 @@ import { createApp, watch } from "vue"
 import App from "./App.vue"
 import { installed } from "./device.ts"
 import { router } from "./router.ts"
+import { loadNames } from "./store/catalogue.ts"
 import { unknown } from "./store/home.ts"
 import { openHouse } from "./store/house.ts"
 import { lookAtReminders } from "./store/push.ts"
@@ -56,6 +57,6 @@ function tryAgain(): void {
   document.querySelector("#app")!.replaceChildren(Object.assign(document.createElement("a"), { href: location.pathname, textContent: "Riprova · Try again", className: "page" }))
 }
 
-void Promise.all([loadWords(), openHouse()]).then(start, tryAgain)
+void Promise.all([loadWords(), loadNames(), openHouse()]).then(start, tryAgain)
 
 if (import.meta.env.PROD) void navigator.serviceWorker?.register("/sw.js")

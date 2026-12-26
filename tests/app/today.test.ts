@@ -1,6 +1,7 @@
 // The screen for every day: what to check, one tap for each plant.
 import type { Locator, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
+import { dayNumber, localTime } from "../../shared/day.ts"
 import type { Answer, Exchange } from "../../shared/types.ts"
 import { add, button, type House, look, openHouse, sent, tab, tell, town } from "./house.ts"
 
@@ -9,6 +10,8 @@ const HOUR = 3_600_000, DAY = 24 * HOUR, ago = (days: number) => Date.now() - da
 const sud = crypto.randomUUID(), sala = crypto.randomUUID(), ids: Record<string, string> = {}
 const plant = (name: string, place: string | null, more: object = {}) => add("plant", { name, pot: "medium", place, ...more }, (ids[name] = crypto.randomUUID()))
 const answer = (name: string, kind: string, days: number) => add("answer", { plant: ids[name], kind, at: ago(days) })
+/** Timo drinks every seven days, always at nine: whatever the time now, it is due tomorrow. */
+const weekly = () => { const nine = dayNumber(localTime(new Date(), "Europe/Rome").day) * DAY + 8 * HOUR; return [2, 9, 16, 23, 30, 37].map((n) => add("answer", { plant: ids.Timo, kind: "watered", at: nine - n * DAY })) }
 beforeAll(async () => {
   house = await openHouse(); elena = (await house.person("Elena")).page
   await town(elena)
@@ -24,7 +27,7 @@ const of = async (name: string) => (await all()).filter((a) => a.plant === ids[n
 test("the first day: no plants, and the way to add them", async () => {
   await elena.getByRole("heading", { name: "Oggi", exact: true }).waitFor()
   await elena.getByText("Ancora nessuna pianta").waitFor()
-  await button(elena, "Scrivi il nome").click()
+  await button(elena, "Cerca il nome").click()
   await elena.waitForURL("**/add")
   await tab(elena, "Oggi").click()
   await button(elena, "Fotografa le piante").waitFor()
@@ -33,7 +36,7 @@ test("the first day: no plants, and the way to add them", async () => {
 test("what is due, by place: the likely ones first, then by name, and nothing that can wait", async () => {
   await tell(elena, add("place", { name: "Balcone sud", kind: "balcony", rain: 1, position: 1 }, sud), add("place", { name: "Soggiorno", kind: "room", position: 2 }, sala),
     plant("Basilico", sud), plant("Salvia", sud), plant("Alloro", sud), plant("Potos", sala), plant("Ficus", sala), plant("Pilea", sala), plant("Timo", sala), plant("Aloe", null))
-  await tell(elena, answer("Basilico", "watered", 30), answer("Salvia", "watered", 25), answer("Potos", "watered", 40), answer("Pilea", "watered", 2), answer("Timo", "watered", 4), answer("Ficus", "watered", 12), answer("Ficus", "moist", 5))
+  await tell(elena, answer("Basilico", "watered", 30), answer("Salvia", "watered", 25), answer("Potos", "watered", 40), answer("Pilea", "watered", 2), ...weekly(), answer("Ficus", "watered", 12), answer("Ficus", "moist", 5))
   await look(elena)
   await elena.getByText("6 piante da controllare").waitFor()
   expect(await elena.locator("h2").allTextContents()).toEqual(["Balcone sud", "Soggiorno", "Senza posto", "Domani"])

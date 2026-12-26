@@ -2,16 +2,36 @@
 import { reactive, ref, watch } from "vue"
 import type { Change, Plant } from "../../shared/types.ts"
 import { errorText, t } from "../words/index.ts"
+import { exactly, type Match } from "./catalogue.ts"
+import { freeName, plants } from "./home.ts"
 import { give, keepPhoto } from "./photos.ts"
 
-export interface Draft { id: string; name: string; type: Plant["type"]; photo: string | null }
+export interface Draft extends Pick<Plant, "id" | "name" | "type" | "species" | "wild" | "photo"> { /** The name the app gave it, until a person writes another. */ given: string }
 interface Adding { plants: Draft[]; /** What was chosen the last time. */ place: string; pot: Plant["pot"] }
 const KEPT = "adding", blank = (): Adding => ({ plants: [], place: "", pot: "medium" })
 export const adding = reactive<Adding>({ ...blank(), ...(JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Partial<Adding>) })
 watch(adding, () => { localStorage.setItem(KEPT, JSON.stringify(adding)) }, { flush: "sync" })
 export function forgetAdding(): void { Object.assign(adding, blank()); localStorage.removeItem(KEPT) }
 
-export function draft(name = "", photo: string | null = null): void { adding.plants.push({ id: crypto.randomUUID(), name, type: null, photo }) }
+export function draft(more: Partial<Draft> = {}): Draft {
+  adding.plants.push({ id: crypto.randomUUID(), name: "", type: null, species: null, wild: null, photo: null, given: "", ...more })
+  return adding.plants.at(-1)!
+}
+/** This plant is that one. It takes its name too, if nobody gave it another. */
+export function is(p: Draft, m: Match): void {
+  if (!p.name.trim() || p.name === p.given) p.name = p.given = freeName(m.name, [...plants.value, ...adding.plants.filter((x) => x !== p)].map((x) => x.name))
+  Object.assign(p, { species: m.species, type: m.type, wild: m.wild || null })
+}
+/** Only the type is known: what the app believed before was wrong. */
+export function onlyType(p: Draft, type: Plant["type"]): void {
+  if (p.name === p.given) p.name = p.given = ""
+  Object.assign(p, { species: null, wild: null, type })
+}
+/** The name of a common plant, written by hand, says what it is; unless something more precise is known of the same genus. */
+export function typed(p: Draft): void {
+  const m = exactly(p.name)
+  if (m && p.species?.split(" ")[0] !== m.species.split(" ")[0]) Object.assign(p, { species: m.species, type: m.type, wild: null })
+}
 /** What went wrong with the last photos, and how many are still being made small. */
 export const photoWrong = ref(""), making = ref(0)
 let line = Promise.resolve()
@@ -19,7 +39,7 @@ let line = Promise.resolve()
 export function addPhotos(files: File[]): Promise<void> {
   photoWrong.value = ""; making.value += files.length
   return (line = line.then(async () => {
-    for (const file of files) { await keepPhoto(file).then((id) => { draft("", id) }, (e: unknown) => { photoWrong.value = errorText(e) }); making.value-- }
+    for (const file of files) { await keepPhoto(file).then((id) => { draft({ photo: id }) }, (e: unknown) => { photoWrong.value = errorText(e) }); making.value-- }
   }))
 }
 /** Settles when no photo is being made any more. */
@@ -39,7 +59,7 @@ export function named(taken: string[]): string[] {
 /** The changes that bring them into the home; `watered` is when they last had water, if anyone knows. */
 export function finish(taken: string[], watered?: number): Change[] {
   const names = named(taken), out = adding.plants.flatMap((p, i): Change[] => [
-    { table: "plant", id: p.id, add: true, set: { name: names[i]!, type: p.type, place: adding.place || null, pot: adding.pot, photo: p.photo } },
+    { table: "plant", id: p.id, add: true, set: { name: names[i]!, type: p.type, species: p.species, wild: p.wild, place: adding.place || null, pot: adding.pot, photo: p.photo } },
     ...(watered === undefined ? [] : [{ table: "answer", id: crypto.randomUUID(), add: true, set: { plant: p.id, kind: "watered", at: watered } } satisfies Change]),
   ])
   give(adding.plants.flatMap((p) => (p.photo ? [{ id: p.photo, plant: p.id }] : [])))

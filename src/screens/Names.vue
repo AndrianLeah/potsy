@@ -7,8 +7,8 @@ import Camera from "../parts/Camera.vue"
 import Icon from "../parts/Icon.vue"
 import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
-import TypeSheet from "../parts/TypeSheet.vue"
-import { adding, addPhotos, allMade, type Draft, making, named, photoWrong } from "../store/adding.ts"
+import What from "../parts/What.vue"
+import { adding, addPhotos, allMade, type Draft, is, making, named, onlyType, photoWrong, typed } from "../store/adding.ts"
 import { plants } from "../store/home.ts"
 import { discard } from "../store/photos.ts"
 import { t } from "../words/index.ts"
@@ -37,8 +37,8 @@ async function next(): Promise<void> {
       <div v-for="(p, i) in adding.plants" :key="p.id" class="plant">
         <Photo :id="p.photo" />
         <div>
-          <input v-model="p.name" :aria-label="t.plantName" :placeholder="names[i]" autocomplete="off" maxlength="40" />
-          <Link type="button" @click="asked = p.id">{{ p.type ? t.types[p.type][0] : t.type }}</Link>
+          <input v-model="p.name" :aria-label="t.plantName" :placeholder="names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
+          <Link type="button" class="what" @click="asked = p.id">{{ p.species ?? (p.type ? t.types[p.type][0] : t.whatAsk) }}<Icon name="go" /></Link>
         </div>
         <button type="button" :aria-label="`${t.remove} ${names[i]}`" @click="drop(p)"><Icon name="close" /></button>
       </div>
@@ -48,7 +48,7 @@ async function next(): Promise<void> {
     <Camera ref="camera" from="camera" @photos="addPhotos" />
     <Button type="button" second @click="camera!.open()">{{ t.anotherPhoto }}</Button>
     <Button :busy="going">{{ t.next }}</Button>
-    <TypeSheet v-if="typing" :type="typing.type" @close="asked = ''" @choose="typing.type = $event; asked = ''" />
+    <What v-if="typing" :type="typing.species ? null : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
   </form>
 </template>
 
@@ -57,6 +57,8 @@ async function next(): Promise<void> {
 .plant + .plant { box-shadow: inset 0 1px 0 var(--line); }
 .plant > div { flex: 1; min-width: 0; }
 .plant input { width: 100%; height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--corner); box-shadow: inset 0 0 0 1.5px var(--line); background: none; font: var(--lead); }
+.what { display: flex; align-items: center; overflow-wrap: anywhere; }
+.what .icon { flex: none; width: 22px; height: 22px; }
 .plant input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--act); }
 .plant input::placeholder { color: var(--ink2); opacity: 1; }
 @media (prefers-reduced-motion: no-preference) { .coming { animation: coming 1s ease-in-out infinite alternate; } @keyframes coming { from { opacity: .4; } } }

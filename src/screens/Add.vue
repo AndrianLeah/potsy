@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref } from "vue"
+import type { Plant } from "../../shared/types.ts"
 import { onBeforeRouteLeave, useRouter } from "vue-router"
 import Button from "../parts/Button.vue"
 import Camera from "../parts/Camera.vue"
-import Field from "../parts/Field.vue"
 import Group from "../parts/Group.vue"
-import { adding, addPhotos, draft, making, photoWrong } from "../store/adding.ts"
+import Search from "../parts/Search.vue"
+import { adding, addPhotos, draft, is, making, photoWrong } from "../store/adding.ts"
+import { exactly, type Match } from "../store/catalogue.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), album = ref<InstanceType<typeof Camera>>(), name = ref("")
@@ -15,11 +17,15 @@ function chosen(files: File[]): void {
 }
 // what went wrong is said once
 onBeforeRouteLeave(() => { if (!making.value) photoWrong.value = "" })
-function byName(): void {
-  if (!name.value.trim()) return
-  draft(name.value.trim())
-  // others are still without a name
-  void router.push(adding.plants.length > 1 || making.value ? "/add/names" : "/add/where")
+// others are still without a name
+const go = () => router.push(adding.plants.length > 1 || making.value ? "/add/names" : "/add/where")
+function found(m: Match): void { is(draft(), m); void go() }
+/** The name as it was written; if it is that of a common plant, that is the one. */
+function byName(type: Plant["type"] = null): void {
+  const written = name.value.trim(), m = exactly(written)
+  if (!written) return
+  draft({ name: written, type, ...(m && { species: m.species, type: m.type }) })
+  void go()
 }
 </script>
 
@@ -34,9 +40,9 @@ function byName(): void {
     <Button second @click="album!.open()">{{ t.choosePhotos }}</Button>
     <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
     <Group :title="t.orName">
-      <form class="page" @submit.prevent="byName">
-        <Field v-model="name" :label="t.plantName" icon="plants" autocomplete="off" maxlength="40" enterkeyhint="next" />
-        <Button v-if="name.trim()">{{ t.next }}</Button>
+      <form class="page" @submit.prevent="byName()">
+        <Search v-model="name" @match="found" @type="byName" />
+        <Button v-if="name.trim()" second>{{ t.keepName(name.trim()) }}</Button>
       </form>
     </Group>
   </div>
