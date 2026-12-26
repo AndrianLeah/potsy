@@ -1,0 +1,40 @@
+<script lang="ts">
+/** The row that was tapped to leave this screen: coming back, its icon plays. */
+let left = ""
+</script>
+<script setup lang="ts">
+import { onMounted, ref } from "vue"
+import { useRouter } from "vue-router"
+import { play } from "../moves.ts"
+import Button from "../parts/Button.vue"
+import Group from "../parts/Group.vue"
+import type { IconName } from "../parts/icons.ts"
+import Row from "../parts/Row.vue"
+import { describe, members, places } from "../store/home.ts"
+import { t } from "../words/index.ts"
+
+const router = useRouter(), page = ref<HTMLElement>()
+onMounted(() => {
+  const row = left && page.value!.querySelector(`a[href="${left}"]`)
+  if (row) play((row as HTMLElement).dataset.icon as IconName, row)
+  left = ""
+})
+</script>
+
+<template>
+  <div ref="page" class="page">
+    <h1>{{ t.tabs.home }}</h1>
+    <Group :title="t.places" :action="places.length ? t.newOne : undefined" @action="router.push('/place/new')">
+      <Row v-for="p in places" :key="p.id" :icon="p.kind" :data-icon="p.kind" :title="p.name" :detail="describe(p)" :to="`/place/${p.id}`" @click="left = `/place/${p.id}`" />
+      <Button v-if="!places.length" class="first" second @click="router.push('/place/new')">{{ t.newPlace }}</Button>
+    </Group>
+    <Group :title="t.forEveryone">
+      <Row icon="family" data-icon="family" :title="t.family" :detail="t.count.people(members.length)" to="/family" @click="left = '/family'" />
+      <Row icon="settings" data-icon="settings" :title="t.settings" :detail="t.settingsAbout" to="/settings" @click="left = '/settings'" />
+    </Group>
+  </div>
+</template>
+
+<style scoped>
+.first { margin-top: var(--space-8); }
+</style>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { ICONS } from "./icons.ts"
+import type { IconName } from "./icons.ts"
 import Icon from "./Icon.vue"
 
-defineProps<{ label: string; icon: keyof typeof ICONS; /** What is wrong with it, if anything. */ wrong?: string; /** Shows the label above instead of inside. */ above?: boolean }>()
+defineProps<{ label: string; icon: IconName; /** What is wrong with it, if anything. */ wrong?: string; /** Shows the label above instead of inside. */ above?: boolean }>()
 defineOptions({ inheritAttrs: false })
 const value = defineModel<string>({ required: true })
 </script>

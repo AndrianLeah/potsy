@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ICONS } from "./icons.ts"
+import { type IconName, ICONS } from "./icons.ts"
 
-defineProps<{ name: keyof typeof ICONS }>()
+type Shape = readonly (readonly [string, string, string?, string?])[]
+defineProps<{ name: IconName }>()
 </script>
 
 <template>
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path v-for="([kind, d], i) in ICONS[name]" :key="i" :d="d" :class="kind" />
+    <path v-for="([kind, d, part, turn], i) in ICONS[name] as Shape" :key="i" :d="d" :class="[kind, part]" :style="turn && { transformOrigin: turn }" />
   </svg>
 </template>
 
@@ -14,4 +15,6 @@ defineProps<{ name: keyof typeof ICONS }>()
 .icon { flex: none; width: 26px; height: 26px; overflow: visible; }
 .s { fill: none; stroke: currentColor; stroke-width: 2.03; stroke-linecap: round; stroke-linejoin: round; }
 .f { fill: currentColor; }
+.k { fill: var(--act2); stroke: currentColor; stroke-width: 2.03; }
+path { transform-box: fill-box; transform-origin: center; }
 </style>

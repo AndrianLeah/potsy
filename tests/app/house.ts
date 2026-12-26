@@ -17,11 +17,14 @@ export const DEVICES = {
   computer: { viewport: { width: 1280, height: 832 } },
 } satisfies Record<string, BrowserContextOptions>
 
+export interface Device { page: Page; context: BrowserContext; errors: string[] }
 export interface House {
   url: string
   browser: Browser
   /** A new device that has never seen the app. */
-  device(kind: keyof typeof DEVICES, more?: BrowserContextOptions): Promise<{ page: Page; context: BrowserContext; errors: string[] }>
+  device(kind: keyof typeof DEVICES, more?: BrowserContextOptions): Promise<Device>
+  /** A device where this person is in, at the app's first screen. The first person makes the home, the others are invited; a name used again is a second device of theirs. */
+  person(name: string, how?: { kind?: keyof typeof DEVICES; role?: "adult" | "young"; more?: BrowserContextOptions }): Promise<Device>
   close(): Promise<void>
 }
 
@@ -38,8 +41,21 @@ export async function openHouse(): Promise<House> {
   })
   const url = (await worker.url).origin.replace("127.0.0.1", "localhost")
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-gpu"] })
-  return {
+  const people = new Map<string, Page>()
+  const house: House = {
     url, browser,
+    async person(name, { kind = "android", role = "adult", more } = {}) {
+      const made = await house.device(kind, more), { page } = made, [first] = people.values(), known = people.get(name)
+      const ask = async (from: Page, path: string, data: object) => { const r = await from.request.post(path, { data }); if (!r.ok()) throw new Error(`${path}: ${await r.text()}`); return (await r.json()) as Record<string, string> }
+      const who = { name, device: kind, lang: "it" }
+      if (!first) await ask(page, "/api/home", { setup: SETUP, ...who })
+      else if (known) await ask(page, "/api/pin/use", { pin: (await ask(known, "/api/pin", {})).pin, ...who })
+      else await ask(page, "/api/join", { invite: (await ask(first, "/api/invite", { name, role })).link!.split("/").at(-1), ...who })
+      if (!known) people.set(name, page)
+      await page.goto("/")
+      await page.locator("nav").waitFor()
+      return made
+    },
     async device(kind, more = {}) {
       const context = await browser.newContext({ baseURL: url, locale: "it-IT", ...DEVICES[kind], ...more })
       const page = await context.newPage(), errors: string[] = []
@@ -54,4 +70,23 @@ export async function openHouse(): Promise<House> {
       rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
     },
   }
+  return house
 }
+
+/** Waits for the app's first screen and says whose phone it is. */
+export async function inside(p: Page): Promise<string> {
+  await p.getByRole("heading", { name: "Piante", exact: true }).waitFor()
+  return p.evaluate(() => (JSON.parse(localStorage.getItem("me")!) as { name: string }).name)
+}
+export const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true })
+export const tab = (p: Page, name: string) => p.locator("nav").getByRole("link", { name, exact: true })
+/** Has this phone ask the server now, as when it is opened again. */
+export async function look(p: Page): Promise<void> {
+  await Promise.all([p.waitForResponse("**/api/sync"), p.evaluate(() => dispatchEvent(new Event("online")))])
+}
+/** Puts rows in the home as another phone would. */
+export async function tell(p: Page, ...changes: object[]): Promise<void> {
+  const r = await p.request.post("/api/sync", { data: { since: 0, changes } }), { refused } = (await r.json()) as { refused: string[] }
+  if (refused.length) throw new Error(`refused: ${refused.join(", ")}`)
+}
+export const add = (table: string, set: object, id: string = crypto.randomUUID()) => ({ table, id, add: true, set })

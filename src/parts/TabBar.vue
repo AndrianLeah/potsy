@@ -1,0 +1,26 @@
+<script setup lang="ts">
+import { RouterLink } from "vue-router"
+import { buzz } from "../effects.ts"
+import { play } from "../moves.ts"
+import { t } from "../words/index.ts"
+import Icon from "./Icon.vue"
+
+defineProps<{ on: "plants" | "home" | "add" }>()
+const TABS = [["plants", "/"], ["home", "/home"], ["add", "/add"]] as const
+function tapped(e: MouseEvent, name: (typeof TABS)[number][0]): void { buzz(6); play(name, e.currentTarget as Element) }
+</script>
+
+<template>
+  <nav>
+    <div>
+      <RouterLink v-for="[name, to] in TABS" :key="name" :to="to" :aria-current="on === name ? 'page' : undefined" @click="tapped($event, name)"><Icon :name="name" />{{ t.tabs[name] }}</RouterLink>
+    </div>
+  </nav>
+</template>
+
+<style scoped>
+nav { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; padding: 4px 0 calc(6px + env(safe-area-inset-bottom)); background: var(--ground); box-shadow: inset 0 1px 0 var(--line); }
+div { display: flex; max-width: 430px; margin: auto; }
+a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink2); font: var(--tab); text-align: center; transition: color .2s; }
+[aria-current] { color: var(--act); }
+</style>

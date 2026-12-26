@@ -1,6 +1,6 @@
 import type { CDPSession, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { type House, openHouse, SETUP } from "./house.ts"
+import { type House, inside, openHouse, SETUP } from "./house.ts"
 
 let house: House, elena: Page
 beforeAll(async () => {
@@ -36,7 +36,7 @@ test("switched on, the finger is enough to come back", async () => {
   await context.clearCookies()
   await page.goto("/")
   await button(page, "Entra con impronta o volto").click()
-  await page.getByText("Ciao Bruno").waitFor()
+  expect(await inside(page)).toBe("Bruno")
   expect(errors).toEqual([])
 })
 
@@ -53,7 +53,7 @@ test("when the finger does not work, the PIN does", async () => {
   await button(page, "Usa un PIN").click()
   await page.getByLabel("PIN di 6 cifre").fill(pin)
   await button(page, "Entra").click()
-  await page.getByText("Ciao Marta").waitFor()
+  expect(await inside(page)).toBe("Marta")
 })
 
 test("refusing the phone's question leaves it off, and nothing is lost", async () => {

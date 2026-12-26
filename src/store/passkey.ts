@@ -1,6 +1,5 @@
 import { ref } from "vue"
 import { device, deviceName } from "../device.ts"
-import { note } from "./trial.ts"
 import { api, refresh } from "./session.ts"
 
 const KEPT = "finger"
@@ -24,7 +23,6 @@ export async function addPasskey(): Promise<boolean> {
     const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(await api<PublicKeyCredentialCreationOptionsJSON>("POST", "passkey/new", {}))
     const made = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential
     keep((await api<{ id: string }>("POST", "passkey/save", { answer: made.toJSON(), device: deviceName })).id)
-    note("finger", "on")
     return true
   } catch { return false }
 }
