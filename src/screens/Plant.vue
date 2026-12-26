@@ -6,6 +6,7 @@ import { buzz, middle, move, nap, POP, water } from "../effects.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
 import Camera from "../parts/Camera.vue"
+import Care from "../parts/Care.vue"
 import Fact from "../parts/Fact.vue"
 import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
@@ -100,6 +101,7 @@ const { wrong, send: add } = useSend(async () => {
     <Soil v-if="look" :look="look" />
     <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :aria-disabled="early || undefined" @click="undo(repot)">{{ t.undo }}</Link></Row>
     <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link :aria-disabled="early || undefined" @click="moved">{{ t.repotted }}</Link></Row>
+    <Care :plant="plant" />
     <Group v-if="checks.length" :title="t.lastChecks">
       <div class="facts checks"><Fact v-for="a in checks.slice(0, 6)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
     </Group>

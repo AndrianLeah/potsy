@@ -2,8 +2,8 @@
 import { ref, watch } from "vue"
 import { errorText, t } from "../words/index.ts"
 import { adding, is, unasked } from "./adding.ts"
-import { type Match, named } from "./catalogue.ts"
-import { freeName, plants, unnamed } from "./home.ts"
+import { become, type Match, named } from "./catalogue.ts"
+import { plants } from "./home.ts"
 import { photoOf } from "./photos.ts"
 import { api, session } from "./session.ts"
 import { change } from "./sync.ts"
@@ -39,7 +39,7 @@ async function tell(id: string, { guesses, sure }: Seen): Promise<void> {
   }
   const plant = adding.later.some((p) => p.id === id) && plants.value.find((p) => p.id === id)
   if (plant && sure && !plant.species && !plant.type)
-    await change({ table: "plant", id, set: { species: m!.species, type: m!.type, wild: m!.wild || null, ...(unnamed(plant.name) && { name: freeName(m!.name, plants.value.map((p) => p.name)) }) } })
+    await change({ table: "plant", id, set: become(m!, plant.name, plants.value.map((p) => p.name)) })
   adding.later = adding.later.filter((p) => p.id !== id)
 }
 

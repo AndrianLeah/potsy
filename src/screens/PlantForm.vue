@@ -15,8 +15,8 @@ import Remove from "../parts/Remove.vue"
 import TypeSheet from "../parts/TypeSheet.vue"
 import What from "../parts/What.vue"
 import { goBack } from "../router.ts"
-import { isCommon, type Match } from "../store/catalogue.ts"
-import { freeName, placeOf, places, plants, unnamed } from "../store/home.ts"
+import { become, isCommon, type Match } from "../store/catalogue.ts"
+import { placeOf, places, plants } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { changed } from "../store/merge.ts"
 import { discard, give, keepPhoto } from "../store/photos.ts"
@@ -34,8 +34,9 @@ const where = computed((): [string, string][] => [...places.value.map((p): [stri
 const pots = (["small", "medium", "large", "ground"] as const).map((k) => [k as Plant["pot"], t.pots[k]] as const)
 
 function is(m: Match): void {
-  if (unnamed(name.value)) name.value = freeName(m.name, plants.value.map((p) => p.name))
-  species.value = m.species; type.value = m.type; wild.value = m.wild || null; choosing.value = undefined
+  const now = become(m, name.value, plants.value.map((p) => p.name))
+  if (now.name) name.value = now.name
+  species.value = now.species; type.value = now.type; wild.value = now.wild; choosing.value = undefined
 }
 function onlyType(is: Plant["type"]): void { species.value = wild.value = null; type.value = is; choosing.value = undefined }
 

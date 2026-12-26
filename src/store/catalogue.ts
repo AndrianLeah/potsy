@@ -2,7 +2,7 @@
 import { COMMON, type Species } from "../../shared/common.ts"
 import { type Found, type Genus, parse, plain, resolve, starting, twoOf } from "../../shared/species.ts"
 import { among, enough, exactly as exact, fold, inNames, type Match, type Names } from "../search.ts"
-import { first } from "../when.ts"
+import { freeName, unnamed } from "./home.ts"
 import { lang, t } from "../words/index.ts"
 
 export type { Match }
@@ -65,6 +65,8 @@ export async function find(text: string): Promise<Match[]> {
   const seen = new Set<string>()
   return [...near(text), ...names.find(text, MOST), ...others.flatMap((f) => (f ? [withName(f, names)] : []))].filter((m) => !seen.has(m.species) && seen.add(m.species)).slice(0, MOST)
 }
+/** What changes in a plant when it is told that it is this one: its name too, if nobody gave it one. */
+export const become = (m: Match, name: string, taken: string[]) => ({ species: m.species, type: m.type, wild: m.wild || null, ...(unnamed(name) && { name: freeName(m.name, taken) }) })
 /** The plant with this scientific name, today's or an old one. Fails when the lists cannot be had. */
 export async function named(species: string): Promise<Match | undefined> {
   const common = own.get(plain(species))
@@ -75,8 +77,12 @@ export async function named(species: string): Promise<Match | undefined> {
 /** Whether the plant has values of its own, so that its type is known. */
 export const isCommon = (species: string | null): boolean => species !== null && Object.hasOwn(COMMON, species)
 
+/** The usual name of a common plant. */
+export const nameOf = (species: string): string => (isCommon(species) ? ours(species as Species).name : species)
+
+/** The type in the middle of a sentence. */
+export const typeName = (type: NonNullable<Match["type"]>): string => { const name = t.types[type][0]!; return lang === "de" ? name : name.replace(/^\p{L}/u, (c) => c.toLocaleLowerCase(lang)) }
 /** "Ocimum basilicum, tender herb"; the scientific name is not said twice. */
 export function about(m: Match): string {
-  const type = m.type ? t.types[m.type][0]! : "", inside = lang === "de" ? type : type.replace(/^\p{L}/u, (c) => c.toLocaleLowerCase(lang))
-  return fold(m.name) === fold(m.species) ? first(type) : type ? t.pair(m.species, inside) : m.species
+  return fold(m.name) === fold(m.species) ? (m.type ? t.types[m.type][0]! : "") : m.type ? t.pair(m.species, typeName(m.type)) : m.species
 }
