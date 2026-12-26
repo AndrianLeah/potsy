@@ -21,7 +21,7 @@ Workers, D1, KV and R2 limits; R2's checkout; web push on iPhone from the Home S
 
 ## What the old projects leave
 
-Plant-Care and Plant-Care-Self-Hosted hold the same data: 38 species, texts in English and Italian, 107 water presets, 38 pictures.
+Plant-Care and Plant-Care-Self-Hosted, removed on 2026-12-26, held the same data: 38 species, texts in English and Italian, 107 water presets, 38 pictures.
 
 | Part | Verdict | Why |
 |---|---|---|
@@ -30,3 +30,5 @@ Plant-Care and Plant-Care-Self-Hosted hold the same data: 38 species, texts in E
 | Water presets | Drop | Milano is 18 mg/L in the presets; the city publishes 31 and 33 French degrees (310 and 330 mg/L) for two zones in November 2026 |
 | Pictures | Drop | They look like stock photos, and no source or licence was recorded |
 | Watering estimate | Drop | It counts days from an average; it has no reminder, and nothing asks to check the soil |
+
+The 38 species: Aglaonema commutatum, Aloe vera, Anethum graveolens, Anthurium andraeanum, Begonia ferox, Begonia maculata, Calathea ornata / medallion, Carpobrotus edulis, Ceropegia woodii, Chlorophytum comosum, Crassula ovata, Delosperma cooperi, Dieffenbachia seguine, Dracaena marginata, Dracaena trifasciata, Epipremnum aureum, Ficus benjamina, Ficus elastica, Ficus lyrata, Howea forsteriana, Mentha spicata, Monstera deliciosa, Ocimum basilicum, Origanum vulgare, Petroselinum crispum, Phalaenopsis hybrid, Philodendron hederaceum, Pilea peperomioides, Salvia officinalis, Salvia rosmarinus, Schefflera arboricola, Spathiphyllum wallisii, Strelitzia reginae, Syngonium podophyllum, Thymus vulgaris, Tradescantia zebrina, Yucca elephantipes, Zamioculcas zamiifolia.

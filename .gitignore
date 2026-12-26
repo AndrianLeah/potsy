@@ -1,5 +1,6 @@
 __pycache__/
-# built with stand-in photos that have no recorded licence
+# stand-in photos that have no recorded licence, and what is built with them
+design/stand-ins/
 design/prototype/*.html
 !design/prototype/src.html
 node_modules/
