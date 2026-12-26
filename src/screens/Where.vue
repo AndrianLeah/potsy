@@ -36,10 +36,6 @@ const { busy, send: add } = useSend(async () => {
     <Group :title="t.place"><Choice v-model="adding.place" :label="t.place" :options="where" :more="t.newPlace" @more="router.push('/place/new?for=add')" /></Group>
     <Group :title="t.pot"><Choice v-model="adding.pot" :label="t.pot" :options="pots" /></Group>
     <Group :title="t.lastWater"><Choice v-model="water" :label="t.lastWater" :options="days" /></Group>
-    <Button class="last" :busy="busy" @click="add">{{ t.count.add(n) }}</Button>
+    <Button class="part" :busy="busy" @click="add">{{ t.count.add(n) }}</Button>
   </div>
 </template>
-
-<style scoped>
-.last { margin-top: var(--space-24); }
-</style>

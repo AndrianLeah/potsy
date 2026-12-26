@@ -74,7 +74,7 @@ async function remove(): Promise<void> {
     </div>
     <Group :title="t.place"><Choice v-model="place" :label="t.place" :options="where" /></Group>
     <Group :title="t.pot"><Choice v-model="pot" :label="t.pot" :options="pots" /></Group>
-    <Button class="last" :busy="busy">{{ t.save }}</Button>
+    <Button class="part" :busy="busy">{{ t.save }}</Button>
     <Link v-if="session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlant }}</Link>
     <What v-if="choosing === 'what'" :photo="photo" :type="species ? undefined : type" @close="choosing = undefined" @match="is" @type="onlyType" />
     <TypeSheet v-if="choosing === 'type'" :type="type" @close="choosing = undefined" @choose="type = $event; choosing = undefined" />
@@ -83,7 +83,6 @@ async function remove(): Promise<void> {
 </template>
 
 <style scoped>
-.photo-link { align-self: flex-start; margin: -4px 0; }
-.last { margin-top: var(--space-24); }
+.photo-link { align-self: flex-start; }
 .bad { align-self: flex-start; color: var(--bad); }
 </style>

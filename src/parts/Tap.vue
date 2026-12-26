@@ -58,5 +58,5 @@ const minds = computed(() => (known.value !== null && known.value > SOME ? plant
 </template>
 
 <style scoped>
-form { display: grid; gap: var(--space-12); margin: var(--space-4) 0 var(--space-12); }
+form { display: grid; gap: var(--space-12); }
 </style>

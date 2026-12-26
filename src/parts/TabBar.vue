@@ -19,8 +19,8 @@ function tapped(e: MouseEvent, name: (typeof TABS)[number][0]): void { buzz(6); 
 </template>
 
 <style scoped>
-nav { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; padding: 4px 0 calc(6px + env(safe-area-inset-bottom)); background: var(--ground); box-shadow: inset 0 1px 0 var(--line); }
-div { display: flex; max-width: 430px; margin: auto; }
-a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink2); font: var(--tab); text-align: center; transition: color .2s; }
+nav { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; padding: var(--space-4) 0 calc(var(--space-4) + env(safe-area-inset-bottom)); background: var(--ground); box-shadow: inset 0 1px 0 var(--line); }
+div { display: flex; max-width: var(--wide); margin: auto; }
+a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); color: var(--ink2); font: var(--tab); text-align: center; transition: color .2s; }
 [aria-current] { color: var(--act); }
 </style>

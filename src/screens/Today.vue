@@ -64,7 +64,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
 
 <template>
   <div class="page" @click.capture="tap">
-    <header>
+    <header class="top">
       <div>
         <h1>{{ t.tabs.today }}</h1>
         <p ref="count" class="lead" role="status">{{ sub }}</p>
@@ -90,8 +90,3 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
     <WeatherBy v-if="weather" />
   </div>
 </template>
-
-<style scoped>
-header { display: flex; align-items: flex-end; justify-content: space-between; }
-.lead { font: var(--lead); color: var(--ink2); min-height: 22px; }
-</style>

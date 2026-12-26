@@ -13,7 +13,7 @@ const value = defineModel<T>({ required: true })
 
 <style scoped>
 div { display: flex; flex-wrap: wrap; gap: var(--space-8); }
-button { min-width: 44px; min-height: 44px; padding: var(--space-8) 14px; border-radius: var(--corner); box-shadow: inset 0 0 0 1px var(--line); font: var(--body); }
+button { min-width: 44px; min-height: 44px; padding: var(--space-8) var(--space-12); border-radius: var(--corner); box-shadow: inset 0 0 0 1px var(--line); font: var(--body); }
 .more { box-shadow: none; background: var(--act2); color: var(--onAct2); }
 [aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--act); background: var(--act2); color: var(--onAct2); }
 </style>

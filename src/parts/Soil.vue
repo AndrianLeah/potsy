@@ -48,7 +48,7 @@ const name = (day: number): [string, string] => { const word = when.on(day, toda
 </template>
 
 <style scoped>
-ol { display: flex; justify-content: space-between; gap: 3px; margin: 0; padding: 6px 0 8px; list-style: none; }
+ol { display: flex; justify-content: space-between; gap: var(--space-4); margin: 0; padding: var(--space-8) 0; list-style: none; }
 .when { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; column-gap: var(--space-12); min-height: 44px; }
-.when p { flex: 1 1 150px; font: var(--lead); color: var(--ink2); }
+.when p { flex: 1 1 150px; font: var(--lead); }
 </style>

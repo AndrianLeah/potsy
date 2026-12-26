@@ -13,6 +13,7 @@ defineProps<{ name: IconName }>()
 
 <style scoped>
 .icon { flex: none; width: 26px; height: 26px; overflow: visible; }
+.icon.end { width: 22px; height: 22px; }
 .s { fill: none; stroke: currentColor; stroke-width: 2.03; stroke-linecap: round; stroke-linejoin: round; }
 .f { fill: currentColor; }
 .k { fill: var(--act2); stroke: currentColor; stroke-width: 2.03; }

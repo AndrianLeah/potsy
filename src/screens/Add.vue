@@ -35,19 +35,14 @@ function byName(type: Plant["type"] = null): void {
     <p class="lead">{{ t.addAbout }}</p>
     <Camera ref="camera" from="camera" @photos="chosen" />
     <Camera ref="album" from="album" @photos="chosen" />
-    <Button v-if="adding.plants.length" class="first" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>
-    <Button :class="{ first: !adding.plants.length }" :second="adding.plants.length > 0" @click="camera!.open()">{{ t.takePhotos }}</Button>
+    <Button v-if="adding.plants.length" class="part" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>
+    <Button :class="{ part: !adding.plants.length }" :second="adding.plants.length > 0" @click="camera!.open()">{{ t.takePhotos }}</Button>
     <Button second @click="album!.open()">{{ t.choosePhotos }}</Button>
     <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
     <Group :title="t.orName">
-      <Search v-model="name" class="search" @match="found" @type="byName">
+      <Search v-model="name" @match="found" @type="byName">
         <Button v-if="name.trim()" second @click="byName()">{{ t.keepName(name.trim()) }}</Button>
       </Search>
     </Group>
   </div>
 </template>
-
-<style scoped>
-.first { margin-top: var(--space-16); }
-.search { padding-top: var(--space-4); }
-</style>

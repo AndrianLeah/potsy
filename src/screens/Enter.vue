@@ -21,21 +21,15 @@ function usePin(): void { wrong.value = ""; byPin.value = true }
     <h1>Potsy</h1>
     <p class="lead">{{ t.about }}</p>
     <template v-if="!byPin">
-      <Button class="first" :busy="busy">{{ t.withFinger }}</Button>
-      <Button second type="button" class="close" @click="usePin">{{ t.usePin }}</Button>
+      <Button class="part" :busy="busy">{{ t.withFinger }}</Button>
+      <Button second type="button" @click="usePin">{{ t.usePin }}</Button>
       <p v-if="wrong" role="alert">{{ wrong }}</p>
     </template>
     <template v-else>
-      <Field v-model="pin" class="first" :label="t.enterPin" icon="key" :wrong="wrong" inputmode="numeric" autocomplete="one-time-code" maxlength="12" @input="wrong = ''" />
+      <Field v-model="pin" class="part" :label="t.enterPin" icon="key" :wrong="wrong" inputmode="numeric" autocomplete="one-time-code" maxlength="12" @input="wrong = ''" />
       <Button :busy="busy">{{ t.enter }}</Button>
       <p>{{ t.pinFrom }}</p>
       <Link v-if="!session.home" type="button" @click="router.push('/new')">{{ t.createHome }}</Link>
     </template>
   </form>
 </template>
-
-<style scoped>
-.page { padding-top: min(130px, 14vh); }
-.first { margin-top: 28px; }
-.close { margin-top: -4px; }
-</style>

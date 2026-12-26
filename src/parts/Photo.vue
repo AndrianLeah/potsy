@@ -28,7 +28,7 @@ onUnmounted(() => { clearTimeout(again) })
 </template>
 
 <style scoped>
-.photo { position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--corner); background: var(--act2); color: var(--act); }
+.photo { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--corner); background: var(--act2); color: var(--act); }
 img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--corner); }
 .large { width: 100%; height: auto; aspect-ratio: 358 / 250; }
 .large img { position: absolute; inset: 0; }

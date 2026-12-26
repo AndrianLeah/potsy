@@ -52,14 +52,14 @@ const days = computed(() => [today.value, today.value + 1].flatMap((day) => {
     <Bar to="/home" />
     <h1>{{ t.area }}</h1>
     <p class="lead">{{ t.areaAbout }}</p>
-    <form v-if="session.me?.role === 'adult'" @submit.prevent="look">
+    <form v-if="session.me?.role === 'adult'" class="part" @submit.prevent="look">
       <Field v-model="text" :label="t.town" icon="area" :wrong="failed || wrong" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" />
     </form>
     <p v-else>{{ t.onlyAdults }}</p>
     <div v-if="found" role="status">
       <Row v-for="town in found" :key="`${town.lat} ${town.lon}`" button icon="area" :title="town.name" :detail="town.where" :aria-busy="busy" @click="choose(town)" />
-      <p v-if="!found.length" class="none">{{ t.noTown }}</p>
-      <a v-else href="https://www.geonames.org/" target="_blank" rel="noopener">{{ t.townsBy }}</a>
+      <p v-if="!found.length" class="lead">{{ t.noTown }}</p>
+      <a v-else class="credit" href="https://www.geonames.org/" target="_blank" rel="noopener">{{ t.townsBy }}</a>
     </div>
     <Group v-if="home?.town && !found" :title="home.town">
       <div v-if="days.length" class="facts"><Fact v-for="d in days" :key="d.day" :label="first(when.on(d.day, today)[0])" :value="d.value" /></div>
@@ -68,9 +68,3 @@ const days = computed(() => [today.value, today.value + 1].flatMap((day) => {
     <Tap v-if="!found" />
   </div>
 </template>
-
-<style scoped>
-form { margin-top: var(--space-8); }
-.none { font: var(--lead); color: var(--ink2); }
-a { display: inline-flex; align-items: center; min-height: 44px; font: var(--small); color: var(--ink2); text-decoration: underline; text-underline-offset: 3px; }
-</style>

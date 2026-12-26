@@ -96,7 +96,7 @@ const { wrong, send: add } = useSend(async () => {
     </template>
     <h1>{{ plant.name }}</h1>
     <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
-    <div class="answers" aria-live="polite">
+    <div class="answers part" aria-live="polite">
       <template v-if="said"><b class="said">{{ said }}</b><Link :aria-disabled="early || undefined" @click="undo(last!.id)">{{ t.undo }}</Link></template>
       <template v-else><Button second :aria-disabled="early || undefined" @click="answer('moist', $event)">{{ t.moist }}</Button><Button :aria-disabled="early || undefined" @click="answer('watered', $event)">{{ t.watered }}</Button></template>
     </div>
@@ -111,10 +111,11 @@ const { wrong, send: add } = useSend(async () => {
 </template>
 
 <style scoped>
-.answers { display: flex; align-items: center; gap: var(--space-8); min-height: 52px; margin-top: var(--space-4); }
+.answers { display: flex; align-items: center; gap: var(--space-8); min-height: 52px; }
 .answers :deep(button.second) { flex: 1; }
-.answers > button { flex: 1.35; }
+/* where the words of one take two lines, the other is as high */
+.answers > button { flex: 1.35; align-self: stretch; }
 .said { flex: 1; min-width: 0; font: var(--button); overflow-wrap: anywhere; }
 .said + button { flex: none; }
-.add { align-self: flex-start; margin: -4px 0; }
+.add { align-self: flex-start; }
 </style>

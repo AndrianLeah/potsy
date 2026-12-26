@@ -7,6 +7,7 @@ import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
 import Choice from "../parts/Choice.vue"
 import Field from "../parts/Field.vue"
+import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Remove from "../parts/Remove.vue"
 import Switch from "../parts/Switch.vue"
@@ -49,24 +50,19 @@ async function remove(): Promise<void> {
   <form class="page" @submit.prevent="save">
     <Bar :to="parent" />
     <h1>{{ old ? old.name : t.newPlace }}</h1>
-    <Choice v-model="kind" class="first" :label="t.kindAsk" :options="kinds" />
+    <Choice v-model="kind" class="part" :label="t.kindAsk" :options="kinds" />
     <Field v-model="name" :label="t.placeName" above icon="plants" :placeholder="t.kinds[kind]" autocomplete="off" maxlength="40" />
     <template v-if="!old">
-      <h2>{{ t.facing }}</h2>
-      <Choice v-model="faces" :label="t.facing" :options="directions" />
-      <h2>{{ t.sun }}</h2>
-      <Choice v-model="sun" :label="t.sun" :options="hours" />
+      <Group :title="t.facing"><Choice v-model="faces" :label="t.facing" :options="directions" /></Group>
+      <Group :title="t.sun"><Choice v-model="sun" :label="t.sun" :options="hours" /></Group>
       <Switch v-if="kind !== 'room'" :label="t.rain" :on="rain" @click="rain = !rain" />
     </template>
-    <Button class="last">{{ old ? t.save : t.tabs.add }}</Button>
+    <Button class="part">{{ old ? t.save : t.tabs.add }}</Button>
     <Link v-if="old && session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlace }}</Link>
     <Remove v-if="removing" :name="old!.name" :detail="left ? t.count.stay(left) : ''" @yes="remove" @no="removing = false" />
   </form>
 </template>
 
 <style scoped>
-h2 { font: var(--strong); margin-top: var(--space-8); }
-.first { margin-top: var(--space-8); }
-.last { margin-top: var(--space-16); }
 .bad { color: var(--bad); align-self: flex-start; }
 </style>

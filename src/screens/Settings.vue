@@ -35,11 +35,7 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
       <Row v-if="toInstall" icon="addbox" :title="t.install" to="/install" />
       <Row icon="plants" :title="t.sources" to="/sources" />
     </Group>
-    <Link class="last" :disabled="busy" @click="out">{{ t.signOut }}</Link>
+    <Link class="part" :disabled="busy" @click="out">{{ t.signOut }}</Link>
     <p v-if="wrong || warned" role="alert">{{ wrong || t.leaveLoses(t.count.unfinished(adding.plants.length)) }}</p>
   </div>
 </template>
-
-<style scoped>
-.last { margin-top: var(--space-24); }
-</style>

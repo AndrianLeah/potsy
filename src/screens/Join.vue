@@ -37,7 +37,7 @@ const { wrong, busy, send } = useSend(async () => { await join(token, name.value
     <Pot :step="2" />
     <h1>{{ t.welcome }}</h1>
     <p class="lead">{{ t.invited(from) }}</p>
-    <Field v-model="name" class="first" above :label="t.yourName" icon="family" :wrong="wrong" autocomplete="given-name" maxlength="40" @input="wrong = ''" />
+    <Field v-model="name" class="part" above :label="t.yourName" icon="family" :wrong="wrong" autocomplete="given-name" maxlength="40" @input="wrong = ''" />
     <Button :busy="busy">{{ t.enter }}</Button>
     <p>{{ t.noPassword }}</p>
   </form>
@@ -45,10 +45,6 @@ const { wrong, busy, send } = useSend(async () => { await join(token, name.value
     <Pot :step="0" />
     <h1>{{ t.notNow }}</h1>
     <p class="lead" role="alert">{{ gone || t.waiting }}</p>
-    <Button v-if="gone" second class="first" @click="router.push('/enter')">{{ t.havePin }}</Button>
+    <Button v-if="gone" second class="part" @click="router.push('/enter')">{{ t.havePin }}</Button>
   </div>
 </template>
-
-<style scoped>
-.first { margin-top: var(--space-24); }
-</style>

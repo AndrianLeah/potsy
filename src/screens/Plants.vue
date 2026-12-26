@@ -22,7 +22,7 @@ const used = computed(() => places.value.filter((p) => plantsIn.value.has(p.id))
 
 <template>
   <div class="page">
-    <header>
+    <header class="top">
       <div>
         <h1>{{ t.tabs.plants }}</h1>
         <p v-if="plants.length" class="lead">{{ used ? t.count.inPlaces(plants.length, used) : t.count.plants(plants.length) }}</p>
@@ -40,8 +40,3 @@ const used = computed(() => places.value.filter((p) => plantsIn.value.has(p.id))
     <FirstDay v-else-if="!unknown" />
   </div>
 </template>
-
-<style scoped>
-header { display: flex; align-items: flex-end; justify-content: space-between; }
-.lead { font: var(--lead); color: var(--ink2); }
-</style>

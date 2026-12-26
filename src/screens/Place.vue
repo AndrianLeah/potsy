@@ -51,7 +51,3 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
     </Sheet>
   </div>
 </template>
-
-<style scoped>
-p { color: var(--ink2); }
-</style>

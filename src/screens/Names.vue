@@ -9,6 +9,7 @@ import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
 import What from "../parts/What.vue"
 import Small from "../parts/Small.vue"
+import Tool from "../parts/Tool.vue"
 import { adding, addPhotos, allMade, type Draft, is, making, named, onlyType, photoWrong, typed, unasked } from "../store/adding.ts"
 import { plants } from "../store/home.ts"
 import { discard } from "../store/photos.ts"
@@ -44,9 +45,9 @@ async function next(): Promise<void> {
         <Photo :id="p.photo" />
         <div>
           <input v-model="p.name" :aria-label="t.plantName" :placeholder="looking && unasked(p) ? t.lookingFor : names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
-          <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" /></Link>
+          <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" class="end" /></Link>
         </div>
-        <button type="button" :aria-label="`${t.remove} ${names[i]}`" @click="drop(p)"><Icon name="close" /></button>
+        <Tool name="close" :label="`${t.remove} ${names[i]}`" @click="drop(p)" />
       </div>
       <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
     </div>
@@ -69,9 +70,7 @@ async function next(): Promise<void> {
 .what { display: flex; align-items: center; overflow-wrap: anywhere; }
 /* said already: it is there to be checked, not to be done */
 .known { font: var(--small); color: var(--ink2); }
-.what .icon { flex: none; width: 22px; height: 22px; }
 .plant input:focus { outline: 0; box-shadow: inset 0 0 0 1.5px var(--act); }
 .plant input::placeholder { color: var(--ink2); opacity: 1; }
 @media (prefers-reduced-motion: no-preference) { .coming { animation: coming 1s ease-in-out infinite alternate; } @keyframes coming { from { opacity: .4; } } }
-.plant > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: var(--ink2); }
 </style>

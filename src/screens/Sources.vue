@@ -23,7 +23,7 @@ const all: { what: string; who: string; at: string }[] = [
       <div class="own"><b>{{ credits.care }}</b><span>{{ credits.own }}</span></div>
       <a v-for="s in all" :key="s.what" :href="s.at" target="_blank" rel="noopener"><b>{{ s.what }}</b><span>{{ s.who }}</span></a>
     </div>
-    <p>{{ t.adapted }} <a class="licence" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">{{ BY }}</a></p>
+    <p class="part">{{ t.adapted }} <a class="credit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">{{ BY }}</a></p>
   </div>
 </template>
 
@@ -32,6 +32,5 @@ const all: { what: string; who: string; at: string }[] = [
 b { display: block; font: var(--name); }
 span { display: block; font: var(--small); color: var(--ink2); }
 a span { text-decoration: underline; text-underline-offset: 3px; }
-p { margin-top: var(--space-12); font: var(--small); color: var(--ink2); }
-.licence { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; text-decoration: underline; text-underline-offset: 3px; }
+p { font: var(--small); }
 </style>

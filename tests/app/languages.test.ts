@@ -43,7 +43,12 @@ async function check(page: Page, where: string): Promise<void> {
       text.selectNodeContents(e)
       for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
     }
-    for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 9) out.push(`on the line below: ${e.textContent}`) }
+    for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
+    // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
+    const parts = [...document.querySelectorAll<HTMLElement>(".page > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))
+    parts.forEach((e, i) => { const up = parts[i - 1]; if (up?.parentElement !== e.parentElement) return
+      const gap = Math.round((e.getBoundingClientRect().top - up!.getBoundingClientRect().bottom) * 10) / 10
+      if (![0, 8, 12, 24].includes(gap)) out.push(`${gap} between ${up!.textContent!.slice(0, 20)} and ${e.textContent!.slice(0, 20)}`) })
     // a field scrolls what is written in it, but its placeholder has to fit
     const pen = document.createElement("canvas").getContext("2d")!
     for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (!e.value && pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }

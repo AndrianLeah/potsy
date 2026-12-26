@@ -26,7 +26,7 @@ onMounted(() => {
     <h1>{{ t.tabs.home }}</h1>
     <Group :title="t.places" :action="places.length ? t.newOne : undefined" @action="router.push('/place/new')">
       <Row v-for="p in places" :key="p.id" :icon="p.kind" :data-icon="p.kind" :title="p.name" :detail="describe(p)" :to="`/place/${p.id}`" @click="left = `/place/${p.id}`" />
-      <Button v-if="!places.length" class="first" second @click="router.push('/place/new')">{{ t.newPlace }}</Button>
+      <Button v-if="!places.length" second @click="router.push('/place/new')">{{ t.newPlace }}</Button>
     </Group>
     <Group :title="t.forEveryone">
       <Row icon="area" data-icon="area" :title="t.area" :detail="home?.town ?? t.areaAbout" to="/area" @click="left = '/area'" />
@@ -35,7 +35,3 @@ onMounted(() => {
     </Group>
   </div>
 </template>
-
-<style scoped>
-.first { margin-top: var(--space-8); }
-</style>

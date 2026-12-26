@@ -39,7 +39,7 @@ function enter(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <div>
+  <div class="page">
     <Field v-model="text" :label="t.searchName" icon="search" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" @keydown.enter="enter" />
     <p class="heard" role="status">{{ heard }}</p>
     <div v-if="found.length" class="found" role="group" :aria-label="t.tabs.plants"><Option v-for="m in found" :key="m.species" :title="m.name" :detail="about(m)" @click="$emit('match', m)" /></div>
@@ -51,10 +51,7 @@ function enter(e: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.found { margin-top: var(--space-8); }
 .found > button { border-radius: 0; }
-.found > button + button { background: linear-gradient(var(--line) 0 0) 12px 0 / calc(100% - 24px) 1px no-repeat; }
-.own:not(:empty) { margin-top: var(--space-12); }
-p { margin: var(--space-12) 0 var(--space-4); }
-.heard { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.found > button + button { background: linear-gradient(var(--line) 0 0) var(--space-12) 0 / calc(100% - 2 * var(--space-12)) 1px no-repeat; }
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
