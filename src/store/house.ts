@@ -1,7 +1,7 @@
 // The whole home, in memory and on the phone. Every screen draws from here, never from the server.
 import { shallowReactive } from "vue"
 import type { Answer, Change, Exchange, Member, Place, Plant, Table, Tables } from "../../shared/types.ts"
-import { openKeep, readKeep, writeKeep } from "./keep.ts"
+import { openKeep, packAnswers, readKeep, STORES, writeKeep } from "./keep.ts"
 import { create, merge } from "./merge.ts"
 
 export const house = {
@@ -15,6 +15,8 @@ const rowsOf = (t: Table) => house[t] as unknown as Map<string, Tables[Table]>
 export const waiting: { key?: number; change: Change }[] = []
 /** The last exchange this phone has seen, and whose copy this is. */
 export const seen = shallowReactive({ rev: 0, me: "" })
+/** Answers lying one by one on the phone: enough of them, and they are put together. */
+let single = 0
 /** Settles when everything done so far is on the phone. */
 let written: Promise<unknown> = Promise.resolve()
 export const settled = () => written
@@ -23,14 +25,15 @@ export async function openHouse(): Promise<void> {
   await openKeep()
   const kept = await readKeep()
   for (const t of TABLES) for (const row of kept.rows[t]) rowsOf(t).set(row.id, row)
-  waiting.push(...kept.waiting); seen.rev = kept.rev; seen.me = kept.me
+  waiting.push(...kept.waiting); seen.rev = kept.rev; seen.me = kept.me; single = kept.single
 }
 
 /** Another person, or nobody: nothing of the last one stays. */
 export async function emptyHouse(me = ""): Promise<void> {
   for (const t of TABLES) house[t].clear()
   waiting.length = 0; seen.rev = 0; seen.me = me
-  await (written = writeKeep([...TABLES, "waiting", "about"], (of) => { for (const s of [...TABLES, "waiting", "about"] as const) of(s).clear(); of("about").put(me, "me") }))
+  await (written = writeKeep([...STORES], (of) => { for (const s of STORES) of(s).clear(); of("about").put(me, "me") }))
+  single = 0
 }
 
 /** Does it here and now: on the screen at once, on the phone when this settles. The server hears of it later. */
@@ -59,12 +62,15 @@ export function take(answer: Exchange, sent: (typeof waiting)[number][]): void {
   for (const t of TABLES) for (const row of answer.rows[t]) rowsOf(t).set(row.id, merge(t, row as never, mine))
   // something was refused: the next exchange starts over, so that this phone shows what is really there
   seen.rev = answer.refused.length ? 0 : answer.rev
-  written = writeKeep([...TABLES, "waiting", "about"], (of) => {
+  written = writeKeep([...STORES], (of) => {
     for (const { key } of sent) if (key !== undefined) of("waiting").delete(key)
+    if (answer.fresh) of("pack").clear()
     for (const t of TABLES) {
       if (answer.fresh) { of(t).clear(); for (const row of house[t].values()) of(t).put(row) }
       else for (const row of answer.rows[t]) of(t).put(house[t].get(row.id))
     }
     of("about").put(seen.rev, "rev")
   })
+  single += answer.rows.answer.length
+  if (single > 300) { single = 0; written = written.then(packAnswers) }
 }

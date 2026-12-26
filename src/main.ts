@@ -1,6 +1,6 @@
 import { createApp, watch } from "vue"
 import App from "./App.vue"
-import "./device.ts"
+import { installed } from "./device.ts"
 import { router } from "./router.ts"
 import { openHouse } from "./store/house.ts"
 import { lookAtReminders } from "./store/push.ts"
@@ -29,6 +29,8 @@ function start(): void {
   watch(() => session.me !== null, (isIn) => { if (isIn) void lookAtReminders() })
   opened()
   keepInStep()
+  // the phone may otherwise make room by throwing away photos and answers that have not left yet
+  if (installed) void navigator.storage?.persist?.().catch(() => {})
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return
     opened()

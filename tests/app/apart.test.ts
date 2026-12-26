@@ -1,7 +1,7 @@
 // What happens when phones cannot speak to each other for a while, or say things that cross.
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { add, button, type House, look, openHouse, sent, tell } from "./house.ts"
+import { add, button, type House, kept, look, openHouse, sent, tell } from "./house.ts"
 
 let house: House, elena: Page
 const DAY = 86_400_000, ago = (days: number) => Date.now() - days * DAY
@@ -106,4 +106,29 @@ test("a change made while the phone is speaking to the server stays, here and th
   await elena.getByRole("heading", { name: "Timo limone" }).waitFor()
   const there = (await all(elena)).plant.find((p) => p.id === id.timo) as unknown as { name: string; pot: string }
   expect([there.name, there.pot]).toEqual(["Timo limone", "large"])
+})
+
+test("hundreds of answers are kept together on the phone, and one taken back afterwards stays taken back", async () => {
+  const { page: ugo, context } = await house.person("Ugo"), alloro = crypto.randomUUID(), wrong = crypto.randomUUID()
+  const old = Array.from({ length: 398 }, (_, i) => add("answer", { plant: alloro, kind: "moist", at: ago(30 + i) }))
+  await tell(elena, add("plant", { name: "Salvia", pot: "small" }, alloro), ...old.slice(0, 199))
+  await tell(elena, ...old.slice(199), add("answer", { plant: alloro, kind: "watered", at: ago(1) }, wrong))
+  await tell(elena, add("answer", { plant: alloro, kind: "watered", at: ago(6) }))
+  await look(ugo)
+  await expect.poll(async () => { const k = await kept(ugo); return [k.pack! > 0, k.answer] }).toEqual([true, 0])
+  await tell(elena, { table: "answer", id: wrong, set: { undone: 1 } })
+  await look(ugo)
+  await expect.poll(async () => (await kept(ugo)).answer).toBe(1)
+  await ugo.evaluate(async () => { await navigator.serviceWorker.ready })
+  await context.setOffline(true)
+  await ugo.goto(`/plant/${alloro}`)
+  await ugo.getByText("Annaffiata 6 giorni fa", { exact: true }).waitFor()
+  // the next ones go on top, and nothing is left behind when Ugo leaves
+  await button(ugo, "Annaffiata").click()
+  await context.setOffline(false)
+  await sent(ugo)
+  await ugo.goto("/settings")
+  await button(ugo, "Esci").click()
+  await ugo.waitForURL("**/enter")
+  expect(await kept(ugo)).toMatchObject({ pack: 0, answer: 0, plant: 0, waiting: 0 })
 })
