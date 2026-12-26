@@ -78,5 +78,6 @@ async function next(): Promise<void> {
 .known { font: var(--small); color: var(--ink2); }
 .plant input:focus { outline: 0; box-shadow: inset 0 0 0 1.5px var(--act); }
 .plant input::placeholder { color: var(--ink2); opacity: 1; }
-@media (prefers-reduced-motion: no-preference) { .coming { animation: coming 1s ease-in-out infinite alternate; } @keyframes coming { from { opacity: .4; } } }
+.coming { animation: coming 1s ease-in-out infinite alternate; }
+@keyframes coming { from { opacity: .4; } }
 </style>

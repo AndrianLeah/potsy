@@ -1,8 +1,8 @@
 // The small animations, all from the prototype the owner approved. None delays anything: what was tapped is written first.
-export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+export const calm = () => document.documentElement.hasAttribute("data-still")
 export const POP = "cubic-bezier(.34, 1.7, .5, 1)"
 
-/** Plays once. Nothing happens for whoever asked their phone for less motion. */
+/** Plays once. Nothing happens for whoever wants no animations, here or on the whole device. */
 export function move(e: Element | null | undefined, frames: Keyframe[], o: KeyframeAnimationOptions): Animation | undefined {
   return e && !calm() ? e.animate(frames, { easing: "cubic-bezier(.2, .8, .2, 1)", ...o }) : undefined
 }

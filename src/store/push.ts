@@ -1,4 +1,5 @@
 import { ref } from "vue"
+import { lang } from "../words/index.ts"
 import { api } from "./session.ts"
 
 /** "none": this browser cannot. "refused": only the phone's own settings can change it. */
@@ -20,7 +21,7 @@ async function register(): Promise<void> {
   if (mine && madeWith && base64url(madeWith) !== key) { await mine.unsubscribe(); mine = null }
   mine ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
   const { endpoint, keys } = mine.toJSON()
-  await api("PUT", "push", { endpoint, keys })
+  await api("PUT", "push", { endpoint, keys, lang })
   localStorage.setItem(KEPT, "2")
   reminders.value = "on"
 }

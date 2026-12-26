@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref } from "vue"
+import { LANGS } from "../../shared/langs.ts"
 import { device, installed } from "../device.ts"
+import { lively, look, setLively, setLook } from "../look.ts"
 import Bar from "../parts/Bar.vue"
 import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
+import Pick from "../parts/Pick.vue"
 import Reminders from "../parts/Reminders.vue"
 import Row from "../parts/Row.vue"
 import Switch from "../parts/Switch.vue"
@@ -13,8 +16,12 @@ import { addPasskey, canUseFinger, finger, removePasskey } from "../store/passke
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
 import { signOut } from "../store/sync.ts"
-import { t } from "../words/index.ts"
+import { first } from "../when.ts"
+import { chosen, setLang, t } from "../words/index.ts"
 
+/** Each by its own name, for whoever cannot read the one in use. */
+const languages = [["", t.asDevice], ...LANGS.map((l) => [l, first(new Intl.DisplayNames(l, { type: "language" }).of(l)!)] as const).sort((a, b) => a[1].localeCompare(b[1]))] as const
+const looks = [["", t.asDevice], ["light", t.looks.light], ["dark", t.looks.dark]] as const
 const reader = ref(false), toInstall = !installed && device !== "computer"
 void canUseFinger().then((yes) => { reader.value = yes })
 const { send: turn, wrong: turnWrong } = useSend(() => (finger.value ? removePasskey() : addPasskey()))
@@ -33,7 +40,12 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
     </div>
     <div class="half">
       <Group :title="t.app">
-        <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
+        <div class="facts">
+          <Pick :label="t.language" :options="languages" :value="chosen" @pick="setLang" />
+          <Pick :label="t.look" :options="looks" :value="look" @pick="setLook" />
+          <Switch :label="t.lively" :on="lively" @click="setLively(!lively)" />
+          <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
+        </div>
         <p v-if="turnWrong" role="alert">{{ turnWrong }}</p>
         <Row v-if="toInstall" icon="addbox" :title="t.install" to="/install" />
         <Row icon="plants" :title="t.sources" to="/sources" />

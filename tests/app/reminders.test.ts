@@ -45,7 +45,7 @@ const registered = (p: Page) => p.waitForRequest((r) => r.method() === "PUT" && 
 test("one tap switches reminders on, and each opening registers the phone again", async () => {
   const { page, errors } = await person("Bruno", "android", "granted")
   const [r] = await Promise.all([registered(page), button(page, "Accendi gli avvisi").click()])
-  expect(r.postDataJSON()).toEqual({ endpoint: "https://push.example/phone", keys: { p256dh: "B".repeat(87), auth: "A".repeat(22) } })
+  expect(r.postDataJSON()).toEqual({ endpoint: "https://push.example/phone", keys: { p256dh: "B".repeat(87), auth: "A".repeat(22) }, lang: "it" })
   await page.getByText("Gli avvisi sono accesi").waitFor()
   await Promise.all([registered(page), page.reload()])
   await page.getByText("Gli avvisi sono accesi").waitFor()

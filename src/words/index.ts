@@ -1,9 +1,14 @@
-import { type Lang, pickLang } from "../../shared/langs.ts"
+import { type Lang, LANGS, pickLang } from "../../shared/langs.ts"
 import type { Words } from "./it.ts"
 
 export type { Words }
 
-export const lang: Lang = pickLang(navigator.languages)
+const KEPT = "lang"
+/** The one chosen for this device; empty: as the device. */
+export const chosen = LANGS.find((l) => l === localStorage.getItem(KEPT)) ?? ""
+export const lang: Lang = chosen || pickLang(navigator.languages)
+/** The app opens again in the other one, right here: every sentence, date and list depends on it. */
+export function setLang(to: string): void { if (to) localStorage.setItem(KEPT, to); else localStorage.removeItem(KEPT); location.reload() }
 /** The sentences, ready once loadWords() is done: main.ts waits for it before drawing anything. */
 export const t = {} as Words
 

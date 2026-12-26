@@ -26,10 +26,8 @@ dialog::backdrop { background: var(--shade); }
 header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); min-height: 44px; }
 h2 { font: var(--heading); min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 640px) { dialog { margin: auto; border-radius: var(--corner); } }
-@media (prefers-reduced-motion: no-preference) {
-  dialog { animation: up .26s cubic-bezier(.2, .8, .2, 1); }
-  dialog::backdrop { animation: in .2s; }
-  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
-  @keyframes in { from { opacity: 0; } }
-}
+dialog { animation: up .26s cubic-bezier(.2, .8, .2, 1); }
+dialog::backdrop { animation: in .2s; }
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes in { from { opacity: 0; } }
 </style>

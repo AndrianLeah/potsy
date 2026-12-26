@@ -2,7 +2,7 @@
 @font-face { font-family: App; src: url("./font/flex.woff2") format("woff2"); font-weight: 400 700; font-display: block; }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --font: App, system-ui, sans-serif;
   --ground: #FFFFFF;
   --ink: #141B16;
@@ -42,26 +42,26 @@
   --small: 400 14px/20px var(--font);
   --tab: 500 12px/16px var(--font);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #101512;
-    --ink: #EEF3EF;
-    --ink2: #A2AFA6;
-    --line: #2B342E;
-    --act: #6FCB8F;
-    --onAct: #0D1510;
-    --act2: #223229;
-    --onAct2: #BFE8CC;
-    --water: #6BA6FF;
-    --leaf: #6FCB8F;
-    --bad: #FF9C85;
-    --pot: #D97A4E;
-    --potInk: #3A1A0C;
-    --bloom: #FF7A9C;
-    --sun: #FFC93C;
-    --white: #FFFFFF;
-    --shade: #000000A6;
-  }
+/* public/look.js says which, as the device or as chosen */
+:root[data-look="dark"] {
+  color-scheme: dark;
+  --ground: #101512;
+  --ink: #EEF3EF;
+  --ink2: #A2AFA6;
+  --line: #2B342E;
+  --act: #6FCB8F;
+  --onAct: #0D1510;
+  --act2: #223229;
+  --onAct2: #BFE8CC;
+  --water: #6BA6FF;
+  --leaf: #6FCB8F;
+  --bad: #FF9C85;
+  --pot: #D97A4E;
+  --potInk: #3A1A0C;
+  --bloom: #FF7A9C;
+  --sun: #FFC93C;
+  --white: #FFFFFF;
+  --shade: #000000A6;
 }
 
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -145,4 +145,4 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 :root.opens::view-transition-old(photo), :root:not(.opens)::view-transition-new(photo) { display: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
 
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+:root[data-still] *, :root[data-still] ::before, :root[data-still] ::after, :root[data-still] ::backdrop { animation: none !important; transition: none !important; }
