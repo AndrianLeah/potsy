@@ -10,7 +10,7 @@ import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Mark from "../parts/Mark.vue"
 import Photo from "../parts/Photo.vue"
-import { checksOf, FRESH, lastWater, markOf, now, placeOf, type Tapped, when } from "../store/home.ts"
+import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, placeOf, when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
 import { give, keepPhoto } from "../store/photos.ts"
 import { useSend } from "../store/send.ts"
@@ -24,17 +24,17 @@ const plant = computed(() => { const p = house.plant.get(id); return p?.removed 
 watchEffect(() => { if (seen.rev && !plant.value) void router.replace("/") })
 
 const place = computed(() => plant.value && placeOf(plant.value)?.name)
-const checks = computed(() => checksOf(id)), who = (a: Tapped) => t.pair(t.did[a.kind], house.member.get(a.member)?.name ?? "")
+const checks = computed(() => checksOf(id)), who = (a: Check) => t.pair(t.did[a.did], house.member.get(a.member)?.name ?? "")
 /** The answer given now, on this visit; and whether that was a moment ago. */
 const given = ref(""), early = ref(false)
 /** What stands in place of the two buttons. After "still moist" they come back on the next visit: by then it may be dry. */
 const said = computed(() => {
   const [last] = checks.value
   if (!last || now.value - last.at > FRESH) return
-  if (last.id === given.value) return last.kind === "watered" ? t.thanks : t.wait
-  return last.kind === "watered" ? who(last) : undefined
+  if (last.id === given.value) return last.did === "watered" ? t.thanks : t.wait
+  return last.did === "watered" ? who(last) : undefined
 })
-async function answer(kind: Tapped["kind"], e: Event): Promise<void> {
+async function answer(kind: Kind, e: Event): Promise<void> {
   buzz(12)
   // read before the button goes
   const finger = middle(e.currentTarget as Element)
