@@ -21,5 +21,5 @@ test("a change to something else, or a creation the server already has, leaves i
 })
 test("a new row has every field, also those nobody chose", () => {
   expect(create(edit({ name: "Basilico", pot: "medium" }, { add: true }), "elena")).toEqual({ ...row, rev: 0 })
-  expect(create({ table: "answer", id, add: true, set: { plant: "p", kind: "moist", at: 5 } }, "elena")).toEqual({ id, rev: 0, plant: "p", kind: "moist", at: 5, member: "elena", undone: 0 })
+  expect(create({ table: "answer", id, add: true, set: { plant: "p", kind: "moist", at: 5 } }, "elena")).toEqual({ id, rev: 0, plant: "p", kind: "moist", at: 5, note: null, member: "elena", undone: 0 })
 })

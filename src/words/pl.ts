@@ -314,6 +314,7 @@ export default {
   sown: "Posiana",
   planted: "Posadzona",
   picked: "Zebrana",
+  harvest: "Zbiór",
   pickNow: "Zebrana dziś",
   pickedWhen: (when: string) => `zebrana ${when}`,
   stages: { bed: "na rozsadniku", new: "od niedawna na miejscu", grows: "rośnie", flower: "kwitnie: teraz pije więcej", swell: "grubieje", ready: "gotowa do zbioru" },

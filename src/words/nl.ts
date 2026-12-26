@@ -315,6 +315,7 @@ export default {
   sown: "Gezaaid",
   planted: "Geplant",
   picked: "Geoogst",
+  harvest: "Oogst",
   pickNow: "Vandaag geoogst",
   pickedWhen: (when: string) => `${when} geoogst`,
   stages: { bed: "in het zaaibed", new: "net op zijn plek", grows: "groeit", flower: "bloeit: drinkt nu meer", swell: "wordt dikker", ready: "klaar om te oogsten" },

@@ -41,6 +41,8 @@ async function start(kind: "sown" | "planted"): Promise<void> {
       <Bar :to="`/place/${id}`" />
       <h1>{{ t.whatToSow }}</h1>
       <p class="lead">{{ frost || t.whatToSowAbout }}</p>
+    </div>
+    <div class="half far">
       <Group :title="t.nowOn">
         <Option v-for="s in sowings.now" :key="s.species" :title="s.name" :detail="windowText(s)" @click="chosen = s" />
         <p v-if="!sowings.now.length">{{ t.nothingToSow }}</p>

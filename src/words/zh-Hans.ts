@@ -311,6 +311,7 @@ export default {
   sown: "播种",
   planted: "种下",
   picked: "采收",
+  harvest: "采收",
   pickNow: "今天采收了",
   pickedWhen: (when: string) => `${when}采收`,
   stages: { bed: "在苗床里", new: "刚种到位", grows: "生长中", flower: "开花了：现在更需要水", swell: "正在长大", ready: "可以采收" },

@@ -311,6 +311,7 @@ export default {
   sown: "種まき",
   planted: "植え付け",
   picked: "収穫",
+  harvest: "収穫",
   pickNow: "今日収穫した",
   pickedWhen: (when: string) => `収穫は${when}`,
   stages: { bed: "苗床で育苗中", new: "植えたばかり", grows: "生長中", flower: "開花中：水が多めに必要", swell: "肥大中", ready: "収穫できます" },

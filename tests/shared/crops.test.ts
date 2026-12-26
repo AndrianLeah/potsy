@@ -3,7 +3,7 @@ import { expect, test } from "vitest"
 import { COMMON } from "../../shared/common.ts"
 import { CROPS, clashes, cropOf, paceOf, stageOf, took, windows } from "../../shared/crops.ts"
 import { dayNumber as d, isoDay } from "../../shared/day.ts"
-import { replay } from "../../shared/pot.ts"
+import { baseThen, replay } from "../../shared/pot.ts"
 import { sky } from "../../shared/sky.ts"
 import type { Answer, Home, Place, Plant, Weather } from "../../shared/types.ts"
 
@@ -106,6 +106,15 @@ test("in the ground a crop drinks by its age, by the soil and by how deep its ro
   expect(base(plant({ pot: "large" }), old)).toBe(base(plant({ pot: "large" }), []))
   const rose = plant({ species: "Rosa chinensis", type: "shrub" })
   expect(base(rose, old)).toBe(base(rose, []))
+})
+
+test("before a holiday a crop counts for its age of that day, not for that of the last thing written about it", () => {
+  const lettuce = plant({ species: "Lactuca sativa", type: "leafveg" }), planted = [said("planted", "2027-04-01")]
+  const then = baseThen(lettuce, planted, garden, flat, NOON("2027-05-10"))
+  expect(then).toBeGreaterThan(2 * base(lettuce, planted))
+  expect(then).toBe(base(lettuce, [...planted, said("watered", "2027-05-10")]))
+  // what is no crop is always the same
+  expect(baseThen(plant({ species: "Rosa chinensis", type: "shrub" }), [], garden, flat, NOON("2027-05-10"))).toBe(base(plant({ species: "Rosa chinensis", type: "shrub" }), []))
 })
 
 test("the same family does not come back to the same soil for three years", () => {

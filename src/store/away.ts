@@ -3,12 +3,12 @@ import { computed } from "vue"
 import { visits } from "../../shared/away.ts"
 import { outside } from "../../shared/base.ts"
 import { dayNumber, isoDay } from "../../shared/day.ts"
-import { asksOf } from "../../shared/pot.ts"
+import { asksOf, baseThen } from "../../shared/pot.ts"
 import type { Change, Plant } from "../../shared/types.ts"
 import { first } from "../when.ts"
 import { t } from "../words/index.ts"
 import { answers, home, placeOf, plants, sky, when } from "./home.ts"
-import { looks, today } from "./today.ts"
+import { type Look, looks, today } from "./today.ts"
 
 /** For how long after the return Today asks what happened. */
 const ASKS = 14
@@ -25,8 +25,10 @@ export const phase = computed(() => {
   return !is ? undefined : day >= is.to ? "back" : day >= is.from ? "away" : day === is.from - 1 ? "eve" : "ahead"
 })
 const plan = computed(() => {
-  const is = trip.value
-  return is ? visits([...looks.value.values()].map(({ plant, soil }) => ({ id: plant.id, ask: asksOf(soil).ask!, spot: soil.spot })), is.from, is.to, sky.value) : { days: [], of: new Map<string, number[]>() }
+  const is = trip.value, leave = is && sky.value.clock.start(is.from)
+  // a crop as old as it is when they leave
+  const ask = ({ plant, soil }: Look) => asksOf({ ...soil, base: baseThen(plant, answers.value.get(plant.id) ?? [], placeOf(plant), sky.value, leave!) }).ask!
+  return is ? visits([...looks.value.values()].map((l) => ({ id: l.plant.id, ask: ask(l), spot: l.soil.spot })), is.from, is.to, sky.value) : { days: [], of: new Map<string, number[]>() }
 })
 export interface Thirsty { plant: Plant; days: number[]; /** Rain may spare the visit. */ rain: boolean }
 /** Those that do not last, and the days still to come on which they want water. */

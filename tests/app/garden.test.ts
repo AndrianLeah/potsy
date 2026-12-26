@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
+import type { Exchange } from "../../shared/types.ts"
 import { add, button, type House, inside, look, openHouse, sent, tab, tell, town } from "./house.ts"
 
 const at = (iso: string) => Date.parse(`${iso}T10:00:00Z`)
@@ -101,4 +102,38 @@ test("picked, over, among the past ones, avoided by its family, and put back", a
   await button(elena, "Rimetti").click()
   await heading(elena, "Coltura").waitFor()
   await sent(elena)
+})
+
+test("a cold night to come: it says to wait, and Today does not call for it", async () => {
+  const seedlings = crypto.randomUUID()
+  await tell(elena, add("plant", { name: "Ciliegini", type: "fruitveg", species: "Solanum lycopersicum", place: balcony, pot: "small" }, seedlings), add("answer", { plant: seedlings, kind: "sown", at: at("2026-02-20") }))
+  // the pretend weather is that of the real days: this night is put in by hand
+  await elena.route("**/api/sync", async (r) => {
+    const answer = await r.fetch(), body = (await answer.json()) as Exchange
+    body.rows.weather = [...(body.rows.weather ?? []), { id: "2026-04-04", rev: 1, et0: 2, rain: 0, radiation: 14, tmin: 2, tmax: 12 }]
+    await r.fulfill({ response: answer, json: body })
+  })
+  await look(elena)
+  await elena.goto(`/place/${balcony}`)
+  await row(elena, "Ciliegini").getByText("Aspetta ancora: in arrivo una notte a 2").waitFor()
+  expect(await button(elena, "Piantata, Ciliegini").count()).toBe(0)
+  await elena.goto("/"); await inside(elena)
+  expect(await elena.getByText("Da trapiantare").count()).toBe(0)
+  await elena.unroute("**/api/sync")
+})
+
+test("without a network one sows all the same, and it is sent later", async () => {
+  await elena.goto(`/place/${garden}`)
+  await heading(elena, "Orto").waitFor()
+  await elena.context().setOffline(true)
+  await row(elena, "Cosa seminare").click()
+  await elena.getByRole("button", { name: /^Bietola Semi/ }).click()
+  await button(elena, "Seminata oggi").click()
+  await heading(elena, "Bietola").waitFor()
+  await heading(elena, "Coltura").waitFor()
+  await elena.context().setOffline(false)
+  await sent(elena)
+  const { rows } = (await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange, chard = rows.plant.find((p) => p.name === "Bietola")!
+  expect(chard).toMatchObject({ place: garden, pot: "ground", type: "leafveg" })
+  expect(rows.answer.filter((a) => a.plant === chard.id).map((a) => a.kind)).toEqual(["sown"])
 })

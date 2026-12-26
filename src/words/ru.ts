@@ -314,6 +314,7 @@ export default {
   sown: "Посеяно",
   planted: "Посажено",
   picked: "Собрано",
+  harvest: "Урожай",
   pickNow: "Собрано сегодня",
   pickedWhen: (when: string) => `сбор ${when}`,
   stages: { bed: "пока рассада", new: "недавно на своём месте", grows: "растёт", flower: "цветёт: теперь пьёт больше", swell: "наливается", ready: "пора собирать" },

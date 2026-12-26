@@ -315,6 +315,7 @@ const it = {
   sown: "Seminata",
   planted: "Piantata",
   picked: "Raccolta",
+  harvest: "Raccolta",
   pickNow: "Raccolta oggi",
   pickedWhen: (when: string) => `raccolta ${when}`,
   stages: { bed: "in semenzaio", new: "da poco al suo posto", grows: "sta crescendo", flower: "in fiore: ora beve di più", swell: "sta ingrossando", ready: "pronta da raccogliere" },

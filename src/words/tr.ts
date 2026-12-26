@@ -312,6 +312,7 @@ export default {
   sown: "Ekildi",
   planted: "Dikildi",
   picked: "Toplandı",
+  harvest: "Hasat",
   pickNow: "Bugün toplandı",
   pickedWhen: (when: string) => `${when} toplandı`,
   stages: { bed: "fidelikte", new: "yerine yeni geçti", grows: "büyüyor", flower: "çiçekte: şimdi daha çok su içer", swell: "irileşiyor", ready: "toplamaya hazır" },

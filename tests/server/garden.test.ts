@@ -119,7 +119,7 @@ test("nobody is reminded while they are away, and the evening before all of it i
   await at("2027-04-23T16:30:00Z")
   expect(sent).toHaveLength(2)
   const eve = await last()
-  expect(eve).toMatchObject({ title: "Domani partite", body: "Bagna tutto, anche quello che può aspettare", data: { all: "Tutte annaffiate" } })
+  expect(eve).toMatchObject({ title: "Domani partite", body: "Bagna anche chi può aspettare, se la terra non è ancora umida", data: { all: "Tutte annaffiate" } })
   expect([...(eve.data.plants as string[])].sort()).toEqual([basil, cactus].sort())
   for (const day of ["24", "27", "30"]) await at(`2027-04-${day}T16:30:00Z`)
   await at("2027-05-01T16:30:00Z")

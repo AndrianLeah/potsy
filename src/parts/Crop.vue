@@ -41,7 +41,7 @@ function over(): void { if (early.value) return; buzz(12); void change({ table: 
     <Todo :tasks="todo" own />
     <div class="facts">
       <Fact v-for="k in days" :key="k" go :label="t[k]" :value="dayOf(stage?.[k])" :open="stage?.[k] === undefined" @click="asked = k" />
-      <Fact v-if="harvest" :label="t.picked" :value="harvest" />
+      <Fact v-if="harvest" :label="t.harvest" :value="harvest" />
       <Fact v-if="plant.amount" :label="t.amount" :value="plant.amount" />
     </div>
     <div v-if="stage?.step !== 'bed'" class="do">

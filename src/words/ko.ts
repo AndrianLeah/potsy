@@ -311,6 +311,7 @@ export default {
   sown: "씨 뿌린 날",
   planted: "심은 날",
   picked: "수확한 날",
+  harvest: "수확",
   pickNow: "오늘 수확함",
   pickedWhen: (when: string) => `${when} 수확`,
   stages: { bed: "모판에서 자라는 중", new: "막 옮겨 심음", grows: "자라는 중", flower: "꽃이 핌: 물이 더 필요해요", swell: "굵어지는 중", ready: "수확할 때예요" },

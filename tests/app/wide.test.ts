@@ -1,7 +1,7 @@
 // A phone on its side, a tablet, a computer: the bar stands at the left and the page has two halves.
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { add, type House, openHouse, tell } from "./house.ts"
+import { add, type House, look, openHouse, tell } from "./house.ts"
 
 let house: House, page: Page
 const side = { width: 844, height: 390 }, upright = { width: 390, height: 844 }, plant = crypto.randomUUID(), place = crypto.randomUUID()
@@ -73,4 +73,16 @@ test("a form is in two halves, and its button is seen without scrolling", async 
   expect(await whole("form .half > button")).toBeGreaterThanOrEqual(2)
   await page.goto("/add"); await page.locator("input[type=search]").waitFor()
   expect((await box("input[type=search]")).y).toBeLessThan(200)
+})
+
+test("a holiday and what to sow use both halves", async () => {
+  const garden = crypto.randomUUID()
+  await page.context().clock.setSystemTime(Date.parse("2026-04-05T10:00:00Z"))
+  await tell(page, add("place", { name: "Orto", kind: "garden", position: 2 }, garden), { table: "home", id: "home", set: { away_from: "2026-04-10", away_to: "2026-05-10" } })
+  await look(page)
+  for (const path of [`/place/${garden}/sow`, "/away"]) {
+    await page.goto(path); await page.locator("section").first().waitFor()
+    expect((await box("section")).x).toBeGreaterThan((await box("h1")).x + (await box("h1")).width)
+    expect((await box("section")).y).toBeLessThan(60)
+  }
 })

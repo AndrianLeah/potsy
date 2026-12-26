@@ -34,6 +34,9 @@ export interface Soil {
   past: number[]
 }
 
+/** Typical days to dry by the common base: those of a crop in the ground as old as it is at that moment. */
+export const baseThen = (plant: Plant, answers: readonly Answer[], place: Place | undefined, sky: Sky, at: number): number => baseOf(plant, place, thirst(plant, answers, place, sky)?.(at)).days
+
 /** `near`: what the other pots of the same place have taught. */
 export function replay(answers: readonly Answer[], plant: Plant, place: Place | undefined, sky: Sky, near = 0): Soil {
   const { days: usually, kind: usual, level } = baseOf(plant, place), spot = spotOf(plant, place), aged = thirst(plant, answers, place, sky)
