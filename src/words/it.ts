@@ -306,6 +306,7 @@ const it = {
   nothingToSow: "In questo periodo niente.",
   until: (day: string) => `fino ${al(day)}`,
   from: (day: string) => al(day, "dal"),
+  since: (day: string) => al(day, "dal"),
   ways: { bed: "Semi in semenzaio", straight: "Semi", plant: "Piantine", set: "Bulbi o tuberi" },
   readyAfter: "Pronta dopo",
   aboutDays: (days: string) => `circa ${days}`,

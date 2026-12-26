@@ -9,7 +9,7 @@ import { looks } from "./today.ts"
 
 export const openOf = (plant: string): Told | undefined => open(answers.value.get(plant) ?? [])
 /** "Too much water, from 12 December". */
-export const triedText = (is: Told): string => t.pair(t.causes[is.cause][0]!, t.from(when.date(sky.value.clock.day(is.at))))
+export const triedText = (is: Told): string => t.pair(t.causes[is.cause][0]!, t.since(when.date(sky.value.clock.day(is.at))))
 export const signs = (plant: Plant): Signs => signsOf(plant, placeOf(plant), answers.value.get(plant.id) ?? [], looks.value.get(plant.id)!.soil, sky.value, home.value, now.value)
 /** The likeliest first, without those that did not help and those that someone has just said it is not. */
 export const guesses = (plant: Plant, symptom: Symptom, detail: string, not: readonly string[] = []): Guess[] => causes(symptom, detail, signs(plant), [...ruled(answers.value.get(plant.id) ?? [], symptom), ...not])
