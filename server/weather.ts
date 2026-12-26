@@ -76,4 +76,16 @@ const choose: Handler = async (c) => {
   return Response.json({ ok: true })
 }
 
-export const weatherRoutes: Record<string, Handler> = { "POST /api/town/search": search, "PUT /api/town": choose }
+/** How hard the tap water is, in French degrees; null when nobody knows any more. */
+const water: Handler = async (c) => {
+  if (signedIn(c).role !== "adult") throw new Refused(403, "adults-only")
+  const { hardness } = await read(c)
+  if (hardness !== null && !(typeof hardness === "number" && hardness >= 0 && hardness <= 100)) throw new Refused(400, "hardness")
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE counter SET rev = rev + 1"),
+    c.env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), hardness = ?").bind(hardness === null ? null : Math.round(hardness * 10) / 10),
+  ])
+  return Response.json({ ok: true })
+}
+
+export const weatherRoutes: Record<string, Handler> = { "POST /api/town/search": search, "PUT /api/town": choose, "PUT /api/water": water }

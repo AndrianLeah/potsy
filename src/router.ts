@@ -16,6 +16,7 @@ import Plant from "./screens/Plant.vue"
 import PlantForm from "./screens/PlantForm.vue"
 import Plants from "./screens/Plants.vue"
 import Settings from "./screens/Settings.vue"
+import Sources from "./screens/Sources.vue"
 import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
 import { session } from "./store/session.ts"
@@ -39,6 +40,7 @@ export const router = createRouter({
     { path: "/area", component: Area, meta: { tab: "home" } },
     { path: "/family", component: Family, meta: { tab: "home" } },
     { path: "/settings", component: Settings, meta: { tab: "home" } },
+    { path: "/sources", component: Sources, meta: { tab: "home" } },
     { path: "/enter", component: Enter },
     { path: "/new", component: NewHome },
     { path: "/i/:token", component: Join },

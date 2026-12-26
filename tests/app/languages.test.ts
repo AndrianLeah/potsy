@@ -2,7 +2,7 @@ import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { LANGS } from "../../shared/langs.ts"
 import type { Words } from "../../src/words/it.ts"
-import { add, type House, look, openHouse, tell, town } from "./house.ts"
+import { add, type House, look, openHouse, tell, town, picture } from "./house.ts"
 
 let house: House, elena: Page
 const PEOPLE = ["Elena", "Sara", "Ugo", "Ivo"]
@@ -36,7 +36,7 @@ async function check(page: Page, where: string): Promise<void> {
       const r = e.getBoundingClientRect()
       if (r.height < 43.5 || r.width < 43.5) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
     }
-    for (const e of document.querySelectorAll<HTMLElement>("main *")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
+    for (const e of document.querySelectorAll<HTMLElement>("main :not(input, .heard)")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
     // words that leave the thing they are written on
     for (const e of document.querySelectorAll<HTMLElement>("button, a, .fact, .words, h1, h2")) {
       const box = e.getBoundingClientRect(), text = document.createRange()
@@ -44,9 +44,9 @@ async function check(page: Page, where: string): Promise<void> {
       for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
     }
     for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 9) out.push(`on the line below: ${e.textContent}`) }
-    // a placeholder does not wrap: measure it against its field
+    // a field scrolls what is written in it, but its placeholder has to fit
     const pen = document.createElement("canvas").getContext("2d")!
-    for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
+    for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (!e.value && pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
     return out
   })
   faults.push(...wrong.map((w) => `${where}: ${w}`))
@@ -94,9 +94,10 @@ test("every screen of the home", async () => {
   await house.person("Bartolomeo", { role: "young" })
   await tell(elena,
     add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "NW", sun: 4, rain: 1, position: 1 }, place), add("place", { name: "Orto", kind: "garden", position: 2 }), add("place", { name: "Soggiorno", kind: "room", faces: "SE", sun: 2, position: 3 }),
-    add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "bed" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small" })))
+    add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "bed" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small", ...(i === 0 && { species: "Goeppertia makoyana", type: "tropical" }) })))
   await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }),
     ...Array.from({ length: 18 }, (_, i) => add("answer", { plant: odd, kind: "watered", at: Date.now() - (i < 9 ? 3 + i * 3 : 27 + (i - 8) * 11) * DAY })))
+  expect((await elena.request.put("/api/water", { data: { hardness: 32 } })).ok()).toBe(true)
   await inEach(async (locale, who) => {
     const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
     const tap = (selector: string, nth = 0) => page.locator(selector).nth(nth).click()
@@ -120,7 +121,8 @@ test("every screen of the home", async () => {
     await open(`/plant/${plant}`, "plant")
     await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button")
     await open(`/plant/${plant}/edit`, "plant form")
-    await tap(".fact"); await sheet("types")
+    await tap(".fact"); await page.locator("dialog input").fill("me"); await page.locator(".found button").nth(3).waitFor(); await check(page, `${locale} search`); await page.locator("dialog input").fill("qwertyuiop"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} not found`); await page.getByRole("button", { name: t.typeAsk, exact: true }).click(); await page.locator("dialog [role=radio]").first().waitFor(); await sheet("the types")
+    await tap(".fact", 1); await sheet("types")
     await tap(".bad"); await sheet("remove a plant")
     await open("/home")
     await open(`/place/${place}`, "place")
@@ -131,16 +133,31 @@ test("every screen of the home", async () => {
     await open("/place/new")
     await tap("[role=radio]", 1); await check(page, `${locale} new balcony`)
     await open("/settings"); await page.locator("select").waitFor()
-    await open("/area")
-    await page.locator("form input").fill("Mila"); await page.locator(".row").nth(1).waitFor(); await check(page, `${locale} towns`)
+    await open("/sources")
+    await open("/area"); await page.getByText(t.rainBetter).waitFor(); await check(page, `${locale} hard water`)
+    await page.locator("form input").nth(1).fill("x"); await page.locator("form button:not([role])").click(); await page.getByText(t.errors.hardness).waitFor(); await check(page, `${locale} not a hardness`)
+    await page.locator("form input").first().fill("Mila"); await page.locator(".row").nth(1).waitFor(); await check(page, `${locale} towns`)
     await open("/family")
     await page.locator("button.second").last().click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
     await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)
     await tap("form button:not([role])"); await page.locator(".link").waitFor(); await check(page, `${locale} link`)
     await open("/add")
-    await page.locator("form input").fill("Timo"); await check(page, `${locale} by name`)
-    await tap("form button"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
+    await page.locator("[type=search]").fill("Zia Bartola"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} by name`)
+    await tap(".own button"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
     await open("/add/names", "names")
+    // names from the photos: found, unsure, still looking; then each trouble
+    let unblock = () => {}
+    const wait = new Promise<void>((go) => { unblock = go })
+    let trouble = "names-down"
+    const answers = [{ guesses: [{ species: "Pelargonium peltatum", score: 0.9 }, { species: "Hoya kerrii", score: 0.1 }] }, { guesses: [] }]
+    await context.route("**/api/recognise", async (r) => { const is = answers.shift(); if (is) { await r.fulfill({ json: is }); return } await wait; await r.fulfill({ status: 503, json: { error: trouble } }) })
+    await page.locator("input[type=file]").setInputFiles(await picture(page)); await page.getByText(t.neverEat).waitFor()
+    for (const colour of ["#a33", "#33a"]) await page.locator("input[type=file]").setInputFiles(await picture(page, colour))
+    await page.getByText(t.dontKnow).waitFor(); await page.locator(`input[placeholder="${t.lookingFor}"]`).waitFor(); await check(page, `${locale} names from photos`)
+    await tap(".what", 1); await page.getByRole("heading", { name: t.fromPhoto }).waitFor(); await sheet("guesses")
+    unblock()
+    for (trouble of ["names-down", "names-limit", "no-names"] as const) { await page.goto("/add/names"); await page.getByText(t.errors[trouble as "no-names"]).waitFor(); await check(page, `${locale} ${trouble}`) }
+    await tap(".what", 3); await page.getByRole("button", { name: t.askPhoto }).waitFor(); await sheet("ask the photo")
     await open("/settings"); await page.locator(".page > button").last().click(); await page.getByRole("alert").waitFor(); await check(page, `${locale} leaving with plants to finish`)
     expect(errors.filter((e) => !/status of 50[03]/.test(e)), locale).toEqual([])
     await context.close()

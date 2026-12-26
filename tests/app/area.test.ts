@@ -27,7 +27,7 @@ test("Today asks where the home is; a town is looked up and chosen, and the othe
   await elena.getByRole("link", { name: "Meteo di Open-Meteo.com" }).waitFor()
   await look(bruno)
   await bruno.goto("/home")
-  await bruno.getByRole("link", { name: "Zona Milano" }).waitFor()
+  await bruno.getByRole("link", { name: "Zona e acqua Milano" }).waitFor()
   await elena.goto("/")
   await elena.getByText("Basilico").waitFor()
   expect(await elena.getByText("In che zona siete?").count()).toBe(0)

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // How the soil of one plant is these days, when to look at it and why just then.
 import { computed, ref } from "vue"
+import { careOf } from "../../shared/care.ts"
 import { strip, why } from "../../shared/pot.ts"
 import { outside } from "../../shared/base.ts"
 import { sky, when } from "../store/home.ts"
 import { LIKELY, type Look, today } from "../store/today.ts"
-import { first } from "../when.ts"
+import { nameOf } from "../store/catalogue.ts"
+import { first, said } from "../when.ts"
 import { t } from "../words/index.ts"
 import Day from "./Day.vue"
 import Fact from "./Fact.vue"
@@ -18,7 +20,11 @@ const { look } = defineProps<{ look: Look }>(), asked = ref(false)
 const days = computed(() => strip(look.soil, look.place, sky.value, today.value)), reason = computed(() => why(look.soil, look.place, sky.value, today.value))
 const now = computed(() => look.due <= today.value)
 const sentence = computed(() => (!look.soil.last ? t.neverWatered : !now.value ? t.checkOn(...when.on(look.due, today.value)) : look.chance >= LIKELY ? t.likelyToday : t.maybeToday))
-const usual = computed(() => t.pair((look.plant.type && t.types[look.plant.type][0]) || t.noType, t.potIs[look.plant.pot]))
+/** The plants those days are counted for: this one, or the closest there are. */
+const usual = computed(() => {
+  const { level, genus } = careOf(look.plant), { species, type, pot } = look.plant
+  return t.pair(genus ?? (level === "species" ? nameOf(species!) : type ? t.types[type][0]! : t.noType), t.potIs[pot])
+})
 /** Weekday above, number below. "Today" where the word is short enough for its narrow place; where it is not, the weekday in bold. */
 const name = (day: number): [string, string] => { const word = when.on(day, today.value)[0], [weekday, number] = when.short(day); return [first(day === today.value && word.length < 7 ? word : weekday), number] }
 </script>
@@ -34,7 +40,7 @@ const name = (day: number): [string, string] => { const word = when.on(day, toda
         <Fact v-if="reason.weather" :label="outside(look.place) ? t.weatherOut : t.weatherIn" :value="when.more(reason.weather)" />
         <Fact :label="t.inAll" :value="when.days(reason.total)" />
       </div>
-      <p>{{ look.soil.learnt ? `${t.count.learnt(look.soil.learnt)} ${t.learntHow}`.replace("。 ", "。") : t.learntNone }}</p>
+      <p>{{ look.soil.learnt ? said(t.count.learnt(look.soil.learnt), t.learntHow) : t.learntNone }}</p>
       <p v-if="!look.plant.type">{{ t.learntNoType }}</p>
       <WeatherBy v-if="reason.weather" />
     </Sheet>

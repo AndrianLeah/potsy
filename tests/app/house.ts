@@ -28,6 +28,11 @@ export interface House {
   sky: Record<number, Partial<Day>>
   /** What was asked of the world outside. No test calls the real one. */
   asked: URL[]
+  /** What Pl@ntNet says of each photo, in turn: names with how sure it is, or the number of an error. After the last it knows none. */
+  names: (Record<string, number> | number)[]
+  /** The photos it was sent. Until `slow` settles it does not answer. */
+  photos: Buffer[]
+  slow: Promise<void>
   /** A new device that has never seen the app. */
   device(kind: keyof typeof DEVICES, more?: BrowserContextOptions): Promise<Device>
   /** A device where this person is in, at the app's first screen. The first person makes the home, the others are invited; a name used again is a second device of theirs. */
@@ -42,8 +47,17 @@ export async function openHouse(): Promise<House> {
     if (made.status) throw new Error(made.stderr || made.stdout)
   }
   const sky: House["sky"] = {}, asked: URL[] = []
-  const outside = (url: URL): Response => {
+  const names: House["names"] = [], photos: House["photos"] = []
+  const outside = async (request: Request): Promise<Response> => {
+    const url = new URL(request.url)
     asked.push(url)
+    if (url.hostname === "my-api.plantnet.org") {
+      photos.push(Buffer.from(await ((await request.formData()).get("images") as File).arrayBuffer()))
+      const is = names.shift() ?? 404
+      await house.slow
+      if (typeof is === "number") return Response.json({ message: is === 404 ? "Species not found" : "no" }, { status: is })
+      return Response.json({ results: Object.entries(is).map(([scientificNameWithoutAuthor, score]) => ({ score, species: { scientificNameWithoutAuthor } })) })
+    }
     if (url.hostname === "geocoding-api.open-meteo.com") return Response.json(TOWNS(url.searchParams.get("name")!))
     if (url.hostname !== "api.open-meteo.com") return new Response("nobody plays this one", { status: 500 })
     const past = Number(url.searchParams.get("past_days")), days = Array.from({ length: past + Number(url.searchParams.get("forecast_days")) }, (_, i) => i - past)
@@ -52,14 +66,14 @@ export async function openHouse(): Promise<House> {
   }
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
-    bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
-    dev: { server: { port: 0 }, inspector: false, persist: dir, watch: false, logLevel: "error", outboundService: (request) => outside(new URL(request.url)) as never },
+    bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, PLANTNET_KEY: "a-key-for-the-app-tests", ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
+    dev: { server: { port: 0 }, inspector: false, persist: dir, watch: false, logLevel: "error", outboundService: (request) => outside(request as never) as never },
   })
   const url = (await worker.url).origin.replace("127.0.0.1", "localhost")
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-gpu"] })
   const people = new Map<string, Page>()
   const house: House = {
-    url, browser, sky, asked,
+    url, browser, sky, asked, names, photos, slow: Promise.resolve(),
     async person(name, { kind = "android", role = "adult", more } = {}) {
       const made = await house.device(kind, more), { page } = made, [first] = people.values(), known = people.get(name)
       const ask = async (from: Page, path: string, data: object) => { const r = await from.request.post(path, { data }); if (!r.ok()) throw new Error(`${path}: ${await r.text()}`); return (await r.json()) as Record<string, string> }

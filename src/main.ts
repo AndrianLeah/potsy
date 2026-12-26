@@ -2,8 +2,10 @@ import { createApp, watch } from "vue"
 import App from "./App.vue"
 import { installed } from "./device.ts"
 import { router } from "./router.ts"
+import { loadNames } from "./store/catalogue.ts"
 import { unknown } from "./store/home.ts"
 import { openHouse } from "./store/house.ts"
+import { recognise } from "./store/recognise.ts"
 import { lookAtReminders } from "./store/push.ts"
 import { refresh, session } from "./store/session.ts"
 import { belongs, exchange, keepInStep } from "./store/sync.ts"
@@ -22,7 +24,7 @@ function number(): void {
 /** For each time the app comes in front of the person: opened, or brought back from memory without loading anything. */
 function opened(): void {
   number()
-  if (session.me) { void lookAtReminders(); void exchange() }
+  if (session.me) { void lookAtReminders(); void exchange(); void recognise(true) }
   if (!location.pathname.startsWith("/i/") || session.me) void refresh()
 }
 
@@ -42,6 +44,7 @@ function start(): void {
   navigator.serviceWorker?.addEventListener("message", () => { if (router.currentRoute.value.meta.tab) void router.push("/") })
   opened()
   keepInStep()
+  addEventListener("online", () => { void recognise(true) })
   // the phone may otherwise make room by throwing away photos and answers that have not left yet
   if (installed) void navigator.storage?.persist?.().catch(() => {})
   document.addEventListener("visibilitychange", () => {
@@ -56,6 +59,6 @@ function tryAgain(): void {
   document.querySelector("#app")!.replaceChildren(Object.assign(document.createElement("a"), { href: location.pathname, textContent: "Riprova · Try again", className: "page" }))
 }
 
-void Promise.all([loadWords(), openHouse()]).then(start, tryAgain)
+void Promise.all([loadWords(), loadNames(), openHouse()]).then(start, tryAgain)
 
 if (import.meta.env.PROD) void navigator.serviceWorker?.register("/sw.js")

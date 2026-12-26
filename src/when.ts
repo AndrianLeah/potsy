@@ -9,6 +9,9 @@ export function listed(lang: string, names: string[], more: (n: number) => strin
   return new Intl.ListFormat(lang).format(shown)
 }
 
+/** Sentences one after the other: Chinese and Japanese put no space between them. */
+export const said = (...sentences: string[]) => sentences.join(" ").replaceAll("。 ", "。")
+
 /** The day it is on this phone. */
 const here = (at: number) => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY }
 
@@ -19,6 +22,7 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
   const written = (o: Intl.DateTimeFormatOptions) => { const f = new Intl.DateTimeFormat(lang, { ...o, timeZone: "UTC" }); return (day: number) => { const s = f.format(day * DAY); return one ? s.replace(/\b1(?=\s\p{L})/u, one) : s } }
   const long = written({ weekday: "long", day: "numeric", month: "long" }), weekday = written({ weekday: "long" }), date = written({ day: "numeric", month: "long" }), brief = written({ weekday: "short" }), number = written({ day: "numeric" })
   const unit = (unit: string, o: Intl.NumberFormatOptions = {}) => { const f = new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "long", ...o }); return (n: number) => f.format(n) }
+  const month = new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }), middle = (m: number) => Date.UTC(2026, m - 1, 15)
   const degrees = unit("celsius", { unitDisplay: "short", maximumFractionDigits: 0 }), clock = new Intl.DateTimeFormat(lang, { timeStyle: "short" })
   const days = (at: number, now: number) => Math.min(0, dayOf(at) - dayOf(now))
   return {
@@ -34,6 +38,8 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
     rain: unit("millimeter", { unitDisplay: "short", maximumFractionDigits: 0 }),
     /** "+2 days". */
     more: unit("day", { signDisplay: "exceptZero" }),
+    /** "March – September". Over the end of the year a browser would write the years too. */
+    months: ([from, to]: readonly [number, number]) => first(from === to ? month.format(middle(from)) : from < to ? month.formatRange(middle(from), middle(to)) : `${month.format(middle(from))} – ${month.format(middle(to))}`),
     // no "-0"
     degrees: (n: number) => degrees(Math.round(n) + 0),
     /** The time on this phone. */

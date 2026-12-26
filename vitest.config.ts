@@ -9,7 +9,7 @@ export default defineConfig({
       {
         plugins: [cloudflareTest(async () => ({
           wrangler: { configPath: "./wrangler.jsonc" },
-          miniflare: { bindings: { SETUP_CODE: "a-setup-code-for-the-tests", ...(await newKeys()), MIGRATIONS: await readD1Migrations("migrations"), PHOTO_MIGRATIONS: await readD1Migrations("migrations-photos") } },
+          miniflare: { bindings: { SETUP_CODE: "a-setup-code-for-the-tests", PLANTNET_KEY: "a-key-for-the-tests", ...(await newKeys()), MIGRATIONS: await readD1Migrations("migrations"), PHOTO_MIGRATIONS: await readD1Migrations("migrations-photos") } },
         }))],
         test: { name: "server", include: ["tests/server/**/*.test.ts"], setupFiles: ["tests/server/setup.ts"] },
       },

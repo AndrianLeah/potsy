@@ -22,4 +22,6 @@ Node 22.18 or later.
 
 The app speaks 15 languages (`shared/langs.ts`): the phone's, or English. Every sentence lives in `src/words/`, one file for each language, and a missing one stops the build.
 
+The names come from [catalogue/](catalogue/), what common plants need from `shared/common.ts`. To find names from photos the server needs a key of [Pl@ntNet](https://my.plantnet.org/), as the secret `PLANTNET_KEY`: in Cloudflare, or in `.dev.vars` to try it on this PC. Without it, names are searched or typed.
+
 The font is Google Sans Flex, under the [SIL Open Font License](src/font/OFL.txt).

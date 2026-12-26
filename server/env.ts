@@ -4,6 +4,8 @@ export interface Env {
   ASSETS: Fetcher
   /** Typed once by the owner to create the home. */
   SETUP_CODE: string
+  /** Pl@ntNet's, typed by the owner. Without it the names are searched or written by hand. */
+  PLANTNET_KEY?: string
   VAPID_PUBLIC: string
   VAPID_PRIVATE: string
 }

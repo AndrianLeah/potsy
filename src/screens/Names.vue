@@ -7,10 +7,12 @@ import Camera from "../parts/Camera.vue"
 import Icon from "../parts/Icon.vue"
 import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
-import TypeSheet from "../parts/TypeSheet.vue"
-import { adding, addPhotos, allMade, type Draft, making, named, photoWrong } from "../store/adding.ts"
+import What from "../parts/What.vue"
+import Small from "../parts/Small.vue"
+import { adding, addPhotos, allMade, type Draft, is, making, named, onlyType, photoWrong, typed, unasked } from "../store/adding.ts"
 import { plants } from "../store/home.ts"
 import { discard } from "../store/photos.ts"
+import { looking, recognise, trouble } from "../store/recognise.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked = ref("")
@@ -18,6 +20,10 @@ const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked =
 watchEffect(() => { if (!adding.plants.length && !making.value && router.currentRoute.value.path === "/add/names") void router.replace("/add") })
 const names = computed(() => named(plants.value.map((p) => p.name))), typing = computed(() => adding.plants.find((p) => p.id === asked.value))
 function drop(p: Draft): void { adding.plants = adding.plants.filter((x) => x.id !== p.id); if (p.photo) void discard(p.photo) }
+// the last time it did not work: perhaps now
+void recognise()
+const known = computed(() => adding.plants.filter((p) => p.asked && p.species).length)
+const what = (p: Draft) => p.species ?? (p.type ? t.types[p.type][0]! : p.asked ? t.dontKnow : t.whatAsk)
 const going = ref(false)
 async function next(): Promise<void> {
   if (going.value) return
@@ -32,23 +38,26 @@ async function next(): Promise<void> {
   <form class="page" @submit.prevent="next">
     <Bar to="/add" />
     <h1>{{ t.whatTitle }}</h1>
-    <p class="lead">{{ t.whatAbout }}</p>
+    <p class="lead">{{ known ? t.count.recognised(known, adding.plants.length) : t.whatAbout }}</p>
     <div>
       <div v-for="(p, i) in adding.plants" :key="p.id" class="plant">
         <Photo :id="p.photo" />
         <div>
-          <input v-model="p.name" :aria-label="t.plantName" :placeholder="names[i]" autocomplete="off" maxlength="40" />
-          <Link type="button" @click="asked = p.id">{{ p.type ? t.types[p.type][0] : t.type }}</Link>
+          <input v-model="p.name" :aria-label="t.plantName" :placeholder="looking && unasked(p) ? t.lookingFor : names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
+          <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" /></Link>
         </div>
         <button type="button" :aria-label="`${t.remove} ${names[i]}`" @click="drop(p)"><Icon name="close" /></button>
       </div>
       <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
     </div>
     <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
+    <p v-if="trouble" role="alert">{{ trouble }}</p>
+    <Small v-if="known">{{ t.neverEat }}</Small>
     <Camera ref="camera" from="camera" @photos="addPhotos" />
-    <Button type="button" second @click="camera!.open()">{{ t.anotherPhoto }}</Button>
+    <Link type="button" @click="camera!.open()">{{ t.anotherPhoto }}</Link>
     <Button :busy="going">{{ t.next }}</Button>
-    <TypeSheet v-if="typing" :type="typing.type" @close="asked = ''" @choose="typing.type = $event; asked = ''" />
+    <Small v-if="known">{{ t.namesBy }}</Small>
+    <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? undefined : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
   </form>
 </template>
 
@@ -56,8 +65,12 @@ async function next(): Promise<void> {
 .plant { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) 0; }
 .plant + .plant { box-shadow: inset 0 1px 0 var(--line); }
 .plant > div { flex: 1; min-width: 0; }
-.plant input { width: 100%; height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--corner); box-shadow: inset 0 0 0 1.5px var(--line); background: none; font: var(--lead); }
-.plant input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--act); }
+.plant input { width: 100%; height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--corner); box-shadow: inset 0 0 0 1px var(--line); background: none; font: var(--lead); }
+.what { display: flex; align-items: center; overflow-wrap: anywhere; }
+/* said already: it is there to be checked, not to be done */
+.known { font: var(--small); color: var(--ink2); }
+.what .icon { flex: none; width: 22px; height: 22px; }
+.plant input:focus { outline: 0; box-shadow: inset 0 0 0 1.5px var(--act); }
 .plant input::placeholder { color: var(--ink2); opacity: 1; }
 @media (prefers-reduced-motion: no-preference) { .coming { animation: coming 1s ease-in-out infinite alternate; } @keyframes coming { from { opacity: .4; } } }
 .plant > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: var(--ink2); }

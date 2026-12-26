@@ -11,5 +11,7 @@ button { display: block; width: 100%; min-height: 52px; padding: var(--space-8) 
 button:active { transform: scale(.97); }
 .busy { opacity: .5; }
 .small { width: auto; min-height: 44px; padding: var(--space-4) 11px; font: var(--strong); }
-.second { background: var(--act2); color: var(--onAct2); }
+.second, .small { background: var(--act2); color: var(--onAct2); }
+/* there are two in every row: only one of them is filled, and softly */
+.small.second { background: none; color: var(--act); }
 </style>

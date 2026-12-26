@@ -14,7 +14,8 @@ beforeAll(async () => {
 afterAll(async () => { await house?.close() })
 
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
-const checks = async (p: Page) => (await p.locator(".checks .fact b").allInnerTexts()).join("; ")
+const more = (p: Page) => button(p, "Mostra di più")
+const checks = async (p: Page) => { if (await more(p).count()) await more(p).click(); return (await p.locator(".checks .fact b").allInnerTexts()).join("; ") }
 /** Everything the server holds. */
 const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number; ask: number | null; still: number | null }[]> }).rows
 
@@ -39,6 +40,8 @@ test("a phone away for three weeks: its answers take their place in time, none l
   await elena.goto(`/plant/${id.basilico}`)
   for (const p of [bruno, elena]) {
     await p.getByText("Annaffiata 8 giorni fa", { exact: true }).waitFor()
+    // three at first, the others for whoever asks
+    await expect.poll(() => more(p).count()).toBe(1); expect(await p.locator(".checks .fact").count()).toBe(3)
     await expect.poll(() => checks(p)).toBe("Umida, Elena; Annaffiata, Bruno; Umida, Bruno; Annaffiata, Elena; Annaffiata, Bruno")
   }
   expect((await all(elena)).answer.length).toBe(5)
@@ -78,8 +81,8 @@ test("the reply is lost after the server has stored it: one plant, not two", asy
     await route.abort("connectionreset")
   })
   await sara.goto("/add")
-  await sara.getByLabel("Nome della pianta").fill("Alloro")
-  await button(sara, "Avanti").click()
+  await sara.getByRole("searchbox").fill("Alloro")
+  await button(sara, 'Usa "Alloro"').click()
   await button(sara, "Aggiungi la pianta").click()
   await expect.poll(() => lost).toBe(1)
   expect((await all(elena)).plant.filter((p) => p.name === "Alloro").length).toBe(1)

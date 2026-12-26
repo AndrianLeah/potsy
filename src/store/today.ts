@@ -34,7 +34,7 @@ function once<T>(key: string, from: readonly unknown[], work: () => T): T {
   return is
 }
 const soilOf = (key: string, list: readonly Answer[], plant: Plant, place: Place | undefined, near: number): Soil =>
-  once(`${key} ${plant.id}`, [sky.value, near, place, plant.type, plant.pot, ...list], () => replay(list, plant, place, sky.value, near))
+  once(`${key} ${plant.id}`, [sky.value, near, place, plant.type, plant.species, plant.wild, plant.pot, ...list], () => replay(list, plant, place, sky.value, near))
 
 /** Fewer waterings than these, and the pots around it still have something to teach. */
 const NEW = 4

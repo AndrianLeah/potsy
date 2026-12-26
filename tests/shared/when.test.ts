@@ -85,3 +85,16 @@ test("every language can say on which day to check", async () => {
     for (const s of said) expect(s, lang).toMatch(/^[\p{Lu}\p{Lo}\d]/u)
   }
 })
+
+test("from one month to another, also over the end of the year", () => {
+  const said = (lang: string, from: number, to: number) => dates(lang).months([from, to]).replace(/[\s\u2009\u202f]*[–-][\s\u2009\u202f]*/u, "–")
+  expect(said("it", 3, 9)).toBe("Marzo–settembre")
+  expect(said("it", 9, 3)).toBe("Settembre–marzo")
+  expect(said("en", 6, 6)).toBe("June")
+  expect(said("de", 3, 10)).toBe("März–Oktober")
+  expect(said("ru", 4, 9)).toBe("Апрель–сентябрь")
+  expect(said("pl", 9, 4)).toBe("Wrzesień–kwiecień")
+  expect(dates("ja").months([3, 9])).toMatch(/^3月.9月$/u)
+  expect(dates("ja").months([9, 3])).toMatch(/^9月 ?– ?3月$/u)
+  for (const lang of LANGS) for (const m of [[3, 9], [9, 3], [6, 6]] as const) expect(dates(lang).months(m), lang).not.toMatch(/20\d\d/)
+})

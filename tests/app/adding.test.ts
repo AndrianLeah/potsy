@@ -13,7 +13,7 @@ afterAll(async () => { await house?.close() })
 
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const chip = (p: Page, name: string) => p.getByRole("radio", { name, exact: true })
-const names = (p: Page) => p.getByLabel("Nome della pianta")
+const names = (p: Page) => p.getByLabel("Nome della pianta"), search = (p: Page) => p.getByRole("searchbox", { name: "Cerca il nome" })
 /** A photo as a phone takes it: large, lying on its side, with a note that says how to turn it. */
 async function photo(p: Page, seed: number): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
   const text = await p.evaluate(async (seed) => {
@@ -34,8 +34,8 @@ const drawn = (p: Page, title: string) => row(p, title).locator("img").evaluate(
 
 test("a plant by name: place, pot, last water, and it is in the list", async () => {
   await tab(elena, "Aggiungi").click()
-  await names(elena).fill("Basilico")
-  await names(elena).press("Enter")
+  await search(elena).fill("Basilico")
+  await search(elena).press("Enter")
   await elena.getByRole("heading", { name: "Dove stanno" }).waitFor()
   await chip(elena, "Balcone sud").click()
   await chip(elena, "Piccolo").click()
@@ -55,8 +55,10 @@ test("photos chosen together become plants with their names, upright, and anothe
   await choose(elena, [await photo(elena, 1), await photo(elena, 3)])
   await expect.poll(() => names(elena).count()).toBe(2)
   await names(elena).nth(0).fill("Menta")
-  await elena.getByRole("button", { name: "Tipo", exact: true }).nth(0).click()
-  await elena.getByRole("dialog", { name: "Che tipo è?" }).getByText("Aromatica tenera").click()
+  // the name of a common plant says what it is; of the other at least the type is known
+  await button(elena, "Non la riconosco. Cerca il nome").last().click()
+  await button(elena, "Mentha spicata").waitFor()
+  await elena.getByRole("dialog", { name: "Che pianta è?" }).getByText("Aromatica tenera").click()
   await button(elena, "Aromatica tenera").waitFor()
   await button(elena, "Avanti").click()
   // what was chosen last time is still chosen
@@ -117,8 +119,8 @@ test("the app is closed between the photo and the name: both are still there", a
 
 test("a new place on the way comes back here, chosen", async () => {
   await elena.goto("/add")
-  await names(elena).fill("Timo")
-  await names(elena).press("Enter")
+  await search(elena).fill("Timo")
+  await search(elena).press("Enter")
   await button(elena, "Nuovo posto").click()
   await chip(elena, "Giardino").click()
   await elena.getByLabel("Nome", { exact: true }).fill("Orto")
