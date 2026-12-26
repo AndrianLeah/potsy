@@ -13,7 +13,7 @@ Each step is one branch and one pull request. It ends with something to try on t
 | 1 | **The phones** | Open an invitation link, enter with your name, connect a second device with a PIN, use the fingerprint on Android, get a reminder at a set time | The name; an OK for the private GitHub repository and the Cloudflare app; 10 minutes with each iPhone |
 | 2 | **Plants and places** | Add balconies, rooms and plants with photos, also offline, and see them on another phone | Trying it with 3 or 4 real plants |
 | 3 | **Today** | Answer with one tap, undo, see why a plant is due, get the daily reminder and the frost warning | A few days of real use |
-| 4 | **Every plant** | Photograph the plants one after the other and find their names; search any plant; read its care | An OK for the plant list (84 MB) and the European values (16 MB); a free Pl@ntNet account and its key |
+| 4 | **Every plant** | Photograph the plants one after the other and find their names; search any plant; read its care | An OK for the plant lists; to have the names from photos, a free Pl@ntNet account and its key, typed into Cloudflare when Potsy goes online |
 | 5 | **The family** | Invite the family, use the computer, choose the language, get a copy every night | A private repository for the copies and its key |
 | | **First release: everyone installs it** | | |
 | 6 | **Garden and holidays** | Keep crops, sowing and harvest; prepare a holiday; ask why the leaves are yellow | |
@@ -64,8 +64,8 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/parts/` | One file per component of the mockup: `Row`, `Button`, `Link`, `Choice`, `Switch`, `Fact`, `Group`, `Field`, `Tile`, `Photo`, `Day`, `Pot`, `TabBar` |
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
-| `shared/` | What phone and server both use: `types.ts`, `base.ts` (the first values), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
-| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `house`, `clock` for what happens every half hour; `recognise` and `copy` to come) |
+| `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
+| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `house`, `clock` for what happens every half hour; `copy` to come) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
 
@@ -78,7 +78,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 | `home` (one row) | town, lat, lon, tz, hardness, away_from, away_to |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
 | `place` | name, kind, faces, sun, rain, soil, position, removed |
-| `plant` | name, species, type, place, pot, amount, photo, ask, still, removed |
+| `plant` | name, species, wild (where it grows wild), type, place, pot, amount, photo, ask, still, removed |
 | `answer` | plant, member, kind, at, undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |
 
@@ -87,7 +87,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 | `member.role` | adult, young |
 | `place.kind` | room, balcony, garden |
 | `plant.pot` | small, medium, large, bed, ground |
-| `plant.type` | one of about 15 in `shared/base.ts`; picked by hand until step 4, then filled from the species |
+| `plant.type` | one of 15 in `shared/care.ts`; the species fills it in, or a person picks it |
 | `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, seen (a problem looked at) |
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
@@ -141,8 +141,9 @@ Five cases the drawings do not show. Each has a test in the step that owns it.
 |---|---|---|---|
 | Development tools from npm: Vite, TypeScript, Vitest, Wrangler with Cloudflare's local engine, Playwright without its browsers (Chrome is already here) | roughly 300 MB on this PC | step 1 | no |
 | Vue, Vue Router, idb, SimpleWebAuthn, webcrypto-web-push, fflate, Workbox | a few MB | steps 1 to 5 | yes, under 150 KB |
-| Kew's plant list | 84 MB | step 4 | only our small extract |
-| EIVE, the European plant values | 16 MB | step 4 | only our small extract |
+| Kew's plant list | 88 MB | step 4 | only our small extract |
+| EIVE, the European plant values | 19 MB | step 4 | only our small extract |
+| Common names in the 15 languages, from Wikidata | 28 MB | step 4 | only our small extract |
 
 Google Sans Flex is already on this PC and has an open licence (OFL 1.1), so the app can carry a small extract of it.
 

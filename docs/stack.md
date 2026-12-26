@@ -31,13 +31,13 @@ No free source has ready care advice for every plant, so the app builds it in la
 
 | Layer | Covers | From |
 |---|---|---|
-| Name, family, how it grows, climate it comes from | almost every plant: about 369,000 species | Kew's World Checklist of Vascular Plants, free to reuse with credit |
-| Starting values by type: succulent, tropical climber, bulb, Mediterranean shrub, leaf vegetable… | all of them | about 15 types written by us, each value with its source |
-| Closer values | the plants people really keep: about 150 to begin with, more over time | written by us; FAO for vegetables, EIVE for wild European plants |
+| Name, family, how it grows, climate it comes from | almost every plant: 367,466 species | Kew's World Checklist of Vascular Plants, free to reuse with credit |
+| Starting values by type: succulent, tropical climber, bulb, Mediterranean shrub, leaf vegetable… | all of them | 15 types written by us, each value with its source |
+| Closer values | the plants people really keep: 200 to begin with, more over time | written by us, each value with its source (`catalogue/sources.tsv`); EIVE for 9,832 wild European plants |
 | This pot | yours | your answers |
 
 - **Which layer it uses:** the species, else other plants of the genus, else the type, else the family. In a small sample about 3 species in 4 have their own type; the others take the commonest of their genus.
-- **Italian names** are patchy in every free source: about 6,000 plant species have an Italian Wikipedia page. The search takes Italian and scientific names, and each plant can be renamed.
+- **Common names** are patchy in every free source. The 200 plants have theirs in all 15 languages; of the others Wikidata names 1,242 in Italian, 9,381 in English, 34,989 in Chinese. The search takes these and the scientific names, also the old ones, and each plant can be renamed.
 - **Cats and dogs:** no free and reliable list exists. We write our own for common plants, with a source each; for all others the app says "unknown, keep it away", never "safe".
 - **Medicinal plants:** identity, care and safety warnings. No doses or remedies.
 - **Where it lives:** in small files served with the app, which are free and unlimited, not in the database. The phone always keeps the common plants, and fetches the rest only while you search.

@@ -1,6 +1,6 @@
 # Houseplant app: a catalogue for almost every plant
 
-Checked 2026-12-25 with page reads and small API queries; no dataset downloaded. Adds to `data.md`. "(search)" = seen only in a search summary. Not legal advice.
+Checked 2026-12-25 with page reads and small API queries, before any download. What was then made of it: [../../catalogue/README.md](../../catalogue/README.md). Adds to `data.md`. "(search)" = seen only in a search summary. Not legal advice.
 
 ## What to use
 
