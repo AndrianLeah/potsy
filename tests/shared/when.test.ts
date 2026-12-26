@@ -56,7 +56,8 @@ test("numbers of days, differences and degrees", () => {
   const it = dates("it"), en = dates("en")
   expect([it.days(1), it.days(4), en.days(1), it.more(-1), it.more(2)]).toEqual(["1 giorno", "4 giorni", "1 day", "-1 giorno", "+2 giorni"])
   expect([it.degrees(3.6), it.degrees(-0.4), it.degrees(-2)].map((d) => d.replace(/\s/g, ""))).toEqual(["4°C", "0°C", "-2°C"])
-  expect(it.short(dayNumber("2027-04-09"))).toBe("ven 9")
+  expect(it.short(dayNumber("2027-04-09"))).toEqual(["ven", "9"])
+  expect(dates("ja").short(dayNumber("2027-04-09"))).toEqual(["金", "9日"])
 })
 
 test("every language can say on which day to check", async () => {

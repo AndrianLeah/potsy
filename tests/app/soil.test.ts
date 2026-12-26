@@ -34,6 +34,8 @@ test("seven days of soil, with today among them, and the day of the check", asyn
   expect(all[0]).toBe("watered")
   expect(all).toContain("check")
   expect(await elena.locator(".soil [aria-current=date]").count()).toBe(1)
+  // the weekday above, the number below
+  expect(await elena.locator(".soil [aria-current=date]").innerText()).toMatch(/^Oggi\n\d+$/)
   await elena.getByText(/^Da controllare /).waitFor()
   await button(elena, "Annaffiata").click()
   await expect.poll(async () => (await drops(elena)).filter((d) => d === "watered").length).toBe(1)

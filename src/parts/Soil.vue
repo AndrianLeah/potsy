@@ -19,8 +19,8 @@ const days = computed(() => strip(look.soil, look.place, sky.value, today.value)
 const now = computed(() => look.due <= today.value)
 const sentence = computed(() => (!look.soil.last ? t.neverWatered : !now.value ? t.checkOn(...when.on(look.due, today.value)) : look.chance >= LIKELY ? t.likelyToday : t.maybeToday))
 const usual = computed(() => t.pair((look.plant.type && t.types[look.plant.type][0]) || t.noType, t.potIs[look.plant.pot]))
-/** "Today" where the word is short enough for its narrow place; where it is not, the date in bold. */
-const name = (day: number) => { const word = first(when.on(day, today.value)[0]); return day === today.value && word.length < 7 ? word : first(when.short(day)) }
+/** Weekday above, number below. "Today" where the word is short enough for its narrow place; where it is not, the weekday in bold. */
+const name = (day: number): [string, string] => { const word = when.on(day, today.value)[0], [weekday, number] = when.short(day); return [first(day === today.value && word.length < 7 ? word : weekday), number] }
 </script>
 
 <template>
