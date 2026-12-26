@@ -59,6 +59,8 @@ export async function openHouse(): Promise<House> {
       if (typeof is === "number") return Response.json({ message: is === 404 ? "Species not found" : "no" }, { status: is })
       return Response.json({ results: Object.entries(is).map(([scientificNameWithoutAuthor, score]) => ({ score, species: { scientificNameWithoutAuthor } })) })
     }
+    // until the 20th of March and from the 23rd of November it freezes
+    if (url.hostname === "archive-api.open-meteo.com") { const from = dayNumber(url.searchParams.get("start_date")!), time = Array.from({ length: dayNumber(url.searchParams.get("end_date")!) - from + 1 }, (_, i) => isoDay(from + i)); return Response.json({ daily: { time, temperature_2m_min: time.map((d) => (d.slice(5) <= "03-20" || d.slice(5) >= "11-23" ? -1 : 8)) } }) }
     if (url.hostname === "geocoding-api.open-meteo.com") return Response.json(TOWNS(url.searchParams.get("name")!))
     if (url.hostname !== "api.open-meteo.com") return new Response("nobody plays this one", { status: 500 })
     const past = Number(url.searchParams.get("past_days")), days = Array.from({ length: past + Number(url.searchParams.get("forecast_days")) }, (_, i) => i - past)
@@ -67,7 +69,7 @@ export async function openHouse(): Promise<House> {
   }
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
-    bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, PLANTNET_KEY: "a-key-for-the-app-tests", ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
+    bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, PLANTNET_KEY: "a-key-for-the-app-tests", COPY_REPO: "", COPY_KEY: "", ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
     dev: { server: { port: 0 }, inspector: false, persist: dir, watch: false, logLevel: "error", outboundService: (request) => outside(request as never) as never },
   })
   const url = (await worker.url).origin.replace("127.0.0.1", "localhost")

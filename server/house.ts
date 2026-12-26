@@ -15,8 +15,8 @@ export async function houseAt(env: Env, home: { tz: string; lat: number | null }
   const [weather, places, plants, answers] = await Promise.all([
     rows<Weather>("SELECT * FROM weather WHERE id > ?", isoDay(Math.floor(now / DAY) - BACK)),
     rows<Place>("SELECT * FROM place WHERE removed = 0"),
-    rows<Plant>("SELECT * FROM plant WHERE removed = 0"),
-    rows<{ plant: string; kind: Answer["kind"]; at: number }>("SELECT a.plant, a.kind, max(a.at) AS at FROM plant p JOIN answer a ON a.plant = p.id AND a.at > ? WHERE p.removed = 0 AND a.undone = 0 GROUP BY a.plant, a.kind", now - BACK * DAY),
+    rows<Plant>("SELECT * FROM plant WHERE removed = 0 AND ended IS NULL"),
+    rows<{ plant: string; kind: Answer["kind"]; at: number }>("SELECT a.plant, a.kind, max(a.at) AS at FROM plant p JOIN answer a ON a.plant = p.id AND a.at > ? WHERE p.removed = 0 AND p.ended IS NULL AND a.undone = 0 GROUP BY a.plant, a.kind", now - BACK * DAY),
   ])
   const sky = skyOf(weather, home), last: House["last"] = new Map()
   for (const a of answers) last.set(a.plant, { ...last.get(a.plant), [a.kind]: a.at })

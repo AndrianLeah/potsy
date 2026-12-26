@@ -23,7 +23,7 @@ Why this order: the iPhone facts nobody could confirm come first, because remind
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
-A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md).
+A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md).
 
 ### Which screens belong to which step
 

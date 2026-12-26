@@ -10,7 +10,7 @@ async function forget(env: Env, plants: string[]): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("UPDATE counter SET rev = rev + 1"),
     env.DB.prepare(`DELETE FROM answer WHERE plant IN (SELECT id FROM plant WHERE ${these})`).bind(ids),
-    env.DB.prepare(`UPDATE plant SET rev = (SELECT rev FROM counter), name = '', type = NULL, species = NULL, wild = NULL, place = NULL, photo = NULL, ask = NULL, still = NULL, removed = 1 WHERE ${these}`).bind(ids),
+    env.DB.prepare(`UPDATE plant SET rev = (SELECT rev FROM counter), name = '', type = NULL, species = NULL, wild = NULL, place = NULL, photo = NULL, ask = NULL, still = NULL, amount = NULL, ended = NULL, removed = 1 WHERE ${these}`).bind(ids),
   ])
 }
 /** Photos live in another database, which cannot be part of the same step: also those that arrived late, or were left when something went wrong. */

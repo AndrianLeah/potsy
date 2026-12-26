@@ -157,6 +157,8 @@ const it = {
   shelter: (names: string) => `Porta dentro o copri: ${names}`,
   hotDay: (degrees: string) => `Domani ${degrees}`,
   canWait: (names: string) => `Nessuna fretta per: ${names}`,
+  leaving: "Domani partite",
+  leavingAbout: "Bagna tutto, anche quello che può aspettare",
   limit: (hour: string) => `Gli altri vedranno dopo le ${hour}`,
   addPhoto: "Aggiungi una foto",
   changePhoto: "Cambia la foto",

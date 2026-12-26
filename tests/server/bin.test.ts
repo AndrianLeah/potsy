@@ -24,8 +24,8 @@ const photos = async () => (await env.PHOTOS.prepare("SELECT plant FROM photo OR
 /** Two plants with a photo and two answers each; the first goes to the bin. */
 async function two(): Promise<[string, string]> {
   const ids: [string, string] = [uuid(), uuid()]
-  for (const id of ids) { await sync(elena, 0, [add("plant", { name: `Menta ${id.slice(0, 4)}`, pot: "small", species: "Mentha spicata", type: "herb" }, id), add("answer", { plant: id, kind: "watered", at: NOW - DAY }), add("answer", { plant: id, kind: "moist", at: NOW - 2 * DAY })]); await sync(elena, 0, [edit(id, { photo: await photo(id) })]) }
-  await sync(elena, 0, [edit(ids[0], { removed: NOW - 5 * DAY })])
+  for (const id of ids) { await sync(elena, 0, [add("plant", { name: `Menta ${id.slice(0, 4)}`, pot: "small", species: "Mentha spicata", type: "herb", amount: "2 file" }, id), add("answer", { plant: id, kind: "watered", at: NOW - DAY }), add("answer", { plant: id, kind: "moist", at: NOW - 2 * DAY })]); await sync(elena, 0, [edit(id, { photo: await photo(id) })]) }
+  await sync(elena, 0, [edit(ids[0], { removed: NOW - 5 * DAY, ended: NOW - 6 * DAY })])
   return ids
 }
 
@@ -49,7 +49,7 @@ test("after a week nothing of it is left but that it is gone, and the other plan
   const [id, other] = await two(), { rev } = await sync(elena)
   await run(NOW + 7 * DAY)
   const news = await sync(elena, rev)
-  expect(news.rows.plant).toEqual([{ id, rev: expect.any(Number), name: "", type: null, species: null, wild: null, place: null, pot: expect.any(String), photo: null, ask: null, still: null, removed: 1 }])
+  expect(news.rows.plant).toEqual([{ id, rev: expect.any(Number), name: "", type: null, species: null, wild: null, place: null, pot: expect.any(String), photo: null, ask: null, still: null, amount: null, ended: null, removed: 1 }])
   expect((await sync(elena)).rows.answer.map((a) => a.plant)).toEqual([other, other])
   expect(await photos()).toEqual([other])
   // once is enough

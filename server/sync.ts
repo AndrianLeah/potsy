@@ -1,5 +1,6 @@
+import { dayNumber, isoDay } from "../shared/day.ts"
 import { isSpecies, isWild } from "../shared/species.ts"
-import { ANSWERS, AT_ONCE, type Exchange, FACES, KINDS, POTS, type Table, type Tables, TYPES } from "../shared/types.ts"
+import { ANSWERS, AT_ONCE, type Exchange, FACES, KINDS, POTS, SOILS, type Table, type Tables, TYPES } from "../shared/types.ts"
 import { type Handler, type Me, read, Refused, signedIn } from "./http.ts"
 
 type Check = (v: unknown) => boolean
@@ -7,16 +8,23 @@ const oneOf = (all: readonly string[]): Check => (v) => all.includes(v as string
 const orNone = (check: Check): Check => (v) => v === null || check(v)
 const flag: Check = (v) => v === 0 || v === 1
 const days: Check = orNone((v) => typeof v === "number" && v >= 0 && v <= 1000)
-const name: Check = (v) => typeof v === "string" && v !== "" && v.length <= 40 && v === v.trim()
+/** A moment, or none. */
+const moment: Check = orNone((v) => Number.isSafeInteger(v) && (v as number) > 0)
+/** A day that there is. */
+const day: Check = orNone((v) => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(dayNumber(v)) && isoDay(dayNumber(v)) === v)
+const text = (v: unknown, most: number) => typeof v === "string" && v !== "" && v.length <= most && v === v.trim()
+const name: Check = (v) => text(v, 40)
 export const isId = (v: unknown): v is string => typeof v === "string" && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(v)
 
 /** What a phone may write, field by field: `must` to create a row, `may` also to create it, `edit` afterwards. */
 const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string, Check>; edit: Record<string, Check> }> = {
+  // the town and its weather are written by the server
+  home: { may: {}, edit: { away_from: day, away_to: day } },
   // people come in by invitation, and each decides on their own reminders
   member: { may: {}, edit: { remind: flag, remind_at: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[03]0$/.test(v), cold: flag } },
-  place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: flag }, { removed: flag }),
-  plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), species: orNone(isSpecies), wild: orNone(isWild), place: orNone(isId), photo: orNone(isId) }, { ask: days, still: days, removed: (v) => Number.isSafeInteger(v) && (v as number) >= 0 }),
-  answer: { must: { plant: isId, kind: oneOf(ANSWERS), at: (v) => Number.isSafeInteger(v) && (v as number) > 0 }, may: {}, edit: { undone: flag } },
+  place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: flag, soil: orNone(oneOf(SOILS)) }, { removed: flag }),
+  plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), species: orNone(isSpecies), wild: orNone(isWild), place: orNone(isId), photo: orNone(isId), amount: orNone((v) => text(v, 20)) }, { ask: days, still: days, ended: moment, removed: (v) => Number.isSafeInteger(v) && (v as number) >= 0 }),
+  answer: { must: { plant: isId, kind: oneOf(ANSWERS), at: (v) => Number.isSafeInteger(v) && (v as number) > 0 }, may: { note: orNone((v) => typeof v === "string" && /^[a-z]{1,12}(\.[a-z]{1,12}){0,3}$/.test(v)) }, edit: { undone: flag } },
 }
 function table(must: Record<string, Check>, may: Record<string, Check>, later: Record<string, Check>) { return { must, may, edit: { ...must, ...may, ...later } } }
 
@@ -28,11 +36,12 @@ const REV = "(SELECT rev FROM counter)"
 function statement(db: D1Database, me: Me, change: unknown, now: number): D1PreparedStatement | undefined {
   const { table, id, add, set } = (change ?? {}) as Record<string, unknown>
   const known = typeof table === "string" && Object.hasOwn(TABLES, table) ? TABLES[table] : undefined
-  if (!known || !isId(id) || typeof set !== "object" || set === null) return
+  if (!known || !(isId(id) || (table === "home" && id === "home")) || typeof set !== "object" || set === null) return
   const given = Object.entries(set), checks = add === true ? { ...known.must, ...known.may } : known.edit
   if (!given.length || !given.every(([k, v]) => Object.hasOwn(checks, k) && checks[k]!(v))) return
   if (me.role !== "adult" && "removed" in set) return
   if (table === "member" && id !== me.id) return
+  if (table === "home" && me.role !== "adult") return
 
   // the names of the columns are ours: the checks above let no other through
   if (add !== true) {
@@ -63,8 +72,8 @@ const COUNT = "UPDATE counter SET rev = rev + 1"
 
 /** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
 const COLUMNS: Record<Table, string> = {
-  home: "town, lat, tz, hardness, copied, photos", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
-  place: "name, kind, faces, sun, rain, position, removed", plant: "name, type, species, wild, place, pot, photo, ask, still, removed", answer: "plant, member, kind, at, undone",
+  home: "town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
+  place: "name, kind, faces, sun, rain, soil, position, removed", plant: "name, type, species, wild, place, pot, photo, ask, still, amount, ended, removed", answer: "plant, member, kind, at, undone, note",
 }
 const NAMES = Object.keys(COLUMNS) as Table[]
 

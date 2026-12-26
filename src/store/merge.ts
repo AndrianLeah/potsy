@@ -1,7 +1,7 @@
 import { type Change, isGone, type Plant, type Table, type Tables } from "../../shared/types.ts"
 
 const BLANK = {
-  home: {}, weather: {}, member: {}, place: { faces: null, sun: null, rain: 0, removed: 0 }, plant: { type: null, species: null, wild: null, place: null, photo: null, ask: null, still: null, removed: 0 }, answer: { undone: 0 },
+  home: {}, weather: {}, member: {}, place: { faces: null, sun: null, rain: 0, soil: null, removed: 0 }, plant: { type: null, species: null, wild: null, place: null, photo: null, ask: null, still: null, amount: null, ended: null, removed: 0 }, answer: { undone: 0, note: null },
 } satisfies { [T in Table]: Partial<Tables[T]> }
 
 /** The row a creation makes on this phone, before the server has seen it. */
