@@ -10,7 +10,8 @@ import Pot from "../parts/Pot.vue"
 import Row from "../parts/Row.vue"
 import { addPhotos } from "../store/adding.ts"
 import { places, plants, plantsIn, unknown } from "../store/home.ts"
-import { online } from "../store/sync.ts"
+import { saved } from "../store/keep.ts"
+import { failing, online } from "../store/sync.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), sought = ref("")
@@ -31,11 +32,11 @@ function photographed(files: File[]): void { void addPhotos(files); void router.
       <div>
         <h1>{{ t.tabs.plants }}</h1>
         <p v-if="plants.length" class="lead">{{ used ? t.count.inPlaces(plants.length, used) : t.count.plants(plants.length) }}</p>
-        <p v-else-if="!unknown || !online" class="lead">{{ t.noPlants }}</p>
+        <p v-else-if="!unknown" class="lead">{{ t.noPlants }}</p>
       </div>
       <Pot v-if="!plants.length && !unknown" :step="0" />
     </header>
-    <Row v-if="!online" icon="offline" :title="t.offlineNow" :detail="t.offlineGo" />
+    <Row v-if="!online || failing" icon="offline" :title="online ? t.serverDown : t.offlineNow" :detail="!saved ? t.keepOpen : online ? t.goesLater : t.offlineGo" />
     <template v-if="plants.length">
       <!-- a short list is quicker to look at than to search -->
       <Field v-if="plants.length > 7" v-model="sought" :label="t.searchMine" icon="search" type="search" enterkeyhint="search" autocomplete="off" />

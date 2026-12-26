@@ -1,26 +1,27 @@
 // The exchange with the server: after each change, on opening, when the network returns, and every minute while someone looks.
 import { ref } from "vue"
 import { AT_ONCE, type Change, type Exchange } from "../../shared/types.ts"
-import { emptyHouse, record, seen, settled, take, waiting } from "./house.ts"
 import { forgetAdding } from "./adding.ts"
+import { emptyHouse, gather, record, seen, take, unread, waiting } from "./house.ts"
+import { mend } from "./keep.ts"
 import { forgetPhotos, sendPhotos, toSend } from "./photos.ts"
 import { api, leave, session } from "./session.ts"
 
-/** Whether the server answered the last time. */
-export const online = ref(navigator.onLine)
+/** Whether the server could be reached the last time, and whether it was reached but did not do its part. */
+export const online = ref(navigator.onLine), failing = ref(false)
 
 let running: Promise<void> | null = null, again = false
 /** One at a time. Asked for meanwhile, it runs once more. It never fails: what could not go waits for the next. */
 export function exchange(): Promise<void> {
   if (running) { again = true; return running }
-  running = go().then(() => { online.value = navigator.onLine }, (e: Error) => { if (e.message === "offline") online.value = false })
+  running = go().then(() => { online.value = navigator.onLine; failing.value = false }, (e: Error) => { online.value = e.message !== "offline"; failing.value = online.value && session.me !== null })
     .finally(() => { running = null; if (again) { again = false; if (online.value) void exchange() } })
   return running
 }
 async function go(): Promise<void> {
+  void mend()
   for (let more = true; more && session.me;) {
     await belongs()
-    await settled()
     const me = seen.me, sent = waiting.slice(0, AT_ONCE)
     const answer = await api<Exchange>("POST", "sync", { since: seen.rev, changes: sent.map((s) => s.change) })
     if (seen.me !== me) return
@@ -28,6 +29,9 @@ async function go(): Promise<void> {
     more = answer.more || answer.refused.length > 0 || waiting.length > 0
   }
   await sendPhotos()
+  if (unread) await gather()
+  // something was left there, or a photo was gone and its plant has to say so
+  if (waiting.length) again = true
 }
 
 /** One thing the person did, or several that belong together. Settles when it is safe on this phone. */
@@ -47,6 +51,7 @@ async function empty(me = ""): Promise<void> {
 
 /** Signs out once everything has left this phone, and leaves nothing on it. */
 export async function signOut(): Promise<void> {
+  await gather()
   await exchange()
   // one was already running, without the last thing done
   const left = () => waiting.length + toSend().length

@@ -173,3 +173,15 @@ test("someone else who signs in on the same phone does not send what the last on
   await row(elena, "Balcone sud").waitFor()
   expect(await row(elena, "Cantina di Ivo").count()).toBe(0)
 })
+
+test("only what was changed about a place is sent: the other's change stays", async () => {
+  const id = crypto.randomUUID()
+  await tell(elena, add("place", { name: "Terrazzo", kind: "balcony", position: 9 }, id))
+  await look(elena)
+  await elena.goto(`/place/${id}`)
+  await button(elena, "Modifica").click()
+  await tell(elena, { table: "place", id, set: { kind: "garden" } })
+  await elena.getByLabel("Nome").fill("Terrazzo grande")
+  const [r] = await Promise.all([elena.waitForRequest((q) => q.url().endsWith("/api/sync") && q.postData()!.includes("grande")), button(elena, "Salva").click()])
+  expect((r.postDataJSON() as { changes: object[] }).changes).toEqual([{ table: "place", id, set: { name: "Terrazzo grande" } }])
+})

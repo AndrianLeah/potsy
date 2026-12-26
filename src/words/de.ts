@@ -67,6 +67,9 @@ export default {
   noPlace: "Ohne Ort",
   offlineNow: "Kein Netz",
   offlineGo: "Antworte ruhig: Alles wird gesendet, wenn es zurück ist",
+  serverDown: "Der Server antwortet nicht",
+  goesLater: "Antworte ruhig: Die App versucht es von selbst wieder",
+  keepOpen: "Lass die App offen: Das Handy kann nicht speichern",
   wateredWhen: (when: string) => `${when} gegossen`,
   notYet: "noch kein Gießen notiert",
   moist: "Noch feucht",
@@ -152,6 +155,7 @@ export default {
   alerts: "Erinnerungen",
   app: "App",
   signOut: "Abmelden",
+  leaveLoses: (what: string) => `Beim Abmelden geht verloren: ${what}. Tippe noch einmal, um dich abzumelden.`,
   errors: {
     offline: "Kein Netz. Versuch es, sobald das Netz wieder da ist.",
     other: "Etwas stimmt nicht. Versuch es gleich noch einmal.",

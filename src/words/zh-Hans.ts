@@ -64,6 +64,9 @@ export default {
   noPlace: "没有位置",
   offlineNow: "没有网络",
   offlineGo: "照常回答就好：恢复后会全部发送",
+  serverDown: "服务器没有响应",
+  goesLater: "请继续回答，应用会自动重试",
+  keepOpen: "请不要关闭应用，手机无法保存",
   wateredWhen: (when: string) => `${when}浇过水`,
   notYet: "还没有浇水记录",
   moist: "还湿着",
@@ -149,6 +152,7 @@ export default {
   alerts: "提醒",
   app: "应用",
   signOut: "退出登录",
+  leaveLoses: (what: string) => `退出登录会丢失：${what}。再点一次即可退出。`,
   errors: {
     offline: "没有网络。恢复后请重试。",
     other: "出了点问题。请稍后重试。",

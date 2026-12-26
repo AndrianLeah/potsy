@@ -64,6 +64,9 @@ export default {
   noPlace: "Yeri yok",
   offlineNow: "İnternet yok",
   offlineGo: "Yanıtlamaya devam et: gelince hepsi gönderilir",
+  serverDown: "Sunucu yanıt vermiyor",
+  goesLater: "Yanıtlamaya devam et: uygulama kendisi yeniden dener",
+  keepOpen: "Uygulamayı kapatma: telefon kaydedemiyor",
   wateredWhen: (when: string) => `${when} sulandı`,
   notYet: "henüz sulama kaydı yok",
   moist: "Hâlâ nemli",
@@ -149,6 +152,7 @@ export default {
   alerts: "Hatırlatmalar",
   app: "Uygulama",
   signOut: "Çıkış yap",
+  leaveLoses: (what: string) => `Çıkış yaparsan şunlar kaybolur: ${what}. Çıkmak için bir daha dokun.`,
   errors: {
     offline: "İnternet yok. Gelince yeniden dene.",
     other: "Bir sorun var. Biraz sonra yeniden dene.",

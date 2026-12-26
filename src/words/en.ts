@@ -67,6 +67,9 @@ export default {
   noPlace: "Without a place",
   offlineNow: "No connection",
   offlineGo: "Keep answering: all is sent when it is back",
+  serverDown: "The server is not answering",
+  goesLater: "Keep answering: the app tries again by itself",
+  keepOpen: "Keep the app open: the phone cannot save",
   wateredWhen: (when: string) => `watered ${when}`,
   notYet: "no watering noted yet",
   moist: "Still moist",
@@ -152,6 +155,7 @@ export default {
   alerts: "Reminders",
   app: "App",
   signOut: "Sign out",
+  leaveLoses: (what: string) => `Signing out loses: ${what}. Tap again to sign out.`,
   errors: {
     offline: "There is no network. Try again when it returns.",
     other: "Something is wrong. Try again in a while.",

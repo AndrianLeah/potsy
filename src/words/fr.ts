@@ -67,6 +67,9 @@ export default {
   noPlace: "Sans endroit",
   offlineNow: "Pas de réseau",
   offlineGo: "Réponds quand même : tout sera envoyé à son retour",
+  serverDown: "Le serveur ne répond pas",
+  goesLater: "Réponds quand même : l'app réessaie toute seule",
+  keepOpen: "Ne ferme pas l'app : le téléphone n'arrive pas à enregistrer",
   wateredWhen: (when: string) => `arrosée ${when}`,
   notYet: "aucun arrosage noté",
   moist: "Encore humide",
@@ -152,6 +155,7 @@ export default {
   alerts: "Rappels",
   app: "App",
   signOut: "Se déconnecter",
+  leaveLoses: (what: string) => `En te déconnectant, tu perds : ${what}. Touche encore pour te déconnecter.`,
   errors: {
     offline: "Pas de réseau. Réessaie quand il revient.",
     other: "Quelque chose ne va pas. Réessaie dans un moment.",

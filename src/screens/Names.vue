@@ -8,19 +8,28 @@ import Icon from "../parts/Icon.vue"
 import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
 import TypeSheet from "../parts/TypeSheet.vue"
-import { adding, addPhotos, making, named, photoWrong } from "../store/adding.ts"
+import { adding, addPhotos, allMade, type Draft, making, named, photoWrong } from "../store/adding.ts"
 import { plants } from "../store/home.ts"
+import { discard } from "../store/photos.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked = ref("")
 // nothing left to name
 watchEffect(() => { if (!adding.plants.length && !making.value && router.currentRoute.value.path === "/add/names") void router.replace("/add") })
 const names = computed(() => named(plants.value.map((p) => p.name))), typing = computed(() => adding.plants.find((p) => p.id === asked.value))
-function drop(id: string): void { adding.plants = adding.plants.filter((p) => p.id !== id) }
+function drop(p: Draft): void { adding.plants = adding.plants.filter((x) => x.id !== p.id); if (p.photo) void discard(p.photo) }
+const going = ref(false)
+async function next(): Promise<void> {
+  if (going.value) return
+  const wait = making.value > 0
+  going.value = true; await allMade(); going.value = false
+  // one of them could not be opened: that is to be read first
+  if (!(wait && photoWrong.value) && adding.plants.length && router.currentRoute.value.path === "/add/names") void router.push("/add/where")
+}
 </script>
 
 <template>
-  <form class="page" @submit.prevent="router.push('/add/where')">
+  <form class="page" @submit.prevent="next">
     <Bar to="/add" />
     <h1>{{ t.whatTitle }}</h1>
     <p class="lead">{{ t.whatAbout }}</p>
@@ -31,14 +40,14 @@ function drop(id: string): void { adding.plants = adding.plants.filter((p) => p.
           <input v-model="p.name" :aria-label="t.plantName" :placeholder="names[i]" autocomplete="off" maxlength="40" />
           <Link type="button" @click="asked = p.id">{{ p.type ? t.types[p.type][0] : t.type }}</Link>
         </div>
-        <button type="button" :aria-label="`${t.remove} ${names[i]}`" @click="drop(p.id)"><Icon name="close" /></button>
+        <button type="button" :aria-label="`${t.remove} ${names[i]}`" @click="drop(p)"><Icon name="close" /></button>
       </div>
       <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
     </div>
     <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
     <Camera ref="camera" from="camera" @photos="addPhotos" />
-    <Button type="button" second :busy="making > 0" @click="camera!.open()">{{ t.anotherPhoto }}</Button>
-    <Button :busy="making > 0">{{ t.next }}</Button>
+    <Button type="button" second @click="camera!.open()">{{ t.anotherPhoto }}</Button>
+    <Button :busy="going">{{ t.next }}</Button>
     <TypeSheet v-if="typing" :type="typing.type" @close="asked = ''" @choose="typing.type = $event; asked = ''" />
   </form>
 </template>

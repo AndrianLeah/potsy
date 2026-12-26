@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { LANGS } from "../../shared/langs.ts"
-import { add, type House, openHouse, tell } from "./house.ts"
+import { add, type House, look, openHouse, tell } from "./house.ts"
 
 let house: House, elena: Page
 const PEOPLE = ["Elena", "Sara", "Ugo", "Ivo"]
@@ -98,6 +98,9 @@ test("every screen of the home", async () => {
     const sheet = async (name: string) => { await page.locator("dialog[open]").waitFor(); await check(page, `${locale} ${name}`); await tap("dialog header button") }
     await open("/", "plants")
     await context.setOffline(true); await page.locator(".row:not(a)").waitFor(); await check(page, `${locale} no network`); await context.setOffline(false)
+    // a server in trouble
+    await page.route("**/api/sync", (r) => r.fulfill({ status: 500, json: { error: "other" } })); await look(page); await page.locator(".row:not(a)").waitFor(); await check(page, `${locale} server down`)
+    await page.unroute("**/api/sync")
     await open(`/plant/${other}`, "plant already watered")
     await open(`/plant/${plant}`, "plant")
     await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button")
@@ -121,7 +124,8 @@ test("every screen of the home", async () => {
     await page.locator("form input").fill("Timo"); await check(page, `${locale} by name`)
     await tap("form button"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
     await open("/add/names", "names")
-    expect(errors, locale).toEqual([])
+    await open("/settings"); await page.locator(".page > button").last().click(); await page.getByRole("alert").waitFor(); await check(page, `${locale} leaving with plants to finish`)
+    expect(errors.filter((e) => !e.includes("status of 500")), locale).toEqual([])
     await context.close()
   })
 }, 90_000)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, onBeforeUnmount, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import type { Plant } from "../../shared/types.ts"
 import Bar from "../parts/Bar.vue"
@@ -16,7 +16,8 @@ import TypeSheet from "../parts/TypeSheet.vue"
 import { goBack } from "../router.ts"
 import { placeOf, places } from "../store/home.ts"
 import { house } from "../store/house.ts"
-import { give, keepPhoto } from "../store/photos.ts"
+import { changed } from "../store/merge.ts"
+import { discard, give, keepPhoto } from "../store/photos.ts"
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
 import { change } from "../store/sync.ts"
@@ -31,13 +32,16 @@ const where = computed((): [string, string][] => [...places.value.map((p): [stri
 const pots = (["small", "medium", "large", "ground"] as const).map((k) => [k as Plant["pot"], t.pots[k]] as const)
 
 let files: File[] = []
-const { wrong, busy, send: shoot } = useSend(async () => { photo.value = await keepPhoto(files[0]!) })
+const { wrong, busy, send: shoot } = useSend(async () => { const before = photo.value; photo.value = await keepPhoto(files[0]!); unused(before) })
+/** The photo the plant has: another one chosen here and not saved does not stay on the phone. */
+let kept = old?.photo ?? null
+function unused(id: string | null): void { if (id && id !== kept) void discard(id) }
+onBeforeUnmount(() => { unused(photo.value) })
 async function save(): Promise<void> {
   if (busy.value) return
   const now: Partial<Plant> = { name: name.value.trim() || old!.name, type: type.value, place: place.value || null, pot: pot.value, photo: photo.value }
-  // only what was touched here: someone else may be changing the rest
-  const before: Partial<Plant> = { ...old!, place: placeOf(old!)?.id ?? null }, set = Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== before[k as keyof Plant]))
-  if (set.photo) give([{ id: photo.value!, plant: id }])
+  const set = changed({ ...old!, place: placeOf(old!)?.id ?? null }, now)
+  if (set.photo) { give([{ id: set.photo, plant: id }]); const before = kept; kept = set.photo; unused(before) }
   if (Object.keys(set).length) await change({ table: "plant", id, set })
   goBack(parent)
 }

@@ -14,6 +14,7 @@ import { goBack } from "../router.ts"
 import { adding } from "../store/adding.ts"
 import { freeName, places, plantsIn, when } from "../store/home.ts"
 import { house } from "../store/house.ts"
+import { changed } from "../store/merge.ts"
 import { session } from "../store/session.ts"
 import { change } from "../store/sync.ts"
 import { t } from "../words/index.ts"
@@ -29,8 +30,8 @@ const left = computed(() => plantsIn.value.get(id ?? "")?.length ?? 0)
 
 async function save(): Promise<void> {
   const others = places.value.filter((p) => p.id !== id).map((p) => p.name)
-  const set = { name: name.value.trim() || freeName(t.kinds[kind.value], others), kind: kind.value }
-  if (id) await change({ table: "place", id, set })
+  const set: Partial<Place> = { name: name.value.trim() || freeName(t.kinds[kind.value], others), kind: kind.value }
+  if (id) { const what = changed(old!, set); if (Object.keys(what).length) await change({ table: "place", id, set: what }) }
   else {
     const made = crypto.randomUUID()
     if (route.query.for === "add") adding.place = made

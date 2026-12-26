@@ -67,6 +67,9 @@ export default {
   noPlace: "Zonder plek",
   offlineNow: "Geen netwerk",
   offlineGo: "Antwoord gerust: alles wordt verstuurd zodra er weer netwerk is",
+  serverDown: "De server antwoordt niet",
+  goesLater: "Antwoord gerust: de app probeert het vanzelf opnieuw",
+  keepOpen: "Laat de app open: de telefoon kan niet opslaan",
   wateredWhen: (when: string) => `${when} water gegeven`,
   notYet: "nog geen water genoteerd",
   moist: "Nog vochtig",
@@ -152,6 +155,7 @@ export default {
   alerts: "Herinneringen",
   app: "App",
   signOut: "Uitloggen",
+  leaveLoses: (what: string) => `Als je uitlogt, ben je dit kwijt: ${what}. Tik nog een keer om uit te loggen.`,
   errors: {
     offline: "Geen netwerk. Probeer het als het terug is.",
     other: "Er gaat iets mis. Probeer het zo nog eens.",

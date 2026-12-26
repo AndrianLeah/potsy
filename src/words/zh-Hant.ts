@@ -64,6 +64,9 @@ export default {
   noPlace: "沒有位置",
   offlineNow: "沒有網路",
   offlineGo: "照常回答就好：恢復後會全部送出",
+  serverDown: "伺服器沒有回應",
+  goesLater: "請繼續回答，App 會自動重試",
+  keepOpen: "請不要關閉 App，手機無法儲存",
   wateredWhen: (when: string) => `${when}澆過水`,
   notYet: "還沒有澆水紀錄",
   moist: "還濕著",
@@ -149,6 +152,7 @@ export default {
   alerts: "提醒",
   app: "App",
   signOut: "登出",
+  leaveLoses: (what: string) => `登出後會遺失：${what}。再點一次即可登出。`,
   errors: {
     offline: "沒有網路。恢復後請再試一次。",
     other: "出了點問題。請稍後再試。",

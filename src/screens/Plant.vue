@@ -25,8 +25,8 @@ watchEffect(() => { if (seen.rev && !plant.value) void router.replace("/") })
 
 const place = computed(() => plant.value && placeOf(plant.value)?.name)
 const checks = computed(() => checksOf(id)), who = (a: Tapped) => t.pair(t.did[a.kind], house.member.get(a.member)?.name ?? "")
-/** The answer given now, on this visit. */
-const given = ref("")
+/** The answer given now, on this visit; and whether that was a moment ago. */
+const given = ref(""), early = ref(false)
 /** What stands in place of the two buttons. After "still moist" they come back on the next visit: by then it may be dry. */
 const said = computed(() => {
   const [last] = checks.value
@@ -39,6 +39,7 @@ async function answer(kind: Tapped["kind"], e: Event): Promise<void> {
   // read before the button goes
   const finger = middle(e.currentTarget as Element)
   given.value = crypto.randomUUID()
+  early.value = true; setTimeout(() => { early.value = false }, 500)
   void change({ table: "answer", id: given.value, add: true, set: { plant: id, kind, at: Date.now() } })
   await nextTick()
   const photo = page.value?.querySelector(".photo")
@@ -69,7 +70,7 @@ const { wrong, send: add } = useSend(async () => {
     <h1>{{ plant.name }}</h1>
     <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
     <div class="answers" aria-live="polite">
-      <template v-if="said"><b class="said">{{ said }}</b><Link @click="undo">{{ t.undo }}</Link></template>
+      <template v-if="said"><b class="said">{{ said }}</b><!-- it appears under the finger that has just answered: a double tap must not take the answer back --><Link :disabled="early" @click="undo">{{ t.undo }}</Link></template>
       <template v-else><Button second @click="answer('moist', $event)">{{ t.moist }}</Button><Button @click="answer('watered', $event)">{{ t.watered }}</Button></template>
     </div>
     <Group v-if="checks.length" :title="t.lastChecks">

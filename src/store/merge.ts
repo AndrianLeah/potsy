@@ -9,6 +9,9 @@ export function create(change: Change, me: string): Tables[Table] {
   return { ...BLANK[change.table], ...(change.table === "answer" ? { member: me } : {}), ...change.set, id: change.id, rev: 0 } as Tables[Table]
 }
 
+/** Only what differs: someone else may be changing the rest. */
+export const changed = <T extends object>(before: T, now: Partial<T>): Partial<T> => Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== before[k as keyof T])) as Partial<T>
+
 /** A row as it arrived, with what this phone still has to send on top. */
 export function merge<T extends Table>(table: T, row: Tables[T], waiting: Change[]): Tables[T] {
   return waiting.reduce((r, c) => (c.table === table && c.id === row.id && !c.add ? { ...r, ...c.set } : r), row)

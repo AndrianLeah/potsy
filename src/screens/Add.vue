@@ -19,7 +19,7 @@ function byName(): void {
   if (!name.value.trim()) return
   draft(name.value.trim())
   // others are still without a name
-  void router.push(adding.plants.length > 1 ? "/add/names" : "/add/where")
+  void router.push(adding.plants.length > 1 || making.value ? "/add/names" : "/add/where")
 }
 </script>
 

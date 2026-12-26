@@ -64,6 +64,9 @@ export default {
   noPlace: "場所なし",
   offlineNow: "オフライン",
   offlineGo: "そのまま答えて大丈夫。つながったら送ります",
+  serverDown: "サーバーが応答しません",
+  goesLater: "そのまま答えて大丈夫。アプリが自動でやり直します",
+  keepOpen: "アプリを閉じないでください。端末に保存できません",
   wateredWhen: (when: string) => `水やりは${when}`,
   notYet: "水やりの記録はまだありません",
   moist: "まだ湿ってる",
@@ -149,6 +152,7 @@ export default {
   alerts: "お知らせ",
   app: "アプリ",
   signOut: "ログアウト",
+  leaveLoses: (what: string) => `ログアウトすると失われます：${what}。もう一度タップするとログアウトします。`,
   errors: {
     offline: "ネットワークがありません。つながったらもう一度お試しください。",
     other: "問題が起きました。少し待ってからお試しください。",

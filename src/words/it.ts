@@ -66,6 +66,9 @@ export default {
   noPlace: "Senza posto",
   offlineNow: "Senza rete",
   offlineGo: "Rispondi pure: parte tutto quando torna",
+  serverDown: "Il server non risponde",
+  goesLater: "Rispondi pure: l'app riprova da sola",
+  keepOpen: "Non chiudere l'app: il telefono non riesce a salvare",
   wateredWhen: (when: string) => `annaffiata ${when}`,
   notYet: "nessuna annaffiatura segnata",
   moist: "Ancora umida",
@@ -151,6 +154,7 @@ export default {
   alerts: "Avvisi",
   app: "App",
   signOut: "Esci",
+  leaveLoses: (what: string) => `Se esci si perde: ${what}. Tocca ancora per uscire.`,
   errors: {
     offline: "Non c'è rete. Riprova quando torna.",
     other: "Qualcosa non va. Riprova tra poco.",

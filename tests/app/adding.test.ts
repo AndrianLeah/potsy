@@ -148,3 +148,37 @@ test("all of it without a network, also closing the app, and the others see it w
   expect((await drawn(elena, "Ficus"))[1]).toBeGreaterThan(100)
   expect(errors).toEqual([])
 })
+
+test("Next pressed while the photos are still being made waits for all of them", async () => {
+  await elena.goto("/add")
+  const many = await Promise.all([13, 15, 17].map((n) => photo(elena, n)))
+  await choose(elena, many)
+  await button(elena, "Avanti").click()
+  await elena.getByRole("heading", { name: "Dove stanno" }).waitFor()
+  await chip(elena, "Senza posto").click()
+  await button(elena, "Aggiungi 3 piante").click()
+  await elena.getByText("Senza posto").waitFor()
+})
+
+test("a photo that is not used does not stay on the phone", async () => {
+  const stored = () => elena.evaluate(async () => (await (await caches.open("photos")).keys()).length), before = await stored()
+  await elena.goto("/add")
+  await choose(elena, [await photo(elena, 19)])
+  await names(elena).waitFor()
+  expect(await stored()).toBe(before + 2)
+  await elena.getByRole("button", { name: /^Togli/ }).click()
+  await expect.poll(stored).toBe(before)
+})
+
+test("signing out with plants still to finish says so first", async () => {
+  const { page } = await house.person("Sara")
+  await page.goto("/add")
+  await choose(page, [await photo(page, 21)])
+  await names(page).fill("Edera")
+  await page.goto("/settings")
+  await button(page, "Esci").click()
+  await page.getByRole("alert").getByText("Se esci si perde: 1 pianta da finire. Tocca ancora per uscire.").waitFor()
+  expect(new URL(page.url()).pathname).toBe("/settings")
+  await button(page, "Esci").click()
+  await page.waitForURL("**/enter")
+})

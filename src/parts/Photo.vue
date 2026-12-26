@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from "vue"
-import { now } from "../store/home.ts"
 import { photoNow, photoUrl } from "../store/photos.ts"
 import { online } from "../store/sync.ts"
 import Icon from "./Icon.vue"
 
 const { id, large } = defineProps<{ id: string | null; large?: boolean; /** The plant it belongs to: between the list and its page the photo grows. */ of?: string }>()
 const url = ref<string>()
-let again = 0
+let again = 0, pause = 5000
 async function load(): Promise<void> {
   clearTimeout(again)
   const wanted = id
@@ -16,11 +15,11 @@ async function load(): Promise<void> {
   if (!wanted || photoNow(wanted, !large)) return
   const got = await photoUrl(wanted, !large)
   if (wanted !== id) return
-  // the row of a new plant travels before its photo: it will be there in a moment
   if (got) url.value = got
-  else again = window.setTimeout(load, 5000)
+  // the row of a new plant travels before its photo: it will be there in a moment. If it is not, less and less often
+  else { again = window.setTimeout(load, pause); pause = Math.min(pause * 2, 3_600_000) }
 }
-watch([() => id, now, online], load, { immediate: true })
+watch([() => id, online], () => { pause = 5000; void load() }, { immediate: true })
 onUnmounted(() => { clearTimeout(again) })
 </script>
 

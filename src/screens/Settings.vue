@@ -7,6 +7,7 @@ import Group from "../parts/Group.vue"
 import Reminders from "../parts/Reminders.vue"
 import Row from "../parts/Row.vue"
 import Switch from "../parts/Switch.vue"
+import { adding } from "../store/adding.ts"
 import { addPasskey, canUseFinger, finger, removePasskey } from "../store/passkey.ts"
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
@@ -16,7 +17,9 @@ import { t } from "../words/index.ts"
 const reader = ref(false), toInstall = !installed && device !== "computer"
 void canUseFinger().then((yes) => { reader.value = yes })
 const { send: turn, wrong: turnWrong } = useSend(() => (finger.value ? removePasskey() : addPasskey()))
-const { wrong, busy, send: leave } = useSend(signOut)
+const { wrong, busy, send: leave } = useSend(signOut), warned = ref(false)
+/** Plants without a name yet would be lost: said once, then it is up to the person. */
+function out(): void { if (adding.plants.length && !warned.value) warned.value = true; else void leave() }
 </script>
 
 <template>
@@ -30,8 +33,8 @@ const { wrong, busy, send: leave } = useSend(signOut)
       <p v-if="turnWrong" role="alert">{{ turnWrong }}</p>
       <Row v-if="toInstall" icon="addbox" :title="t.install" to="/install" />
     </Group>
-    <Button class="last" second :busy="busy" @click="leave">{{ t.signOut }}</Button>
-    <p v-if="wrong" role="alert">{{ wrong }}</p>
+    <Button class="last" second :busy="busy" @click="out">{{ t.signOut }}</Button>
+    <p v-if="wrong || warned" role="alert">{{ wrong || t.leaveLoses(t.count.unfinished(adding.plants.length)) }}</p>
   </div>
 </template>
 

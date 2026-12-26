@@ -14,11 +14,16 @@ export function forgetAdding(): void { Object.assign(adding, blank()); localStor
 export function draft(name = "", photo: string | null = null): void { adding.plants.push({ id: crypto.randomUUID(), name, type: null, photo }) }
 /** What went wrong with the last photos, and how many are still being made small. */
 export const photoWrong = ref(""), making = ref(0)
+let line = Promise.resolve()
 /** One plant for each photo, in the order they were chosen. */
-export async function addPhotos(files: File[]): Promise<void> {
+export function addPhotos(files: File[]): Promise<void> {
   photoWrong.value = ""; making.value += files.length
-  for (const file of files) { await keepPhoto(file).then((id) => { draft("", id) }, (e: unknown) => { photoWrong.value = errorText(e) }); making.value-- }
+  return (line = line.then(async () => {
+    for (const file of files) { await keepPhoto(file).then((id) => { draft("", id) }, (e: unknown) => { photoWrong.value = errorText(e) }); making.value-- }
+  }))
 }
+/** Settles when no photo is being made any more. */
+export async function allMade(): Promise<void> { while (making.value) await line }
 
 /** The names, with a number for those left blank. */
 export function named(taken: string[]): string[] {
@@ -31,13 +36,12 @@ export function named(taken: string[]): string[] {
     return t.plantNo(n)
   })
 }
-/** Turns them into changes for the home; `watered` is when they last had water, if anyone knows. */
+/** The changes that bring them into the home; `watered` is when they last had water, if anyone knows. */
 export function finish(taken: string[], watered?: number): Change[] {
   const names = named(taken), out = adding.plants.flatMap((p, i): Change[] => [
     { table: "plant", id: p.id, add: true, set: { name: names[i]!, type: p.type, place: adding.place || null, pot: adding.pot, photo: p.photo } },
     ...(watered === undefined ? [] : [{ table: "answer", id: crypto.randomUUID(), add: true, set: { plant: p.id, kind: "watered", at: watered } } satisfies Change]),
   ])
   give(adding.plants.flatMap((p) => (p.photo ? [{ id: p.photo, plant: p.id }] : [])))
-  adding.plants = []
   return out
 }

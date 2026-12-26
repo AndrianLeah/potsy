@@ -7,6 +7,7 @@ import Choice from "../parts/Choice.vue"
 import Group from "../parts/Group.vue"
 import { adding, finish } from "../store/adding.ts"
 import { places, plants, when } from "../store/home.ts"
+import { useSend } from "../store/send.ts"
 import { change } from "../store/sync.ts"
 import { t } from "../words/index.ts"
 import { first } from "../when.ts"
@@ -16,14 +17,15 @@ if (!n) void router.replace("/add")
 if (!places.value.some((p) => p.id === adding.place)) adding.place = places.value.length === 1 ? places.value[0]!.id : ""
 
 const water = ref<"0" | "1" | "">("")
-const where = computed(() => places.value.map((p) => [p.id, p.name] as const))
+const where = computed((): [string, string][] => (places.value.length ? [...places.value.map((p): [string, string] => [p.id, p.name]), ["", t.noPlace]] : []))
 const pots = (["small", "medium", "large", "ground"] as const).map((k) => [k, t.pots[k]] as const)
 const days = [["0", first(when.ago(Date.now()))], ["1", first(when.ago(Date.now() - DAY))], ["", t.notSure]] as const
-async function add(): Promise<void> {
-  if (!adding.plants.length) return
+const { busy, send: add } = useSend(async () => {
+  // they are to finish until they are in the home, also if the app is closed right now
   await change(...finish(plants.value.map((p) => p.name), water.value ? Date.now() - Number(water.value) * DAY : undefined))
+  adding.plants = []
   await router.replace("/")
-}
+})
 </script>
 
 <template>
@@ -34,7 +36,7 @@ async function add(): Promise<void> {
     <Group :title="t.place"><Choice v-model="adding.place" :label="t.place" :options="where" :more="t.newPlace" @more="router.push('/place/new?for=add')" /></Group>
     <Group :title="t.pot"><Choice v-model="adding.pot" :label="t.pot" :options="pots" /></Group>
     <Group :title="t.lastWater"><Choice v-model="water" :label="t.lastWater" :options="days" /></Group>
-    <Button class="last" @click="add">{{ t.count.add(n) }}</Button>
+    <Button class="last" :busy="busy" @click="add">{{ t.count.add(n) }}</Button>
   </div>
 </template>
 

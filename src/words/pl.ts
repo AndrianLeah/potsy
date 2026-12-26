@@ -67,6 +67,9 @@ export default {
   noPlace: "Bez miejsca",
   offlineNow: "Brak sieci",
   offlineGo: "Odpowiadaj śmiało: wszystko się wyśle, gdy sieć wróci",
+  serverDown: "Serwer nie odpowiada",
+  goesLater: "Odpowiadaj śmiało: aplikacja sama spróbuje ponownie",
+  keepOpen: "Nie zamykaj aplikacji: telefon nie może zapisać",
   wateredWhen: (when: string) => `podlana ${when}`,
   notYet: "brak zapisanego podlewania",
   moist: "Jeszcze wilgotna",
@@ -152,6 +155,7 @@ export default {
   alerts: "Przypomnienia",
   app: "Aplikacja",
   signOut: "Wyloguj się",
+  leaveLoses: (what: string) => `Po wylogowaniu przepadnie: ${what}. Dotknij jeszcze raz, aby się wylogować.`,
   errors: {
     offline: "Brak sieci. Spróbuj, gdy wróci.",
     other: "Coś poszło nie tak. Spróbuj za chwilę.",

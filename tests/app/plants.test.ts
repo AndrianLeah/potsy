@@ -167,3 +167,34 @@ test("a drop flies and a sprout grows; with less motion only the sprout is there
   await tab(page, "Piante").click()
   expect(await moves(page)).toEqual([])
 })
+
+test("a double tap waters once and does not take it back", async () => {
+  await row(elena, "Caffè").click()
+  const b = (await button(elena, "Annaffiata").boundingBox())!, at = [b.x + b.width - 12, b.y + b.height / 2] as const
+  // while the page arrives, taps do not reach it
+  await expect.poll(() => elena.evaluate(([x, y]) => document.elementFromPoint(x, y)?.textContent, at)).toBe("Annaffiata")
+  await elena.mouse.dblclick(...at, { delay: 40 })
+  await elena.getByText("Fatto, grazie").waitFor()
+  await elena.waitForTimeout(600)
+  await elena.getByText("Fatto, grazie").waitFor()
+  await button(elena, "Annulla").click()
+  await button(elena, "Annaffiata").waitFor()
+})
+
+test("the server does not answer: the list says so, and a phone that knows nothing yet does not say there are no plants", async () => {
+  const down = (p: Page) => p.route("**/api/sync", (r) => r.fulfill({ status: 500, json: { error: "other" } }))
+  await down(elena)
+  await look(elena)
+  await elena.getByText("Il server non risponde").waitFor()
+  await elena.getByText("Rispondi pure: l'app riprova da sola").waitFor()
+  await elena.unroute("**/api/sync")
+  await look(elena)
+  await elena.getByText("Il server non risponde").waitFor({ state: "hidden" })
+  const { page, context } = await house.person("Ivo")
+  await page.evaluate(() => { indexedDB.deleteDatabase("potsy") })
+  await down(page)
+  await page.goto("/")
+  await page.getByText("Il server non risponde").waitFor()
+  expect(await page.getByText("Ancora nessuna pianta").count()).toBe(0)
+  await context.close()
+})

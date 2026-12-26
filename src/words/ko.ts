@@ -64,6 +64,9 @@ export default {
   noPlace: "장소 없음",
   offlineNow: "인터넷 없음",
   offlineGo: "그대로 답해 주세요. 연결되면 모두 보내요",
+  serverDown: "서버가 응답하지 않아요",
+  goesLater: "그대로 답해 주세요. 앱이 알아서 다시 보내요",
+  keepOpen: "앱을 닫지 마세요. 휴대폰에 저장할 수 없어요",
   wateredWhen: (when: string) => `${when} 물 줌`,
   notYet: "아직 물 준 기록이 없어요",
   moist: "아직 촉촉해요",
@@ -149,6 +152,7 @@ export default {
   alerts: "알림",
   app: "앱",
   signOut: "로그아웃",
+  leaveLoses: (what: string) => `로그아웃하면 사라져요: ${what}. 로그아웃하려면 한 번 더 누르세요.`,
   errors: {
     offline: "인터넷이 없어요. 연결되면 다시 해 주세요.",
     other: "문제가 생겼어요. 잠시 후 다시 해 주세요.",

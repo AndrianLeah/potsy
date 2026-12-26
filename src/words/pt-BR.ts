@@ -67,6 +67,9 @@ export default {
   noPlace: "Sem lugar",
   offlineNow: "Sem internet",
   offlineGo: "Pode responder: tudo é enviado quando ela voltar",
+  serverDown: "O servidor não responde",
+  goesLater: "Pode responder: o app tenta de novo sozinho",
+  keepOpen: "Não feche o app: o celular não consegue salvar",
   wateredWhen: (when: string) => `regada ${when}`,
   notYet: "nenhuma rega anotada",
   moist: "Ainda úmida",
@@ -152,6 +155,7 @@ export default {
   alerts: "Avisos",
   app: "App",
   signOut: "Sair",
+  leaveLoses: (what: string) => `Se você sair, isto se perde: ${what}. Toque de novo para sair.`,
   errors: {
     offline: "Sem internet. Tente de novo quando ela voltar.",
     other: "Algo deu errado. Tente de novo daqui a pouco.",

@@ -101,3 +101,12 @@ export async function tell(p: Page, ...changes: object[]): Promise<void> {
   if (refused.length) throw new Error(`refused: ${refused.join(", ")}`)
 }
 export const add = (table: string, set: object, id: string = crypto.randomUUID()) => ({ table, id, add: true, set })
+/** A small photo of one colour, to choose where a file is asked for. */
+export async function picture(p: Page, colour = "#3a3"): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
+  const bytes = await p.evaluate(async (colour) => {
+    const c = Object.assign(document.createElement("canvas"), { width: 900, height: 600 }), pen = c.getContext("2d")!
+    pen.fillStyle = colour; pen.fillRect(0, 0, 900, 600)
+    return Array.from(new Uint8Array(await (await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg")))!.arrayBuffer()))
+  }, colour)
+  return { name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) }
+}
