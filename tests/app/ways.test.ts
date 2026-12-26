@@ -76,6 +76,9 @@ test("on Today the feed comes with the water, for all in one tap that can be tak
   await feed.getByRole("button", { name: "Fatto" }).click()
   await row(page, "Concime dato").getByText("Felce, Filodendro e Vanda").waitFor()
   await page.waitForTimeout(600)
+  // also after going elsewhere and coming back, and after opening the app again
+  await open(page, "Vanda"); await row(page, "Concime dato").waitFor()
+  await page.goto("/"); await row(page, "Concime dato").getByText("Felce, Filodendro e Vanda").waitFor(); await page.waitForTimeout(600)
   await row(page, "Concime dato").getByRole("button", { name: "Annulla" }).click()
   await feed.waitFor()
   // what was found moist gets no water, and no feed
@@ -84,6 +87,24 @@ test("on Today the feed comes with the water, for all in one tap that can be tak
   // nor what is unwell
   await tell(page, add("answer", { plant: ids.Felce, kind: "trouble", at: NOW, note: "yellow.all.wet" })); await look(page)
   await feed.getByText("Concime per piante verdi: Filodendro", { exact: true }).waitFor()
+  // the tap means those that had their water: the others may still be found moist
+  await tell(page, add("answer", { plant: ids.Felce, kind: "better", at: NOW + 1000 })); await context.clock.setSystemTime(NOW + 60_000); await look(page)
+  await feed.getByText("Concime per piante verdi: Felce e Filodendro", { exact: true }).waitFor()
+  await page.getByRole("button", { name: "Annaffiata, Felce" }).click(); await page.waitForTimeout(600)
+  await feed.getByRole("button", { name: "Fatto" }).click()
+  await feed.getByText("Concime per piante verdi: Filodendro", { exact: true }).waitFor(); await page.waitForTimeout(600)
+  await feed.getByRole("button", { name: "Fatto" }).click()
+  await row(page, "Concime dato").getByText("Filodendro", { exact: true }).waitFor(); await page.waitForTimeout(600)
+  // the last tap is taken back, not the one before
+  await row(page, "Concime dato").getByRole("button", { name: "Annulla" }).click()
+  await feed.getByText("Concime per piante verdi: Filodendro", { exact: true }).waitFor()
+  // the day after there is nothing of yesterday to take back
+  await page.waitForTimeout(600); await feed.getByRole("button", { name: "Fatto" }).click(); await row(page, "Concime dato").waitFor()
+  await context.clock.setSystemTime(NOW + DAY); await page.goto("/"); await page.getByRole("heading", { name: "Oggi", exact: true }).waitFor()
+  await expect.poll(() => row(page, "Concime dato").count()).toBe(0)
+  // for the tests to come
+  await sent(page)
+  await tell(page, ...((await (await page.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { answer: Answer[] } }).rows.answer.filter((a) => a.kind === "fed" && !a.undone).map((a) => ({ table: "answer", id: a.id, set: { undone: 1 } })))
   await context.close()
 })
 
@@ -115,6 +136,9 @@ test("in winter nothing is asked, and what is noted reaches the others", async (
   expect(await row(elena, "Dopo l'acqua, il concime").count()).toBe(0)
   await elena.clock.setSystemTime(Date.now()); await open(elena, "Vanda"); await elena.waitForTimeout(600)
   await row(elena, "Concime").click(); await button(elena, "Concimata oggi").click(); await row(elena, "Concime dato").waitFor()
+  // once a day is enough
+  await row(elena, "Concime dato").click(); await elena.getByRole("dialog").getByText("Ultima volta").waitFor()
+  expect(await button(elena, "Concimata oggi").count()).toBe(0)
   await sent(elena)
   expect(await fed("Vanda")).toBe(1)
 })

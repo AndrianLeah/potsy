@@ -7,6 +7,9 @@ import { changed } from "./predict.ts"
 import { type Sky, wear } from "./sky.ts"
 import type { Answer, Home, Place, Plant } from "./types.ts"
 
+/** After so many days nobody remembers whether it helped. */
+export const FORGET = 60
+
 /** What someone sees, and the answers to the one question about it. */
 export const ASKED = {
   yellow: ["old", "new", "all"],

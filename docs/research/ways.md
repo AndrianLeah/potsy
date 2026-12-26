@@ -18,7 +18,12 @@ Facts behind "How to water it" and "Feed" on a plant's page, the row on Today an
 | Carnivorous plants | Rainwater, 2.5 cm in the saucer while they grow; in winter nothing left standing | [RHS](https://www.rhs.org.uk/plants/types/carnivorous/growing-guide) |
 | Vegetables in the ground | About an inch a week with the rain (25 litres a square metre), deep, in the morning | [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/watering-home-vegetable-garden), [Clemson](https://hgic.clemson.edu/watering-the-vegetable-garden/) |
 
-Ours: half an hour from below also for cyclamen; all plants in the ground are watered like vegetables; a pot that feels light as the sign for those that want to dry out.
+Ours:
+
+- Half an hour from below also for cyclamens in a pot; a pot that feels light as the sign for those that want to dry out.
+- In the ground: the 25 litres are for vegetables only. What bears the dry, trees and spring bulbs get water only after weeks without rain, once they have grown.
+- *Cyperus* stands in water like the carnivorous plants, but takes tap water: its source wants the roots always wet.
+- Which water: orchids, bromeliads with a cup and air plants all mind lime, like those of them that have a source. Of a plant with neither a value of its own nor one of its genus the app says nothing, unless the tap water has little lime.
 
 ## Feeding
 
@@ -27,12 +32,14 @@ Ours: half an hour from below also for cyclamen; all plants in the ground are wa
 | Never on dry soil: it burns the roots | [RHS](https://www.rhs.org.uk/plants/types/houseplants/growing-guide) |
 | A pot of which nobody has written: once a month in summer | Maryland: monthly in summer keeps most plants healthy, none in winter ([page](https://extension.umd.edu/resource/fertilizer-indoor-plants)) |
 | Nothing for six weeks in new soil | RHS: growing media hold food for five or six weeks. Clemson says 4 to 6 months for jade, ferns and spider plants |
-| Not while it is unwell | [trouble.md](trouble.md) |
+| Not while it is unwell | [trouble.md](trouble.md). For two months after the last word of it, then nobody remembers; hunger is the exception |
+| Never for carnivorous plants | The RHS page above |
 | The dose is the one on the packet | Ours, on purpose: the app gives no doses |
 
 - `food` and `often` of a plant come from its own page. Where the page says only "occasionally" or "every few weeks", the line in `sources.tsv` says `ours:` and why.
 - "Often" is rounded to 7, 14, 30, 60, 90 or 365 days, the closest to what the page says.
 - Without a value of its own, a plant takes its genus's, then its type's. Those of the types are ours, from the plants of that type in the list.
 - In the ground or in a raised bed the app asks for nothing: soil gives most of it, and how much is missing only a soil test tells.
-- A plant that has just been added is left alone for six weeks too: nobody knows when it was last fed. Once a year means the next season, whatever day it was given in this one.
+- A plant that has just been added is left alone for six weeks too: nobody knows when it was last fed. Once a year means the next season, whatever day it was given in this one, and never later than three months after it begins: shoots that come late freeze.
+- One tap on Today means the plants that already had their water that day, or all of them when none is noted yet.
 - The app never sends a message only for the feed: it goes with the water, in the same row and the same reminder.

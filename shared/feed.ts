@@ -2,13 +2,17 @@
 import { careOf, monthsAt } from "./care.ts"
 import type { Food, Often } from "./common.ts"
 import { dayNumber, isoDay } from "./day.ts"
+import { FORGET } from "./trouble.ts"
 import type { Answer, Plant } from "./types.ts"
+import { carnivore } from "./water.ts"
 
 export interface Feeding { food: Food; often: Often; months: readonly [number, number]; /** Nobody has written it for this plant: the rule for pots. */ general?: true }
 /** The kinds of answer that say when it is time to feed. */
 export const FEEDS = ["fed", "repotted", "planted", "sown", "trouble", "better", "same"] as const satisfies readonly Answer["kind"][]
+/** Hunger is the one trouble that the feed heals. */
+export const meant = (a: Pick<Answer, "kind" | "note">): Answer["kind"] | "hungry" => (a.kind === "trouble" && a.note?.endsWith(".feed") ? "hungry" : a.kind)
 /** The moment of the latest answer of each kind, and of the first of all. */
-export type Last = Partial<Record<Answer["kind"], number>> & { first?: number }
+export type Last = Partial<Record<Answer["kind"] | "hungry", number>> & { first?: number }
 
 /** "Once a month in summer keeps most of them healthy": for plants of which nobody has written more. */
 const GENERAL: Feeding = { food: "green", often: 30, months: [6, 8], general: true }
@@ -17,9 +21,11 @@ const IN_POTS = ["tropical", "climber", "palm", "flowers", "shrub"]
 /** undefined: nobody has written it. "ground": it finds nearly everything by itself. */
 export function feedingOf(plant: Pick<Plant, "type" | "species" | "wild" | "pot">): Feeding | "little" | "ground" | undefined {
   const { feed, food, often, type } = careOf(plant)
-  if (feed === "little") return "little"
+  if (feed === "little" || carnivore(plant.species)) return "little"
   if (!feed && (!type || !IN_POTS.includes(type) || plant.species?.startsWith("Tillandsia"))) return
-  return plant.pot === "ground" || plant.pot === "bed" ? "ground" : feed ? { food, often, months: feed } : GENERAL
+  if (plant.pot === "ground" || plant.pot === "bed") return "ground"
+  // once a year is in its spring: what is given before the cold only makes shoots that freeze
+  return !feed ? { ...GENERAL, ...(type === "flowers" && { food }) } : { food, often, months: often === 365 && feed[1] > feed[0] + 3 ? [feed[0], feed[0] + 3] : feed }
 }
 
 /** New soil has food for five or six weeks. A plant that has just come is left alone as long: nobody knows when it was fed. */
@@ -29,7 +35,9 @@ const NEXT_YEAR = 270
 /** The day from which to feed it, today at the earliest. None for what needs little, and while it is unwell. */
 export function feedDay(plant: Plant, last: Last, lat: number | null, dayOf: (at: number) => number, today: number): number | undefined {
   const is = feedingOf(plant)
-  if (typeof is !== "object" || (last.trouble ?? 0) > Math.max(last.better ?? 0, last.same ?? 0)) return
+  if (typeof is !== "object") return
+  const unwell = Math.max(last.trouble ?? 0, last.same ?? 0)
+  if (unwell > Math.max(last.better ?? 0, last.hungry ?? 0) && today - dayOf(unwell) < FORGET) return
   const soil = Math.max(last.repotted ?? 0, last.planted ?? 0, last.sown ?? 0, last.fed ? 0 : last.first ?? 0)
   const from = Math.max(today, soil ? dayOf(soil) + FRESH : last.fed ? 0 : today + FRESH, last.fed ? dayOf(last.fed) + (is.often === 365 ? NEXT_YEAR : is.often) : 0)
   const [a, b] = monthsAt(is.months, lat), [year, month] = isoDay(from).split("-").map(Number) as [number, number]

@@ -6,20 +6,33 @@ import type { Plant } from "./types.ts"
 export type How = "pot" | "succulent" | "below" | "orchid" | "cup" | "bog" | "air" | "ground"
 export interface Way {
   /** What the soil must be like first. */
-  when: Kind | "bog" | "air" | "ground"
+  when: Kind | "bog" | "air" | "ground" | "rare"
   how: How
-  /** From the tap; from the tap, which has little lime; better not, as it minds lime; not from this tap; only rain. */
-  which: "fine" | "soft" | "lime" | "hard" | "rain"
+  /** From the tap; from the tap, which has little lime; better not, as it minds lime; not from this tap; only rain. Without it nobody knows. */
+  which?: "fine" | "soft" | "lime" | "hard" | "rain"
+  /** In summer it needs a lot. */
+  much?: true
 }
 
-/** Whole genera that are not watered like the others of their type. */
-const GENERA: Record<string, How> = {
-  Streptocarpus: "below", Cyclamen: "below", Dionaea: "bog", Sarracenia: "bog", Drosera: "bog", Tillandsia: "air",
-  Guzmania: "cup", Vriesea: "cup", Aechmea: "cup", Neoregelia: "cup", Billbergia: "cup", Nidularium: "cup",
+/** They live where the soil gives nothing: lime and feed kill them. */
+const CARNIVORES = ["Dionaea", "Sarracenia", "Drosera", "Pinguicula", "Darlingtonia", "Cephalotus", "Heliamphora", "Utricularia", "Nepenthes", "Drosophyllum", "Byblis", "Roridula"]
+export const carnivore = (species: string | null | undefined): boolean => CARNIVORES.includes(species?.split(" ")[0] ?? "")
+/** Whole genera that are not watered like the others of their type, and one plant that is not like its genus. Kew's names. */
+const OWN: Record<string, How> = {
+  ...Object.fromEntries(CARNIVORES.slice(0, 8).map((g) => [g, "bog" as const])), Cyperus: "bog", Tillandsia: "air", "Tillandsia guatemalensis": "pot",
+  Guzmania: "cup", Vriesea: "cup", Lutheria: "cup", Aechmea: "cup", Neoregelia: "cup", Billbergia: "cup", Nidularium: "cup", Streptocarpus: "below", Cyclamen: "below",
 }
 
 export function waterWay(plant: Pick<Plant, "type" | "species" | "wild" | "pot">, hardness: number | null): Way {
-  const { kind, soft, type } = careOf(plant), genus = plant.species?.split(" ")[0] ?? ""
-  const how = Object.hasOwn(GENERA, genus) ? GENERA[genus]! : plant.pot === "ground" || plant.pot === "bed" ? "ground" : type === "orchid" || type === "succulent" ? type : "pot"
-  return { when: how === "bog" || how === "air" || how === "ground" ? how : kind, how, which: how === "bog" ? "rain" : !soft ? "fine" : hardness === null ? "lime" : hardness > LIMY ? "hard" : "soft" }
+  const { kind, soft, type, level, often } = careOf(plant), names = [plant.species ?? "", plant.species?.split(" ")[0] ?? ""], open = plant.pot === "ground"
+  const own = names.filter((n) => Object.hasOwn(OWN, n)).map((n) => OWN[n]!)[0], planted = open || plant.pot === "bed"
+  const how = own && !(own === "below" && planted) ? own : planted ? "ground" : type === "orchid" || type === "succulent" ? type : "pot"
+  // with roots deep in the ground
+  const deep = kind === "dry" || (kind === "normal" && (type === "tree" || type === "shrub" || (type === "bulb" && often === 365)))
+  const limy = soft || type === "orchid" || how === "cup" || how === "air", little = hardness !== null && hardness <= LIMY
+  const which = carnivore(plant.species) ? "rain" : limy ? (hardness === null ? "lime" : little ? "soft" : "hard") : level === "species" || level === "genus" ? "fine" : little ? "soft" : undefined
+  return {
+    when: how === "bog" || how === "air" ? how : how !== "ground" ? kind : open && deep ? "rare" : kind === "dry" ? "dry" : "ground", how,
+    ...(which && { which }), ...(how === "ground" && (type === "leafveg" || type === "fruitveg" || type === "rootveg") && { much: true }),
+  }
 }

@@ -354,6 +354,9 @@ Rhipsalis baccifera	soft	lime	https://www.rhs.org.uk/plants/14483/rhipsalis-bacc
 Streptocarpus ionanthus	kind	normal	https://yardandgarden.extension.iastate.edu/how-to/all-about-african-violets
 Streptocarpus ionanthus	light	bright	https://plants.ces.ncsu.edu/plants/streptocarpus-ionanthus/
 Streptocarpus ionanthus	shelter	10 °C	https://yardandgarden.extension.iastate.edu/how-to/all-about-african-violets
+Streptocarpus ionanthus	feed	3-8	https://www.rhs.org.uk/plants/african-violets/growing-guide
+Streptocarpus ionanthus	food	green	https://www.rhs.org.uk/plants/african-violets/growing-guide
+Streptocarpus ionanthus	often	21-28	https://www.rhs.org.uk/plants/african-violets/growing-guide
 Streptocarpus ionanthus	pets	safe	https://plants.ces.ncsu.edu/plants/streptocarpus-ionanthus/
 Schlumbergera truncata	kind	normal	https://hgic.clemson.edu/factsheet/thanksgiving-christmas-cacti/
 Schlumbergera truncata	light	half	https://hgic.clemson.edu/factsheet/thanksgiving-christmas-cacti/
@@ -497,6 +500,8 @@ Agave americana	pets	toxic	https://www.rhs.org.uk/plants/95075/agave-americana/d
 Ocimum basilicum	kind	thirsty	https://hgic.clemson.edu/factsheet/basil/
 Ocimum basilicum	light	sun	https://plants.ces.ncsu.edu/plants/ocimum-basilicum/
 Ocimum basilicum	shelter	10 °C	https://hgic.clemson.edu/factsheet/basil/
+Ocimum basilicum	feed	6-8	ours: the source says that pots can run short, but not when
+Ocimum basilicum	food	green	https://www.rhs.org.uk/herbs/basil/grow-your-own
 Ocimum basilicum	pets	safe	https://plants.ces.ncsu.edu/plants/ocimum-basilicum/
 Mentha spicata	kind	thirsty	https://plants.ces.ncsu.edu/plants/mentha-spicata/
 Mentha spicata	light	part	https://www.rhs.org.uk/herbs/mint/grow-your-own

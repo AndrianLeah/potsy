@@ -69,6 +69,11 @@ test("the feed goes with the water: a second line, only for plants of the list w
   await known("Monstera", "fed", 9)
   await at("2027-04-13T16:30:00Z")
   expect((await said()).body).toBe("Lavanda, Monstera, Nuova e altre 2\nDa concimare: Orchidea e Potos")
+  // a pot that is unwell gets none, unless what it has is hunger
+  await change(elena, ...([["Potos", "yellow.all.wet"], ["Orchidea", "yellow.old.feed"]] as const).map(([name, note]) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant: ids[name], kind: "trouble", at: Date.now(), note } })))
+  await env.DB.prepare("UPDATE push SET reminded = NULL").run()
+  await at("2027-04-13T17:00:00Z")
+  expect((await said()).body).toMatch(/\nDa concimare: Orchidea$/)
   // in winter it is of no use
   await env.DB.prepare("UPDATE push SET reminded = NULL").run()
   await at("2027-12-13T17:30:00Z")
