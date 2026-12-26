@@ -67,7 +67,7 @@ export function everyScreen(langs: readonly string[]): void {
       text.selectNodeContents(e)
       for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
     }
-    for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
+    for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button, .act > button:last-child:not([class])")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
     for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
     // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
     const parts = [...document.querySelectorAll<HTMLElement>(".page > :not(.half), .half > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))

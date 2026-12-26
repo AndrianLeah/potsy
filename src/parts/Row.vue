@@ -29,6 +29,8 @@ const open = computed(() => to !== undefined && (shown.value === to || shown.val
 .shown::after { content: ""; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--space-12)); border-radius: var(--corner); background: var(--act2); }
 .open { flex: 1 1 0; min-width: min(100%, 164px); display: flex; align-items: center; gap: var(--space-12); min-height: 80px; margin-bottom: calc(-1 * var(--space-12)); padding: var(--space-12) 0; text-align: left; }
 .act { display: flex; align-items: center; gap: var(--space-8); margin-left: auto; min-height: 44px; }
+/* a word shorter than what a finger needs still ends at the edge */
+.act > :slotted(button:last-child:not([class])) { text-align: right; }
 /* beside the words it stays in their middle; below them, as far from the line as the picture is */
 .open + .act { margin-block: var(--space-12) 0; }
 .row:has(.tile):not(:has(~ .row .photo)) { --before: 36px; }
