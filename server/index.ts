@@ -1,0 +1,47 @@
+import { authRoutes, who } from "./auth.ts"
+import { remind } from "./clock.ts"
+import type { Env } from "./env.ts"
+import { type Handler, Refused } from "./http.ts"
+import { passkeyRoutes } from "./passkey.ts"
+import { pinRoutes } from "./pin.ts"
+import { pushRoutes } from "./push.ts"
+import { trialRoutes } from "./trial.ts"
+
+/** A route that ends with "/" takes the rest of the address. */
+const routes: Record<string, Handler> = {
+  "GET /api/health": async () => Response.json({ ok: true }),
+  ...authRoutes,
+  ...pinRoutes,
+  ...passkeyRoutes,
+  ...pushRoutes,
+  ...trialRoutes,
+}
+
+async function answer(request: Request, env: Env, url: URL): Promise<Response> {
+  const line = `${request.method} ${url.pathname}`, cut = line.lastIndexOf("/") + 1
+  const handler = routes[line] ?? routes[line.slice(0, cut)]
+  if (!handler) return Response.json({ error: "unknown" }, { status: 404 })
+  const origin = request.headers.get("origin")
+  if (request.method !== "GET" && origin && origin !== url.origin) return Response.json({ error: "elsewhere" }, { status: 403 })
+
+  const me = await who(request, env)
+  try {
+    const response = await handler({ request, env, url, me }, line.slice(cut))
+    if (me?.renewed && !response.headers.has("set-cookie")) response.headers.append("set-cookie", me.renewed)
+    return response
+  } catch (e) {
+    if (e instanceof Refused) return Response.json({ error: e.code }, { status: e.status })
+    throw e
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url)
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request)
+    const response = await answer(request, env, url)
+    response.headers.set("cache-control", "no-store")
+    return response
+  },
+  async scheduled(event, env) { await remind(env, new Date(event.scheduledTime)) },
+} satisfies ExportedHandler<Env>

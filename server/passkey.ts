@@ -1,0 +1,93 @@
+import {
+  type AuthenticationResponseJSON, generateAuthenticationOptions, generateRegistrationOptions, type RegistrationResponseJSON, verifyAuthenticationResponse, verifyRegistrationResponse,
+} from "@simplewebauthn/server"
+import { deviceOf, signIn } from "./auth.ts"
+import type { Env } from "./env.ts"
+import { type Call, type Handler, read, Refused, signedIn } from "./http.ts"
+import { MINUTE } from "./token.ts"
+
+const no = () => new Refused(403, "finger")
+const here = (c: Call) => ({ expectedOrigin: c.url.origin, expectedRPID: c.url.hostname, requireUserVerification: true })
+
+/** Remembers a question for 5 minutes: one for each person who adds a phone, at most 100 from those who are entering. */
+async function keep(env: Env, value: string, member: string | null): Promise<void> {
+  const now = Date.now()
+  const [, made] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM challenge WHERE expires <= ? OR member = ?").bind(now, member),
+    env.DB.prepare("INSERT INTO challenge (value, member, expires) SELECT ?1, ?2, ?3 WHERE ?2 IS NOT NULL OR (SELECT count(*) FROM challenge WHERE member IS NULL) < 100").bind(value, member, now + 5 * MINUTE),
+  ])
+  if (!made?.meta.changes) throw new Refused(429, "too-many")
+}
+/** The question this answers, if it was asked to this person and is still open. It is spent either way. */
+async function spend(env: Env, answer: unknown, member: string | null): Promise<string> {
+  let value: unknown
+  try {
+    const said = (answer as RegistrationResponseJSON).response.clientDataJSON
+    value = (JSON.parse(atob(said.replaceAll("-", "+").replaceAll("_", "/"))) as { challenge?: unknown }).challenge
+  } catch { throw no() }
+  if (typeof value !== "string") throw no()
+  const open = await env.DB.prepare("DELETE FROM challenge WHERE value = ? AND member IS ? AND expires > ? RETURNING value").bind(value, member, Date.now()).first()
+  if (!open) throw no()
+  return value
+}
+
+const askNew: Handler = async (c) => {
+  const me = signedIn(c)
+  const [who, mine] = await c.env.DB.batch<{ name: string; id: string }>([
+    c.env.DB.prepare("SELECT name FROM member WHERE id = ?").bind(me.id),
+    c.env.DB.prepare("SELECT id FROM passkey WHERE member = ?").bind(me.id),
+  ])
+  const options = await generateRegistrationOptions({
+    rpName: "Potsy", rpID: c.url.hostname, userName: who!.results[0]!.name, userID: new TextEncoder().encode(me.id),
+    excludeCredentials: mine!.results.map(({ id }) => ({ id })),
+    authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
+  })
+  await keep(c.env, options.challenge, me.id)
+  return Response.json(options)
+}
+
+const save: Handler = async (c) => {
+  const me = signedIn(c), body = await read(c), answer = body.answer as RegistrationResponseJSON
+  const expectedChallenge = await spend(c.env, answer, me.id)
+  const { registrationInfo } = await verifyRegistrationResponse({ response: answer, expectedChallenge, ...here(c) }).catch(() => { throw no() })
+  if (!registrationInfo) throw no()
+  const { id, publicKey, counter, transports } = registrationInfo.credential
+  const made = await c.env.DB.prepare("INSERT INTO passkey (id, member, public_key, counter, transports, device, created) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
+    .bind(id, me.id, publicKey, counter, (transports ?? []).join(" "), deviceOf(body.device), Date.now()).run()
+  if (!made.meta.changes) throw no()
+  return Response.json({ id })
+}
+
+const ask: Handler = async (c) => {
+  const options = await generateAuthenticationOptions({ rpID: c.url.hostname, userVerification: "required" })
+  await keep(c.env, options.challenge, null)
+  return Response.json(options)
+}
+
+const enter: Handler = async (c) => {
+  const body = await read(c), answer = body.answer as AuthenticationResponseJSON
+  const expectedChallenge = await spend(c.env, answer, null)
+  const key = await c.env.DB.prepare("SELECT p.id, p.member, p.public_key, p.counter FROM passkey p JOIN member m ON m.id = p.member WHERE p.id = ? AND m.removed = 0")
+    .bind(String(answer.id)).first<{ id: string; member: string; public_key: number[]; counter: number }>()
+  if (!key) throw no()
+  const { verified, authenticationInfo } = await verifyAuthenticationResponse({
+    response: answer, expectedChallenge, ...here(c), credential: { id: key.id, publicKey: new Uint8Array(key.public_key), counter: key.counter },
+  }).catch(() => { throw no() })
+  if (!verified) throw no()
+  await c.env.DB.prepare("UPDATE passkey SET counter = ?, used = ? WHERE id = ?").bind(authenticationInfo.newCounter, Date.now(), key.id).run()
+  return Response.json({ id: key.member }, { headers: { "set-cookie": await signIn(c.env, key.member, String(body.device ?? "")) } })
+}
+
+const remove: Handler = async (c) => {
+  const me = signedIn(c), body = await read(c)
+  await c.env.DB.prepare("DELETE FROM passkey WHERE id = ? AND member = ?").bind(String(body.id ?? ""), me.id).run()
+  return Response.json({ ok: true })
+}
+
+export const passkeyRoutes: Record<string, Handler> = {
+  "POST /api/passkey/new": askNew,
+  "POST /api/passkey/save": save,
+  "POST /api/passkey/ask": ask,
+  "POST /api/passkey/enter": enter,
+  "POST /api/passkey/remove": remove,
+}

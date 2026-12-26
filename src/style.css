@@ -1,0 +1,83 @@
+/* Names and values of design/mockup/system.py. */
+@font-face { font-family: App; src: url("./font/flex.woff2") format("woff2"); font-weight: 400 700; font-display: block; }
+
+:root {
+  color-scheme: light dark;
+  --font: App, system-ui, sans-serif;
+  --ground: #FFFFFF;
+  --ink: #141B16;
+  --ink2: #56645A;
+  --line: #DFE5E0;
+  --act: #1B6B3A;
+  --onAct: #FFFFFF;
+  --act2: #E4F0E7;
+  --onAct2: #14532C;
+  --water: #2E7DF0;
+  --leaf: #3FA65A;
+  --bad: #B23A22;
+  --pot: #D97A4E;
+  --potInk: #3A1A0C;
+  --bloom: #FF7A9C;
+  --sun: #FFC93C;
+  --white: #FFFFFF;
+  --shade: #0000007A;
+  --corner: 12px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --title: 700 36px/42px var(--font);
+  --heading: 700 20px/26px var(--font);
+  --name: 600 17px/22px var(--font);
+  --lead: 400 16px/22px var(--font);
+  --button: 600 16px/22px var(--font);
+  --body: 400 15px/20px var(--font);
+  --strong: 600 15px/20px var(--font);
+  --small: 400 14px/19px var(--font);
+  --tab: 600 13px/18px var(--font);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101512;
+    --ink: #EEF3EF;
+    --ink2: #A2AFA6;
+    --line: #2B342E;
+    --act: #6FCB8F;
+    --onAct: #0D1510;
+    --act2: #223229;
+    --onAct2: #BFE8CC;
+    --water: #6BA6FF;
+    --leaf: #6FCB8F;
+    --bad: #FF9C85;
+    --pot: #D97A4E;
+    --potInk: #3A1A0C;
+    --bloom: #FF7A9C;
+    --sun: #FFC93C;
+    --white: #FFFFFF;
+    --shade: #000000A6;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body, #app { height: 100%; }
+body { background: var(--ground); color: var(--ink); font: var(--body); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+main { max-width: 430px; min-height: 100%; margin: auto; padding: calc(20px + env(safe-area-inset-top)) var(--space-16) calc(24px + env(safe-area-inset-bottom)); }
+h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
+
+/* The app's font has Latin letters only: other scripts use the phone's own for everything, not two mixed in one line. */
+:root:is(:lang(ru), :lang(uk), :lang(ja), :lang(ko), :lang(zh)) { --font: ui-rounded, system-ui, sans-serif; }
+/* Korean breaks lines between words, Japanese between phrases. */
+:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+:lang(ja) { word-break: auto-phrase; }
+
+/* Every screen is one column with the same distances. */
+.page { display: flex; flex-direction: column; gap: var(--space-12); }
+.page > h1 + .lead { margin-top: -12px; }
+.page > .lead { font: var(--lead); color: var(--ink2); }
+.page > p { color: var(--ink2); }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

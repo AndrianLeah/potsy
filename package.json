@@ -1,0 +1,34 @@
+{
+  "name": "potsy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "build": "vite build",
+    "dev": "vite build && wrangler dev",
+    "test": "vitest run",
+    "pin": "node scripts/pin.mjs",
+    "keys": "node scripts/keys.ts"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.4",
+    "wrangler": "^4.177.0"
+  }
+}
