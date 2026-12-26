@@ -62,6 +62,6 @@ sw.addEventListener("notificationclick", (e) => {
   const { notification: n, action } = e, data = (n.data ?? {}) as Data
   n.close()
   if (!action || Date.now() - (data.sent ?? 0) > OLD) { e.waitUntil(show()); return }
-  // without a network nothing was written: the message comes back, silently
-  e.waitUntil(answer(action, data).catch(() => { const { options } = noticeOf({ data: null, notification: { title: n.title, body: n.body, lang: n.lang, data } }); return sw.registration.showNotification(n.title, { ...options, renotify: false, silent: true } as NotificationOptions) }))
+  // without a network nothing was written: the app opens, where answers wait by themselves. If it may no longer open, the message comes back
+  e.waitUntil(answer(action, data).catch(show).catch(() => { const { options } = noticeOf({ data: null, notification: { title: n.title, body: n.body, lang: n.lang, data } }); return sw.registration.showNotification(n.title, { ...options, renotify: false, silent: true } as NotificationOptions) }))
 })

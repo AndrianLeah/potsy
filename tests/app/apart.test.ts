@@ -160,3 +160,46 @@ test("after an answer the server knows when to ask next; the other phone agrees 
   expect(from[0]).toEqual([])
   expect(from[1]).toHaveLength(2)
 })
+
+test("two people water the same plant, one without a network until the evening: one watering, both in the history, the same day on both phones", async () => {
+  const felce = crypto.randomUUID(), { page: nora, context } = await house.person("Nora", { kind: "iphone" })
+  await tell(elena, add("plant", { name: "Felce", pot: "medium", type: "tropical" }, felce), ...[21, 14, 7].map((d) => add("answer", { plant: felce, kind: "watered", at: ago(d) })))
+  await look(nora); await look(elena)
+  await nora.evaluate(async () => { await navigator.serviceWorker.ready })
+  await context.setOffline(true)
+  await context.clock.setFixedTime(Date.now() - 5 * 3_600_000)
+  await nora.goto(`/plant/${felce}`)
+  await button(nora, "Annaffiata").click()
+  await elena.goto(`/plant/${felce}`)
+  await button(elena, "Annaffiata").click()
+  await sent(elena)
+  await context.clock.setFixedTime(Date.now())
+  await context.setOffline(false)
+  await sent(nora); await look(elena); await look(nora)
+  const says = (p: Page) => p.locator(".when p").textContent()
+  for (const p of [nora, elena]) {
+    await p.goto(`/plant/${felce}`)
+    await expect.poll(() => checks(p)).toMatch(/^Annaffiata, (Elena; Annaffiata, Nora|Nora; Annaffiata, Elena); Annaffiata, Elena; /)
+    await button(p, "Perché quel giorno?").click()
+    // three intervals, not four
+    await p.getByText(/^Ho imparato da 3 annaffiature\./).waitFor()
+    await button(p, "Chiudi").click()
+  }
+  expect(await says(nora)).toBe(await says(elena))
+  await context.close()
+})
+
+test("a phone whose clock is a day ahead: its answer is of the moment the server got it", async () => {
+  const edera = crypto.randomUUID(), { page: ivo, context } = await house.person("Ivo")
+  await tell(elena, add("plant", { name: "Edera", pot: "small" }, edera)); await look(ivo)
+  await context.clock.setFixedTime(Date.now() + 86_400_000)
+  await ivo.goto(`/plant/${edera}`)
+  await button(ivo, "Annaffiata").click()
+  await sent(ivo)
+  const [a] = (await all(elena)).answer.filter((x) => x.plant === edera) as unknown as { at: number }[]
+  expect(Math.abs(a!.at - Date.now())).toBeLessThan(30_000)
+  await look(elena)
+  await elena.goto(`/plant/${edera}`)
+  await elena.getByText("Annaffiata oggi", { exact: true }).waitFor()
+  await context.close()
+})
