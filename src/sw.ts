@@ -35,19 +35,11 @@ sw.addEventListener("fetch", (e) => {
   e.respondWith(caches.match(request.mode === "navigate" ? "/" : request).then((kept) => kept ?? fetch(request)))
 })
 
-// Step 1 only: when each message was sent, shown and tapped, for the trial screen.
-type Sent = { sent?: number } | null
-async function write(data: Sent, what: "shown" | "tapped"): Promise<void> {
-  if (!data?.sent) return
-  const kept = await caches.open("trial"), at = `/trial/${data.sent}`, old = await kept.match(at)
-  await kept.put(at, new Response(JSON.stringify({ sent: data.sent, ...((await old?.json()) as object), [what]: Date.now() })))
-}
-
 sw.addEventListener("push", (e) => {
   const { title, options, count } = noticeOf(e as unknown as Arrived)
-  e.waitUntil(Promise.all([sw.registration.showNotification(title, options), write(options.data as Sent, "shown"), count ? navigator.setAppBadge?.(count).catch(() => {}) : undefined]))
+  e.waitUntil(Promise.all([sw.registration.showNotification(title, options), count ? navigator.setAppBadge?.(count).catch(() => {}) : undefined]))
 })
 sw.addEventListener("notificationclick", (e) => {
   e.notification.close()
-  e.waitUntil(Promise.all([write(e.notification.data as Sent, "tapped"), sw.clients.matchAll({ type: "window" }).then(([open]) => open ? open.focus() : sw.clients.openWindow("/"))]))
+  e.waitUntil(sw.clients.matchAll({ type: "window" }).then(([open]) => open ? open.focus() : sw.clients.openWindow("/")))
 })

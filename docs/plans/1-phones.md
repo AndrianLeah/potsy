@@ -4,7 +4,7 @@
 
 **Goal:** a small installed app that proves invitation, PIN, fingerprint on Android, reminder, camera and offline opening on one Android phone and two iPhones.
 
-**Architecture:** a Vue web app and a Cloudflare Worker at one address, with D1. The invitation, the PIN, the sessions and the reminders are the real ones and stay. Only the "Trial" screen is thrown away in step 2.
+**Architecture:** a Vue web app and a Cloudflare Worker at one address, with D1. The invitation, the PIN, the sessions and the reminders are the real ones and stay. Only the "Trial" screen was thrown away, in step 2.
 
 **Tech stack:** Vue 3.5, Vite 8, TypeScript, vite-plugin-pwa 2 (own service worker), Wrangler 4, Vitest 5 with `@cloudflare/vitest-plugin`, SimpleWebAuthn 14, `@block65/webcrypto-web-push` 2.
 
@@ -145,6 +145,8 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Also:
 
 **Files:** create `src/screens/Trial.vue`, `server/trial.ts`, `migrations/0005_trial.sql`, `tests/server/trial.test.ts`
 
+**Removed in step 2**, before anyone had used it: the app itself now shows each of these facts. The table stays as the list of what to look at on the phones.
+
 There is no way to look inside Safari from a Windows PC, so the app reports by itself. The screen lists the checks below with a tick, a cross or "not yet", and "Send the result" stores them. No names, no photo: only the check, the outcome, the system's version and the times.
 
 | Check | How the app knows |
@@ -169,9 +171,9 @@ There is no way to look inside Safari from a Windows PC, so the app reports by i
 - [ ] The owner signs Wrangler in (`npx wrangler login`), if it is not already. With their OK the database is created and the app deployed; then the owner runs `npm run keys` and `npx wrangler secret put SETUP_CODE`.
 - [ ] The owner opens the app on the Android phone, creates the home, switches on the fingerprint, signs out and enters again with it, then sends two invitations.
 - [ ] On each iPhone: open the link from the chat, write the name, enter, and use it in the browser first.
-- [ ] Then add it to the Home Screen and open it from the icon, with the PIN if it asks. Allow reminders, take a photo, send the result. The browser and the icon keep separate lists: send it from both, and note the iOS version from the phone's settings, because Safari no longer tells the true one.
+- [ ] Then add it to the Home Screen and open it from the icon, with the PIN if it asks. Switch the reminders on, add a plant with a photo, then open the app with the network off, now and the next day. Note the iOS version from the phone's settings.
 - [ ] Three reminders over two days, one of them with battery saving on.
-- [ ] Read what they sent: `npx wrangler d1 execute potsy --remote --command "SELECT * FROM trial"`.
+- [ ] Write down, for each phone, a yes or a no for every line of the table in task 7, and when each reminder came.
 - [ ] Write the outcome in `docs/research/reminders.md` and apply this table:
 
 | If | Then |
@@ -182,4 +184,4 @@ There is no way to look inside Safari from a Windows PC, so the app reports by i
 | A reminder arrives more than 30 minutes late twice | Android: offer the outside-the-browser app in step 7. iPhone: remind in the evening and again the next morning |
 | Server time above 5 ms for one reminder | One phone per run, staggered by a minute |
 
-**Done when** the three phones have sent their results, and the table above says which way each thing goes.
+**Done when** the three phones have been tried, and the table above says which way each thing goes.

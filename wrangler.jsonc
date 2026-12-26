@@ -13,6 +13,9 @@
   },
   // Every half hour: who is due for a reminder.
   "triggers": { "crons": ["*/30 * * * *"] },
-  // The real id is written here when the database is created: it opens nothing without the account.
-  "d1_databases": [{ "binding": "DB", "database_name": "potsy", "database_id": "local", "migrations_dir": "migrations" }]
+  // The real ids are written here when the databases are created: they open nothing without the account.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "potsy", "database_id": "local", "migrations_dir": "migrations" },
+    { "binding": "PHOTOS", "database_name": "potsy-photos", "database_id": "local-photos", "migrations_dir": "migrations-photos" }
+  ]
 }

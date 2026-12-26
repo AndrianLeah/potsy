@@ -6,6 +6,8 @@ import { DAY, hash, MINUTE, newToken, YEAR } from "./token.ts"
 const cookie = (token: string, seconds = YEAR / 1000) => `s=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${seconds}`
 const tokenOf = (request: Request) => /(?:^|;\s*)s=([\w-]+)/.exec(request.headers.get("cookie") ?? "")?.[1]
 export const deviceOf = (value: unknown) => (typeof value === "string" ? value.slice(0, 40) : "")
+/** Before a new member: the phones already in learn of them at the next exchange. */
+const COUNT = "UPDATE counter SET rev = rev + 1"
 const langOf = (value: unknown) => pickLang(typeof value === "string" ? [value] : LANGS)
 
 /** Who is asking. After a week of use the session starts its year again, and `renewed` is the cookie to send back. */
@@ -56,9 +58,10 @@ const createHome: Handler = async (c) => {
   if (code.length < 16) throw new Refused(403, "setup-short")
 
   const id = crypto.randomUUID()
-  const [made] = await c.env.DB.batch([
-    c.env.DB.prepare("INSERT INTO home (id) SELECT 'home' WHERE NOT EXISTS (SELECT 1 FROM home)"),
-    c.env.DB.prepare("INSERT INTO member (id, name, role, lang) SELECT ?, ?, 'adult', ? WHERE NOT EXISTS (SELECT 1 FROM member)").bind(id, name, langOf(body.lang)),
+  const [, made] = await c.env.DB.batch([
+    c.env.DB.prepare(COUNT),
+    c.env.DB.prepare("INSERT INTO home (id, rev) SELECT 'home', (SELECT rev FROM counter) WHERE NOT EXISTS (SELECT 1 FROM home)"),
+    c.env.DB.prepare("INSERT INTO member (id, rev, name, role, lang) SELECT ?, (SELECT rev FROM counter), ?, 'adult', ? WHERE NOT EXISTS (SELECT 1 FROM member)").bind(id, name, langOf(body.lang)),
   ])
   if (!made?.meta.changes) throw new Refused(409, "home-exists")
   return Response.json({ id }, { headers: { "set-cookie": await signIn(c.env, id, deviceOf(body.device)) } })
@@ -98,7 +101,8 @@ const join: Handler = async (c) => {
   // The invitation names who took it, and only that person is added: of two at once, one gets in.
   const [taken] = await c.env.DB.batch([
     c.env.DB.prepare("UPDATE invite SET used = ?, member = ? WHERE hash = ? AND used IS NULL").bind(now, id, key),
-    c.env.DB.prepare("INSERT INTO member (id, name, role, lang) SELECT ?, ?, role, ? FROM invite WHERE hash = ? AND member = ?").bind(id, name, langOf(body.lang), key, id),
+    c.env.DB.prepare(COUNT),
+    c.env.DB.prepare("INSERT INTO member (id, rev, name, role, lang) SELECT ?, (SELECT rev FROM counter), ?, role, ? FROM invite WHERE hash = ? AND member = ?").bind(id, name, langOf(body.lang), key, id),
   ])
   if (!taken?.meta.changes) throw new Refused(410, "invite-used")
   return Response.json({ id }, { headers: { "set-cookie": await signIn(c.env, id, deviceOf(body.device)) } })

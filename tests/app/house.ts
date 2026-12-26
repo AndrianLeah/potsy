@@ -17,18 +17,23 @@ export const DEVICES = {
   computer: { viewport: { width: 1280, height: 832 } },
 } satisfies Record<string, BrowserContextOptions>
 
+export interface Device { page: Page; context: BrowserContext; errors: string[] }
 export interface House {
   url: string
   browser: Browser
   /** A new device that has never seen the app. */
-  device(kind: keyof typeof DEVICES, more?: BrowserContextOptions): Promise<{ page: Page; context: BrowserContext; errors: string[] }>
+  device(kind: keyof typeof DEVICES, more?: BrowserContextOptions): Promise<Device>
+  /** A device where this person is in, at the app's first screen. The first person makes the home, the others are invited; a name used again is a second device of theirs. */
+  person(name: string, how?: { kind?: keyof typeof DEVICES; role?: "adult" | "young"; more?: BrowserContextOptions }): Promise<Device>
   close(): Promise<void>
 }
 
 export async function openHouse(): Promise<House> {
   const dir = mkdtempSync(join(tmpdir(), "potsy-"))
-  const made = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { encoding: "utf8", env: { ...process.env, CI: "1" } })
-  if (made.status) throw new Error(made.stderr || made.stdout)
+  for (const db of ["DB", "PHOTOS"]) {
+    const made = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "migrations", "apply", db, "--local", "--persist-to", dir], { encoding: "utf8", env: { ...process.env, CI: "1" } })
+    if (made.status) throw new Error(made.stderr || made.stdout)
+  }
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
     bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
@@ -36,8 +41,21 @@ export async function openHouse(): Promise<House> {
   })
   const url = (await worker.url).origin.replace("127.0.0.1", "localhost")
   const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-gpu"] })
-  return {
+  const people = new Map<string, Page>()
+  const house: House = {
     url, browser,
+    async person(name, { kind = "android", role = "adult", more } = {}) {
+      const made = await house.device(kind, more), { page } = made, [first] = people.values(), known = people.get(name)
+      const ask = async (from: Page, path: string, data: object) => { const r = await from.request.post(path, { data }); if (!r.ok()) throw new Error(`${path}: ${await r.text()}`); return (await r.json()) as Record<string, string> }
+      const who = { name, device: kind, lang: "it" }
+      if (!first) await ask(page, "/api/home", { setup: SETUP, ...who })
+      else if (known) await ask(page, "/api/pin/use", { pin: (await ask(known, "/api/pin", {})).pin, ...who })
+      else await ask(page, "/api/join", { invite: (await ask(first, "/api/invite", { name, role })).link!.split("/").at(-1), ...who })
+      if (!known) people.set(name, page)
+      await page.goto("/")
+      await page.locator("nav").waitFor()
+      return made
+    },
     async device(kind, more = {}) {
       const context = await browser.newContext({ baseURL: url, locale: "it-IT", ...DEVICES[kind], ...more })
       const page = await context.newPage(), errors: string[] = []
@@ -52,4 +70,43 @@ export async function openHouse(): Promise<House> {
       rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
     },
   }
+  return house
+}
+
+/** Waits for the app's first screen and says whose phone it is. */
+export async function inside(p: Page): Promise<string> {
+  await p.getByRole("heading", { name: "Piante", exact: true }).waitFor()
+  return p.evaluate(() => (JSON.parse(localStorage.getItem("me")!) as { name: string }).name)
+}
+export const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true })
+export const tab = (p: Page, name: string) => p.locator("nav").getByRole("link", { name, exact: true })
+/** Has this phone ask the server now, as when it is opened again. */
+export async function look(p: Page): Promise<void> {
+  await Promise.all([p.waitForResponse("**/api/sync"), p.evaluate(() => dispatchEvent(new Event("online")))])
+}
+/** How many rows this phone keeps, by kind. */
+export const kept = (p: Page) => p.evaluate(() => new Promise<Record<string, number>>((done) => {
+  const asked = indexedDB.open("potsy")
+  asked.onsuccess = async () => {
+    const db = asked.result, out: Record<string, number> = {}
+    for (const s of db.objectStoreNames) await new Promise<void>((next) => { const r = db.transaction(s).objectStore(s).count(); r.onsuccess = () => { out[s] = r.result; next() } })
+    db.close(); done(out)
+  }
+}))
+/** Waits until everything done on this phone has reached the server. */
+export async function sent(p: Page): Promise<void> { while ((await kept(p)).waiting) await p.waitForTimeout(50) }
+/** Puts rows in the home as another phone would. */
+export async function tell(p: Page, ...changes: object[]): Promise<void> {
+  const r = await p.request.post("/api/sync", { data: { since: 0, changes } }), { refused } = (await r.json()) as { refused: string[] }
+  if (refused.length) throw new Error(`refused: ${refused.join(", ")}`)
+}
+export const add = (table: string, set: object, id: string = crypto.randomUUID()) => ({ table, id, add: true, set })
+/** A small photo of one colour, to choose where a file is asked for. */
+export async function picture(p: Page, colour = "#3a3"): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
+  const bytes = await p.evaluate(async (colour) => {
+    const c = Object.assign(document.createElement("canvas"), { width: 900, height: 600 }), pen = c.getContext("2d")!
+    pen.fillStyle = colour; pen.fillRect(0, 0, 900, 600)
+    return Array.from(new Uint8Array(await (await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg")))!.arrayBuffer()))
+  }, colour)
+  return { name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) }
 }

@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { type House, openHouse, SETUP } from "./house.ts"
+import { type House, inside, openHouse, SETUP } from "./house.ts"
 
 let house: House, elena: Page
 beforeAll(async () => { house = await openHouse() }, 60_000)
@@ -26,7 +26,7 @@ test("the first person creates the home with the setup code", async () => {
   await button(page, "Crea la casa").click()
   await page.getByRole("heading", { name: "Metti l'app tra le altre" }).waitFor()
   await button(page, "Continua nel browser").click()
-  await page.getByText("Ciao Elena").waitFor()
+  expect(await inside(page)).toBe("Elena")
   expect(errors).toEqual([])
 })
 
@@ -39,9 +39,9 @@ test("an invited person opens the link, writes their name and is in", async () =
   await button(page, "Entra").click()
   await page.getByRole("heading", { name: "Vuoi gli avvisi?" }).waitFor()
   await button(page, "Continua nel browser").click()
-  await page.getByText("Ciao Bruno B").waitFor()
+  expect(await inside(page)).toBe("Bruno B")
   await page.reload()
-  await page.getByText("Ciao Bruno B").waitFor()
+  expect(await inside(page)).toBe("Bruno B")
   expect(errors).toEqual([])
 })
 
@@ -62,7 +62,7 @@ test("the iPhone's new app asks for the PIN shown in the browser, and enters wit
   await page.getByText("Questo PIN non è giusto").waitFor()
   await field.fill(pin)
   await field.press("Enter")
-  await page.getByText("Ciao Marta").waitFor()
+  expect(await inside(page)).toBe("Marta")
   expect(errors).toEqual([])
 })
 
@@ -70,7 +70,7 @@ test("a computer goes straight to the app", async () => {
   const { page } = await house.device("computer")
   await page.goto(await invite("Paolo", "young"))
   await button(page, "Entra").click()
-  await page.getByText("Ciao Paolo").waitFor()
+  expect(await inside(page)).toBe("Paolo")
   expect(path(page)).toBe("/")
 })
 
@@ -80,7 +80,7 @@ test("opening the used link again on the same phone just opens the app, elsewher
   await button(page, "Entra").click()
   await page.getByRole("heading", { name: "Metti l'app tra le altre" }).waitFor()
   await page.goto(link)
-  await page.getByText("Ciao Sara").waitFor()
+  expect(await inside(page)).toBe("Sara")
 
   const other = (await house.device("iphone")).page
   await other.goto(link)
@@ -126,7 +126,7 @@ test("the app opens without a network, also the next day", async () => {
   await page.close()
   const next = await context.newPage()
   await next.goto("/")
-  await next.getByText("Ciao Ugo").waitFor({ timeout: 5000 })
+  expect(await inside(next)).toBe("Ugo")
   expect(await next.evaluate(() => document.fonts.check("400 15px App"))).toBe(true)
   expect(errors).toEqual([])
 })
@@ -148,7 +148,7 @@ test("whoever is in but forgotten by the browser goes in from the old link: Safa
   await page.getByRole("heading", { name: "Vuoi gli avvisi?" }).waitFor()
   await page.evaluate(() => { localStorage.clear() })
   await page.goto(link)
-  await page.getByText("Ciao Rita").waitFor()
+  expect(await inside(page)).toBe("Rita")
 })
 
 test("when the network drops right after entering, trying again gets in", async () => {

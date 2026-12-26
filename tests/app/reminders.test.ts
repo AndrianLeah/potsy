@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { type House, openHouse, SETUP } from "./house.ts"
+import { type House, inside, openHouse, SETUP } from "./house.ts"
 
 let house: House, elena: Page
 beforeAll(async () => {
@@ -36,7 +36,8 @@ async function person(name: string, kind: "android" | "iphone", setting: "grante
   await page.goto(new URL(((await r.json()) as { link: string }).link).pathname)
   await button(page, "Entra").click()
   await button(page, "Continua nel browser").click()
-  await page.getByText(`Ciao ${name}`).waitFor()
+  await inside(page)
+  await page.goto("/settings")
   return { page, context, errors }
 }
 const registered = (p: Page) => p.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/api/push"))
@@ -101,7 +102,7 @@ test("it only says they are on when the server knows this phone", async () => {
 })
 
 test("brought back from memory, the app does what it does when it is opened", async () => {
-  const { page, context } = await person("Leo", "android", "granted")
+  const { page } = await person("Leo", "android", "granted")
   await Promise.all([registered(page), button(page, "Accendi gli avvisi").click()])
   await page.getByText("Gli avvisi sono accesi").waitFor()
   await page.evaluate(() => {
@@ -111,9 +112,6 @@ test("brought back from memory, the app does what it does when it is opened", as
   })
   await Promise.all([registered(page), page.waitForRequest("**/api/me"), back(page)])
   await expect.poll(() => page.evaluate(() => (window as unknown as { seen: string[] }).seen.sort())).toEqual(["new version looked for", "number cleared"])
-  await context.setOffline(true)
-  await back(page)
-  await page.getByText("Aprirla senza rete").locator("..").getByText("Fatto").waitFor()
 })
 
 test("when the app could not settle on the phone, the button says so instead of doing nothing", async () => {

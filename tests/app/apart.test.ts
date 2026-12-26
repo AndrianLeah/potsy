@@ -1,0 +1,134 @@
+// What happens when phones cannot speak to each other for a while, or say things that cross.
+import type { Page } from "playwright-core"
+import { afterAll, beforeAll, expect, test } from "vitest"
+import { add, button, type House, kept, look, openHouse, sent, tell } from "./house.ts"
+
+let house: House, elena: Page
+const DAY = 86_400_000, ago = (days: number) => Date.now() - days * DAY
+const id = { basilico: crypto.randomUUID(), menta: crypto.randomUUID(), timo: crypto.randomUUID() }
+beforeAll(async () => {
+  house = await openHouse(); elena = (await house.person("Elena")).page
+  await tell(elena, ...Object.entries(id).map(([name, key]) => add("plant", { name: name[0]!.toUpperCase() + name.slice(1), pot: "small" }, key)))
+  await look(elena)
+}, 60_000)
+afterAll(async () => { await house?.close() })
+
+const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
+const checks = async (p: Page) => (await p.locator(".checks .fact b").allInnerTexts()).join("; ")
+/** Everything the server holds. */
+const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number }[]> }).rows
+
+test("a phone away for three weeks: its answers take their place in time, none lost or doubled", async () => {
+  const { page: bruno, context, errors } = await house.person("Bruno", { kind: "iphone" })
+  await bruno.evaluate(async () => { await navigator.serviceWorker.ready })
+  await context.setOffline(true)
+  for (const [days, what] of [[20, "Annaffiata"], [10, "Ancora umida"], [8, "Annaffiata"]] as const) {
+    await context.clock.setFixedTime(ago(days))
+    await bruno.goto(`/plant/${id.basilico}`)
+    await button(bruno, what).click()
+    await button(bruno, "Annulla").waitFor()
+  }
+  await tell(elena, add("answer", { plant: id.basilico, kind: "watered", at: ago(15) }), add("answer", { plant: id.basilico, kind: "moist", at: ago(5) }))
+
+  await context.clock.setFixedTime(Date.now())
+  await bruno.goto(`/plant/${id.basilico}`)
+  await context.setOffline(false)
+  await sent(bruno)
+  await look(bruno)
+  await look(elena)
+  await elena.goto(`/plant/${id.basilico}`)
+  for (const p of [bruno, elena]) {
+    await p.getByText("Annaffiata 8 giorni fa", { exact: true }).waitFor()
+    await expect.poll(() => checks(p)).toBe("Umida, Elena; Annaffiata, Bruno; Umida, Bruno; Annaffiata, Elena; Annaffiata, Bruno")
+  }
+  expect((await all(elena)).answer.length).toBe(5)
+  expect(errors).toEqual([])
+})
+
+test("a plant taken away on one phone while the other answers about it: gone from both, the answer is kept", async () => {
+  const { page: marta, context, errors } = await house.person("Marta")
+  await context.setOffline(true)
+  await row(marta, "Menta").click()
+  await button(marta, "Annaffiata").click()
+  await elena.goto(`/plant/${id.menta}/edit`)
+  await button(elena, "Togli la pianta").click()
+  await button(elena, "Togli").click()
+  await sent(elena)
+
+  await context.setOffline(false)
+  // it was open there: the list comes back
+  await marta.waitForURL(`${house.url}/`)
+  await expect.poll(() => row(marta, "Menta").count()).toBe(0)
+  await sent(marta)
+  await look(elena)
+  expect(await row(elena, "Menta").count()).toBe(0)
+  const rows = await all(elena)
+  expect(rows.answer.filter((a) => a.plant === id.menta).map((a) => a.kind)).toEqual(["watered"])
+  expect(rows.plant.find((p) => p.id === id.menta)!.removed).toBe(1)
+  expect(errors).toEqual([])
+})
+
+test("the reply is lost after the server has stored it: one plant, not two", async () => {
+  const { page: sara } = await house.person("Sara")
+  let lost = 0
+  await sara.route("**/api/sync", async (route) => {
+    if (!route.request().postData()!.includes("Alloro") || lost) { await route.continue(); return }
+    lost++
+    await route.fetch()
+    await route.abort("connectionreset")
+  })
+  await sara.goto("/add")
+  await sara.getByLabel("Nome della pianta").fill("Alloro")
+  await button(sara, "Avanti").click()
+  await button(sara, "Aggiungi la pianta").click()
+  await expect.poll(() => lost).toBe(1)
+  expect((await all(elena)).plant.filter((p) => p.name === "Alloro").length).toBe(1)
+  await look(sara)
+  await sent(sara)
+  expect(await row(sara, "Alloro").count()).toBe(1)
+  expect((await all(elena)).plant.filter((p) => p.name === "Alloro").length).toBe(1)
+})
+
+test("a change made while the phone is speaking to the server stays, here and there", async () => {
+  await elena.goto(`/plant/${id.timo}/edit`)
+  await tell(elena, { table: "plant", id: id.timo, set: { name: "Timo di Bruno", pot: "large" } })
+  let answer = () => {}, arrived = () => {}
+  const held = new Promise<void>((go) => { answer = go }), asked = new Promise<void>((go) => { arrived = go })
+  await elena.route("**/api/sync", async (route) => { const r = await route.fetch(); arrived(); await held; await route.fulfill({ response: r }) }, { times: 1 })
+  await elena.evaluate(() => dispatchEvent(new Event("online")))
+  await asked
+  await elena.getByLabel("Nome della pianta").fill("Timo limone")
+  await button(elena, "Salva").click()
+  await elena.getByRole("heading", { name: "Timo limone" }).waitFor()
+  answer()
+  await sent(elena)
+  await look(elena)
+  await elena.getByRole("heading", { name: "Timo limone" }).waitFor()
+  const there = (await all(elena)).plant.find((p) => p.id === id.timo) as unknown as { name: string; pot: string }
+  expect([there.name, there.pot]).toEqual(["Timo limone", "large"])
+})
+
+test("hundreds of answers are kept together on the phone, and one taken back afterwards stays taken back", async () => {
+  const { page: ugo, context } = await house.person("Ugo"), alloro = crypto.randomUUID(), wrong = crypto.randomUUID()
+  const old = Array.from({ length: 398 }, (_, i) => add("answer", { plant: alloro, kind: "moist", at: ago(30 + i) }))
+  await tell(elena, add("plant", { name: "Salvia", pot: "small" }, alloro), ...old.slice(0, 199))
+  await tell(elena, ...old.slice(199), add("answer", { plant: alloro, kind: "watered", at: ago(1) }, wrong))
+  await tell(elena, add("answer", { plant: alloro, kind: "watered", at: ago(6) }))
+  await look(ugo)
+  await expect.poll(async () => { const k = await kept(ugo); return [k.pack! > 0, k.answer] }).toEqual([true, 0])
+  await tell(elena, { table: "answer", id: wrong, set: { undone: 1 } })
+  await look(ugo)
+  await expect.poll(async () => (await kept(ugo)).answer).toBe(1)
+  await ugo.evaluate(async () => { await navigator.serviceWorker.ready })
+  await context.setOffline(true)
+  await ugo.goto(`/plant/${alloro}`)
+  await ugo.getByText("Annaffiata 6 giorni fa", { exact: true }).waitFor()
+  // the next ones go on top, and nothing is left behind when Ugo leaves
+  await button(ugo, "Annaffiata").click()
+  await context.setOffline(false)
+  await sent(ugo)
+  await ugo.goto("/settings")
+  await button(ugo, "Esci").click()
+  await ugo.waitForURL("**/enter")
+  expect(await kept(ugo)).toMatchObject({ pack: 0, answer: 0, plant: 0, waiting: 0 })
+})
