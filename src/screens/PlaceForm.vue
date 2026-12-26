@@ -11,6 +11,7 @@ import Link from "../parts/Link.vue"
 import Remove from "../parts/Remove.vue"
 import Switch from "../parts/Switch.vue"
 import { goBack } from "../router.ts"
+import { adding } from "../store/adding.ts"
 import { freeName, places, plantsIn, when } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { session } from "../store/session.ts"
@@ -19,7 +20,7 @@ import { t } from "../words/index.ts"
 
 const route = useRoute(), router = useRouter(), id = route.params.id as string | undefined, old = id ? house.place.get(id) : undefined
 if (id && !old) void router.replace("/home")
-const parent = id ? `/place/${id}` : "/home"
+const parent = id ? `/place/${id}` : route.query.for === "add" ? "/add/where" : "/home"
 
 const kind = ref<Place["kind"]>(old?.kind ?? "room"), name = ref(old?.name ?? ""), faces = ref<NonNullable<Place["faces"]> | "">(""), sun = ref(""), rain = ref(false), removing = ref(false)
 const kinds = KINDS.map((k) => [k, t.kinds[k]] as const)
@@ -30,7 +31,11 @@ async function save(): Promise<void> {
   const others = places.value.filter((p) => p.id !== id).map((p) => p.name)
   const set = { name: name.value.trim() || freeName(t.kinds[kind.value], others), kind: kind.value }
   if (id) await change({ table: "place", id, set })
-  else await change({ table: "place", id: crypto.randomUUID(), add: true, set: { ...set, faces: faces.value || null, sun: sun.value ? Number(sun.value) : null, rain: rain.value && kind.value !== "room" ? 1 : 0, position: Math.max(0, ...places.value.map((p) => p.position)) + 1 } })
+  else {
+    const made = crypto.randomUUID()
+    if (route.query.for === "add") adding.place = made
+    await change({ table: "place", id: made, add: true, set: { ...set, faces: faces.value || null, sun: sun.value ? Number(sun.value) : null, rain: rain.value && kind.value !== "room" ? 1 : 0, position: Math.max(0, ...places.value.map((p) => p.position)) + 1 } })
+  }
   goBack(parent)
 }
 async function remove(): Promise<void> {

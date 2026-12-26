@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { computed, ref, watchEffect } from "vue"
+import { useRouter } from "vue-router"
+import Bar from "../parts/Bar.vue"
+import Button from "../parts/Button.vue"
+import Icon from "../parts/Icon.vue"
+import Link from "../parts/Link.vue"
+import Photo from "../parts/Photo.vue"
+import TypeSheet from "../parts/TypeSheet.vue"
+import { adding, addPhotos, making, named, photoWrong } from "../store/adding.ts"
+import { plants } from "../store/home.ts"
+import { t } from "../words/index.ts"
+
+const router = useRouter(), camera = ref<HTMLInputElement>(), asked = ref("")
+// nothing left to name
+watchEffect(() => { if (!adding.plants.length && !making.value && router.currentRoute.value.path === "/add/names") void router.replace("/add") })
+const names = computed(() => named(plants.value.map((p) => p.name))), typing = computed(() => adding.plants.find((p) => p.id === asked.value))
+async function another(e: Event): Promise<void> {
+  const input = e.target as HTMLInputElement
+  await addPhotos([...(input.files ?? [])])
+  input.value = ""
+}
+function drop(id: string): void { adding.plants = adding.plants.filter((p) => p.id !== id) }
+</script>
+
+<template>
+  <form class="page" @submit.prevent="router.push('/add/where')">
+    <Bar to="/add" />
+    <h1>{{ t.whatTitle }}</h1>
+    <p class="lead">{{ t.whatAbout }}</p>
+    <div>
+      <div v-for="(p, i) in adding.plants" :key="p.id" class="plant">
+        <Photo :id="p.photo" />
+        <div>
+          <input v-model="p.name" :aria-label="t.plantName" :placeholder="names[i]" autocomplete="off" maxlength="40" />
+          <Link type="button" @click="asked = p.id">{{ p.type ? t.types[p.type][0] : t.type }}</Link>
+        </div>
+        <button type="button" :aria-label="`${t.remove} ${names[i]}`" @click="drop(p.id)"><Icon name="close" /></button>
+      </div>
+      <div v-for="n in making" :key="n" class="plant coming"><Photo :id="null" /></div>
+    </div>
+    <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
+    <input ref="camera" type="file" accept="image/*" capture="environment" hidden @change="another" />
+    <Button type="button" second :busy="making > 0" @click="camera!.click()">{{ t.anotherPhoto }}</Button>
+    <Button :busy="making > 0">{{ t.next }}</Button>
+    <TypeSheet v-if="typing" :type="typing.type" @close="asked = ''" @choose="typing.type = $event; asked = ''" />
+  </form>
+</template>
+
+<style scoped>
+.plant { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) 0; }
+.plant + .plant { box-shadow: inset 0 1px 0 var(--line); }
+.plant > div { flex: 1; min-width: 0; }
+.plant input { width: 100%; height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--corner); box-shadow: inset 0 0 0 1.5px var(--line); background: none; font: var(--lead); }
+.plant input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--act); }
+.plant input::placeholder { color: var(--ink2); opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .coming { animation: coming 1s ease-in-out infinite alternate; } @keyframes coming { from { opacity: .4; } } }
+.plant > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: var(--ink2); }
+</style>

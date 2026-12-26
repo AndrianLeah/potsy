@@ -2,7 +2,7 @@ export interface Small { blob: Blob; width: number; height: number }
 
 /** Makes a photo small enough to send, the right way up, and without the place and time a camera hides in it. */
 export async function shrink(file: Blob, longest = 1600, most = 300_000): Promise<Small> {
-  const photo = await createImageBitmap(file, { imageOrientation: "from-image" }), canvas = document.createElement("canvas")
+  const photo = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => { throw new Error("photo") }), canvas = document.createElement("canvas")
   try {
     for (let side = Math.min(longest, Math.max(photo.width, photo.height)); ; side = Math.round(side * 0.75)) {
       const scale = side / Math.max(photo.width, photo.height)

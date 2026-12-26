@@ -4,6 +4,7 @@ import type { Plant } from "../../shared/types.ts"
 import { lastOf, now, when } from "../store/home.ts"
 import { t } from "../words/index.ts"
 import { first } from "../when.ts"
+import Photo from "./Photo.vue"
 import Row from "./Row.vue"
 
 const { plant } = defineProps<{ plant: Plant }>()
@@ -11,5 +12,5 @@ const detail = computed(() => { const water = lastOf(plant.id, "watered"); retur
 </script>
 
 <template>
-  <Row icon="plants" :title="plant.name" :detail="detail" :to="`/plant/${plant.id}`" />
+  <Row :title="plant.name" :detail="detail" :to="`/plant/${plant.id}`"><template #picture><Photo :id="plant.photo" /></template></Row>
 </template>

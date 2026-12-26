@@ -17,7 +17,8 @@ function keep(me: Me | null): void {
 
 /** Calls the server. Fails with an Error whose message is the server's code, or "offline". */
 export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
-  const r = await fetch(`/api/${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) })
+  const sent = body === undefined ? {} : body instanceof FormData ? { body } : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }
+  const r = await fetch(`/api/${path}`, { method, ...sent })
     .catch(() => { throw new Error("offline") })
   const data = (await r.json().catch(() => ({}))) as T & { error?: string; home?: boolean }
   if (r.ok) return data

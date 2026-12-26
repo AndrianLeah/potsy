@@ -2,6 +2,8 @@
 import { ref } from "vue"
 import { AT_ONCE, type Change, type Exchange } from "../../shared/types.ts"
 import { emptyHouse, record, seen, settled, take, waiting } from "./house.ts"
+import { forgetAdding } from "./adding.ts"
+import { forgetPhotos, sendPhotos, toSend } from "./photos.ts"
 import { api, leave, session } from "./session.ts"
 
 /** Whether the server answered the last time. */
@@ -25,6 +27,7 @@ async function go(): Promise<void> {
     take(answer, sent)
     more = answer.more || answer.refused.length > 0 || waiting.length > 0
   }
+  await sendPhotos()
 }
 
 /** One thing the person did, or several that belong together. Settles when it is safe on this phone. */
@@ -35,17 +38,22 @@ export async function change(...changes: Change[]): Promise<void> {
 
 /** Whoever is signed in owns the copy. After a sign-out the server decided, it waits for the same person to come back. */
 export async function belongs(): Promise<void> {
-  if (session.me && session.me.id !== seen.me) await emptyHouse(session.me.id)
+  if (session.me && session.me.id !== seen.me) await empty(session.me.id)
+}
+async function empty(me = ""): Promise<void> {
+  forgetAdding()
+  await Promise.all([emptyHouse(me), forgetPhotos()])
 }
 
 /** Signs out once everything has left this phone, and leaves nothing on it. */
 export async function signOut(): Promise<void> {
   await exchange()
   // one was already running, without the last thing done
-  if (waiting.length) await exchange()
-  if (waiting.length) throw new Error("offline")
+  const left = () => waiting.length + toSend().length
+  if (left()) await exchange()
+  if (left()) throw new Error(online.value ? "other" : "offline")
   await leave()
-  await emptyHouse()
+  await empty()
 }
 
 export function keepInStep(): void {
