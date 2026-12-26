@@ -61,6 +61,14 @@ test("a name written or chosen while it looks is not replaced", async () => {
   expect(await plant("La verde di Ugo")).toMatchObject({ species: "Mentha spicata", type: "herb" })
 })
 
+test("a plant that is not in the list is shown by its scientific name all the same", async () => {
+  house.names.push({ "Aphelandra nonesistente": 0.9 })
+  await choose(elena, 1)
+  await button(elena, "Aphelandra nonesistente").waitFor()
+  await expect.poll(() => values(elena)).toEqual(["Aphelandra nonesistente"])
+  await drop(elena)
+})
+
 test("a name corrected by hand is another plant, also of the same genus; the genus alone changes nothing", async () => {
   house.names.push({ "Solanum lycopersicum": 0.9 }, { "Salvia rosmarinus": 0.9 }, { "Ficus benjamina": 0.9 }, { "Hoya kerrii": 0.9 }, { "Rosa canina": 0.9 }, { "Dracaena reflexa": 0.9 })
   await choose(elena, 6)

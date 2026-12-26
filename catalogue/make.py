@@ -31,7 +31,7 @@ GENUS = {t: set(names.split()) for t, names in {
     "mediterranean": "Lavandula Thymus Origanum Satureja Santolina Helichrysum Cistus Rosmarinus Hyssopus Teucrium Phlomis Laurus Myrtus Sideritis Thymbra Micromeria Clinopodium Halimium",
     "leafveg": "Lactuca Spinacia Eruca Valerianella Brassica Cichorium Basella Tetragonia Barbarea Nasturtium Lepidium",
     "fruitveg": "Cucumis Cucurbita Citrullus Capsicum Lagenaria Luffa Momordica Phaseolus Vigna Abelmoschus Physalis Fragaria Sechium",
-    "rootveg": "Daucus Raphanus Pastinaca Ipomoea-batatas Ullucus Smallanthus",
+    "rootveg": "Daucus Raphanus Pastinaca Ullucus Smallanthus",
     # trees where they grow wild, leaves by the window at home
     "tropical": "Ficus Schefflera Heptapleurum Codiaeum Pachira Polyscias Radermachera Coffea Fatsia Strelitzia Araucaria Musa Ensete Clusia Begonia Peperomia Pilea Streptocarpus Aspidistra Ravenala Heliconia Alpinia Curcuma Zamioculcas Acalypha Aphelandra Medinilla Anthurium Alocasia Colocasia Caladium Chlorophytum Tradescantia Asparagus Clivia Soleirolia",
     "climber": "Hoya Epipremnum Scindapsus Monstera Rhaphidophora Dischidia Hedera Bougainvillea Mandevilla Wisteria Passiflora Vitis Clematis Trachelospermum Lonicera Parthenocissus Campsis Aeschynanthus Columnea Thunbergia",
@@ -43,12 +43,17 @@ GENUS = {t: set(names.split()) for t, names in {
     "bulb": "Tulipa Narcissus Hyacinthus Crocus Galanthus Lilium Hippeastrum Muscari Fritillaria Allium Gladiolus Iris Freesia Anemone Ranunculus Zantedeschia Oxalis Cyclamen Amaryllis Nerine Scilla Eucomis Crinum Canna",
 }.items()}
 OF_GENUS = {g: t for t, names in GENUS.items() for g in names}
+# two plants had the same name: the number of the one that books mean ("Prunus dulcis" is the almond, not a cherry)
+BOOKS = {"729673-1"}
+# not like the others of their genus
+OF_SPECIES = {"Ipomoea batatas": "rootveg", "Valeriana locusta": "leafveg"}
 
-def type_of(family, genus, life, climate):
+def type_of(family, genus, epithet, life, climate):
+    if f"{genus} {epithet}" in OF_SPECIES: return OF_SPECIES[f"{genus} {epithet}"]
     if genus in OF_GENUS: return OF_GENUS[genus]
     if family in FERNS: return "fern"
     if family in PALMS: return "palm"
-    if family in SUCCULENTS or re.search(r"\bsucculent\b|caudex|pachycaul", life): return "succulent"
+    if family in SUCCULENTS or re.search(r"succulent\b|caudex|pachycaul", life): return "succulent"
     # the wild orchids of our meadows do not live on bark like the ones at home
     if family == "Orchidaceae": return "orchid" if climate in "wdms" or "epiphyt" in life or "lithophyt" in life else None
     if family in NONE or re.search(r"hydro|helophyte|holoparasit|holomycotroph|hemiparasit|aquatic", life): return None
@@ -58,7 +63,7 @@ def type_of(family, genus, life, climate):
     if re.search(r"bulbous|tuberous", life): return "bulb"
     if "bamboo" in life: return "shrub"
     if family in MEDITERRANEAN: return "mediterranean"
-    if first.endswith("subshrub"): return "tropical" if warm else "mediterranean" if family == "Lamiaceae" and climate in "ts" else "flowers"
+    if first.endswith("subshrub"): return "tropical" if warm or family == "Araceae" else "mediterranean" if family == "Lamiaceae" and climate in "ts" else "flowers"
     if re.search(r"\btree\b", life): return "tropical" if climate == "w" else "tree"
     if first.endswith("shrub"): return "tropical" if warm else "shrub"
     if "epiphyt" in life or "lithophyt" in life: return "tropical"
@@ -84,26 +89,36 @@ def eive():
             except (KeyError, ValueError): continue
             yield row[names["TaxonConcept"]], "".join(str(min(9, max(0, int(v)))) for v in values)
 
+def of(x):
+    """What is kept of a line of Kew's: genus, epithet, family, how it lives, climate."""
+    return ("×" if x["genus_hybrid"] else "") + x["genus"], ("×" if x["species_hybrid"] else "") + x["species"], x["family"], x["lifeform_description"], CLIMATE.get(x["climate_description"], "")
+
 def most(counter): return max(sorted(counter), key=lambda k: counter[k]) if counter else None
 
-def lists():
-    species, parent, old, genera = {}, {}, [], {}
+def lists(famous):
+    """Kew's species, where the smaller ranks belong, the old names, and which plant each number of IPNI means. `famous` are the numbers Wikidata knows."""
+    species, parent, old, unplaced, number = {}, {}, [], {}, {}
     for x in kew():
         rank, status = x["taxon_rank"], x["taxon_status"]
         # "sect. Taraxacum" and the like are groups, not plants
         if not re.fullmatch(r"[^\sA-Z]+", x["species"]): continue
         if rank == "Species" and status in ("Accepted", "Artificial Hybrid"):
-            species[x["plant_name_id"]] = (("×" if x["genus_hybrid"] else "") + x["genus"], ("×" if x["species_hybrid"] else "") + x["species"], x["family"], x["lifeform_description"], CLIMATE.get(x["climate_description"], ""))
+            species[x["plant_name_id"]] = of(x)
         elif status == "Accepted": parent[x["plant_name_id"]] = x["parent_plant_name_id"]
-        elif rank == "Species" and status in ("Synonym", "Illegitimate", "Invalid", "Orthographic"): old.append((x["genus"], x["species"], x["accepted_plant_name_id"], status))
-    return species, parent, old
+        elif rank == "Species" and status in ("Synonym", "Illegitimate", "Invalid", "Orthographic"): old.append((x["genus"], x["species"], x["accepted_plant_name_id"], status, x["ipni_id"]))
+        # Kew has not decided yet, but people keep it and have a name for it
+        elif rank == "Species" and status == "Unplaced" and x["ipni_id"] in famous: unplaced[x["plant_name_id"]] = of(x)
+        if rank == "Species" and x["ipni_id"]: number[x["ipni_id"]] = x["accepted_plant_name_id"] or x["plant_name_id"]
+    taken = {plain(s[0] + " " + s[1]) for s in species.values()} | {plain(o[0] + " " + o[1]) for o in old}
+    species.update({k: s for k, s in unplaced.items() if plain(s[0] + " " + s[1]) not in taken})
+    return species, parent, old, number
 
 def slip(parts, science):
     """A scientific name written almost right: two words, nearly the same letters, and not an Italian or French ending."""
     return len(parts) == 2 and parts[1][-1] not in "eo" and difflib.SequenceMatcher(None, " ".join(parts), science, autojunk=False).ratio() >= .88
 
 def wikidata():
-    """What people call each plant: language, scientific name, name."""
+    """What people call each plant: language, its number in IPNI, scientific name, name."""
     folder = os.path.join(RAW, "names")
     # the title of the article is the name most people use, the aliases the least; names written in Taiwan come before those turned into its letters
     for file in sorted(os.listdir(folder), key=lambda f: (not f.endswith(("zh-tw.tsv", "zh-hant.tsv")), "title label common alias".split().index(f.split("-")[0]), f)):
@@ -112,7 +127,7 @@ def wikidata():
             cells = line.rstrip("\n").split("\t")
             if len(cells) != 3 or not cells[0].startswith('"'): continue
             name = re.match(r'"(.*)"@', cells[2])
-            if name: yield lang, cells[1].strip('"'), name.group(1)
+            if name: yield lang, cells[0].strip('"').rsplit(":", 1)[-1], cells[1].strip('"'), name.group(1)
 
 # never "edible", in no language: a name is no promise
 EATEN = re.compile("edible|commestibil|comestible|comest[ií]ve|essbar|eetba|jadaln|yenilebilir|съедобн|їстівн|食用|식용", re.I)
@@ -120,15 +135,16 @@ EATEN = re.compile("edible|commestibil|comestible|comest[ií]ve|essbar|eetba|jad
 TRADITIONAL, SIMPLIFIED = ({ord(p[0]): p[1] for p in line.split()} for line in open(os.path.join(HERE, "chinese.txt"), encoding="utf-8"))
 
 def main():
-    species, parent, old = lists()
+    said = list(wikidata())
+    species, parent, old, number = lists({ipni for _, ipni, science, name in said if plain(name) != plain(science)})
     # the commonest climate and type of the genus, then of the family, where Kew says nothing
     of = collections.defaultdict(collections.Counter)
     for g, _, f, _, c in species.values():
         if c: of["c", g][c] += 1; of["c", f][c] += 1
     climate = {k: s[4] or most(of["c", s[0]]) or most(of["c", s[2]]) or "-" for k, s in species.items()}
     types = {}
-    for k, (g, _, f, life, _) in species.items():
-        types[k] = type_of(f, g.lstrip("×"), life, climate[k].strip("-"))
+    for k, (g, e, f, life, _) in species.items():
+        types[k] = type_of(f, g.lstrip("×"), e, life, climate[k].strip("-"))
         if life and types[k]: of["t", g][types[k]] += 1; of["t", f][types[k]] += 1
     for k, (g, _, f, life, _) in species.items():
         if not life and not types[k] and f not in NONE: types[k] = most(of["t", g]) or most(of["t", f])
@@ -138,14 +154,23 @@ def main():
     species = {k: species[k] for k in now.values()}
 
     # the snake plants, now dracaenas for Kew, are kept like succulents
-    for g, s, to, _ in old:
+    for g, s, to, *_ in old:
         if g == "Sansevieria" and parent.get(to, to) in types: types[parent.get(to, to)] = "succulent"
 
     then, rank = {}, {"Synonym": 0, "Orthographic": 1, "Illegitimate": 2, "Invalid": 3}
-    for g, s, to, status in sorted(old, key=lambda o: rank[o[3]]):
+    for g, s, to, status, _ in sorted(old, key=lambda o: (o[4] not in BOOKS, rank[o[3]])):
         to, name = parent.get(to, to), plain(g + " " + s)
         if to in species and name not in now and (name not in then): then[name] = to
     find = lambda name: (lambda p: now.get(p) or then.get(p))(plain(name))
+    def meant(ipni, science):
+        """The plant of a line of Wikidata, by its name; by its number when Kew spells it otherwise."""
+        words = science.replace("×", " ").split()
+        if len(words) != 2: return None
+        k = number.get(ipni); k = parent.get(k, k)
+        return find(" ".join(words)) or (k if k in species else None)
+    for _, ipni, science, _ in said:
+        k, name = meant(ipni, science), plain(science)
+        if k and name not in now and len(name.split()) == 2: then.setdefault(name, k)
 
     measured = {}
     for name, figures in eive():
@@ -156,9 +181,8 @@ def main():
     famous, names = collections.Counter(), collections.defaultdict(lambda: collections.defaultdict(list))
     genera = {s[0].lstrip("×").lower() for s in species.values()} | {n.split()[0] for n in then}
     seen = set()
-    for lang, science, name in wikidata():
-        words = science.replace("×", " ").split()
-        k = find(" ".join(words[:2])) if len(words) == 2 else None
+    for lang, ipni, science, name in said:
+        k = meant(ipni, science)
         if not k: continue
         if (k, lang) not in seen: seen.add((k, lang)); famous[k] += 1
         name = re.sub(r"\s*[(（].*?[)）]", "", name).strip()
@@ -170,7 +194,10 @@ def main():
             got, is_ = names[t][k], name.translate({"zh-Hans": SIMPLIFIED, "zh-Hant": TRADITIONAL}.get(t, {})).replace("蘿卜", "蘿蔔")
             if plain(is_) not in map(plain, got): got.append(is_[0].upper() + is_[1:])
 
-    code_of = lambda k: (LETTER[types[k]] if types[k] else "-") + climate[k] + measured.get(k, "")
+    def code_of(k):
+        # an annual of warm summers does not bear the frosts of the place it comes from: it is over by then
+        summer = climate[k] in "tc" and re.search(r"\bannual\b", species[k][3].split(" or ")[0]) and measured.get(k, "999")[2] >= "6"
+        return (LETTER[types[k]] if types[k] else "-") + ("a" if summer else climate[k]) + measured.get(k, "")
     lines, by = [], collections.defaultdict(list)
     for k in species: by[species[k][0]].append(k)
     assert len({plain(g) for g in by}) == len(by), "the same genus written in two ways"

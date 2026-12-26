@@ -1,5 +1,6 @@
 // The names from the photos: one at a time, whenever there is a network, also for plants that are in the home by now.
 import { ref, watch } from "vue"
+import { isSpecies } from "../../shared/species.ts"
 import { errorText, t } from "../words/index.ts"
 import { adding, type Draft, is, unasked } from "./adding.ts"
 import { become, type Match, named } from "./catalogue.ts"
@@ -18,7 +19,7 @@ export async function lookAt(photo: string): Promise<Seen> {
   if (!whole) throw new Error("photo")
   form.append("photo", whole)
   const { guesses } = await api<{ guesses: { species: string; score: number }[] }>("POST", "recognise", form)
-  const all = await Promise.all(guesses.filter((g) => g.score >= POSSIBLE).map(async ({ species, score }) => ({ score, is: await named(species) })))
+  const all = await Promise.all(guesses.filter((g) => g.score >= POSSIBLE).map(async ({ species, score }) => ({ score, is: (await named(species)) ?? (isSpecies(species) ? { species, type: null, wild: "", name: species } : undefined) })))
   // two old names may be the same plant today
   const known = all.flatMap((g) => (g.is ? [{ score: g.score, is: g.is }] : [])), first = known.findIndex((g) => g.score >= SURE)
   return { guesses: known.map((g) => g.is).filter((m, i, list) => list.findIndex((x) => x.species === m.species) === i), sure: first === 0 }

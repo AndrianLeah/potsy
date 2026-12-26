@@ -61,6 +61,13 @@ test("where it grows corrects the cold it bears", () => {
   expect(of("t355", "bulb", "Cyclamen hederifolium")).toBeLessThan(careOf(plant({ species: "Cyclamen persicum" })).shelter)
 })
 
+test("an annual of warm summers does not bear the frost of the place it comes from, one of our fields does", () => {
+  const list = parse(gunzipSync(readFileSync("catalogue/species.txt.gz")).toString()), of = (name: string) => starting(list.filter((g) => g.name === name.split(" ")[0]), name, 1)[0]
+  const shelter = (name: string) => { const f = of(name); if (typeof f !== "object") throw new Error(name); return careOf(plant(f)).shelter }
+  for (const name of ["Cosmos bipinnatus", "Physalis philadelphica", "Amaranthus caudatus", "Cleome houtteana"]) expect(shelter(name), name).toBeGreaterThanOrEqual(5)
+  for (const name of ["Papaver rhoeas", "Centaurea cyanus", "Geranium pratense"]) expect(shelter(name), name).toBeLessThan(0)
+})
+
 test("a plant of wet meadows drinks more than one of dry rocks", () => {
   const wet = careOf(plant({ species: "Caltha palustris", type: "flowers", wild: "t863" })), dry = careOf(plant({ species: "Saponaria ocymoides", type: "flowers", wild: "t274" })), middle = careOf(plant({ species: "Papaver rhoeas", type: "flowers", wild: "t475" }))
   expect([wet.kind, middle.kind, dry.kind]).toEqual(["thirsty", "normal", "dry"])

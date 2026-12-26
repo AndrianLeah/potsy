@@ -150,7 +150,10 @@ test("without a network the common plants are still found, and the app says that
   await context.unroute("**/species/**")
   // an app older than the server: in place of the list comes the page
   await context.route("**/species/**", (r) => r.fulfill({ contentType: "text/html", body: "<html>" }))
+  await page.evaluate(() => { const w = window as unknown as { how: string[] }, ask = window.fetch; w.how = []; window.fetch = (url, init) => { if (String(url).includes("/species/")) w.how.push(init?.cache ?? "usual"); return ask(url, init) } })
   await field(page).fill("rosma"); await page.getByText("Senza rete cerco solo tra le più comuni.").waitFor()
+  // the phone would keep that page for a year in the place of the list: it is asked again, past what is kept
+  await expect.poll(async () => (await page.evaluate(() => (window as unknown as { how: string[] }).how)).sort()).toEqual(["reload", "reload", "usual", "usual"])
   await plant(page, "Salvia rosmarinus").waitFor()
 })
 

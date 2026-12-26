@@ -14,9 +14,14 @@ export async function loadNames(): Promise<void> { usual = (await FILES[`../name
 
 const { at, first: genera } = __SPECIES__, MOST = 8
 async function file(name: string): Promise<string> {
-  const r = await fetch(`${at}/${name}.txt`).catch(() => { throw new Error("offline") })
-  // a server newer than this app no longer has these files, and answers with its page
-  if (!r.ok || r.headers.get("content-type")?.startsWith("text/html")) throw new Error("other")
+  const ask = async (how: RequestInit = {}) => {
+    const r = await fetch(`${at}/${name}.txt`, how).catch(() => { throw new Error("offline") })
+    return r.ok && !r.headers.get("content-type")?.startsWith("text/html") ? r : null
+  }
+  // just after a new version an old machine may answer, with the app's page: the phone would keep that for a year, so it is asked again past what is kept.
+  // The page a second time is a server newer than this app, which no longer has these files
+  const r = (await ask()) ?? (await ask({ cache: "reload" }))
+  if (!r) throw new Error("other")
   return r.text()
 }
 const kept = new Map<string, Promise<unknown>>()

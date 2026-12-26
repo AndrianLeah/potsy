@@ -9,13 +9,16 @@ import { cut, words } from "./catalogue/parts.ts"
 /** Almost every plant, in small files that the app fetches while searching. They are not kept on the phone with the app. */
 function species(): Plugin {
   const [list, names] = ["species", "names"].map((f) => readFileSync(`catalogue/${f}.txt.gz`)) as [Buffer, Buffer]
-  const at = `species/${createHash("sha256").update(list).update(names).digest("hex").slice(0, 12)}`, parts = cut(gunzipSync(list).toString())
+  const parts = cut(gunzipSync(list).toString()), spoken = [...words(gunzipSync(names).toString())], mark = createHash("sha256")
+  // of the finished files, so that another way to cut them has another address too
+  for (const text of [...parts.map((p) => p.text), ...spoken.flat()]) mark.update(text).update("\0")
+  const at = `species/${mark.digest("hex").slice(0, 12)}`
   return {
     name: "species",
     config: () => ({ define: { __SPECIES__: JSON.stringify({ at: `/${at}`, first: parts.map((p) => p.first) }) } }),
     generateBundle() {
       parts.forEach((p, i) => { this.emitFile({ type: "asset", fileName: `${at}/${i}.txt`, source: p.text }) })
-      for (const [lang, text] of words(gunzipSync(names).toString())) this.emitFile({ type: "asset", fileName: `${at}/names-${lang}.txt`, source: text })
+      for (const [lang, text] of spoken) this.emitFile({ type: "asset", fileName: `${at}/names-${lang}.txt`, source: text })
     },
   }
 }

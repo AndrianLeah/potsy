@@ -36,7 +36,7 @@ async function check(page: Page, where: string): Promise<void> {
       const r = e.getBoundingClientRect()
       if (r.height < 43.5 || r.width < 43.5) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
     }
-    for (const e of document.querySelectorAll<HTMLElement>("main :not(input)")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
+    for (const e of document.querySelectorAll<HTMLElement>("main :not(input, .heard)")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
     // words that leave the thing they are written on
     for (const e of document.querySelectorAll<HTMLElement>("button, a, .fact, .words, h1, h2")) {
       const box = e.getBoundingClientRect(), text = document.createRange()

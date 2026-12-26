@@ -1,13 +1,13 @@
 // Kew's list, as catalogue/make.py writes it: one line a genus, "Genus, usual code, epithets, old names", with a tab between them.
 import { type Plant, TYPES } from "./types.ts"
 
-/** What the list says of a species: its type, and where it grows: a letter for the climate and, for wild European plants, how wet, light and warm, from 0 to 9. */
+/** What the list says of a species: its type, and where it grows: a letter for the climate ("a": an annual of warm summers) and, for wild European plants, how wet, light and warm, from 0 to 9. */
 export interface Found { species: string; type: Plant["type"]; wild: string }
 export interface Genus { name: string; line: string }
 
 /** Whether it can be the name of a plant: "Hoya kerrii", "Citrus × limon", or a whole genus. */
 export const isSpecies = (v: unknown): v is string => typeof v === "string" && v.length <= 80 && /^(× ?)?\p{Lu}[\p{Ll}-]+( (× ?)?\p{Ll}[\p{Ll}\d.-]*)?$/u.test(v)
-export const isWild = (v: unknown): v is string => typeof v === "string" && /^(?=.)[wdmstcx]?(\d{3})?$/.test(v)
+export const isWild = (v: unknown): v is string => typeof v === "string" && /^(?=.)[wdmstcxa]?(\d{3})?$/.test(v)
 
 /** Small letters, no accents, no sign of a hybrid, one space. */
 export const plain = (s: string): string => s.replaceAll("×", " ").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim()

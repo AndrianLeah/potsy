@@ -48,7 +48,7 @@ export interface Care {
 const UNKNOWN: Base = { days: 7, from: "in", kind: "normal", shelter: 2 }
 /** How much longer the same pot may take when the plant wants to dry out, or less when it does not bear it: ours. */
 const WAIT: Record<Kind, number> = { thirsty: 0.7, normal: 1, dry: 1.6 }
-/** Where it grows wild, by Kew: below these degrees the pot comes inside. Ours. */
+/** Where it grows wild, by Kew: below these degrees the pot comes inside. Ours. Annuals of warm summers ("a") are not here: they bear what their type does. */
 const CLIMATE: Record<string, number> = { w: 10, d: 10, m: 8, s: 5, x: 5, t: -5, c: -10 }
 /** The usual of each type: the most frequent light among its common plants, and the months of feeding when a third of them agree. */
 const LIGHT: Record<Type, Light> = {

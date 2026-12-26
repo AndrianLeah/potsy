@@ -18,6 +18,7 @@ describe("what each plant is", () => {
     ["Ficus religiosa", "tropical"], ["Goeppertia zebrina", "tropical"], ["Spathiphyllum cannifolium", "tropical"], ["Epipremnum pinnatum", "climber"], ["Citrus maxima", "tree"], ["Quercus ilex", "tree"], ["Persea americana", "tree"],
     ["Lavandula stoechas", "mediterranean"], ["Thymus serpyllum", "mediterranean"], ["Cistus creticus", "mediterranean"], ["Rosa canina", "shrub"], ["Forsythia suspensa", "shrub"],
     ["Geranium pratense", "flowers"], ["Papaver rhoeas", "flowers"], ["Mentha aquatica", "herb"], ["Cucumis metuliferus", "fruitveg"],
+    ["Philodendron xanadu", "tropical"], ["Euphorbia milii", "succulent"], ["Ipomoea batatas", "rootveg"], ["Ipomoea purpurea", "climber"], ["Valerianella locusta", "leafveg"], ["Aphelandra squarrosa", "tropical"], ["Citrus aurantifolia", "tree"],
   ])("%s is %s", (name, type) => { expect(known(name)?.type).toBe(type) })
   test("where it grows, and how wet, light and warm when it was measured", () => {
     expect(known("Hoya kerrii")?.wild).toBe("w")
@@ -33,6 +34,8 @@ describe("names", () => {
   test.each([
     ["Sansevieria trifasciata", "Dracaena trifasciata"], ["Rosmarinus officinalis", "Salvia rosmarinus"], ["Calathea makoyana", "Goeppertia makoyana"], ["Saintpaulia ionantha", "Streptocarpus ionanthus"],
     ["Yucca elephantipes", "Yucca gigantea"], ["Coleus blumei", "Coleus scutellarioides"], ["Lycopersicon esculentum", "Solanum lycopersicum"], ["Pisum sativum", "Lathyrus oleraceus"],
+    // two plants were called so, and an author nobody remembers had the cherry; the spelling of most books, not of Kew
+    ["Prunus dulcis", "Prunus amygdalus"], ["Citrus aurantifolia", "Citrus × aurantiifolia"], ["Aphelandra squarrosa", "Aphelandra squarrosa"],
   ])("%s is now %s", (old, now) => { expect(known(old)?.species).toBe(now) })
   test("however it is written", () => {
     for (const name of ["Citrus × limon", "citrus LIMON", "Citrus x limon", "  Citrus   limon ", "Citrus ×limon", "Citrus limon var. nana"]) expect(known(name)?.species, name).toBe("Citrus × limon")
@@ -54,6 +57,14 @@ test("the names people use say the same of each plant as Kew's list", () => {
   const names = words(gunzipSync(readFileSync("catalogue/names.txt.gz")).toString()), italian = names.get("it")!.split("\n").map(called)
   for (const { names: own, ...is } of italian.slice(0, 200)) { expect(own.length).toBeGreaterThan(0); expect(known(is.species)).toEqual(is) }
   expect(called("Citrus ×limon\tls\tLimone|Lemon")).toEqual({ species: "Citrus × limon", type: "tree", wild: "s", names: ["Limone", "Lemon"] })
+})
+
+test("the almond and the lime are found by the names people use", () => {
+  const names = words(gunzipSync(readFileSync("catalogue/names.txt.gz")).toString())
+  const of = (lang: string, species: string) => names.get(lang)!.split("\n").map(called).find((f) => f.species === species)?.names.join("|") ?? ""
+  expect(of("es", "Prunus amygdalus")).toMatch(/almendr/i); expect(of("nl", "Prunus amygdalus")).toMatch(/amandel/i); expect(of("en", "Prunus amygdalus")).toMatch(/almond/i)
+  expect(of("es", "Prunus avium")).not.toMatch(/almendr/i); expect(of("nl", "Prunus avium")).not.toMatch(/amandel/i)
+  expect(of("en", "Citrus × aurantiifolia")).toMatch(/key lime/i)
 })
 
 test("a scientific name with a slip in it is not a name people use, one in their own language is", () => {
