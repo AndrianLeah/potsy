@@ -3,6 +3,12 @@ import { DAY } from "../shared/day.ts"
 /** The first letter large, for a sentence that may also stand in the middle of another. */
 export const first = (text: string) => text.replace(/^\p{L}/u, (c) => c.toUpperCase())
 
+/** "Basil, mint and 2 more". */
+export function listed(lang: string, names: string[], more: (n: number) => string, most = 3): string {
+  const shown = names.length > most + 1 ? [...names.slice(0, most), more(names.length - most)] : names
+  return new Intl.ListFormat(lang).format(shown)
+}
+
 /** The day it is on this phone. */
 const here = (at: number) => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY }
 

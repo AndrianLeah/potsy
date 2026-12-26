@@ -5,6 +5,13 @@ import type { IconName } from "./parts/icons.ts"
 const still = { transform: "none" }, to = (transform: string, offset?: number): Keyframe => ({ transform, ...(offset === undefined ? {} : { offset }) })
 type Part = (name: "a" | "b" | "c") => Element | null
 const MOVES: Partial<Record<IconName, (part: Part) => void>> = {
+  // the rays turn, the sun beats
+  today(p) {
+    move(p("b"), [still, to("rotate(45deg) scale(.55)", 0.3), to("rotate(135deg) scale(1.22)", 0.7), to("rotate(180deg)")], { duration: 620 })
+    move(p("a"), [still, to("scale(1.35)"), to("scale(.9)"), still], { duration: 520 })
+  },
+  // the pin jumps and lands
+  area(p) { move(p("a"), [still, { ...to("translateY(-8px)", 0.35), easing: "ease-in" }, to("translateY(1px) scale(1.14, .82)", 0.65), still], { duration: 520 }) },
   // two leaves open
   plants(p) {
     move(p("a"), [to("scale(0) rotate(50deg)"), still], { duration: 480, easing: POP })

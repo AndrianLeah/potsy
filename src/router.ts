@@ -15,15 +15,17 @@ import Plant from "./screens/Plant.vue"
 import PlantForm from "./screens/PlantForm.vue"
 import Plants from "./screens/Plants.vue"
 import Settings from "./screens/Settings.vue"
+import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
 import { session } from "./store/session.ts"
 
-declare module "vue-router" { interface RouteMeta { /** The bar at the bottom is there, with this one lit. */ tab?: "plants" | "home" | "add" } }
+declare module "vue-router" { interface RouteMeta { /** The bar at the bottom is there, with this one lit. */ tab?: "today" | "plants" | "home" | "add" } }
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: "/", component: Plants, meta: { tab: "plants" } },
+    { path: "/", component: Today, meta: { tab: "today" } },
+    { path: "/plants", component: Plants, meta: { tab: "plants" } },
     { path: "/plant/:id", component: Plant, meta: { tab: "plants" } },
     { path: "/plant/:id/edit", component: PlantForm },
     { path: "/add", component: Add, meta: { tab: "add" } },

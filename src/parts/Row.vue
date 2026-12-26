@@ -7,16 +7,22 @@ defineProps<{ icon?: IconName; /** For a person: the first letter of the name in
 </script>
 
 <template>
-  <component :is="to ? RouterLink : 'div'" :to="to" class="row">
-    <slot name="picture"><span class="tile"><Icon v-if="icon" :name="icon" /><b v-else>{{ letter }}</b></span></slot>
-    <span class="words"><b>{{ title }}</b><span v-if="detail">{{ detail }}</span></span>
-    <slot />
-  </component>
+  <div class="row">
+    <component :is="to ? RouterLink : 'div'" :to="to" class="open">
+      <slot name="picture"><span class="tile"><Icon v-if="icon" :name="icon" /><b v-else>{{ letter }}</b></span></slot>
+      <span class="words"><b>{{ title }}</b><span v-if="detail">{{ detail }}</span></span>
+    </component>
+    <!-- what can be done with it: beside the words, or below them where they would be squeezed -->
+    <div v-if="$slots.default" class="act"><slot /></div>
+  </div>
 </template>
 
 <style scoped>
-.row { position: relative; display: flex; align-items: center; gap: var(--space-12); min-height: 80px; padding: 10px 0; }
+.row { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); }
 .row + .row::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: 1px; background: var(--line); }
+.open { flex: 1 1 0; min-width: min(100%, 164px); display: flex; align-items: center; gap: var(--space-12); min-height: 80px; padding: 10px 0; }
+.act { display: flex; align-items: center; gap: 6px; margin-left: auto; min-height: 44px; }
+.open + .act { margin-block: 0; }
 .tile { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--corner); background: var(--act2); color: var(--act); }
 .tile b { font: var(--heading); color: var(--onAct2); }
 .words { flex: 1; min-width: 0; overflow-wrap: anywhere; }

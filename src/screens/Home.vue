@@ -15,7 +15,7 @@ import { t } from "../words/index.ts"
 
 const router = useRouter(), page = ref<HTMLElement>()
 onMounted(() => {
-  const row = left && page.value!.querySelector(`a[href="${left}"]`)
+  const row = left && page.value!.querySelector(`a[href="${left}"]`)?.closest(".row")
   if (row) play((row as HTMLElement).dataset.icon as IconName, row)
   left = ""
 })

@@ -16,7 +16,7 @@ afterAll(async () => { await house?.close() })
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const checks = async (p: Page) => (await p.locator(".checks .fact b").allInnerTexts()).join("; ")
 /** Everything the server holds. */
-const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number }[]> }).rows
+const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number; ask: number | null }[]> }).rows
 
 test("a phone away for three weeks: its answers take their place in time, none lost or doubled", async () => {
   const { page: bruno, context, errors } = await house.person("Bruno", { kind: "iphone" })
@@ -131,4 +131,32 @@ test("hundreds of answers are kept together on the phone, and one taken back aft
   await button(ugo, "Esci").click()
   await ugo.waitForURL("**/enter")
   expect(await kept(ugo)).toMatchObject({ pack: 0, answer: 0, plant: 0, waiting: 0 })
+})
+
+const asks = async () => Object.fromEntries((await all(elena)).plant.map((p) => [p.name, p.ask]))
+/** The changes this phone sends from now on. */
+function listen(p: Page): object[] {
+  const out: object[] = []
+  p.on("request", (r) => { if (r.url().endsWith("/api/sync")) out.push(...(r.postDataJSON() as { changes: object[] }).changes) })
+  return out
+}
+
+test("after an answer the server knows when to ask next; the other phone agrees and stays quiet", async () => {
+  const pilea = crypto.randomUUID(), { page: bruno } = await house.person("Bruno", { kind: "iphone" })
+  await tell(elena, add("plant", { name: "Pilea", pot: "medium", type: "tropical" }, pilea), add("plant", { name: "Aloe", pot: "medium" }), add("answer", { plant: pilea, kind: "watered", at: ago(3) }))
+  await look(elena)
+  await expect.poll(async () => (await asks()).Pilea).toBeGreaterThan(3)
+  expect((await asks()).Aloe).toBeNull()
+  const before = (await asks()).Pilea!, from = [listen(bruno), listen(elena)]
+  await look(bruno); await sent(bruno); await look(elena); await look(bruno)
+  expect(from.flat()).toEqual([])
+  // found moist after a week, more than once: this pot takes longer
+  await elena.goto(`/plant/${pilea}`)
+  await button(elena, "Ancora umida").click()
+  await expect.poll(async () => (await asks()).Pilea).toBeGreaterThan(before)
+  const now = (await asks()).Pilea
+  await look(bruno); await sent(bruno); await look(elena); await look(bruno)
+  expect((await asks()).Pilea).toBe(now)
+  expect(from[0]).toEqual([])
+  expect(from[1]).toHaveLength(2)
 })

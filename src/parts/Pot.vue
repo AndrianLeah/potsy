@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { cheer } from "../effects.ts"
+
 /** The little pot: one leaf per step, a flower at the fifth. */
 defineProps<{ step: 0 | 1 | 2 | 3 | 4 | 5 }>()
 const TOP = [50, 40, 32, 24, 18, 14], PETALS = [[31, 5.5], [38, 10.6], [35.4, 18.6], [26.6, 18.6], [24, 10.6]]
@@ -6,7 +8,7 @@ const LEAVES = [["M31 50 C20 51 14 45 13 36 C24 35 31 41 31 50 Z", "--leaf"], ["
 </script>
 
 <template>
-  <svg class="pot" viewBox="14 0 48 82" aria-hidden="true">
+  <svg class="pot" viewBox="14 0 48 82" aria-hidden="true" @click="cheer($event.currentTarget as Element)">
     <path :d="`M31 58 C31 52 30 46 31 ${TOP[step]}`" class="line" stroke="var(--leaf)" stroke-width="3.6" />
     <path v-for="([d, colour]) in LEAVES.slice(0, step)" :key="d" :d="d" :fill="`var(${colour})`" />
     <template v-if="step === 5">
@@ -20,6 +22,6 @@ const LEAVES = [["M31 50 C20 51 14 45 13 36 C24 35 31 41 31 50 Z", "--leaf"], ["
 </template>
 
 <style scoped>
-.pot { display: block; width: 48px; height: 82px; overflow: visible; }
+.pot { display: block; width: 48px; height: 82px; overflow: visible; transform-origin: 50% 100%; }
 .line { fill: none; stroke-linecap: round; }
 </style>
