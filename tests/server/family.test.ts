@@ -6,7 +6,7 @@ import worker from "../../server/index.ts"
 import type { Family } from "../../shared/types.ts"
 import { browser } from "./browser.ts"
 import { call } from "./call.ts"
-import { cookieOf, DAY, home, invite, me, person, post } from "./people.ts"
+import { cookieOf, DAY, home, invite, me, person, post, second } from "./people.ts"
 import { newPhone, type Phone } from "./phone.ts"
 
 let sent: Request[] = []
@@ -17,11 +17,6 @@ const family = async (cookie: string) => (await call("/api/family", { headers: {
 const drop = (what: "invite" | "device" | "member", id: string, cookie = "") => call(`/api/${what}`, { method: "DELETE", body: JSON.stringify({ id }), headers: { cookie } })
 const idOf = async (cookie: string) => ((await me(cookie)) as { id: string }).id
 const isIn = async (cookie: string) => (await call("/api/me", { headers: { cookie } })).status === 200
-/** The same person on one more device. */
-async function second(cookie: string, device = "Computer"): Promise<string> {
-  const { pin } = await (await post("/api/pin", {}, cookie)).json<{ pin: string }>()
-  return cookieOf(await post("/api/pin/use", { pin, device }))
-}
 const register = async (cookie: string, name: string, lang?: string) => { const b = await browser(name); await call("/api/push", { method: "PUT", body: JSON.stringify({ ...b.subscription, lang }), headers: { cookie } }); return b }
 /** The evening message, with a plant nobody has watered yet. */
 async function evening(cookie: string): Promise<string[]> {

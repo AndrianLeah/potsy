@@ -22,11 +22,13 @@ async function person(name: string, kind: "android" | "iphone", setting: "grante
   const { page, context, errors } = await house.device(kind)
   await page.addInitScript((kind) => {
     if (kind === "iphone") { delete (window as { PushManager?: unknown }).PushManager; return }
-    let made: unknown = null
+    let made: unknown = null, asked = 0
     PushManager.prototype.getSubscription = async () => made as PushSubscription
     PushManager.prototype.subscribe = async (o) => {
       if (typeof o?.applicationServerKey !== "string" || o.applicationServerKey.length !== 87) throw new Error("no key")
-      const json = { endpoint: "https://push.example/phone", keys: { p256dh: "B".repeat(87), auth: "A".repeat(22) } }
+      // as in the real one: it takes a while, and two that ask at once get two addresses, of which only the last works
+      const json = { endpoint: `https://push.example/phone${asked++ || ""}`, keys: { p256dh: "B".repeat(87), auth: "A".repeat(22) } }
+      await new Promise((ok) => setTimeout(ok, 300))
       return (made = { ...json, options: { applicationServerKey: null }, toJSON: () => json, unsubscribe: async () => { made = null; return true } }) as unknown as PushSubscription
     }
   }, kind)
@@ -50,6 +52,17 @@ test("one tap switches reminders on, and each opening registers the phone again"
   await Promise.all([registered(page), page.reload()])
   await page.getByText("Gli avvisi sono accesi").waitFor()
   expect(errors).toEqual([])
+})
+
+test("asked twice at the same moment, by the tap and by the phone's own yes, it registers one address", async () => {
+  const { page, context } = await person("Sara", "android", "prompt"), addresses = new Set<string>()
+  page.on("request", (r) => { if (r.method() === "PUT" && r.url().endsWith("/api/push")) addresses.add((r.postDataJSON() as { endpoint: string }).endpoint) })
+  await page.exposeFunction("yes", () => allow(page, context, "granted"))
+  await page.evaluate(() => { Notification.requestPermission = async () => { await (window as unknown as { yes(): Promise<void> }).yes(); return "granted" } })
+  await button(page, "Accendi gli avvisi").click()
+  await page.getByText("Gli avvisi sono accesi").waitFor()
+  await page.waitForTimeout(700)
+  expect([...addresses]).toEqual(["https://push.example/phone"])
 })
 
 test("refused, it says where to turn them on, and notices by itself when they are", async () => {

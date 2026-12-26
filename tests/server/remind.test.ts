@@ -7,7 +7,7 @@ import { dayNumber, isoDay } from "../../shared/day.ts"
 import type { Change } from "../../shared/types.ts"
 import { browser } from "./browser.ts"
 import { call } from "./call.ts"
-import { home, person, post } from "./people.ts"
+import { home, person, post, second } from "./people.ts"
 
 let sent: Request[] = [], answer = 201, elena = "", phone: Awaited<ReturnType<typeof browser>>
 const ids: Record<string, string> = {}
@@ -112,7 +112,7 @@ test("'All watered' from the message is an answer of that person", async () => {
 const later = (cookie = elena) => post("/api/push/later", { endpoint: phone.subscription.endpoint }, cookie)
 test("'Later' sends it again after two hours, only on that phone and only if still needed", async () => {
   await plant("Ficus", null, null); await plant("Menta", null, null)
-  await register(elena, await browser("other"))
+  await register(await second(elena), await browser("other"))
   await at("2027-04-13T16:30:00Z")
   expect(sent).toHaveLength(2)
   vi.setSystemTime(new Date("2027-04-13T16:41:00Z"))
