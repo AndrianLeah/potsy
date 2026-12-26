@@ -139,6 +139,6 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 - [x] Pictures of every new screen and state, light, dark, German and Japanese, next to the mockup.
 - [x] Independent review of the whole branch; a second one for the words. Fix the real findings.
 - [x] Update `docs/plan.md`, `docs/prediction.md`, `README.md`.
-- [ ] Pull request with the pictures and what was not tried on a real phone.
+- [x] Pull request with the pictures and what was not tried on a real phone.
 
 **Done when** two phones show the same plants to check, an answer on one moves the date on both, and the owner has seen the pictures.
