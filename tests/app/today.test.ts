@@ -76,11 +76,50 @@ test("a double tap is one answer, and it stays", async () => {
   await watered(elena, "Alloro").waitFor()
 })
 
+test("a double tap on 'Undo' only takes the answer back, though a button appears right there", async () => {
+  await moist(elena, "Basilico").click()
+  await elena.waitForTimeout(550)
+  await button(elena, "Annulla, Basilico").dblclick()
+  await watered(elena, "Basilico").waitFor()
+  await elena.waitForTimeout(300)
+  await sent(elena)
+  expect(await of("Basilico")).toEqual([])
+})
+
+test("a double tap never leaves the list, not even where the row gets shorter", async () => {
+  const { page } = await house.person("Pia", { more: { viewport: { width: 360, height: 800 } } })
+  for (const [p, tap, name] of [[elena, moist, "Alloro"], [page, watered, "Basilico"]] as const) {
+    await tap(p, name).dblclick()
+    await p.waitForTimeout(300)
+    expect(new URL(p.url()).pathname).toBe("/")
+    await button(p, `Annulla, ${name}`).click()
+    await sent(p)
+  }
+  await look(elena)
+  await elena.getByText("4 piante da controllare").waitFor()
+})
+
 test("the other phone sees who did it", async () => {
   await sent(elena)
   bruno = (await house.person("Bruno", { kind: "iphone" })).page
   await row(bruno, "Salvia").getByText("Annaffiata, Elena").waitFor()
   await bruno.getByText("4 piante da controllare").waitFor()
+})
+
+test("an answer that comes from another phone: nothing jumps here, and the tap that was on its way does not take it back", async () => {
+  const moved = bruno.evaluate(() => new Promise<number>((done) => {
+    let n = 0
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (...a) { n++; return animate.apply(this, a) }
+    new MutationObserver((_, o) => { const b = document.querySelector<HTMLElement>('[aria-label="Annulla, Basilico"]'); if (b) { o.disconnect(); const before = n; b.click(); setTimeout(() => { Element.prototype.animate = animate; done(before + n) }, 300) } }).observe(document.body, { subtree: true, childList: true })
+  }))
+  await watered(elena, "Basilico").click()
+  await sent(elena); await look(bruno)
+  expect(await moved).toBe(0)
+  await sent(bruno)
+  expect(await of("Basilico")).toEqual(["watered"])
+  await button(elena, "Annulla, Basilico").click()
+  await sent(elena); await look(bruno)
 })
 
 test("all of a place in one tap: only those still open, and each can be taken back", async () => {
@@ -131,6 +170,22 @@ test("cold tonight: it names the plants outside, and done on one phone is done o
   expect((await of("Basilico")).sort()).toEqual(["all", "seen"])
 })
 
+test("a double tap on 'Done' does not water the balcony that slides under the finger", async () => {
+  const { page } = await house.person("Nora"), me = await page.evaluate(() => (JSON.parse(localStorage.getItem("me")!) as { id: string }).id)
+  const terrace = crypto.randomUUID()
+  // nothing else above the list
+  await tell(page, { table: "member", id: me, set: { remind: 0 } }, add("place", { name: "Altana", kind: "balcony", position: 0 }, terrace), plant("Origano", terrace, { type: "tropical" }), plant("Aneto", terrace, { type: "tropical" }))
+  await look(page)
+  await page.getByText(/^Stanotte 1/).waitFor()
+  await expect.poll(() => page.getByText("Avvisi spenti qui").count()).toBe(0)
+  await button(page, "Fatto").dblclick()
+  await expect.poll(() => page.getByText(/^Stanotte/).count()).toBe(0)
+  await page.waitForTimeout(300); await sent(page)
+  expect([await of("Origano"), await of("Aneto")]).toEqual([["seen"], ["seen"]])
+  await tell(page, ...["Origano", "Aneto"].map((n) => ({ table: "plant", id: ids[n], set: { removed: 1 } })), { table: "place", id: terrace, set: { removed: 1 } })
+  await look(elena)
+})
+
 test("strong heat tomorrow has its line", async () => {
   house.sky[0] = {}; house.sky[1] = { tmax: 37 }
   await town(elena); await look(elena)
@@ -145,7 +200,7 @@ test("rain tomorrow says who can wait", async () => {
   await row(elena, "Lavanda").waitFor()
   house.sky[1] = { rain: 14 }
   await town(elena); await look(elena)
-  await row(elena, "Piove").getByText("Possono aspettare: Lavanda").waitFor()
+  await row(elena, "Piove").getByText("Nessuna fretta per: Lavanda").waitFor()
   expect(await row(elena, "Lavanda").count()).toBe(0)
   house.sky[1] = {}
 })
@@ -159,6 +214,29 @@ test("nothing due: the next days that have something, no more than two", async (
   await page.goto("/")
   await page.getByText("Nessuna pianta ha sete").waitFor()
   await expect.poll(() => page.locator("h2").count()).toBe(2)
+})
+
+test("a whole place in one tap, twice, and away at once: one answer each, none lost", async () => {
+  const veranda = crypto.randomUUID(), many = Array.from({ length: 8 }, (_, i) => `Geranio ${i + 1}`)
+  await tell(elena, add("place", { name: "Veranda", kind: "room", position: 0 }, veranda), ...many.map((n) => plant(n, veranda)))
+  await look(elena)
+  await elena.locator("section").filter({ has: elena.getByRole("heading", { name: "Veranda" }) }).getByRole("button", { name: "Tutte annaffiate" }).dblclick()
+  await tab(elena, "Casa").click()
+  await elena.getByRole("heading", { name: "Casa" }).waitFor()
+  await elena.waitForTimeout(900)
+  await sent(elena)
+  expect(await Promise.all(many.map(of))).toEqual(many.map(() => ["all"]))
+  await tab(elena, "Oggi").click()
+})
+
+test("found moist in the morning, it still says so in the evening", async () => {
+  const dawn = new Date(); dawn.setHours(0, 0, 0, 0)
+  await tell(elena, plant("Felce", sala)); await tell(elena, add("answer", { plant: ids.Felce, kind: "moist", at: dawn.getTime() - 17 * HOUR }))
+  const { page } = await house.person("Vera", { more: { timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone } })
+  await page.clock.setFixedTime(dawn.getTime() - HOUR)
+  await page.goto("/")
+  await button(page, "Annulla, Felce").waitFor()
+  expect(await row(page, "Felce").locator(".nap").count()).toBe(1)
 })
 
 test("over the free limit of the day it says when the others will see, and goes on", async () => {

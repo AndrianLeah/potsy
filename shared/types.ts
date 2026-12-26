@@ -14,7 +14,7 @@ export interface Home extends Row { town: string | null; lat: number | null; tz:
 export interface Weather extends Row { et0: number; rain: number; radiation: number; tmin: number; tmax: number }
 export interface Member extends Row { name: string; role: "adult" | "young"; /** Wants the daily reminder, at this time, and the warnings of frost and heat. */ remind: Flag; remind_at: string; cold: Flag; removed: Flag }
 export interface Place extends Row { name: string; kind: (typeof KINDS)[number]; faces: (typeof FACES)[number] | null; /** Hours of direct sun. */ sun: number | null; rain: Flag; position: number; removed: Flag }
-export interface Plant extends Row { name: string; type: (typeof TYPES)[number] | null; place: string | null; pot: (typeof POTS)[number]; photo: string | null; /** Typical days after its last watering at which to ask, or after the last "still moist" when it was never watered. A phone works it out, the server compares. */ ask: number | null; removed: Flag }
+export interface Plant extends Row { name: string; type: (typeof TYPES)[number] | null; place: string | null; pot: (typeof POTS)[number]; photo: string | null; /** Typical days after water at which to ask. A phone works it out, the server compares. */ ask: number | null; /** The same number once "still moist" is the last answer: it counts from the water too, or from that answer when no water is known. */ still: number | null; removed: Flag }
 export interface Answer extends Row { plant: string; member: string; kind: (typeof ANSWERS)[number]; at: number; undone: Flag }
 export interface Tables { home: Home; weather: Weather; member: Member; place: Place; plant: Plant; answer: Answer }
 export type Table = keyof Tables

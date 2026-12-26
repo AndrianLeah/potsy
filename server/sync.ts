@@ -5,6 +5,7 @@ type Check = (v: unknown) => boolean
 const oneOf = (all: readonly string[]): Check => (v) => all.includes(v as string)
 const orNone = (check: Check): Check => (v) => v === null || check(v)
 const flag: Check = (v) => v === 0 || v === 1
+const days: Check = orNone((v) => typeof v === "number" && v >= 0 && v <= 1000)
 const name: Check = (v) => typeof v === "string" && v !== "" && v.length <= 40 && v === v.trim()
 export const isId = (v: unknown): v is string => typeof v === "string" && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(v)
 
@@ -13,7 +14,7 @@ const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string,
   // people come in by invitation, and each decides on their own reminders
   member: { may: {}, edit: { remind: flag, remind_at: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[03]0$/.test(v), cold: flag } },
   place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: flag }, { removed: flag }),
-  plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), place: orNone(isId), photo: orNone(isId) }, { ask: orNone((v) => typeof v === "number" && v >= 0 && v <= 1000), removed: flag }),
+  plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), place: orNone(isId), photo: orNone(isId) }, { ask: days, still: days, removed: flag }),
   answer: { must: { plant: isId, kind: oneOf(ANSWERS), at: (v) => Number.isSafeInteger(v) && (v as number) > 0 }, may: {}, edit: { undone: flag } },
 }
 function table(must: Record<string, Check>, may: Record<string, Check>, later: Record<string, Check>) { return { must, may, edit: { ...must, ...may, ...later } } }
@@ -54,7 +55,7 @@ const COUNT = "UPDATE counter SET rev = rev + 1"
 /** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
 const COLUMNS: Record<Table, string> = {
   home: "town, lat, tz", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
-  place: "name, kind, faces, sun, rain, position, removed", plant: "name, type, place, pot, photo, ask, removed", answer: "plant, member, kind, at, undone",
+  place: "name, kind, faces, sun, rain, position, removed", plant: "name, type, place, pot, photo, ask, still, removed", answer: "plant, member, kind, at, undone",
 }
 const NAMES = Object.keys(COLUMNS) as Table[]
 

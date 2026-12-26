@@ -133,11 +133,11 @@ test("each person decides on their own reminders, and nobody else's", async () =
   expect((await sync(elena)).rows.member).toMatchObject([{ remind: 1, remind_at: "18:30" }, { remind_at: "08:00", cold: 0 }])
 })
 
-test("when to ask is a number of days, or nothing", async () => {
+test.each(["ask", "still"])("%s, when to ask, is a number of days or nothing", async (field) => {
   const elena = await home(), id = crypto.randomUUID()
-  const set = async (ask: unknown) => (await (await post("/api/sync", { since: 0, changes: [{ table: "plant", id, set: { ask } }] }, elena)).json<Exchange>()).refused.length
+  const set = async (ask: unknown) => (await (await post("/api/sync", { since: 0, changes: [{ table: "plant", id, set: { [field]: ask } }] }, elena)).json<Exchange>()).refused.length
   await post("/api/sync", { since: 0, changes: [{ table: "plant", id, add: true, set: { name: "Basilico", pot: "medium" } }] }, elena)
-  expect((await sync(elena)).rows.plant).toMatchObject([{ ask: null }])
+  expect((await sync(elena)).rows.plant).toMatchObject([{ [field]: null }])
   expect(await Promise.all([4.25, null, 0].map(set))).toEqual([0, 0, 0])
   expect(await Promise.all([-1, 5000, "4", {}].map(set))).toEqual([1, 1, 1, 1])
 })

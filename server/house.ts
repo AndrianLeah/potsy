@@ -28,5 +28,9 @@ export function isDue({ sky, today, places, last }: House, plant: Plant): boolea
   const place = plant.place ? places.get(plant.place) : undefined, l = last.get(plant.id) ?? {}
   const watered = Math.max(l.watered ?? 0, l.all ?? 0), moist = l.moist ?? 0
   if (!watered && !moist) return true
-  return firstDay(wear({ at: watered || moist, x: 0, lo: 0 }, Math.max(watered, moist), place, sky), plant.ask ?? baseOf(plant, place).days, place, sky, today + 1) <= today
+  const ask = plant.ask ?? baseOf(plant, place).days, limit = today + 1
+  // also answered from a message, when no phone has worked it out again
+  if (watered >= moist) return firstDay({ at: watered, x: 0, lo: 0 }, ask, place, sky, limit) <= today
+  const then = wear({ at: watered || moist, x: 0, lo: 0 }, moist, place, sky), still = plant.still ?? ask
+  return firstDay({ ...then, lo: then.x }, still, place, sky, limit, () => (watered ? ask : still)) <= today
 }

@@ -1,7 +1,7 @@
 // What is due today and why, worked out on this phone from the answers and the weather: it needs no network.
 import { computed } from "vue"
 import { outside } from "../../shared/base.ts"
-import { askOf, dueDay, likely, replay, type Soil } from "../../shared/pot.ts"
+import { asksOf, dueDay, likely, replay, type Soil } from "../../shared/pot.ts"
 import { placeOf as leaning, speed } from "../../shared/predict.ts"
 import { cold, HOT, night as nightAt, type Sky } from "../../shared/sky.ts"
 import type { Answer, Change, Place, Plant } from "../../shared/types.ts"
@@ -102,17 +102,17 @@ export const inCold = computed(() => cold(plants.value, new Map(places.value.map
 /** Tomorrow's heat, if it is worth a line. */
 export const heat = computed(() => { const w = sky.value.at(today.value + 1); return w && w.tmax >= HOT && plants.value.some((p) => outside(placeOf(p))) ? w.tmax : undefined })
 
-/** What the server has been told in this opening, so that two versions of the app cannot answer each other for ever. */
-const told = new Map<string, Set<number>>()
+/** What the server has been told about: once for each state of a pot, so that two versions of the app cannot answer each other for ever. */
+const told = new WeakSet<Soil>(), same = (a: number | null | undefined, b: number | null) => (typeof a === "number" && b !== null ? Math.abs(a - b) <= 0.05 : (a ?? null) === b)
 /** When to ask about each plant, for those where the server does not have it right: it decides whether a reminder leaves. */
 export function newAsks(): Change[] {
   if (!seen.rev || !home.value) return []
   return [...looks.value.values()].flatMap(({ plant, soil }): Change[] => {
     // never answered: it is due, and the server sees that by itself
-    if (!soil.last) return []
-    const ask = Math.round(askOf(soil) * 100) / 100, before = told.get(plant.id) ?? new Set()
-    if ((plant.ask !== null && plant.ask !== undefined && Math.abs(plant.ask - ask) <= 0.05) || before.has(ask)) return []
-    told.set(plant.id, before.add(ask))
-    return [{ table: "plant", id: plant.id, set: { ask } }]
+    if (!soil.last || told.has(soil)) return []
+    const is = asksOf(soil)
+    if (same(plant.ask, is.ask) && same(plant.still, is.still)) return []
+    told.add(soil)
+    return [{ table: "plant", id: plant.id, set: { ...is } }]
   })
 }

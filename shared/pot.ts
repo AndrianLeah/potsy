@@ -4,7 +4,7 @@ import { caution, chance, type Belief, type Level, repot, speed, start, water, w
 import { type Sky, type Wear, wear } from "./sky.ts"
 import type { Answer, Place, Plant } from "./types.ts"
 
-/** Two people who water the same plant on the same day: that is one watering. */
+/** Two people who water the same plant on the same day: that teaches once. */
 const SAME = 12 * 3_600_000
 /** Older waterings no longer weigh anything. */
 const BACK = 40
@@ -39,8 +39,7 @@ export function replay(answers: readonly Answer[], plant: Plant, place: Place | 
     if (a.kind === "repotted") { belief = repot(belief); past = []; continue }
     const now: Wear = last ? wear(last, a.at, place, sky) : { at: a.at, x: 0, lo: 0 }
     if (a.kind === "moist") { last = since === null ? { at: a.at, x: 0, lo: 0 } : { ...now, lo: now.x }; continue }
-    if (since !== null && a.at - since < SAME) continue
-    if (since !== null && now.x > 0 && now.x < base * PAUSE) { belief = water(belief, base, now.x, now.lo, a.kind === "all"); learnt++; past.push(speed(belief).m) }
+    if (since !== null && a.at - since >= SAME && now.x > 0 && now.x < base * PAUSE) { belief = water(belief, base, now.x, now.lo, a.kind === "all"); learnt++; past.push(speed(belief).m) }
     since = a.at; last = { at: a.at, x: 0, lo: 0 }
   }
   return { base, kind, level, belief, since, last, learnt, past }
@@ -50,6 +49,12 @@ export function replay(answers: readonly Answer[], plant: Plant, place: Place | 
 export function askOf(s: Soil, lo = s.last?.lo ?? 0): number {
   if (!s.last) return 0
   return s.since === null ? s.base * AGAIN : when(s.belief, s.base, caution(s.belief, s.kind), lo)
+}
+
+/** What the server needs to count by itself: when to ask after water or a rain that fills the pot, and, if the last answer was "still moist", when after that. */
+export function asksOf(s: Soil): Pick<Plant, "ask" | "still"> {
+  const round = (days: number) => Math.round(days * 100) / 100
+  return { ask: round(when(s.belief, s.base, caution(s.belief, s.kind), 0)), still: s.last && s.last.at !== s.since ? round(askOf(s)) : null }
 }
 
 /** The first day at whose end it is time to ask, up to `limit`: never the day of the last answer. After rain has filled the pot, `again` tells the new time from how long it was surely moist. */

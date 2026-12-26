@@ -74,6 +74,32 @@ test("an answer shows at once, on the other phone too, and can be taken back eve
   await bruno.getByText("Balcone sud, annaffiata 4 giorni fa").waitFor()
 })
 
+test("a double tap: on 'Undo' it waters nothing, and on a plant of the list it only opens it", async () => {
+  const given = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { answer: { undone: number }[] } }).rows.answer.filter((a) => !a.undone).length
+  const before = await given()
+  await row(elena, "Basilico").click()
+  await button(elena, "Annaffiata").click()
+  await button(elena, "Annulla").dblclick()
+  await button(elena, "Annaffiata").waitFor()
+  await elena.waitForTimeout(300); await sent(elena)
+  expect(await given()).toBe(before)
+  // where the screens do not slide into each other, a button stands at once where the row was
+  const { page } = await house.person("Sara", { more: { reducedMotion: "reduce" } })
+  await page.goto(`/plant/${ids.Potos}`)
+  const b = (await button(page, "Annaffiata").boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2
+  await page.goto("/plants"); await row(page, "Potos").waitFor()
+  const under = await page.evaluate((y) => {
+    const most = document.documentElement.scrollHeight - innerHeight
+    for (const r of document.querySelectorAll(".row")) { const { top, height } = r.getBoundingClientRect(), by = top + height / 2 - y; if (by >= 0 && by <= most) { scrollTo(0, by); return r.querySelector("b")!.textContent! } }
+    return ""
+  }, y)
+  await page.mouse.click(x, y)
+  await page.getByRole("heading", { name: under }).waitFor()
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(300); await sent(page)
+  expect(await given()).toBe(before)
+})
+
 test("still moist: it waits, and on the next visit the question is there again", async () => {
   await row(elena, "Potos").click()
   await button(elena, "Ancora umida").click()

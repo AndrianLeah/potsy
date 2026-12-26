@@ -19,6 +19,7 @@ import { reminders } from "../store/push.ts"
 import { session } from "../store/session.ts"
 import { change } from "../store/sync.ts"
 import { heat, inCold, left, list, type Listed, night, soon, spared, today, total } from "../store/today.ts"
+import { again } from "../taps.ts"
 import { first, listed } from "../when.ts"
 import { lang, t } from "../words/index.ts"
 
@@ -27,10 +28,14 @@ const names = (of: Plant[]) => listed(lang, of.map((p) => p.name), t.count.more)
 const sub = computed(() => (unknown.value ? "" : !plants.value.length ? t.noPlants : left.value ? t.count.toCheck(left.value) : total.value ? t.allDone : t.noneThirsty))
 /** A leaf for each part of the round, the flower when it is over. */
 const step = computed(() => (!plants.value.length ? 0 : left.value ? Math.min(4, Math.ceil(((total.value - left.value) / total.value) * 5)) : 5) as 0 | 1 | 2 | 3 | 4 | 5)
+/** When someone last touched this screen, and whether the tap is for what it hit. */
+let touched = -Infinity
+function tap(e: MouseEvent): void { if (again(e)) { e.preventDefault(); e.stopPropagation() } else touched = performance.now() }
 watch(left, (now, before) => {
+  // answered on another phone, or a new day: the count is right, and nothing jumps by itself
+  if (performance.now() - touched > 1000) return
   void nextTick(() => {
     move(count.value, [{ transform: "translateY(9px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: POP })
-    // answered here or on another phone: it is the family's round
     if (now >= before || !pot.value) return
     cheer(pot.value.$el as Element)
     if (!now && total.value) { buzz(24); burst(pot.value.$el as Element) }
@@ -43,19 +48,22 @@ const days = computed(() => (next.value.length || !rainNext.value.length ? next.
 const weather = computed(() => inCold.value.length || heat.value !== undefined || rainToday.value.length || rainNext.value.length)
 const mayBeReminded = computed(() => device !== "computer" && reminders.value !== "on" && plants.value.length && house.member.get(session.me?.id ?? "")?.remind === 1)
 
-/** The rows, to pass "all watered" on to each. */
+/** The rows, for what moves in each when a whole place is answered. */
 let rows = new Map<string, InstanceType<typeof CheckRow>>()
 onBeforeUpdate(() => { rows = new Map() })
-function all(g: Listed): void {
+async function all(g: Listed): Promise<void> {
   buzz(18)
-  g.left.forEach(({ plant }, i) => { setTimeout(() => { void rows.get(plant.id)?.answer("watered") }, i * 90) })
+  const ids = g.left.map((l) => l.plant.id), at = Date.now()
+  void change(...ids.map((plant) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant, kind: "all", at } })))
+  await nextTick()
+  ids.forEach((id, i) => { rows.get(id)?.show("watered", undefined, i * 90) })
 }
 /** They are in, or covered: for everyone, as long as it stays cold. */
 function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant: p.id, kind: "seen", at: Date.now() } }))) }
 </script>
 
 <template>
-  <div class="page">
+  <div class="page" @click.capture="tap">
     <header>
       <div>
         <h1>{{ t.tabs.today }}</h1>

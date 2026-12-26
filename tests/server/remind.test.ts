@@ -86,7 +86,7 @@ test("answered today, or taken away, it is not in it; a watering taken back does
 test("found moist, it waits for the day that goes with it, counted from the last water", async () => {
   await weather(() => ({}))
   await plant("Potos", 6, 9)
-  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Potos, kind: "moist", at: Date.now() - 86_400_000 } })
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Potos, kind: "moist", at: Date.now() - 86_400_000 } }, { table: "plant", id: ids.Potos!, set: { ask: 5, still: 9 } })
   await at("2027-04-14T16:30:00Z")
   expect(sent).toHaveLength(0)
   await at("2027-04-16T16:30:00Z")
@@ -150,6 +150,17 @@ test("'Later' in the evening: at half past eleven at most, never the next day; a
   await at("2027-04-15T20:30:00Z"); await later(await person(elena))
   await at("2027-04-15T21:30:00Z")
   expect(sent).toHaveLength(4)
+})
+
+test("'Later' after midnight, on the message of the evening before: nobody is woken, and the day has its own", async () => {
+  await plant("Ficus", null, null)
+  await at("2027-04-13T16:30:00Z")
+  vi.setSystemTime(new Date("2027-04-13T22:10:00Z"))
+  expect((await later()).status).toBe(200)
+  for (const time of ["00:00", "00:30", "03:00", "08:00"]) await at(`2027-04-14T${time}:00Z`)
+  expect(sent).toHaveLength(1)
+  await at("2027-04-14T16:30:00Z")
+  expect(sent).toHaveLength(2)
 })
 
 test("cold to come: in the afternoon, the plants outside that cannot stand it, once for the whole spell", async () => {

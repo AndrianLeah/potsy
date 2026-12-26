@@ -18,16 +18,21 @@ export const dayNumber = (iso: string): number => Date.parse(`${iso}T00:00:00Z`)
 export const isoDay = (n: number): string => new Date(n * DAY).toISOString().slice(0, 10)
 
 export interface Clock { /** The day at home at that moment. */ day(at: number): number; /** The moment that day begins there. */ start(day: number): number }
-/** The days of a time zone. Asking the browser takes long, so a whole month is asked for once, unless the clocks change in it. */
+/** The days of a time zone. Asking the browser takes long, so it is asked once for a whole month: where the clocks change in it, also for the minute. */
 export function clock(tz: string): Clock {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" })
   const ask = (at: number) => { const p = Object.fromEntries(parts.formatToParts(at).map((x) => [x.type, Number(x.value)])); return Date.UTC(p.year!, p.month! - 1, p.day, p.hour, p.minute, p.second) - Math.floor(at / 1000) * 1000 }
-  const months = new Map<number, number | null>(), MONTH = 30 * DAY
+  const months = new Map<number, { before: number; after: number; from: number }>(), MONTH = 30 * DAY, MINUTE = 60_000
   const ahead = (at: number): number => {
     const m = Math.floor(at / MONTH)
-    let same = months.get(m)
-    if (same === undefined) { const a = ask(m * MONTH); months.set(m, same = a === ask((m + 1) * MONTH) ? a : null) }
-    return same ?? ask(at)
+    let is = months.get(m)
+    if (!is) {
+      let a = m * MONTH, b = a + MONTH
+      const before = ask(a), after = ask(b)
+      if (before !== after) while (b - a > MINUTE) { const half = a + Math.floor((b - a) / MINUTE / 2) * MINUTE; if (ask(half) === before) a = half; else b = half }
+      months.set(m, is = { before, after, from: b })
+    }
+    return at < is.from ? is.before : is.after
   }
   return {
     day: (at) => Math.floor((at + ahead(at)) / DAY),

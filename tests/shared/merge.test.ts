@@ -3,7 +3,7 @@ import type { Change, Plant } from "../../shared/types.ts"
 import { create, merge } from "../../src/store/merge.ts"
 
 const id = "11111111-1111-4111-8111-111111111111"
-const row: Plant = { id, rev: 7, name: "Basilico", type: null, place: null, pot: "medium", photo: null, ask: null, removed: 0 }
+const row: Plant = { id, rev: 7, name: "Basilico", type: null, place: null, pot: "medium", photo: null, ask: null, still: null, removed: 0 }
 const edit = (set: Record<string, unknown>, more: Partial<Change> = {}): Change => ({ table: "plant", id, set, ...more })
 
 test("what this phone still has to send stays on top of what arrives", () => {

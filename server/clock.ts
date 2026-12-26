@@ -87,11 +87,11 @@ export async function warn(env: Env, at: number): Promise<void> {
   }
 }
 
-/** "Later" on a reminder: in two hours, at half past eleven at the latest. After that the day is over. */
+/** "Later" on a reminder: in two hours, at half past eleven at the latest. After that the day of that message is over, and the new one has its own reminder. */
 const later: Handler = async (c) => {
   const me = signedIn(c), body = await read(c), home = await homeOf(c.env), now = Date.now()
-  const { day, start } = clock(home!.tz), last = start(day(now) + 1) - HOUR / 2, at = Math.min(now + 2 * HOUR, last)
-  await c.env.DB.prepare("UPDATE push SET later = ? WHERE endpoint = ? AND member = ?").bind(at > now ? at : null, String(body.endpoint ?? ""), me.id).run()
+  const { day, start } = clock(home!.tz), last = start(day(now) + 1) - HOUR / 2, at = Math.min(now + 2 * HOUR, last), night = now < start(day(now)) + 5 * HOUR
+  await c.env.DB.prepare("UPDATE push SET later = ? WHERE endpoint = ? AND member = ?").bind(!night && at > now ? at : null, String(body.endpoint ?? ""), me.id).run()
   return Response.json({ ok: true })
 }
 export const clockRoutes: Record<string, Handler> = { "POST /api/push/later": later }

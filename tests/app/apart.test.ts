@@ -16,7 +16,7 @@ afterAll(async () => { await house?.close() })
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const checks = async (p: Page) => (await p.locator(".checks .fact b").allInnerTexts()).join("; ")
 /** Everything the server holds. */
-const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number; ask: number | null }[]> }).rows
+const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number; ask: number | null; still: number | null }[]> }).rows
 
 test("a phone away for three weeks: its answers take their place in time, none lost or doubled", async () => {
   const { page: bruno, context, errors } = await house.person("Bruno", { kind: "iphone" })
@@ -141,6 +141,25 @@ function listen(p: Page): object[] {
   return out
 }
 
+test("the same answer given, taken back and given again: the server follows every time", async () => {
+  const mirto = crypto.randomUUID(), of = async () => { const p = (await all(elena)).plant.find((x) => x.id === mirto)!; return [p.ask, p.still] }
+  await tell(elena, add("plant", { name: "Mirto", pot: "medium", type: "mediterranean" }, mirto), add("answer", { plant: mirto, kind: "watered", at: ago(9) })); await look(elena)
+  await elena.goto(`/plant/${mirto}`)
+  await expect.poll(of).toEqual([expect.any(Number), null])
+  const before = await of()
+  for (const kind of ["Ancora umida", "Annaffiata"]) {
+    await button(elena, kind).click()
+    await expect.poll(of).not.toEqual(before)
+    const after = await of()
+    await button(elena, "Annulla").click()
+    await expect.poll(of).toEqual(before)
+    await button(elena, kind).click()
+    await expect.poll(async () => (await of()).map((n) => n && Math.round(n * 5))).toEqual(after.map((n) => n && Math.round(n * 5)))
+    await button(elena, "Annulla").click()
+    await expect.poll(of).toEqual(before)
+  }
+})
+
 test("after an answer the server knows when to ask next; the other phone agrees and stays quiet", async () => {
   const pilea = crypto.randomUUID(), { page: bruno } = await house.person("Bruno", { kind: "iphone" })
   await tell(elena, add("plant", { name: "Pilea", pot: "medium", type: "tropical" }, pilea), add("plant", { name: "Aloe", pot: "medium" }), add("answer", { plant: pilea, kind: "watered", at: ago(3) }))
@@ -153,10 +172,11 @@ test("after an answer the server knows when to ask next; the other phone agrees 
   // found moist after a week, more than once: this pot takes longer
   await elena.goto(`/plant/${pilea}`)
   await button(elena, "Ancora umida").click()
-  await expect.poll(async () => (await asks()).Pilea).toBeGreaterThan(before)
-  const now = (await asks()).Pilea
+  const still = async () => (await all(elena)).plant.find((p) => p.id === pilea)!.still ?? 0
+  await expect.poll(still).toBeGreaterThan(before)
+  const now = await still()
   await look(bruno); await sent(bruno); await look(elena); await look(bruno)
-  expect((await asks()).Pilea).toBe(now)
+  expect(await still()).toBe(now)
   expect(from[0]).toEqual([])
   expect(from[1]).toHaveLength(2)
 })

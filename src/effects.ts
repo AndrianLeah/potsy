@@ -64,11 +64,13 @@ export function burst(pot: Element): void {
   }
 }
 
-/** Watered: a drop from where the finger was, a splash, and a sprout on the photo. */
-export async function water(finger: Point, photo: Element): Promise<void> {
+/** Watered: a drop from where the finger was, a splash, and a sprout on the photo. `wait`: its turn among others. */
+export async function water(finger: Point, photo: Element, wait = 0): Promise<void> {
   const mark = photo.querySelector<SVGElement>(".mark"), large = photo.clientWidth > 100
   if (!mark || calm()) return
   mark.style.visibility = "hidden"
+  if (wait) await new Promise((done) => { setTimeout(done, wait) })
+  if (!mark.isConnected) return
   await fly(finger, middle(photo), large)
   mark.style.visibility = ""
   if (!mark.isConnected) return

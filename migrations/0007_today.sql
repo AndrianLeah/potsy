@@ -1,5 +1,6 @@
--- Typical days after the last watering at which to ask, worked out by the phones.
+-- Typical days after water at which to ask, and after the last "still moist": worked out by the phones.
 ALTER TABLE plant ADD COLUMN ask REAL;
+ALTER TABLE plant ADD COLUMN still REAL;
 -- The last watering of each plant, without reading years of answers.
 CREATE INDEX answer_plant ON answer (plant, at);
 

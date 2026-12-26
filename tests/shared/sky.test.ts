@@ -7,7 +7,7 @@ const HOME = { lat: 45.46, tz: "Europe/Rome" }, d = dayNumber
 /** So many days alike, from the first. */
 const days = (from: string, n: number, w: Partial<Weather> = {}): Weather[] => Array.from({ length: n }, (_, i) => ({ id: isoDay(d(from) + i), rev: 1, et0: 3.5, rain: 0, radiation: 14, tmin: 12, tmax: 22, ...w }))
 const place = (p: Partial<Place> = {}): Place => ({ id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, position: 1, removed: 0, ...p })
-const plant = (name: string, type: Plant["type"], p: Partial<Plant> = {}): Plant => ({ id: name, rev: 1, name, type, place: "p", pot: "medium", photo: null, ask: null, removed: 0, ...p })
+const plant = (name: string, type: Plant["type"], p: Partial<Plant> = {}): Plant => ({ id: name, rev: 1, name, type, place: "p", pot: "medium", photo: null, ask: null, still: null, removed: 0, ...p })
 const noon = (iso: string) => Date.parse(`${iso}T10:00:00Z`)
 
 test("a day is the home's day, also around the change of the clocks and seen from elsewhere", () => {

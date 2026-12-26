@@ -9,7 +9,7 @@ const HOME = { lat: 45.46, tz: "Europe/Rome" }, FIRST = "2027-03-01", DAY = 86_4
 const weather = (w: (i: number) => Partial<Weather> = () => ({})): Weather[] => Array.from({ length: 200 }, (_, i) => ({ id: isoDay(dayNumber(FIRST) + i), rev: 1, et0: 3.5, rain: 0, radiation: 14, tmin: 12, tmax: 22, ...w(i) }))
 const plain = sky(weather(), HOME)
 const balcony: Place = { id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 0, position: 1, removed: 0 }
-const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Basilico", type: "mediterranean", place: "p", pot: "medium", photo: null, ask: null, removed: 0, ...p })
+const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Basilico", type: "mediterranean", place: "p", pot: "medium", photo: null, ask: null, still: null, removed: 0, ...p })
 /** The answer given on day n at ten in the morning. */
 const said = (kind: Answer["kind"], n: number, more: Partial<Answer> = {}): Answer => ({ id: `${kind}${n}`, rev: 1, plant: "a", member: "e", kind, at: Date.parse(`${FIRST}T09:00:00Z`) + n * DAY, undone: 0, ...more })
 const look = (answers: Answer[], { p = plant(), where = balcony as Place | undefined, s = plain } = {}) => replay(answers, p, where, s)
@@ -57,12 +57,16 @@ test("the order in which answers arrive does not matter", () => {
   expect(askOf(b)).toBe(askOf(a))
 })
 
-test("two people water the same plant: it counts once, from the first", () => {
+test("two people water the same plant: it teaches once, and the days count from the last", () => {
   const once = [said("watered", 0), said("watered", 6)]
   const twice = [...once, said("watered", 6, { id: "z", member: "b", at: said("watered", 6).at + 5 * 3_600_000 })]
   expect(askOf(look(twice))).toBe(askOf(look(once)))
   expect(look(twice).learnt).toBe(1)
-  expect(look(twice).since).toBe(look(once).since)
+  expect(look(twice).since).toBe(twice[2]!.at)
+  // in the evening and again the next morning: today it has nothing more to be asked about
+  const again = [...once, said("watered", 6, { id: "y", at: said("watered", 6).at + 10 * 3_600_000 }), said("watered", 6, { id: "z", at: said("watered", 6).at + 21 * 3_600_000 })], hot = sky(weather(() => ({ et0: 9 })), HOME)
+  expect(due(again, 7, { s: hot })).toBeGreaterThan(7)
+  expect(strip(look(again, { s: hot }), balcony, hot, today(7)).find((d) => d.day === today(7))!.soil).toBe("watered")
 })
 
 test("a pause of months teaches nothing, and neither does a wrong clock", () => {

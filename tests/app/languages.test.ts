@@ -104,6 +104,7 @@ test("every screen of the home", async () => {
     const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
     await open("/", "today")
     for (const line of [t.offHere, t.shelter("").trim().slice(0, 5)]) await page.getByText(line).first().waitFor()
+    await page.locator(".act button.small").first().waitFor(); await check(page, `${locale} today with its plants`)
     await open("/plants")
     await context.setOffline(true); await page.getByText(t.offlineNow).waitFor(); await check(page, `${locale} no network`); await context.setOffline(false)
     // a server in trouble
