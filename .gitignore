@@ -8,3 +8,5 @@ dist/
 .wrangler/
 .dev.vars
 .superpowers/
+# the files the catalogue is made from: see catalogue/README.md
+catalogue/raw/
