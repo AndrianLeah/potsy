@@ -27,8 +27,10 @@ export interface House {
 
 export async function openHouse(): Promise<House> {
   const dir = mkdtempSync(join(tmpdir(), "potsy-"))
-  const made = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { encoding: "utf8", env: { ...process.env, CI: "1" } })
-  if (made.status) throw new Error(made.stderr || made.stdout)
+  for (const db of ["DB", "PHOTOS"]) {
+    const made = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "migrations", "apply", db, "--local", "--persist-to", dir], { encoding: "utf8", env: { ...process.env, CI: "1" } })
+    if (made.status) throw new Error(made.stderr || made.stdout)
+  }
   const worker = await unstable_startWorker({
     config: "wrangler.jsonc",
     bindings: Object.fromEntries(Object.entries({ SETUP_CODE: SETUP, ...(await newKeys()) }).map(([k, value]) => [k, { type: "plain_text" as const, value }])),
