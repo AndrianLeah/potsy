@@ -10,7 +10,7 @@ import Button from "../parts/Button.vue"
 import Group from "../parts/Group.vue"
 import type { IconName } from "../parts/icons.ts"
 import Row from "../parts/Row.vue"
-import { describe, members, places } from "../store/home.ts"
+import { describe, home, members, places } from "../store/home.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), page = ref<HTMLElement>()
@@ -29,6 +29,7 @@ onMounted(() => {
       <Button v-if="!places.length" class="first" second @click="router.push('/place/new')">{{ t.newPlace }}</Button>
     </Group>
     <Group :title="t.forEveryone">
+      <Row icon="area" data-icon="area" :title="t.area" :detail="home?.town ?? t.areaAbout" to="/area" @click="left = '/area'" />
       <Row icon="family" data-icon="family" :title="t.family" :detail="t.count.people(members.length)" to="/family" @click="left = '/family'" />
       <Row icon="settings" data-icon="settings" :title="t.settings" :detail="t.settingsAbout" to="/settings" @click="left = '/settings'" />
     </Group>

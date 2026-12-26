@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router"
 import { device, installed } from "./device.ts"
 import { calm } from "./effects.ts"
 import Add from "./screens/Add.vue"
+import Area from "./screens/Area.vue"
 import Enter from "./screens/Enter.vue"
 import Family from "./screens/Family.vue"
 import Home from "./screens/Home.vue"
@@ -35,6 +36,7 @@ export const router = createRouter({
     { path: "/place/new", component: PlaceForm },
     { path: "/place/:id", component: Place, meta: { tab: "home" } },
     { path: "/place/:id/edit", component: PlaceForm },
+    { path: "/area", component: Area, meta: { tab: "home" } },
     { path: "/family", component: Family, meta: { tab: "home" } },
     { path: "/settings", component: Settings, meta: { tab: "home" } },
     { path: "/enter", component: Enter },

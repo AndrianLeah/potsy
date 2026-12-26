@@ -29,6 +29,7 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
     /** "Fri 9". */
     short: (day: number) => short(day).replaceAll(",", ""),
     hours: unit("hour"), days: unit("day"),
+    rain: unit("millimeter", { unitDisplay: "short", maximumFractionDigits: 0 }),
     /** "+2 days". */
     more: unit("day", { signDisplay: "exceptZero" }),
     // no "-0"
