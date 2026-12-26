@@ -94,9 +94,10 @@ test("every screen of the home", async () => {
   await house.person("Bartolomeo", { role: "young" })
   await tell(elena,
     add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "NW", sun: 4, rain: 1, position: 1 }, place), add("place", { name: "Orto", kind: "garden", position: 2 }), add("place", { name: "Soggiorno", kind: "room", faces: "SE", sun: 2, position: 3 }),
-    add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "bed" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small" })))
+    add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "bed" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small", ...(i === 0 && { species: "Goeppertia makoyana", type: "tropical" }) })))
   await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }),
     ...Array.from({ length: 18 }, (_, i) => add("answer", { plant: odd, kind: "watered", at: Date.now() - (i < 9 ? 3 + i * 3 : 27 + (i - 8) * 11) * DAY })))
+  expect((await elena.request.put("/api/water", { data: { hardness: 32 } })).ok()).toBe(true)
   await inEach(async (locale, who) => {
     const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
     const tap = (selector: string, nth = 0) => page.locator(selector).nth(nth).click()
@@ -132,8 +133,10 @@ test("every screen of the home", async () => {
     await open("/place/new")
     await tap("[role=radio]", 1); await check(page, `${locale} new balcony`)
     await open("/settings"); await page.locator("select").waitFor()
-    await open("/area")
-    await page.locator("form input").fill("Mila"); await page.locator(".row").nth(1).waitFor(); await check(page, `${locale} towns`)
+    await open("/sources")
+    await open("/area"); await page.getByText(t.rainBetter).waitFor(); await check(page, `${locale} hard water`)
+    await page.locator("form input").nth(1).fill("x"); await page.locator("form button:not([role])").click(); await page.getByText(t.errors.hardness).waitFor(); await check(page, `${locale} not a hardness`)
+    await page.locator("form input").first().fill("Mila"); await page.locator(".row").nth(1).waitFor(); await check(page, `${locale} towns`)
     await open("/family")
     await page.locator("button.second").last().click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
     await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)

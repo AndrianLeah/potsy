@@ -29,10 +29,11 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
     <h1>{{ t.settings }}</h1>
     <p class="lead">{{ session.me?.name }}</p>
     <Group :title="t.alerts"><Reminders /><Wishes /></Group>
-    <Group v-if="reader || toInstall" :title="t.app">
+    <Group :title="t.app">
       <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
       <p v-if="turnWrong" role="alert">{{ turnWrong }}</p>
       <Row v-if="toInstall" icon="addbox" :title="t.install" to="/install" />
+      <Row icon="plants" :title="t.sources" to="/sources" />
     </Group>
     <Button class="last" second :busy="busy" @click="out">{{ t.signOut }}</Button>
     <p v-if="wrong || warned" role="alert">{{ wrong || t.leaveLoses(t.count.unfinished(adding.plants.length)) }}</p>

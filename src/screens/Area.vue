@@ -6,6 +6,7 @@ import Fact from "../parts/Fact.vue"
 import Field from "../parts/Field.vue"
 import Group from "../parts/Group.vue"
 import Row from "../parts/Row.vue"
+import Tap from "../parts/Tap.vue"
 import WeatherBy from "../parts/WeatherBy.vue"
 import { home, sky, when } from "../store/home.ts"
 import { useSend } from "../store/send.ts"
@@ -64,6 +65,7 @@ const days = computed(() => [today.value, today.value + 1].flatMap((day) => {
       <div v-if="days.length" class="facts"><Fact v-for="d in days" :key="d.day" :label="first(when.on(d.day, today)[0])" :value="d.value" /></div>
       <WeatherBy v-if="days.length" />
     </Group>
+    <Tap v-if="!found" />
   </div>
 </template>
 
