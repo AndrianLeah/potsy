@@ -1,4 +1,4 @@
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
@@ -29,6 +29,14 @@ test("a folder goes into an empty home, and it says how to come in", () => {
   // the photo whose file is not there is left out
   expect(db.PHOTOS.prepare("SELECT id, length(full) AS size, hex(small) AS small FROM photo").all()).toEqual([{ id: P, size: 100_000, small: "03".repeat(10) }])
   expect(said.join("\n")).toContain("npm run pin -- Elena")
+})
+
+test("one folder deeper, as GitHub's own download and Windows leave it, it is found too", () => {
+  const outer = mkdtempSync(join(tmpdir(), "potsy-outer-"))
+  renameSync(folder, join(outer, "copies-main")); folder = outer
+  restore(folder, run, () => {})
+  expect(db.DB.prepare("SELECT count(*) AS n FROM plant").all()).toEqual([{ n: 1 }])
+  expect(db.PHOTOS.prepare("SELECT count(*) AS n FROM photo").all()).toEqual([{ n: 1 }])
 })
 
 test("where people are nothing is written", () => {

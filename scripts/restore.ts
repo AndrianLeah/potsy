@@ -9,6 +9,11 @@ import { restoreSql } from "../server/restore.ts"
 
 /** What an upload holds at most, in characters. */
 const FILE = 40_000_000
+/** GitHub and Windows both put the files one folder deeper. */
+export function folderOf(given: string): string {
+  const inside = existsSync(join(given, "home.json")) || !existsSync(given) ? [] : readdirSync(given, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(join(given, d.name, "home.json")))
+  return inside.length === 1 ? join(given, inside[0]!.name) : given
+}
 /** The text files of a folder with a copy, each by its name in it. */
 export function filesOf(folder: string): Record<string, string> {
   const names = ["home.json", "photos.json", ...["answers", "weather"].flatMap((d) => (existsSync(join(folder, d)) ? readdirSync(join(folder, d)).filter((f) => f.endsWith(".json")).map((f) => `${d}/${f}`) : []))]
@@ -17,8 +22,8 @@ export function filesOf(folder: string): Record<string, string> {
 /** Runs a file of statements, or one question, on a database. */
 export type Run = (db: "DB" | "PHOTOS", what: { file: string } | { ask: string }) => { people?: number }[]
 
-export function restore(folder: string, run: Run, say: (text: string) => void): void {
-  const files = filesOf(folder), photo = (path: string) => (existsSync(join(folder, path)) ? new Uint8Array(readFileSync(join(folder, path))) : undefined)
+export function restore(given: string, run: Run, say: (text: string) => void): void {
+  const folder = folderOf(given), files = filesOf(folder), photo = (path: string) => (existsSync(join(folder, path)) ? new Uint8Array(readFileSync(join(folder, path))) : undefined)
   // it reads all of the text before it gives the first statement: a broken copy stops here
   const statements = restoreSql(files, photo), first = statements.next()
   if (run("DB", { ask: "SELECT count(*) AS people FROM member" })[0]?.people) throw new Error("There are people in this home already. A copy goes only into an empty one, so that nothing is lost.")

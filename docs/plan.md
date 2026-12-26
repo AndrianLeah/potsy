@@ -94,7 +94,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
 
-Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced). Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1600 px, about 200 KB, and 240 px for the lists, with hidden position and date removed.
+Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced). Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
 
 ### Exchange between phone and server
 
@@ -115,7 +115,7 @@ One scheduled run every 30 minutes, in the home's time zone. At each member's ti
 
 ### Copies
 
-Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos, 10 per run until none is left. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
+Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos, 3 per run until none is left. A plant that is gone for good goes from there too, with the older versions. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
 
 ## Where it is most likely to go wrong
 
@@ -127,7 +127,7 @@ Five cases the drawings do not show. Each has a test in the step that owns it.
 | A phone comes back after three weeks without network | Its answers take their place in time, the dates are computed again, nothing is asked twice | 2 |
 | A phone's clock is wrong, or an answer is "in the future" | The server never accepts a time later than its own; the learning ignores impossible intervals | 3 |
 | The clocks change in March and October | One reminder that day: not zero, not two | 1 |
-| A plant is deleted on one phone while another answers about it | It stays deleted; the answer is kept in the history and breaks nothing | 2 |
+| A plant is removed on one phone while another answers about it | It stays in the bin, and the answer with it. Once it is gone for good, what still arrives leaves nothing | 2 |
 
 ## Checks at the end of each step
 

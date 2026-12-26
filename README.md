@@ -39,6 +39,6 @@ COPY_REPO=your-name/the-repository
 COPY_KEY=github_pat_…
 ```
 
-The key opens only that repository. Nothing that lets anyone into Potsy is in the copy. A public repository is refused.
+The key opens only that repository. A plant that has left the bin is taken out of the copy too: its history starts again, though GitHub may keep what nobody can reach any more for a while. Nothing that lets anyone into Potsy is in the copy. A public repository is refused.
 
 The font is Google Sans Flex, under the [SIL Open Font License](src/font/OFL.txt).

@@ -1,6 +1,6 @@
 # Step 5: the family
 
-> **For agentic workers:** use superpowers:executing-plans to carry this out task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** use superpowers:executing-plans to carry this out task by task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** an adult looks after who is in the home and on which phones; each device has its own language and look; the computer shows a list and what was chosen from it side by side; every night a copy leaves for a private GitHub repository, and it can be brought back.
 
@@ -25,7 +25,10 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 | When was a device last used? | `session.seen` is written once a day, no longer once a week |
 | What is in the copy? | `home.json` (home, people, places, plants), `answers/2027-04.json`, `weather/2027.json`, `photos.json`, `photos/<id>.jpg` and `photos/<id>.small.jpg`. One line a row. No session, link, PIN, key or address for messages |
 | Why the weather? | The learning needs the weather of each past day, and Open-Meteo's free forecast only goes back 92 |
-| How many photos a run? | 5: each costs about 1 ms of the 10 that are free. The run comes back every half hour until none is left |
+| How many photos a run? | 3: they take a good part of the 10 ms that are free. The run comes back every half hour until none is left |
+| What happens to a removed plant? | It waits a week in the bin, with its photos and answers, and any adult can put it back. Then, or when an adult empties the bin, its answers and photos are deleted; only its id stays, so that every phone hears of it |
+| And in the copy? | While it is in the bin it is there too. Once gone for good, the next copy starts the repository's history again without it, so that it is not in the older versions either |
+| How large is a photo? | 1280 px, at most 200 KB. A phone shows it 1170 dots wide; against 1600 px it takes a little over half the room and looks the same |
 | When is a copy "made"? | When the data and every photo are there. Until then it is not said |
 | When does it start? | At 3 in the night at home, or at the next half hour if today's is still missing: so the first one comes at once, and a night without GitHub is made up for in the morning |
 | What if it stops? | After 3 days an adult reads it on Today. The likely reason is the key |
@@ -53,15 +56,15 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 - `POST /api/invite` also takes `again: id`; `DELETE /api/invite { id }`; `DELETE /api/device { id }`; `DELETE /api/member { id }`
 - `Me.session`; `push.session`, `push.lang`, `passkey.session`
 
-- [ ] **Tests:** what each role sees; the old link of a renewed invitation is unknown and the new one works; a withdrawn one is unknown; a signed-out device is out at its next request, gets no more messages and its fingerprint no longer lets in, the person's other phone goes on; a removed person is out everywhere, their answers stay, their PIN and links die; not oneself, not by a young person, never the last adult; the day of use is written once a day; a message speaks the language of its phone.
-- [ ] Commit: `family: who is in, on which phones, and how to take one out`
+- [x] **Tests:** what each role sees; the old link of a renewed invitation is unknown and the new one works; a withdrawn one is unknown; a signed-out device is out at its next request, gets no more messages and its fingerprint no longer lets in, the person's other phone goes on; a removed person is out everywhere, their answers stay, their PIN and links die; not oneself, not by a young person, never the last adult; the day of use is written once a day; a message speaks the language of its phone.
+- [x] Commit: `family: who is in, on which phones, and how to take one out`
 
 ### Task 2: The family's screens
 
 **Files:** create `src/screens/Person.vue`, `tests/app/family.test.ts`; change `Family.vue`, `router.ts`, `src/words/*`
 
-- [ ] **Tests:** an invitation waits in the list, gets a new link, is withdrawn; an adult opens Bruno, makes a PIN for him, signs his old phone out, removes him, and his phone goes to the sign-in; a young person sees only their own devices and no button they cannot use.
-- [ ] Commit: `family: a page for each person`
+- [x] **Tests:** an invitation waits in the list, gets a new link, is withdrawn; an adult opens Bruno, makes a PIN for him, signs his old phone out, removes him, and his phone goes to the sign-in; a young person sees only their own devices and no button they cannot use.
+- [x] Commit: `family: a page for each person`
 
 ### Task 3: Language, look, animations
 
@@ -69,15 +72,15 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 **Interfaces, produced:** `<html data-look="light|dark" data-still>`, set by `look.js` before anything is drawn; `look`, `lively`, `chosen` (language) in `src/look.ts`
 
-- [ ] **Tests:** each choice holds after a reload and offline, from the first frame; "same as the device" follows it at once; the bar of the phone has the colour of the look; without animations none plays; the language of the app and of the messages changes, and the phone's own comes back.
-- [ ] Commit: `settings: language, look and animations of each device`
+- [x] **Tests:** each choice holds after a reload and offline, from the first frame; "same as the device" follows it at once; the bar of the phone has the colour of the look; without animations none plays; the language of the app and of the messages changes, and the phone's own comes back.
+- [x] Commit: `settings: language, look and animations of each device`
 
 ### Task 4: The computer
 
 **Files:** create `src/wide.ts`, `tests/app/computer.test.ts`; change `router.ts`, `App.vue`, `TabBar.vue`, `Today.vue`, `Home.vue`, `Plants.vue`, `Add.vue`, `Names.vue`, `Plant.vue`, `Bar.vue`, `CheckRow.vue`, `style.css`
 
-- [ ] **Tests:** at 1280 and 1100 px: the words stand beside the icons; an answer on the left shows on the right and the other way round; a chosen plant stays after a reload and after "back"; the list does not jump; photos dropped on the page are named beside; the window made narrow shows one thing at a time; every screen passes the check of the distances.
-- [ ] Commit: `computer: the list and what was chosen, side by side`
+- [x] **Tests:** at 1280 and 1100 px: the words stand beside the icons; an answer on the left shows on the right and the other way round; a chosen plant stays after a reload and after "back"; the list does not jump; photos dropped on the page are named beside; the window made narrow shows one thing at a time; every screen passes the check of the distances.
+- [x] Commit: `computer: the list and what was chosen, side by side`
 
 ### Task 5: The copy and the way back
 
@@ -88,15 +91,21 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 - `GET /api/copy`: `{ files: Record<path, text>, photos: id[] }`, for adults
 - `restoreSql(files, photo): Iterable<{ db: "DB" | "PHOTOS"; sql: string }>`, each statement under 100 KB
 
-- [ ] **Tests:** the first night writes everything, the second only what changed, a night without changes makes no commit; photos in turns; GitHub down, key refused, a repository that is empty or moved on; a run cut off after the commit; nothing secret in the copy; restored into an empty home every row and byte is the same; refused where people are; the key is never shown nor put in a command.
-- [ ] Commit: `copy: every night to a private repository, and back`
+- [x] **Tests:** the first night writes everything, the second only what changed, a night without changes makes no commit; photos in turns; GitHub down, key refused, a repository that is empty or moved on; a run cut off after the commit; nothing secret in the copy; restored into an empty home every row and byte is the same; refused where people are; the key is never shown nor put in a command.
+- [x] Commit: `copy: every night to a private repository, and back`
 
 ### Task 6: Your data
 
 **Files:** create `src/store/download.ts`, `tests/app/data.test.ts`; change `Settings.vue`, `Today.vue`, `src/words/*`
 
-- [ ] **Tests:** when the last copy was made, in words; "Download everything" gives a zip that `restore` accepts, with the photos; only for adults; the network gone halfway; after 3 days without a copy Today says so, once a copy existed.
-- [ ] Commit: `settings: the last copy, and everything in one file`
+- [x] **Tests:** when the last copy was made, in words; "Download everything" gives a zip that `restore` accepts, with the photos; only for adults; the network gone halfway; after 3 days without a copy Today says so, once a copy existed.
+- [x] Commit: `settings: the last copy, and everything in one file`
+
+### Task 6b: The bin, asked for on the way
+
+**Files:** create `server/bin.ts`, `migrations/0011_bin.sql`, `src/screens/Bin.vue`, `tests/server/bin.test.ts`, `tests/app/bin.test.ts`; change `server/sync.ts`, `server/copy.ts`, `src/store/house.ts`, `src/store/sync.ts`
+
+- [x] **Tests:** a week by the server's clock, whoever removes it again; put back whole; after it nothing but the id, also in the packs and the photos of the phones; emptied only by an adult and only of what they saw; what arrives late leaves nothing; gone from the repository and its history, but never over someone else's commit.
 
 ### Task 7: Checks
 
