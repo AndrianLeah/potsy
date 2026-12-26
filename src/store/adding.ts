@@ -16,7 +16,7 @@ export function draft(name = "", photo: string | null = null): void { adding.pla
 export const photoWrong = ref(""), making = ref(0)
 /** One plant for each photo, in the order they were chosen. */
 export async function addPhotos(files: File[]): Promise<void> {
-  photoWrong.value = ""; making.value = files.length
+  photoWrong.value = ""; making.value += files.length
   for (const file of files) { await keepPhoto(file).then((id) => { draft("", id) }, (e: unknown) => { photoWrong.value = errorText(e) }); making.value-- }
 }
 

@@ -43,9 +43,11 @@ export async function readKeep(): Promise<Kept> {
 export function writeKeep(stores: Store[], work: (of: (s: Store) => IDBObjectStore) => void): Promise<void> {
   return new Promise((done) => {
     try {
-      const t = db!.transaction(stores, "readwrite")
+      const t = db!.transaction(stores, "readwrite", { durability: "relaxed" })
       t.oncomplete = t.onabort = t.onerror = () => done()
       work((s) => t.objectStore(s))
+      // at once: an app closed in the next moments, before the browser does it by itself, would lose what was just done
+      t.commit?.()
     } catch { done() }
   })
 }
