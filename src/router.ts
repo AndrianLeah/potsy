@@ -59,6 +59,7 @@ router.beforeResolve((to, from) => {
   if (!before) return
   return new Promise<void>((go) => {
     before.style.viewTransitionName = "photo"
+    document.documentElement.classList.toggle("opens", opens)
     const there = new Promise<void>((done) => { const stop = router.afterEach(() => { stop(); setTimeout(done) }) })
     const change = document.startViewTransition(async () => {
       before.style.viewTransitionName = ""

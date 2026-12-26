@@ -18,4 +18,5 @@ defineEmits<{ action: [] }>()
 <style scoped>
 .bar { display: flex; justify-content: space-between; margin: -12px 0 -4px -10px; }
 .bar > :first-child { display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink); }
+.bar > :nth-child(2) { text-align: right; }
 </style>
