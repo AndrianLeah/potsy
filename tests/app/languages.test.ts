@@ -43,6 +43,7 @@ async function check(page: Page, where: string): Promise<void> {
       text.selectNodeContents(e)
       for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
     }
+    for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 9) out.push(`on the line below: ${e.textContent}`) }
     // a placeholder does not wrap: measure it against its field
     const pen = document.createElement("canvas").getContext("2d")!
     for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
