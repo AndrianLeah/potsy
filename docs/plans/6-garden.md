@@ -1,6 +1,6 @@
 # Step 6: garden and holidays
 
-> **For agentic workers:** use superpowers:executing-plans to carry this out task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** use superpowers:executing-plans to carry this out task by task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** the app says what to sow, plant out and pick, and when, for the climate of the home; before a holiday it says which plants will get thirsty and gives a list for whoever comes by; from what someone sees on a leaf and how the pot was watered it names the likely cause, and asks later whether it helped.
 
@@ -31,9 +31,9 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 | "12 plants", "2 rows" | Free words of up to 20 letters, only for crops |
 | Who sets the holiday? | An adult. The dates are shared, and work offline |
 | Which days on the helper's list? | As few visits as possible: a plant that would not last until the next visit is watered on this one |
-| "Remind me on Friday" | No button: the evening before leaving, the daily reminder asks to water everything. While everyone is away no reminder comes; frost and heat still do |
+| "Remind me on Friday" | No button: the evening before leaving, the daily reminder asks to water also who could wait, unless the soil is still moist (a cactus needs nothing more). While everyone is away no reminder comes; frost and heat still do |
 | And the learning, after a holiday? | On return Today asks if someone watered them. "Yes" writes the waterings of the list, so a pot does not seem to have lasted two weeks |
-| What does "something wrong" know? | The symptom, one question about it, and what the app has: how often the soil was still moist, how late it was watered, cold nights, sun, lime, months without feed, a pot that dries differently |
+| What does "something wrong" know? | The symptom, one question about it, and what the app has: how often the soil was still moist, how late it was watered, cold nights, heat, sun, lime, a new pot, the season, a pot that dries differently |
 | Does it change anything? | "Too much water" makes the app wait longer with that pot, "too little" shorter, until someone says it did not help |
 | And then? | After two weeks Today asks "better?". If not, that cause is out and the next one comes first |
 | Products, doses, remedies? | None. Only steps with the hands: move, wipe, rinse, wait |
@@ -54,10 +54,10 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 **Interfaces, produced:**
 - `home.away_from`, `away_to` ("2027-04-24" or null; written by adults through `/api/sync` with id `home`), `home.frost` (JSON-free: `frost_last`, `frost_late`, `frost_first`, days of the year; null unknown, 0 it hardly ever freezes)
-- `place.soil`: "sand", "loam", "clay" or null; `plant.amount`: text or null; `plant.over`: moment or null; `answer.note`: text or null; answer kinds `trouble`, `better`, `same`
+- `place.soil`: "sand", "loam", "clay" or null; `plant.amount`: text or null; `plant.ended`: moment or null; `answer.note`: text or null; answer kinds `trouble`, `better`, `same`
 
-- [ ] **Tests:** what each role may write; dates that are none are refused; the frost of Milano, of a place in the south and of one without; asked once for each town, and again after a failure; an ended crop gives no reminder; no reminder while away, the evening before asks for everything; the copy and the way back hold the new columns.
-- [ ] Commit: `garden: what is kept, and when it stops freezing`
+- [x] **Tests:** what each role may write; dates that are none are refused; the frost of Milano, of a place in the south and of one without; asked once for each town, and again after a failure; an ended crop gives no reminder; no reminder while away, the evening before asks for everything; the copy and the way back hold the new columns.
+- [x] Commit: `garden: what is kept, and when it stops freezing`
 
 ### Task 2: Crops
 
@@ -65,15 +65,15 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 **Interfaces, produced:** `cropOf(plant)`, `windows(crop, home, year)`, `stageOf(plant, answers, spot, sky, day)`: `{ step: "bed" | "young" | "flower" | "swell" | "ready", ripe: day }`, `spotOf(plant, place)`; `wear`, `firstDay` and the others take a `Spot`, which a `Place` also is
 
-- [ ] **Tests:** windows in Milano, Helsinki, Sydney and without frost; ready on the day the source says, later in winter, sooner once it was picked here; a crop in the ground drinks more in flower than when small; 10 mm of rain in the ground take back three days, not all; every crop has a source.
-- [ ] Commit: `garden: the calendar of each crop, and how it drinks in the ground`
+- [x] **Tests:** windows in Milano, Helsinki, Sydney and without frost; ready on the day the source says, later in winter, sooner once it was picked here; a crop in the ground drinks more in flower than when small; 10 mm of rain in the ground take back three days, not all; every crop has a source.
+- [x] Commit: `garden: the calendar of each crop, and how it drinks in the ground`
 
 ### Task 3: The garden's screens
 
 **Files:** create `src/store/garden.ts`, `src/screens/Sow.vue`, `src/parts/Crop.vue`, `src/parts/When.vue`, `tests/app/garden.test.ts`; change `Place.vue`, `Plant.vue`, `PlantForm.vue`, `Area.vue`, `Today.vue`, `router.ts`, `icons.ts`, `src/words/*`
 
-- [ ] **Tests:** sow a carrot in two taps; tomatoes from the seedbed are planted out and move to the garden; pick, end, put back; the date of a sowing changed; the row on Today comes and goes; past years and what to avoid; offline.
-- [ ] Commit: `garden: what to sow, plant out and pick`
+- [x] **Tests:** sow a carrot in two taps; tomatoes from the seedbed are planted out and move to the garden; pick, end, put back; the date of a sowing changed; the row on Today comes and goes; past years and what to avoid; offline.
+- [x] Commit: `garden: what to sow, plant out and pick`
 
 ### Task 4: Holidays
 
@@ -81,8 +81,8 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 **Interfaces, produced:** `visits(pots, leave, back, sky)`: `{ days: number[]; of: Map<plant, number[]> }`
 
-- [ ] **Tests:** who lasts and who does not; fewest visits; no plant waits longer than it can; the list is shared as text; back home "yes" writes those waterings, "no" none, and the question goes; a young person sees and does not set.
-- [ ] Commit: `holidays: who gets thirsty, and a list for whoever comes by`
+- [x] **Tests:** who lasts and who does not; fewest visits; no plant waits longer than it can; the list is shared as text; back home "yes" writes those waterings, "no" none, and the question goes; a young person sees and does not set.
+- [x] Commit: `holidays: who gets thirsty, and a list for whoever comes by`
 
 ### Task 5: Something wrong
 
@@ -90,8 +90,8 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 **Interfaces, produced:** `causes(symptom, detail, signs)`: causes, the likeliest first, each with the sign that speaks for it
 
-- [ ] **Tests:** the mockup's case; each symptom has a cause also when nothing is known; "same" puts the next one first; "too much water" makes that pot wait longer and "same" takes it back; the question after two weeks.
-- [ ] Commit: `trouble: the likely cause, and whether it helped`
+- [x] **Tests:** the mockup's case; each symptom has a cause also when nothing is known; "same" puts the next one first; "too much water" makes that pot wait longer and "same" takes it back; the question after two weeks.
+- [x] Commit: `trouble: the likely cause, and whether it helped`
 
 ### Task 6: Every language, every layout
 

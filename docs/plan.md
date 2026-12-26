@@ -77,11 +77,11 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 | Table | Fields besides `id` and `rev` |
 |---|---|
-| `home` (one row) | town, lat, lon, tz, hardness, away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths) |
+| `home` (one row) | town, lat, lon, tz, hardness, frost_last, frost_late, frost_first (days of the year, 0 where it hardly ever freezes), away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths) |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
 | `place` | name, kind, faces, sun, rain, soil, position, removed |
-| `plant` | name, species, wild (where it grows wild), type, place, pot, amount, photo, ask, still, removed (the moment it went to the bin; 1 with no name is gone for good) |
-| `answer` | plant, member, kind, at, undone |
+| `plant` | name, species, wild (where it grows wild), type, place, pot, amount, photo, ask, still, ended (the moment a crop was over), removed (the moment it went to the bin; 1 with no name is gone for good) |
+| `answer` | plant, member, kind, at, note (what a trouble was taken for), undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |
 
 | Field | Allowed values |
@@ -90,7 +90,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 | `place.kind` | room, balcony, garden |
 | `plant.pot` | small, medium, large, bed, ground |
 | `plant.type` | one of 15 in `shared/care.ts`; the species fills it in, or a person picks it |
-| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, seen (a problem looked at) |
+| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, trouble (something is wrong), better, same (as before), seen (a plant brought in from the cold) |
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
 
