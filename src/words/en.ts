@@ -325,7 +325,7 @@ export default {
   toPick: (names: string) => `Ready to pick: ${names}`,
   sowAgain: "It was here last year, and it is time again",
   amount: "How many",
-  amountHint: "For example: 12 plants, 2 rows",
+  amountHint: "12 plants, 2 rows",
   over: "Crop over",
   pastHere: "Past crops",
   avoid: (names: string) => `Where there were ${names}, keep the same family away for three years: use another bed.`,

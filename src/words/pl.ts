@@ -325,7 +325,7 @@ export default {
   toPick: (names: string) => `Gotowe do zbioru: ${names}`,
   sowAgain: "Rosła tu w zeszłym roku: znów jest pora",
   amount: "Ile",
-  amountHint: "Na przykład: 12 roślin, 2 rzędy",
+  amountHint: "12 roślin, 2 rzędy",
   over: "Uprawa skończona",
   pastHere: "Dawne uprawy",
   avoid: (names: string) => `Tam, gdzie rosły ${names}, przez trzy lata nie sadź tej samej rodziny: wybierz inną grządkę.`,

@@ -326,7 +326,7 @@ const it = {
   toPick: (names: string) => `Pronte da raccogliere: ${names}`,
   sowAgain: "C'era l'anno scorso: è di nuovo il momento",
   amount: "Quantità",
-  amountHint: "Per esempio: 12 piante, 2 file",
+  amountHint: "12 piante, 2 file",
   over: "Coltura finita",
   pastHere: "Colture passate",
   avoid: (names: string) => `Dove c'erano ${names}, per tre anni non mettere la stessa famiglia: usa un'altra aiuola.`,

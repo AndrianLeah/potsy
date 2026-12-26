@@ -322,7 +322,7 @@ export default {
   toPick: (names: string) => `수확할 때: ${names}`,
   sowAgain: "작년에 여기 있었어요. 다시 심을 때예요",
   amount: "얼마나",
-  amountHint: "예: 12포기, 2줄",
+  amountHint: "12포기, 2줄",
   over: "재배 끝내기",
   pastHere: "지난 작물",
   avoid: (names: string) => `다음을 키운 자리에는 3년 동안 같은 과를 심지 마세요: ${names}. 다른 자리를 쓰세요.`,

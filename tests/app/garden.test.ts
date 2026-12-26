@@ -37,7 +37,7 @@ test("a crop is sown in two taps, with how many there are, and says when it is r
   await elena.getByText("Ultimo gelo, di solito, 20 marzo").waitFor()
   await elena.getByRole("button", { name: /^Carota Semi, fino al/ }).click()
   await elena.locator("dialog").getByText("Semi", { exact: true }).waitFor()
-  await elena.getByLabel("Per esempio: 12 piante, 2 file").fill("2 file")
+  await elena.getByLabel("12 piante, 2 file").fill("2 file")
   await button(elena, "Seminata oggi").click()
   await heading(elena, "Coltura").waitFor()
   await elena.getByRole("button", { name: "Seminata 1 aprile" }).waitFor()

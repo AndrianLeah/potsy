@@ -325,7 +325,7 @@ export default {
   toPick: (names: string) => `Час збирати: ${names}`,
   sowAgain: "Було тут торік: знову час",
   amount: "Скільки",
-  amountHint: "Наприклад: 12 штук, 2 ряди",
+  amountHint: "12 штук, 2 ряди",
   over: "Урожай зібрано",
   pastHere: "Раніше тут",
   avoid: (names: string) => `Де росли ${names}, три роки не саджай ту саму родину: візьми іншу грядку.`,

@@ -323,7 +323,7 @@ export default {
   toPick: (names: string) => `Toplamaya hazır: ${names}`,
   sowAgain: "Geçen yıl buradaydı: yine zamanı geldi",
   amount: "Ne kadar",
-  amountHint: "Örneğin: 12 bitki, 2 sıra",
+  amountHint: "12 bitki, 2 sıra",
   over: "Ekim bitti",
   pastHere: "Eskiden burada",
   avoid: (names: string) => `Şunların yerine üç yıl aynı aileden bir şey ekme: ${names}. Başka bir tarh kullan.`,

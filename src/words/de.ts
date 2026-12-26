@@ -326,7 +326,7 @@ export default {
   toPick: (names: string) => `Erntereif: ${names}`,
   sowAgain: "War letztes Jahr hier: Jetzt ist wieder die Zeit",
   amount: "Menge",
-  amountHint: "Zum Beispiel: 12 Pflanzen, 2 Reihen",
+  amountHint: "12 Pflanzen, 2 Reihen",
   over: "Abgeerntet",
   pastHere: "Früher hier",
   avoid: (names: string) => `Wo ${names} standen, drei Jahre lang nichts aus derselben Familie: Nimm ein anderes Beet.`,

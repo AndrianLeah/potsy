@@ -322,7 +322,7 @@ export default {
   toPick: (names: string) => `可以採收：${names}`,
   sowAgain: "去年種在這裡，又到時候了",
   amount: "數量",
-  amountHint: "例如：12 棵，2 排",
+  amountHint: "12 棵，2 排",
   over: "種植結束",
   pastHere: "以前種過",
   avoid: (names: string) => `種過${names}的地方，三年內不要種同一科的植物，請換一塊地。`,

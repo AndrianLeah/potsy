@@ -326,7 +326,7 @@ export default {
   toPick: (names: string) => `Klaar om te oogsten: ${names}`,
   sowAgain: "Stond hier vorig jaar: het is weer tijd",
   amount: "Hoeveel",
-  amountHint: "Bijvoorbeeld: 12 planten, 2 rijen",
+  amountHint: "12 planten, 2 rijen",
   over: "Teelt voorbij",
   pastHere: "Eerder hier",
   avoid: (names: string) => `Waar ${names} stonden, drie jaar lang niets van dezelfde familie: neem een ander bed.`,

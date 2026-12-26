@@ -322,7 +322,7 @@ export default {
   toPick: (names: string) => `収穫できます：${names}`,
   sowAgain: "去年ここにありました。またその時期です",
   amount: "数",
-  amountHint: "例：12株、2列",
+  amountHint: "12株、2列",
   over: "栽培を終える",
   pastHere: "これまでの栽培",
   avoid: (names: string) => `${names}のあとは、同じ科の植物を3年間避けて、別の場所を使ってください。`,

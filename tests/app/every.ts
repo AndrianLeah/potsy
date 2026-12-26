@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
+import { ASKED, type Symptom } from "../../shared/trouble.ts"
 import type { Words } from "../../src/words/it.ts"
 import { add, copies, type House, look, openHouse, tell, town, picture } from "./house.ts"
 
@@ -43,6 +44,14 @@ export function everyScreen(langs: readonly string[]): void {
     await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))
     faults.push(...(await measure(page)).map((w) => `${where}, on a computer: ${w}`))
     await page.setViewportSize(small)
+  }
+  /** What is done on a screen, and then looked at. */
+  const on = (page: Page, locale: string) => {
+    const tap = (selector: string, nth = 0) => page.locator(selector).nth(nth).click()
+    const seen = (name: string) => check(page, `${locale} ${name}`)
+    const open = async (path: string, name = path) => { await page.goto(path); await page.locator("h1, form").first().waitFor(); await seen(name); await onComputer(page, `${locale} ${name}`) }
+    const sheet = async (name: string) => { await page.locator("dialog[open]").waitFor(); await seen(name); await tap("dialog header button") }
+    return { tap, seen, open, sheet }
   }
   const measure = (page: Page): Promise<string[]> => page.evaluate(() => {
     const out: string[] = [], wide = document.documentElement.clientWidth
@@ -124,9 +133,7 @@ export function everyScreen(langs: readonly string[]): void {
     await inEach(async (locale, who) => {
       const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } })
       await page.addInitScript(() => { navigator.canShare = () => true })
-      const tap = (selector: string, nth = 0) => page.locator(selector).nth(nth).click()
-      const open = async (path: string, name = path) => { await page.goto(path); await page.locator("h1, form").first().waitFor(); await check(page, `${locale} ${name}`); await onComputer(page, `${locale} ${name}`) }
-      const sheet = async (name: string) => { await page.locator("dialog[open]").waitFor(); await check(page, `${locale} ${name}`); await tap("dialog header button") }
+      const { tap, open, sheet } = on(page, locale)
       const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
       await copies(page, { copied: Date.now() - 4 * DAY, photos: 85 })
       await open("/", "today")
@@ -198,5 +205,59 @@ export function everyScreen(langs: readonly string[]): void {
       expect(errors.filter((e) => !/status of 50[03]/.test(e)), locale).toEqual([])
       await context.close()
     })
+  }, 150_000)
+
+  test("the garden, a holiday, and what is wrong with a plant", async () => {
+    // a home of its own, on a day of spring
+    const spring = await openHouse(), at = (iso: string) => Date.parse(`${iso}T10:00:00Z`), id = () => crypto.randomUUID()
+    try {
+      const page = (await spring.person("Elena", { kind: "computer" })).page
+      for (const who of PEOPLE.slice(1)) await spring.person(who, { kind: "computer" })
+      await town(page); await page.request.put("/api/water", { data: { hardness: 32 } })
+      const garden = id(), balcony = id(), tomatoes = id(), peas = id(), over = id(), basil = id(), ficus = id(), tried = id()
+      const crop = (key: string, name: string, species: string, set: object, kind: "sown" | "planted", day: string) => [add("plant", { name, species, type: "fruitveg", place: garden, pot: "ground", ...set }, key), add("answer", { plant: key, kind, at: at(day) })]
+      await tell(page, add("place", { name: "Orto dietro la casa della zia", kind: "garden", position: 1, soil: "clay" }, garden), add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "N", sun: 1, position: 2 }, balcony),
+        ...crop(tomatoes, "Pomodori cuore di bue", "Solanum lycopersicum", { place: balcony, pot: "small", amount: "12 piante" }, "sown", "2026-02-01"), ...crop(peas, "Piselli rampicanti", "Lathyrus oleraceus", { amount: "2 file" }, "sown", "2025-12-20"), ...crop(over, "Peperoni", "Capsicum annuum", {}, "planted", "2025-05-01"),
+        add("plant", { name: "Basilico", species: "Ocimum basilicum", type: "herb", place: balcony, pot: "medium" }, basil), add("plant", { name: "Potos", species: "Epipremnum aureum", type: "tropical", place: balcony, pot: "medium" }, tried), add("plant", { name: "Ficus elastica variegato", species: "Ficus elastica", type: "tropical", place: balcony, pot: "medium" }, ficus),
+        ...["2026-03-02", "2026-03-12", "2026-03-22", "2026-03-30"].map((day, i) => add("answer", { plant: ficus, kind: i ? "moist" : "watered", at: at(day) })), add("answer", { plant: tried, kind: "trouble", note: "yellow.all.wet", at: at("2026-03-10") }))
+      await tell(page, { table: "plant", id: over, set: { ended: at("2025-10-10") } })
+      const visit = async (locale: string, who: string) => {
+        const { page, context, errors } = await spring.person(who, { kind: "iphone", more: { locale, viewport: small } })
+        await context.clock.setSystemTime(at("2026-04-01"))
+        return { page, context, errors, ...on(page, locale) }
+      }
+      await inEach(async (locale, who) => {
+        const { context, open, tap, sheet } = await visit(locale, who)
+        await open("/away", "no holiday"); await tap("button.fact"); await sheet("the day to leave")
+        await context.close()
+      })
+      await tell(page, { table: "home", id: "home", set: { away_from: "2026-04-02", away_to: "2026-04-22" } })
+      await inEach(async (locale, who) => {
+        const { page, context, errors, tap, seen, open, sheet } = await visit(locale, who), { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
+        await open("/", "today, the evening before"); await page.getByText(t.leaving, { exact: true }).waitFor(); await page.getByText(t.isBetter("Potos")).waitFor()
+        await open("/away", "a holiday"); await page.getByText(t.dropDates).waitFor()
+        await open(`/place/${garden}`, "garden"); await tap("button.fact"); await sheet("soils")
+        await open(`/place/${balcony}`, "seedlings on the balcony"); await page.getByText(t.toDo, { exact: true }).waitFor()
+        await open(`/place/${garden}/sow`, "sow"); await page.getByText(t.soonOn, { exact: true }).waitFor()
+        await tap("section > button"); await sheet("sow one")
+        await open(`/plant/${tomatoes}`, "seedlings"); await tap("button.fact"); await sheet("the day it was sown")
+        await open(`/plant/${peas}`, "crop"); await open(`/plant/${peas}/edit`, "crop form"); await open(`/plant/${over}`, "past crop")
+        await open("/area", "frost"); await open("/home", "home with a holiday")
+        await open(`/plant/${tried}`, "plant with a trouble"); await open(`/plant/${tried}/help`, "what is being tried"); await page.getByText(t.better, { exact: true }).waitFor()
+        await open(`/plant/${ficus}/help`, "what do you see")
+        // by the address, as going back does: without opening the app again
+        const go = (query: string) => page.evaluate((q) => { history.pushState(history.state, "", q); dispatchEvent(new PopStateEvent("popstate", { state: history.state })) }, query)
+        // the causes are laid out alike: upright is the narrowest, and the last one is looked at on its side too
+        const upright = async (name: string) => { faults.push(...(await measure(page)).map((w) => `${locale} ${name}: ${w}`)) }
+        for (const [see, details] of Object.entries(ASKED)) {
+          await go(`?see=${see}`); await page.getByText(t.asks[see as Symptom], { exact: true }).waitFor(); await seen(see)
+          for (const how of details) { await go(`?see=${see}&how=${how}`); await page.getByText(t.tryIt, { exact: true }).waitFor(); await upright(`${see} ${how}`) }
+        }
+        await seen("a cause"); await onComputer(page, `${locale} a cause`)
+        for (const [day, text] of [["2026-04-10", t.awayQuiet], ["2026-04-23", t.wereWatered]] as const) { await context.clock.setSystemTime(at(day)); await open("/", `today, ${day}`); await page.getByText(text, { exact: true }).waitFor(); await seen(day) }
+        expect(errors, locale).toEqual([])
+        await context.close()
+      })
+    } finally { await spring.close() }
   }, 150_000)
 }

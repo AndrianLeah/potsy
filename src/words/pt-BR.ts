@@ -325,7 +325,7 @@ export default {
   toPick: (names: string) => `Prontas para colher: ${names}`,
   sowAgain: "Estava aqui no ano passado: chegou a hora de novo",
   amount: "Quantidade",
-  amountHint: "Por exemplo: 12 mudas, 2 fileiras",
+  amountHint: "12 mudas, 2 fileiras",
   over: "Cultivo encerrado",
   pastHere: "Cultivos passados",
   avoid: (names: string) => `Onde havia ${names}, não plante a mesma família por três anos: use outro canteiro.`,
