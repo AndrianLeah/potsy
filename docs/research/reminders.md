@@ -153,6 +153,17 @@ Treat ICS as a visible agenda, not the alarm, until tested on real devices.
 
 The Workers-side cron is itself the scheduler for all of these. ntfy's 3-day delayed delivery could bridge a server outage, not replace it.
 
+## Seen on real phones and services
+
+| When | What | Outcome |
+|---|---|---|
+| 2026-12-26 | The 18:30 reminder on an iPhone, app on the Home Screen | It seems to have arrived (the owner's words; the minute was not noted) |
+| 2026-12-26 | The same reminder on the Android phone | Not known: the owner may not have noticed it. To look at again on the next one |
+| 2026-12-26 | Our own message through Google's real service to a computer's Chrome, with throwaway keys and made-up plants | Accepted, and shown after 0.3 s |
+| 2026-12-26 | The same, in the first seconds after registering | In 2 of 4 tries Google answered "gone" (410), then "sent", and back again, for up to about 6 s. So a phone is not forgotten for this in its first hour (`server/clock.ts`) |
+
+On Android a reminder also leaves the phone by itself: when the app is opened and nothing is left to do, for example because someone else has answered.
+
 ## Not confirmed (test on devices)
 
 - Time Sensitive / Focus break-through for web push.

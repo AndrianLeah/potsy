@@ -14,19 +14,20 @@ import { wordsOf } from "./words.ts"
 
 const HOUR = 3_600_000
 interface Home { tz: string; lat: number | null; away_from: string | null; away_to: string | null }
-interface Phone extends Subscription { lang: Lang }
+interface Phone extends Subscription { lang: Lang; created: number }
 const homeOf = (env: Env) => env.DB.prepare("SELECT tz, lat, away_from, away_to FROM home").first<Home>()
 
 /**
  * One message, once. It is written down before sending: of two runs at once only one finds the phone still free,
  * and a run that is cut short leaves the others to the next. What did not get through becomes free again.
+ * A phone that is gone is forgotten, but not in its first hour: Google may not know a new one yet (seen: for some seconds it answers now "gone", now "sent").
  */
 async function once(env: Env, phone: Phone, column: "reminded" | "later" | "warned", was: unknown, is: unknown, message: () => Message | null): Promise<void> {
   const set = (to: unknown, from: unknown) => env.DB.prepare(`UPDATE push SET ${column} = ? WHERE endpoint = ? AND ${column} IS ?`).bind(to, phone.endpoint, from).run()
   if (!(await set(is, was)).meta.changes) return
-  const m = message(), outcome = m && await send(env, phone, m)
-  if (outcome === "gone") await env.DB.prepare("DELETE FROM push WHERE endpoint = ?").bind(phone.endpoint).run()
-  if (outcome === "failed") await set(was, is)
+  const m = message(), outcome = m && await send(env, phone, m), fresh = Date.now() - phone.created < HOUR
+  if (outcome === "gone" && !fresh) await env.DB.prepare("DELETE FROM push WHERE endpoint = ?").bind(phone.endpoint).run()
+  else if (outcome === "gone" || outcome === "failed") await set(was, is)
 }
 
 const byName = (lang: Lang, plants: Plant[]) => { const c = new Intl.Collator(lang, { numeric: true, sensitivity: "base" }); return plants.map((p) => p.name).sort(c.compare) }
@@ -40,7 +41,7 @@ export async function remind(env: Env, at: number): Promise<void> {
   const now = localTime(new Date(at), home.tz), { away_from: from, away_to: to } = home, away = from !== null && to !== null && from < to
   if (away && from <= now.day && now.day < to) return
   const { results } = await env.DB.prepare(
-    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.reminded, p.later, coalesce(p.lang, m.lang) AS lang, m.remind_at FROM push p JOIN member m ON m.id = p.member WHERE m.remind = 1 AND m.removed = 0",
+    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.created, p.reminded, p.later, coalesce(p.lang, m.lang) AS lang, m.remind_at FROM push p JOIN member m ON m.id = p.member WHERE m.remind = 1 AND m.removed = 0",
   ).all<Phone & { remind_at: string; reminded: string | null; later: number | null }>()
   const phones = results.filter((r) => due(r, now) || (r.later !== null && r.later <= at))
   if (!phones.length) return
@@ -67,7 +68,7 @@ export async function warn(env: Env, at: number): Promise<void> {
   const home = await homeOf(env)
   if (!home || localTime(new Date(at), home.tz).minutes < AFTERNOON) return
   const { results } = await env.DB.prepare(
-    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.warned, coalesce(p.lang, m.lang) AS lang FROM push p JOIN member m ON m.id = p.member WHERE m.cold = 1 AND m.removed = 0",
+    "SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.created, p.warned, coalesce(p.lang, m.lang) AS lang FROM push p JOIN member m ON m.id = p.member WHERE m.cold = 1 AND m.removed = 0",
   ).all<Phone & { warned: number | null }>()
   if (!results.length) return
   const house = await houseAt(env, home, at), { sky, plants, places, last } = house, night = nightAt(sky, at), tomorrow = house.today + 1

@@ -82,9 +82,35 @@ test.each([404, 410])("a phone that is gone (%i) is forgotten, the others are no
   const elena = await home()
   await put((await browser("old")).subscription, elena)
   await put((await browser("new")).subscription, elena)
+  await env.DB.prepare("UPDATE push SET created = 0").run()
   vi.mocked(fetch).mockImplementation(async (to) => new Response(null, { status: String(to instanceof Request ? to.url : to).endsWith("old") ? status : 201 }))
   await at("2027-04-13T16:30:00Z")
   expect(await left()).toEqual(["new"])
+})
+
+test("a phone just registered that Google does not know yet is kept, and the next run reaches it", async () => {
+  vi.setSystemTime(new Date("2027-04-13T16:29:55Z"))
+  const elena = await home()
+  await put((await browser("elena")).subscription, elena)
+  answer = 410
+  await at("2027-04-13T16:30:00Z")
+  expect(await left()).toEqual(["elena"])
+  answer = 201; sent = []
+  await at("2027-04-13T17:00:00Z")
+  await at("2027-04-13T17:30:00Z")
+  expect(sent).toHaveLength(1)
+})
+
+test("still unknown after an hour, it is forgotten", async () => {
+  vi.setSystemTime(new Date("2027-04-13T16:29:55Z"))
+  const elena = await home()
+  await put((await browser("elena")).subscription, elena)
+  answer = 410
+  await at("2027-04-13T16:30:00Z")
+  await at("2027-04-13T17:00:00Z")
+  expect(await left()).toEqual(["elena"])
+  await at("2027-04-13T17:30:00Z")
+  expect(await left()).toEqual([])
 })
 
 test("when the push service is down, the next run tries again, only where it failed", async () => {
