@@ -13,13 +13,17 @@ export const isWild = (v: unknown): v is string => typeof v === "string" && /^(?
 export const plain = (s: string): string => s.replaceAll("×", " ").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim()
 export const parse = (text: string): Genus[] => text.split("\n").filter(Boolean).map((line) => ({ name: line.slice(0, line.indexOf("\t")), line }))
 
+const found = (genus: string, epithet: string, code: string): Found => ({ species: `${genus} ${epithet.replace("×", "× ")}`, type: TYPES[code.charCodeAt(0) - 97] ?? null, wild: code.slice(1).replace("-", "") })
+/** A line of the names people use: "Genus epithet, code, name|name", with a tab between them. */
+export function called(line: string): Found & { names: string[] } {
+  const [latin = "", code = "", names = ""] = line.split("\t"), at = latin.indexOf(" ")
+  return { ...found(latin.slice(0, at), latin.slice(at + 1), code), names: names.split("|") }
+}
+
 function open({ name, line }: Genus) {
   const [, usual = "--", own = "", old = ""] = line.split("\t")
-  const found = (entry: string): Found => {
-    const [epithet, code = usual] = entry.replace("*", "").split(":") as [string, string?]
-    return { species: `${name} ${epithet.replace("×", "× ")}`, type: TYPES[code.charCodeAt(0) - 97] ?? null, wild: code.slice(1).replace("-", "") }
-  }
-  return { own: own ? own.split(" ") : [], old: old ? old.split(",") : [], found }
+  const of = (entry: string): Found => { const [epithet, code = usual] = entry.replace("*", "").split(":") as [string, string?]; return found(name, epithet, code) }
+  return { own: own ? own.split(" ") : [], old: old ? old.split(",") : [], of }
 }
 const epithetOf = (entry: string): string => plain(entry.replace("*", "").split(":")[0]!)
 /** Where an old name leads: a plant of the same genus, or the name of one of another, to be looked up there. */
@@ -27,7 +31,7 @@ function follow(g: ReturnType<typeof open>, old: string): Found | string | undef
   const to = old.slice(old.indexOf(">") + 1)
   if (to.includes(" ")) return to
   const is = g.own.find((e) => epithetOf(e) === plain(to))
-  return is && g.found(is)
+  return is && g.of(is)
 }
 /** "Citrus x limon var. nana" is about citrus and limon. */
 export function twoOf(name: string): [string, string] | undefined { const [genus, epithet] = plain(name).split(" ").filter((w) => w !== "x"); return genus && epithet ? [genus, epithet] : undefined }
@@ -37,7 +41,7 @@ export function resolve(genera: readonly Genus[], name: string): Found | string 
   const words = twoOf(name), genus = words && genera.find((g) => plain(g.name) === words[0])
   if (!genus) return
   const g = open(genus), is = g.own.find((e) => epithetOf(e) === words[1])
-  if (is) return g.found(is)
+  if (is) return g.of(is)
   const old = g.old.find((o) => o.startsWith(`${words[1]}>`))
   return old && follow(g, old)
 }
@@ -50,7 +54,7 @@ export function starting(genera: readonly Genus[], text: string, most: number): 
   const some = genera.filter((g) => plain(g.name).startsWith(first)).sort((a, b) => Number(plain(b.name) === first) - Number(plain(a.name) === first))
   for (const genus of some) {
     const g = open(genus)
-    for (const e of g.own) if (epithetOf(e).startsWith(second)) (e.startsWith("*") ? known : others).push(g.found(e))
+    for (const e of g.own) if (epithetOf(e).startsWith(second)) (e.startsWith("*") ? known : others).push(g.of(e))
     // old names only for who writes them on purpose: there are more of them than of plants
     if (second) for (const o of g.old) if (o.startsWith(second)) { const to = follow(g, o); if (to) others.push(to) }
     if (known.length >= most) break

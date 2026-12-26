@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 import { describe, expect, test } from "vitest"
-import { type Found, type Genus, parse, plain, resolve, starting } from "../../shared/species.ts"
-import { cut } from "../../catalogue/parts.ts"
+import { called, type Found, type Genus, parse, plain, resolve, starting } from "../../shared/species.ts"
+import { cut, words } from "../../catalogue/parts.ts"
 
 const text = gunzipSync(readFileSync("catalogue/species.txt.gz")).toString()
 const all = parse(text)
@@ -48,6 +48,12 @@ describe("names", () => {
     expect(names("sansevieria trif")).toEqual(["Dracaena trifasciata"])
     expect(names("zzzz")).toEqual([])
   })
+})
+
+test("the names people use say the same of each plant as Kew's list", () => {
+  const names = words(gunzipSync(readFileSync("catalogue/names.txt.gz")).toString()), italian = names.get("it")!.split("\n").map(called)
+  for (const { names: own, ...is } of italian.slice(0, 200)) { expect(own.length).toBeGreaterThan(0); expect(known(is.species)).toEqual(is) }
+  expect(called("Citrus ×limon\tls\tLimone|Lemon")).toEqual({ species: "Citrus × limon", type: "tree", wild: "s", names: ["Limone", "Lemon"] })
 })
 
 test("every plant is there once, and a genus stands on one line", () => {

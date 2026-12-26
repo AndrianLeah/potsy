@@ -15,7 +15,7 @@ export function cut(list: string): Part[] {
   return parts.map((p) => ({ first: p.first, text: p.lines.join("\n") }))
 }
 
-/** The names people use, a file for each language: "Genus epithet, name|name", with a tab between them. */
+/** The names people use, a file for each language: "Genus epithet, code, name|name", with a tab between them. */
 export function words(list: string): Map<string, string> {
   const out = new Map<string, string[]>()
   for (const line of list.split("\n")) {

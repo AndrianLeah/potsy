@@ -161,6 +161,7 @@ def main():
             got = names[t][k]
             if plain(name) not in map(plain, got): got.append(name[0].upper() + name[1:])
 
+    code_of = lambda k: (LETTER[types[k]] if types[k] else "-") + climate[k] + measured.get(k, "")
     lines, by = [], collections.defaultdict(list)
     for k in species: by[species[k][0]].append(k)
     assert len({plain(g) for g in by}) == len(by), "the same genus written in two ways"
@@ -169,7 +170,7 @@ def main():
     first = {plain(g): g for g in by}
     for g in sorted(set(first) | set(gone)):
         mine = sorted(by.get(first.get(g), []), key=lambda k: (-famous[k], plain(species[k][1])))
-        code = {k: (LETTER[types[k]] if types[k] else "-") + climate[k] + measured.get(k, "") for k in mine}
+        code = {k: code_of(k) for k in mine}
         usual = most(collections.Counter(c[:2] for c in code.values())) or "--"
         epithets = [("*" if famous[k] >= 6 else "") + species[k][1] + ("" if code[k] == usual else ":" + code[k]) for k in mine]
         olds = [f"{s}>{species[k][1] if species[k][0] == first.get(g) else species[k][0] + ' ' + species[k][1]}" for s, k in sorted(gone.get(g, []))]
@@ -179,7 +180,7 @@ def main():
     out = []
     for lang in sorted(names):
         # a plant that has a name in one language alone is hardly one that people keep; Italian has too few to choose
-        for k in sorted((k for k in names[lang] if famous[k] > 1 or lang not in ("en", "zh-Hans", "zh-Hant")), key=lambda k: (-famous[k], species[k][:2])): out.append(f"{lang}\t{species[k][0]} {species[k][1]}\t{'|'.join(names[lang][k][:4])}")
+        for k in sorted((k for k in names[lang] if famous[k] > 1 or lang not in ("en", "zh-Hans", "zh-Hant")), key=lambda k: (-famous[k], species[k][:2])): out.append(f"{lang}\t{species[k][0]} {species[k][1]}\t{code_of(k)}\t{'|'.join(names[lang][k][:4])}")
     write("names.txt.gz", out)
     print(len(species), "species,", len(then), "old names,", len(measured), "measured;", {l: len(n) for l, n in names.items()})
 
