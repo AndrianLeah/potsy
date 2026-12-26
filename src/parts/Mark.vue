@@ -18,8 +18,8 @@ defineProps<{ kind: "watered" | "moist" }>()
 .mark { position: absolute; overflow: visible; pointer-events: none; transform-origin: 50% 100%; }
 .sprout { top: -17px; right: -9px; width: 34px; height: 30px; }
 .nap { top: -10px; right: -9px; width: 25px; height: 27px; }
-.large .sprout { top: -44px; right: 14px; width: 78px; height: 69px; }
-.large .nap { top: -26px; right: 12px; width: 52px; height: 56px; }
+.large .sprout { top: -14px; right: 14px; width: 78px; height: 69px; }
+.large .nap { top: -14px; right: 12px; width: 52px; height: 56px; }
 path { transform-box: fill-box; }
 .stem { fill: none; stroke: var(--leaf); stroke-width: 3; stroke-linecap: round; }
 .l { fill: var(--leaf); transform-origin: 100% 100%; }
