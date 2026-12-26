@@ -171,5 +171,5 @@ On Android a reminder also leaves the phone by itself: when the app is opened an
 - Real-world miss rate of iOS web push; delay on the family's Android phones under battery saving.
 - Passkeys inside an iOS Home Screen app.
 - ICS alarms firing from a subscribed feed (both calendars); refresh intervals.
-- Actual Worker CPU per push.
+- Actual Worker CPU per push; that of a run with nothing to send is in [README.md](README.md).
 - Date when developer verification applies to every install source in Italy.

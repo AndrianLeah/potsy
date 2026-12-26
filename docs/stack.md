@@ -117,4 +117,4 @@ To try on the family's own phones in the first building step, before anything el
 - Fingerprint or face inside the installed app on the Android phone.
 - Whether the app added to the iPhone's Home Screen is already signed in, or asks for the PIN.
 - How late a reminder arrives with battery saving on.
-- The Worker's computing time for a real reminder.
+- The Worker's computing time for a real reminder ([what is known](research/README.md)).

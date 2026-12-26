@@ -19,7 +19,7 @@ Workers, D1, KV and R2 limits; R2's checkout; web push on iPhone from the Home S
 
 - Whether a web app added to the iPhone's Home Screen is already signed in, or needs the PIN
 - How long a push takes with battery saving on
-- The Worker's CPU time for a real push (10 ms allowed; the encryption alone took about 0.7 ms on a PC)
+- The Worker's CPU time when it sends a push. The half-hourly run with nothing to send took 49, 22 and 20 ms online on 2026-12-26, all of them completed, though the free plan states 10 ms. Most of it was making date and number formatters: the run now makes only those it needs, which took a cold run on a PC from about 20 to 12.5 ms. Not measured online yet
 
 ## What the old projects leave
 
