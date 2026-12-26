@@ -2,7 +2,7 @@ import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { LANGS } from "../../shared/langs.ts"
 import type { Words } from "../../src/words/it.ts"
-import { add, type House, look, openHouse, tell, town } from "./house.ts"
+import { add, type House, look, openHouse, tell, town, picture } from "./house.ts"
 
 let house: House, elena: Page
 const PEOPLE = ["Elena", "Sara", "Ugo", "Ivo"]
@@ -36,7 +36,7 @@ async function check(page: Page, where: string): Promise<void> {
       const r = e.getBoundingClientRect()
       if (r.height < 43.5 || r.width < 43.5) out.push(`${e.textContent || e.tagName} is ${Math.round(r.width)} x ${Math.round(r.height)}`)
     }
-    for (const e of document.querySelectorAll<HTMLElement>("main *")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
+    for (const e of document.querySelectorAll<HTMLElement>("main :not(input)")) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible") out.push(`cut: ${e.textContent}`)
     // words that leave the thing they are written on
     for (const e of document.querySelectorAll<HTMLElement>("button, a, .fact, .words, h1, h2")) {
       const box = e.getBoundingClientRect(), text = document.createRange()
@@ -44,9 +44,9 @@ async function check(page: Page, where: string): Promise<void> {
       for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
     }
     for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 9) out.push(`on the line below: ${e.textContent}`) }
-    // a placeholder does not wrap: measure it against its field
+    // a field scrolls what is written in it, but its placeholder has to fit
     const pen = document.createElement("canvas").getContext("2d")!
-    for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
+    for (const e of document.querySelectorAll("input")) { pen.font = getComputedStyle(e).font; if (!e.value && pen.measureText(e.placeholder).width > e.clientWidth) out.push(`cut: ${e.placeholder}`) }
     return out
   })
   faults.push(...wrong.map((w) => `${where}: ${w}`))
@@ -142,6 +142,19 @@ test("every screen of the home", async () => {
     await page.locator("form input").fill("Zia Bartola"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} by name`)
     await tap("form button.second"); await page.waitForURL("**/add/where"); await check(page, `${locale} where`)
     await open("/add/names", "names")
+    // names from the photos: found, unsure, still looking; then each trouble
+    let unblock = () => {}
+    const wait = new Promise<void>((go) => { unblock = go })
+    let trouble = "names-down"
+    const answers = [{ guesses: [{ species: "Pelargonium peltatum", score: 0.9 }, { species: "Hoya kerrii", score: 0.1 }] }, { guesses: [] }]
+    await context.route("**/api/recognise", async (r) => { const is = answers.shift(); if (is) { await r.fulfill({ json: is }); return } await wait; await r.fulfill({ status: 503, json: { error: trouble } }) })
+    await page.locator("input[type=file]").setInputFiles(await picture(page)); await page.getByText(t.neverEat).waitFor()
+    for (const colour of ["#a33", "#33a"]) await page.locator("input[type=file]").setInputFiles(await picture(page, colour))
+    await page.locator(`input[placeholder="${t.lookingFor}"]`).waitFor(); await page.getByText(t.dontKnow).waitFor(); await check(page, `${locale} names from photos`)
+    await tap(".what", 1); await page.getByRole("heading", { name: t.fromPhoto }).waitFor(); await sheet("guesses")
+    unblock()
+    for (trouble of ["names-down", "names-limit", "no-names"] as const) { await page.goto("/add/names"); await page.getByText(t.errors[trouble as "no-names"]).waitFor(); await check(page, `${locale} ${trouble}`) }
+    await tap(".what", 3); await page.getByRole("button", { name: t.askPhoto }).waitFor(); await sheet("ask the photo")
     await open("/settings"); await page.locator(".page > button").last().click(); await page.getByRole("alert").waitFor(); await check(page, `${locale} leaving with plants to finish`)
     expect(errors.filter((e) => !/status of 50[03]/.test(e)), locale).toEqual([])
     await context.close()

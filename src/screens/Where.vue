@@ -5,7 +5,7 @@ import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
 import Choice from "../parts/Choice.vue"
 import Group from "../parts/Group.vue"
-import { adding, finish } from "../store/adding.ts"
+import { added, adding, finish } from "../store/adding.ts"
 import { places, plants, when } from "../store/home.ts"
 import { useSend } from "../store/send.ts"
 import { change } from "../store/sync.ts"
@@ -23,7 +23,7 @@ const days = [["0", first(when.ago(Date.now()))], ["1", first(when.ago(Date.now(
 const { busy, send: add } = useSend(async () => {
   // they are to finish until they are in the home, also if the app is closed right now
   await change(...finish(plants.value.map((p) => p.name), water.value ? Date.now() - Number(water.value) * DAY : undefined))
-  adding.plants = []
+  added()
   await router.replace("/plants")
 })
 </script>

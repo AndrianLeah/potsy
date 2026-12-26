@@ -14,7 +14,7 @@ export async function loadNames(): Promise<void> { usual = (await FILES[`../name
 
 const { at, first: genera } = __SPECIES__, MOST = 8
 async function file(name: string): Promise<string> {
-  const r = await fetch(`${at}/${name}.txt`)
+  const r = await fetch(`${at}/${name}.txt`).catch(() => { throw new Error("offline") })
   // a server newer than this app no longer has these files, and answers with its page
   if (!r.ok || r.headers.get("content-type")?.startsWith("text/html")) throw new Error("other")
   return r.text()

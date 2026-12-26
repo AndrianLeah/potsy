@@ -6,15 +6,21 @@ import { exactly, type Match } from "./catalogue.ts"
 import { freeName, plants } from "./home.ts"
 import { give, keepPhoto } from "./photos.ts"
 
-export interface Draft extends Pick<Plant, "id" | "name" | "type" | "species" | "wild" | "photo"> { /** The name the app gave it, until a person writes another. */ given: string }
-interface Adding { plants: Draft[]; /** What was chosen the last time. */ place: string; pot: Plant["pot"] }
-const KEPT = "adding", blank = (): Adding => ({ plants: [], place: "", pot: "medium" })
+export interface Draft extends Pick<Plant, "id" | "name" | "type" | "species" | "wild" | "photo"> { 
+  /** The name the app gave it, until a person writes another. */
+  given: string
+  /** Its photo was looked at, and these are the plants it may be. */
+  asked: boolean
+  guesses: Match[]
+}
+interface Adding { plants: Draft[]; /** Added to the home before their photo was looked at. */ later: { id: string; photo: string }[]; /** What was chosen the last time. */ place: string; pot: Plant["pot"] }
+const KEPT = "adding", blank = (): Adding => ({ plants: [], later: [], place: "", pot: "medium" })
 export const adding = reactive<Adding>({ ...blank(), ...(JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Partial<Adding>) })
 watch(adding, () => { localStorage.setItem(KEPT, JSON.stringify(adding)) }, { flush: "sync" })
 export function forgetAdding(): void { Object.assign(adding, blank()); localStorage.removeItem(KEPT) }
 
 export function draft(more: Partial<Draft> = {}): Draft {
-  adding.plants.push({ id: crypto.randomUUID(), name: "", type: null, species: null, wild: null, photo: null, given: "", ...more })
+  adding.plants.push({ id: crypto.randomUUID(), name: "", type: null, species: null, wild: null, photo: null, given: "", asked: false, guesses: [], ...more })
   return adding.plants.at(-1)!
 }
 /** This plant is that one. It takes its name too, if nobody gave it another. */
@@ -55,6 +61,13 @@ export function named(taken: string[]): string[] {
     used.add(t.plantNo(n).toLowerCase())
     return t.plantNo(n)
   })
+}
+/** Nobody said yet what it is, and its photo may tell. */
+export const unasked = (p: Draft): p is Draft & { photo: string } => p.photo !== null && !p.asked && !p.species && !p.type
+/** They are in the home now. */
+export function added(): void {
+  adding.later.push(...adding.plants.filter(unasked).map(({ id, photo }) => ({ id, photo })))
+  adding.plants = []
 }
 /** The changes that bring them into the home; `watered` is when they last had water, if anyone knows. */
 export function finish(taken: string[], watered?: number): Change[] {

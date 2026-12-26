@@ -6,6 +6,7 @@ import { passkeyRoutes } from "./passkey.ts"
 import { photoRoutes } from "./photos.ts"
 import { pinRoutes } from "./pin.ts"
 import { pushRoutes } from "./push.ts"
+import { recogniseRoutes } from "./recognise.ts"
 import { syncRoutes } from "./sync.ts"
 import { refresh, weatherRoutes } from "./weather.ts"
 
@@ -19,6 +20,7 @@ const routes: Record<string, Handler> = {
   ...clockRoutes,
   ...syncRoutes,
   ...photoRoutes,
+  ...recogniseRoutes,
   ...weatherRoutes,
 }
 

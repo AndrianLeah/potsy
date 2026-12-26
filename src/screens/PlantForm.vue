@@ -16,7 +16,7 @@ import TypeSheet from "../parts/TypeSheet.vue"
 import What from "../parts/What.vue"
 import { goBack } from "../router.ts"
 import { isCommon, type Match } from "../store/catalogue.ts"
-import { freeName, placeOf, places, plants } from "../store/home.ts"
+import { freeName, placeOf, places, plants, unnamed } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { changed } from "../store/merge.ts"
 import { discard, give, keepPhoto } from "../store/photos.ts"
@@ -34,8 +34,7 @@ const where = computed((): [string, string][] => [...places.value.map((p): [stri
 const pots = (["small", "medium", "large", "ground"] as const).map((k) => [k as Plant["pot"], t.pots[k]] as const)
 
 function is(m: Match): void {
-  // "Plant 3" was only waiting for a better name
-  if (name.value === t.plantNo(Number(/\d+/.exec(name.value)?.[0]))) name.value = freeName(m.name, plants.value.map((p) => p.name))
+  if (unnamed(name.value)) name.value = freeName(m.name, plants.value.map((p) => p.name))
   species.value = m.species; type.value = m.type; wild.value = m.wild || null; choosing.value = undefined
 }
 function onlyType(is: Plant["type"]): void { species.value = wild.value = null; type.value = is; choosing.value = undefined }
@@ -76,7 +75,7 @@ async function remove(): Promise<void> {
     <Group :title="t.pot"><Choice v-model="pot" :label="t.pot" :options="pots" /></Group>
     <Button class="last" :busy="busy">{{ t.save }}</Button>
     <Link v-if="session.me?.role === 'adult'" type="button" class="bad" @click="removing = true">{{ t.removePlant }}</Link>
-    <What v-if="choosing === 'what'" :type="species ? null : type" @close="choosing = undefined" @match="is" @type="onlyType" />
+    <What v-if="choosing === 'what'" :photo="photo" :type="species ? null : type" @close="choosing = undefined" @match="is" @type="onlyType" />
     <TypeSheet v-if="choosing === 'type'" :type="type" @close="choosing = undefined" @choose="type = $event; choosing = undefined" />
     <Remove v-if="removing" :name="old.name" @yes="remove" @no="removing = false" />
   </form>

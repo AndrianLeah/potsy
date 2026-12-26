@@ -56,19 +56,24 @@ export async function discard(id: string): Promise<void> {
   for (const at of [path(id, true), path(id, false)]) { made.delete(at); shown.delete(at); await c?.delete(at).catch(() => {}) }
 }
 
+/** From this phone, else from the server. Fails without a network. */
+export async function photoOf(id: string, small: boolean): Promise<Blob | undefined> {
+  const at = path(id, small), here = await bytes(id, small).catch(() => undefined)
+  if (here) return here
+  const r = await fetch(at).catch(() => { throw new Error("offline") })
+  if (!r.ok) return
+  const blob = await r.blob()
+  void keep(at, blob)
+  return blob
+}
 /** The address of a photo that was shown before. */
 export const photoNow = (id: string, small: boolean): string | undefined => shown.get(path(id, small))
 /** The address of a photo for an <img>, or nothing while it cannot be had. */
 export async function photoUrl(id: string, small: boolean): Promise<string | undefined> {
   const at = path(id, small), known = shown.get(at)
   if (known) return known
-  let blob = await bytes(id, small).catch(() => undefined)
-  if (!blob) {
-    const r = await fetch(at).catch(() => null)
-    if (!r?.ok) return
-    blob = await r.blob()
-    void keep(at, blob)
-  }
+  const blob = await photoOf(id, small).catch(() => undefined)
+  if (!blob) return
   const url = shown.get(at) ?? URL.createObjectURL(blob)
   shown.set(at, url)
   return url

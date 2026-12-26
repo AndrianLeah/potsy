@@ -55,6 +55,8 @@ export function describe(p: Place): string {
   const more = p.kind === "garden" ? t.inGround : p.kind === "room" && p.faces ? t.windowTo(t.faces[p.faces]) : light
   return more ? t.pair(n, more) : n
 }
+/** "Plant 3": it only waits for a better name. */
+export const unnamed = (name: string): boolean => name === t.plantNo(Number(/\d+/.exec(name)?.[0]))
 /** The name itself, or with the first number that nobody has: "Balcony 2". */
 export function freeName(name: string, taken: string[]): string {
   const used = new Set(taken.map((n) => n.toLowerCase()))
