@@ -95,6 +95,6 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them.
 
 ### Task 6: Every language, every layout
 
-- [ ] New screens in the language test (15 languages, 320 px, on its side, computer), in `wide` and in the pictures; German and Japanese looked at.
-- [ ] Documents, the sources on their screen, `npm run check`, the measures of the main plan.
-- [ ] An independent review of the branch, its findings fixed. Push.
+- [x] New screens in the language test (15 languages, 320 px, on its side, computer), in `wide` and in the pictures; German and Japanese looked at.
+- [x] Documents, the sources on their screen, `npm run check`, the measures of the main plan.
+- [x] An independent review of the branch, its findings fixed. Push.
