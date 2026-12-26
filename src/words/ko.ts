@@ -36,8 +36,8 @@ export default {
   usePin: "PIN 사용",
   turnOn: "알림 켜기",
   areOn: "알림이 켜져 있어요",
-  offIphone: "알림이 꺼져 있어요. 설정, 알림, Vasetto에서 켜 주세요.",
-  offAndroid: "알림이 꺼져 있어요. Vasetto 아이콘을 길게 누른 뒤 앱 정보, 알림에서 켜 주세요.",
+  offIphone: "알림이 꺼져 있어요. 설정, 알림, Potsy에서 켜 주세요.",
+  offAndroid: "알림이 꺼져 있어요. Potsy 아이콘을 길게 누른 뒤 앱 정보, 알림에서 켜 주세요.",
   offComputer: "알림이 꺼져 있어요. 주소 옆 아이콘에서 켜 주세요.",
   errors: {
     offline: "인터넷이 없어요. 연결되면 다시 해 주세요.",

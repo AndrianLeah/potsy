@@ -23,7 +23,7 @@ function usePin(): void { wrong.value = ""; byPin.value = true }
 <template>
   <form class="page" @submit.prevent="send">
     <Pot :step="5" />
-    <h1>Vasetto</h1>
+    <h1>Potsy</h1>
     <p class="lead">{{ t.about }}</p>
     <template v-if="!byPin">
       <Button class="first" :busy="busy">{{ t.withFinger }}</Button>

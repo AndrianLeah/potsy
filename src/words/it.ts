@@ -34,8 +34,8 @@ export default {
   usePin: "Usa un PIN",
   turnOn: "Accendi gli avvisi",
   areOn: "Gli avvisi sono accesi",
-  offIphone: "Gli avvisi sono spenti. Accendili in Impostazioni, Notifiche, Vasetto.",
-  offAndroid: "Gli avvisi sono spenti. Tieni premuta l'icona di Vasetto, poi Info app, Notifiche.",
+  offIphone: "Gli avvisi sono spenti. Accendili in Impostazioni, Notifiche, Potsy.",
+  offAndroid: "Gli avvisi sono spenti. Tieni premuta l'icona di Potsy, poi Info app, Notifiche.",
   offComputer: "Gli avvisi sono spenti. Accendili dall'icona accanto all'indirizzo.",
   errors: {
     offline: "Non c'è rete. Riprova quando torna.",

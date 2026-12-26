@@ -36,8 +36,8 @@ export default {
   usePin: "PIN kullan",
   turnOn: "Hatırlatmaları aç",
   areOn: "Hatırlatmalar açık",
-  offIphone: "Hatırlatmalar kapalı. Ayarlar, Bildirimler, Vasetto yolundan aç.",
-  offAndroid: "Hatırlatmalar kapalı. Vasetto simgesine basılı tut, sonra Uygulama bilgisi, Bildirimler.",
+  offIphone: "Hatırlatmalar kapalı. Ayarlar, Bildirimler, Potsy yolundan aç.",
+  offAndroid: "Hatırlatmalar kapalı. Potsy simgesine basılı tut, sonra Uygulama bilgisi, Bildirimler.",
   offComputer: "Hatırlatmalar kapalı. Adresin yanındaki simgeden aç.",
   errors: {
     offline: "İnternet yok. Gelince yeniden dene.",

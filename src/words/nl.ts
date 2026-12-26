@@ -36,8 +36,8 @@ export default {
   usePin: "Pincode gebruiken",
   turnOn: "Herinneringen aanzetten",
   areOn: "Herinneringen staan aan",
-  offIphone: "Herinneringen staan uit. Zet ze aan bij Instellingen, Meldingen, Vasetto.",
-  offAndroid: "Herinneringen staan uit. Houd het pictogram van Vasetto ingedrukt, dan App-info, Meldingen.",
+  offIphone: "Herinneringen staan uit. Zet ze aan bij Instellingen, Meldingen, Potsy.",
+  offAndroid: "Herinneringen staan uit. Houd het pictogram van Potsy ingedrukt, dan App-info, Meldingen.",
   offComputer: "Herinneringen staan uit. Zet ze aan via het pictogram naast het adres.",
   errors: {
     offline: "Geen netwerk. Probeer het als het terug is.",

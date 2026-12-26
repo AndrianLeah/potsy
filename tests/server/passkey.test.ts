@@ -20,9 +20,9 @@ const refused = async (r: Response) => { expect([r.status, await r.json()]).toEq
 
 test("the phone is asked for its own reader and a finger or a face", async () => {
   const elena = await home()
-  expect(await ask("new", elena)).toMatchObject({ rp: { id: "vasetto.test" }, attestation: "none", authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" } })
+  expect(await ask("new", elena)).toMatchObject({ rp: { id: "potsy.test" }, attestation: "none", authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" } })
   const options = await ask("ask")
-  expect(options).toMatchObject({ rpId: "vasetto.test", userVerification: "required" })
+  expect(options).toMatchObject({ rpId: "potsy.test", userVerification: "required" })
   expect(options.allowCredentials ?? []).toEqual([])
 })
 
@@ -65,7 +65,7 @@ test("a question is answered once, within 5 minutes, and by who it was asked to"
 
 test("an answer made for another site, without a finger, or by another key is refused", async () => {
   const elena = await home(), phone = await added(elena)
-  await refused(await enter(phone, { host: "vasetto.example" }))
+  await refused(await enter(phone, { host: "potsy.example" }))
   await refused(await enter(phone, { finger: false }))
   await refused(await post("/api/passkey/save", { answer: await (await newPhone()).create(await ask("new", elena), { finger: false }) }, elena))
   const thief = await newPhone(), answer = (await thief.get(await ask("ask"))) as Record<string, unknown>

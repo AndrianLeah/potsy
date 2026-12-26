@@ -36,8 +36,8 @@ export default {
   usePin: "Utiliser un PIN",
   turnOn: "Activer les rappels",
   areOn: "Les rappels sont activés",
-  offIphone: "Les rappels sont désactivés. Active-les dans Réglages, Notifications, Vasetto.",
-  offAndroid: "Les rappels sont désactivés. Appuie longuement sur l'icône de Vasetto, puis Infos sur l'appli, Notifications.",
+  offIphone: "Les rappels sont désactivés. Active-les dans Réglages, Notifications, Potsy.",
+  offAndroid: "Les rappels sont désactivés. Appuie longuement sur l'icône de Potsy, puis Infos sur l'appli, Notifications.",
   offComputer: "Les rappels sont désactivés. Active-les avec l'icône à côté de l'adresse.",
   errors: {
     offline: "Pas de réseau. Réessaie quand il revient.",

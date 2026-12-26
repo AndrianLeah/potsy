@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "vasetto",
+  "name": "potsy",
   "main": "server/index.ts",
   "compatibility_date": "2026-12-15",
   "workers_dev": true,
@@ -14,5 +14,5 @@
   // Every half hour: who is due for a reminder.
   "triggers": { "crons": ["*/30 * * * *"] },
   // The real id is written here when the database is created: it opens nothing without the account.
-  "d1_databases": [{ "binding": "DB", "database_name": "vasetto", "database_id": "local", "migrations_dir": "migrations" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "potsy", "database_id": "local", "migrations_dir": "migrations" }]
 }

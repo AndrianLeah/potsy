@@ -36,8 +36,8 @@ export default {
   usePin: "PIN verwenden",
   turnOn: "Erinnerungen einschalten",
   areOn: "Erinnerungen sind an",
-  offIphone: "Erinnerungen sind aus. Schalte sie unter Einstellungen, Mitteilungen, Vasetto ein.",
-  offAndroid: "Erinnerungen sind aus. Halte das Symbol von Vasetto gedrückt, dann App-Info, Benachrichtigungen.",
+  offIphone: "Erinnerungen sind aus. Schalte sie unter Einstellungen, Mitteilungen, Potsy ein.",
+  offAndroid: "Erinnerungen sind aus. Halte das Symbol von Potsy gedrückt, dann App-Info, Benachrichtigungen.",
   offComputer: "Erinnerungen sind aus. Schalte sie über das Symbol neben der Adresse ein.",
   errors: {
     offline: "Kein Netz. Versuch es, wenn es zurück ist.",

@@ -56,7 +56,7 @@ test("refused, it says where to turn them on, and notices by itself when they ar
   await page.evaluate(() => { Notification.requestPermission = async () => "denied" })
   await button(page, "Accendi gli avvisi").click()
   await allow(page, context, "denied")
-  await page.getByText("Gli avvisi sono spenti. Tieni premuta l'icona di Vasetto, poi Info app, Notifiche.").waitFor()
+  await page.getByText("Gli avvisi sono spenti. Tieni premuta l'icona di Potsy, poi Info app, Notifiche.").waitFor()
   await Promise.all([registered(page), allow(page, context, "granted")])
   await page.getByText("Gli avvisi sono accesi").waitFor()
 })

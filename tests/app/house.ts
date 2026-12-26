@@ -26,7 +26,7 @@ export interface House {
 }
 
 export async function openHouse(): Promise<House> {
-  const dir = mkdtempSync(join(tmpdir(), "vasetto-"))
+  const dir = mkdtempSync(join(tmpdir(), "potsy-"))
   const made = spawnSync(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { encoding: "utf8", env: { ...process.env, CI: "1" } })
   if (made.status) throw new Error(made.stderr || made.stdout)
   const worker = await unstable_startWorker({

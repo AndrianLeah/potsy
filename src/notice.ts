@@ -7,7 +7,7 @@ export function noticeOf(e: Arrived): { title: string; count: number; options: N
   let said: Said | null | undefined = e.notification
   try { said ??= (e.data?.json() as { notification?: Said } | null)?.notification } catch { /* not ours: the plain one below */ }
   return {
-    title: said?.title || "Vasetto", count: said?.data?.count ?? 0,
+    title: said?.title || "Potsy", count: said?.data?.count ?? 0,
     // the same tag: one reminder at a time on the phone; renotify: it makes itself heard even if yesterday's is still there
     options: { body: said?.body ?? "", lang: said?.lang ?? "", tag: "day", renotify: true, icon: "/icons/192.png", data: said?.data ?? null },
   }

@@ -1,6 +1,6 @@
 {
   "id": "/", "start_url": "/", "scope": "/",
-  "name": "Vasetto", "short_name": "Vasetto",
+  "name": "Potsy", "short_name": "Potsy",
   "display": "standalone",
   "background_color": "#FFFFFF", "theme_color": "#FFFFFF",
   "icons": [

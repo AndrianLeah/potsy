@@ -1,6 +1,6 @@
-# Vasetto
+# Potsy
 
-An app that helps a family care for its plants: it says which ones to check today, learns from the answers, works offline and costs nothing to run. "Vasetto" is a working name.
+An app that helps a family care for its plants: it says which ones to check today, learns from the answers, works offline and costs nothing to run.
 
 - [docs/plan.md](docs/plan.md): what gets built, in which order, and why
 - [docs/stack.md](docs/stack.md): the pieces, the free limits, sign-in, copies

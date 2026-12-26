@@ -2,7 +2,7 @@
 
 **Goal:** an app that tells a family which plants to check today, learns from the answers, works offline and costs nothing.
 
-**Built from:** the approved [mockup](../design/mockup/mockup.figcraft), the approved [stack](stack.md) and the tested [prediction](prediction.md). This file holds only what those three leave open. "Vasetto" is the working name.
+**Built from:** the approved [mockup](../design/mockup/mockup.figcraft), the approved [stack](stack.md) and the tested [prediction](prediction.md). This file holds only what those three leave open.
 
 ## The steps
 

@@ -47,11 +47,11 @@ const look = (page: Page) => page.evaluate(async () => {
   const fresh = r.installing ?? r.waiting
   if (fresh) await new Promise<void>((done) => { const see = () => { if (["activated", "redundant"].includes(fresh.state)) done() }; fresh.addEventListener("statechange", see); see() })
 })
-const works = async (page: Page, title: string) => { await page.reload(); await page.getByRole("heading", { name: "Vasetto" }).waitFor(); expect(await page.title()).toBe(title) }
+const works = async (page: Page, title: string) => { await page.reload(); await page.getByRole("heading", { name: "Potsy" }).waitFor(); expect(await page.title()).toBe(title) }
 
 test("a new version takes the place of the old one", async () => {
   const page = await installed()
-  await works(page, "Vasetto")
+  await works(page, "Potsy")
   live = { sw: "new", page: "new", script: "new" }
   await look(page)
   await works(page, "next")
@@ -65,14 +65,14 @@ test.each([
   const page = await installed()
   live = halfway
   await look(page)
-  await works(page, "Vasetto")
+  await works(page, "Potsy")
   live = { sw: "new", page: "new", script: "new" }
   await look(page)
   await works(page, "next")
 })
 
 test("a change to the security rules alone is a new version too: phones keep the rules with the page", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "vasetto-public-"))
+  const dir = mkdtempSync(join(tmpdir(), "potsy-public-"))
   try {
     cpSync("public", dir, { recursive: true })
     const version = async () => {

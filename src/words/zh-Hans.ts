@@ -36,8 +36,8 @@ export default {
   usePin: "使用 PIN 码",
   turnOn: "开启提醒",
   areOn: "提醒已开启",
-  offIphone: "提醒已关闭。请在“设置”的“通知”里找到 Vasetto 并开启。",
-  offAndroid: "提醒已关闭。长按 Vasetto 图标，进入“应用信息”的“通知”开启。",
+  offIphone: "提醒已关闭。请在“设置”的“通知”里找到 Potsy 并开启。",
+  offAndroid: "提醒已关闭。长按 Potsy 图标，进入“应用信息”的“通知”开启。",
   offComputer: "提醒已关闭。请点地址旁边的图标开启。",
   errors: {
     offline: "没有网络。恢复后请重试。",

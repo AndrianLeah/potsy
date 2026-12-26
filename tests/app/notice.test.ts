@@ -9,7 +9,7 @@ test("a message reads the same as plain text and in Apple's form", () => {
   expect(noticeOf({ data: null, notification: said })).toEqual(shown)
 })
 test("a message that cannot be read still shows something: a phone takes reminders away from an app that stays silent", () => {
-  const plain = { title: "Vasetto", count: 0 }
+  const plain = { title: "Potsy", count: 0 }
   expect(noticeOf({ data: { json: () => { throw new Error("not JSON") } } })).toMatchObject(plain)
   expect(noticeOf({ data: { json: () => null } })).toMatchObject(plain)
   expect(noticeOf({ data: null })).toMatchObject(plain)

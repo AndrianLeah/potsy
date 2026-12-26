@@ -36,8 +36,8 @@ export default {
   usePin: "Usar um PIN",
   turnOn: "Ativar os avisos",
   areOn: "Os avisos estão ativados",
-  offIphone: "Os avisos estão desativados. Ative em Ajustes, Notificações, Vasetto.",
-  offAndroid: "Os avisos estão desativados. Segure o ícone do Vasetto e vá em Informações do app, Notificações.",
+  offIphone: "Os avisos estão desativados. Ative em Ajustes, Notificações, Potsy.",
+  offAndroid: "Os avisos estão desativados. Segure o ícone do Potsy e vá em Informações do app, Notificações.",
   offComputer: "Os avisos estão desativados. Ative pelo ícone ao lado do endereço.",
   errors: {
     offline: "Sem internet. Tente de novo quando ela voltar.",

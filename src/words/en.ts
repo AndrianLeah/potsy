@@ -36,8 +36,8 @@ export default {
   usePin: "Use a PIN",
   turnOn: "Turn reminders on",
   areOn: "Reminders are on",
-  offIphone: "Reminders are off. Turn them on in Settings, Notifications, Vasetto.",
-  offAndroid: "Reminders are off. Hold Vasetto's icon, then App info, Notifications.",
+  offIphone: "Reminders are off. Turn them on in Settings, Notifications, Potsy.",
+  offAndroid: "Reminders are off. Hold Potsy's icon, then App info, Notifications.",
   offComputer: "Reminders are off. Turn them on from the icon next to the address.",
   errors: {
     offline: "There is no network. Try again when it returns.",

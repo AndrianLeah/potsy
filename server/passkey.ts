@@ -38,7 +38,7 @@ const askNew: Handler = async (c) => {
     c.env.DB.prepare("SELECT id FROM passkey WHERE member = ?").bind(me.id),
   ])
   const options = await generateRegistrationOptions({
-    rpName: "Vasetto", rpID: c.url.hostname, userName: who!.results[0]!.name, userID: new TextEncoder().encode(me.id),
+    rpName: "Potsy", rpID: c.url.hostname, userName: who!.results[0]!.name, userID: new TextEncoder().encode(me.id),
     excludeCredentials: mine!.results.map(({ id }) => ({ id })),
     authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", userVerification: "required" },
   })

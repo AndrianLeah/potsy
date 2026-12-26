@@ -36,8 +36,8 @@ export default {
   usePin: "Użyj kodu PIN",
   turnOn: "Włącz przypomnienia",
   areOn: "Przypomnienia są włączone",
-  offIphone: "Przypomnienia są wyłączone. Włącz je: Ustawienia, Powiadomienia, Vasetto.",
-  offAndroid: "Przypomnienia są wyłączone. Przytrzymaj ikonę Vasetto, potem Informacje o aplikacji, Powiadomienia.",
+  offIphone: "Przypomnienia są wyłączone. Włącz je: Ustawienia, Powiadomienia, Potsy.",
+  offAndroid: "Przypomnienia są wyłączone. Przytrzymaj ikonę Potsy, potem Informacje o aplikacji, Powiadomienia.",
   offComputer: "Przypomnienia są wyłączone. Włącz je ikoną obok adresu.",
   errors: {
     offline: "Brak sieci. Spróbuj, gdy wróci.",

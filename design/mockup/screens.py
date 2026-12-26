@@ -2,7 +2,7 @@
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE+"/.."]
 from system import System
-APP = "Vasetto"
+APP = "Potsy"
 
 class App(System):
     en = 0; dark = False; cx = cy = 0

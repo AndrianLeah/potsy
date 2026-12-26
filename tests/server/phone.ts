@@ -30,12 +30,12 @@ export async function newPhone(): Promise<Phone> {
   const same = { id: b64(id), rawId: b64(id), type: "public-key", clientExtensionResults: {}, authenticatorAttachment: "platform" }
   return {
     id: b64(id),
-    async create({ challenge }, { host = "vasetto.test", finger = true } = {}) {
+    async create({ challenge }, { host = "potsy.test", finger = true } = {}) {
       const auth = join(await data(host, finger ? 0x45 : 0x41), new Uint8Array(16), [0, id.length], id, cose)
       const attestation = join([0xa3, 0x63], text.encode("fmt"), [0x64], text.encode("none"), [0x67], text.encode("attStmt"), [0xa0, 0x68], text.encode("authData"), [0x58, auth.length], auth)
       return { ...same, response: { clientDataJSON: b64(client("webauthn.create", challenge, host)), attestationObject: b64(attestation), transports: ["internal"] } }
     },
-    async get({ challenge }, { host = "vasetto.test", finger = true } = {}) {
+    async get({ challenge }, { host = "potsy.test", finger = true } = {}) {
       const auth = await data(host, finger ? 0x05 : 0x01), said = client("webauthn.get", challenge, host)
       const signature = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key.privateKey, join(auth, await sha(said))))
       return { ...same, response: { clientDataJSON: b64(said), authenticatorData: b64(auth), signature: b64(der(signature)) } }

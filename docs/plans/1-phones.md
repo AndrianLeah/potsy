@@ -171,7 +171,7 @@ There is no way to look inside Safari from a Windows PC, so the app reports by i
 - [ ] On each iPhone: open the link from the chat, write the name, enter, and use it in the browser first.
 - [ ] Then add it to the Home Screen and open it from the icon, with the PIN if it asks. Allow reminders, take a photo, send the result. The browser and the icon keep separate lists: send it from both, and note the iOS version from the phone's settings, because Safari no longer tells the true one.
 - [ ] Three reminders over two days, one of them with battery saving on.
-- [ ] Read what they sent: `npx wrangler d1 execute vasetto --remote --command "SELECT * FROM trial"`.
+- [ ] Read what they sent: `npx wrangler d1 execute potsy --remote --command "SELECT * FROM trial"`.
 - [ ] Write the outcome in `docs/research/reminders.md` and apply this table:
 
 | If | Then |
