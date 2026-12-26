@@ -1,6 +1,7 @@
 // One pot, as its answers tell it. Everything is worked out again from the answers each time, so every phone gets the same.
 import { baseOf, spotOf } from "./base.ts"
 import type { Kind } from "./care.ts"
+import { thirst } from "./crops.ts"
 import { caution, chance, type Belief, type Level, repot, speed, start, water, when } from "./predict.ts"
 import { type Sky, type Spot, type Wear, wear } from "./sky.ts"
 import { leans } from "./trouble.ts"
@@ -35,14 +36,17 @@ export interface Soil {
 
 /** `near`: what the other pots of the same place have taught. */
 export function replay(answers: readonly Answer[], plant: Plant, place: Place | undefined, sky: Sky, near = 0): Soil {
-  const { days: base, kind: usual, level } = baseOf(plant, place), spot = spotOf(plant, place)
+  const { days: usually, kind: usual, level } = baseOf(plant, place), spot = spotOf(plant, place), aged = thirst(plant, answers, place, sky)
   // a pot that got too much water waits as those that want to dry out do, one that got too little as the thirsty ones
   const kind = WAITS[Math.max(0, Math.min(2, WAITS.indexOf(usual) + leans(answers)))]!
   const all = answers.filter((a) => !a.undone && (a.kind === "watered" || a.kind === "all" || a.kind === "moist" || a.kind === "repotted")).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
   let from = all.length
   for (let n = 0; from > 0 && n <= BACK; from--) if (all[from - 1]!.kind === "watered" || all[from - 1]!.kind === "all") n++
+  let base = aged && answers.length ? baseOf(plant, place, aged(Math.max(...answers.map((a) => a.at)))).days : usually
   let belief = start(level, near), since: number | null = null, last: Wear | null = null, learnt = 0, past: number[] = []
   for (const a of all.slice(from)) {
+    // a crop drinks more as it grows
+    if (aged) base = baseOf(plant, place, aged(a.at)).days
     if (a.kind === "repotted") { belief = repot(belief); past = []; continue }
     const now: Wear = last ? wear(last, a.at, spot, sky) : { at: a.at, x: 0, lo: 0 }
     if (a.kind === "moist") { last = since === null ? { at: a.at, x: 0, lo: 0 } : { ...now, lo: now.x }; continue }

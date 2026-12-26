@@ -14,10 +14,10 @@ export const spotOf = (plant: Pick<Plant, "pot">, place: Place | undefined): Spo
 /** Below these degrees it comes inside, or is covered. */
 export const shelterOf = (p: Plant): number => careOf(p).shelter
 
-/** Where the prediction starts: typical days until a check, and how much to doubt them. */
-export function baseOf(plant: Plant, place: Place | undefined): { days: number; kind: Kind; level: Level } {
+/** Where the prediction starts: typical days until a check, and how much to doubt them. `thirst`: those of a crop in the ground, at its age. */
+export function baseOf(plant: Plant, place: Place | undefined, thirst?: number): { days: number; kind: Kind; level: Level } {
   const { days, from, kind, level } = careOf(plant), out = outside(place)
   const there = from === "in" ? days * (out ? 0.7 : 1) : days * SUMMER * (out ? 1 : 1.5)
   const sun = out && place!.sun !== null ? 1.4 - 0.07 * Math.min(place!.sun, 10) : 1
-  return { days: there * POT[plant.pot] * sun, kind, level }
+  return { days: (thirst ?? there * POT[plant.pot]) * sun, kind, level }
 }
