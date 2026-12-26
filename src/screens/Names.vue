@@ -44,7 +44,7 @@ async function next(): Promise<void> {
         <Photo :id="p.photo" />
         <div>
           <input v-model="p.name" :aria-label="t.plantName" :placeholder="looking && unasked(p) ? t.lookingFor : names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
-          <Link type="button" class="what" @click="asked = p.id">{{ what(p) }}<Icon name="go" /></Link>
+          <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" /></Link>
         </div>
         <button type="button" :aria-label="`${t.remove} ${names[i]}`" @click="drop(p)"><Icon name="close" /></button>
       </div>
@@ -54,7 +54,7 @@ async function next(): Promise<void> {
     <p v-if="trouble" role="alert">{{ trouble }}</p>
     <Small v-if="known">{{ t.neverEat }}</Small>
     <Camera ref="camera" from="camera" @photos="addPhotos" />
-    <Button type="button" second @click="camera!.open()">{{ t.anotherPhoto }}</Button>
+    <Link type="button" @click="camera!.open()">{{ t.anotherPhoto }}</Link>
     <Button :busy="going">{{ t.next }}</Button>
     <Small v-if="known">{{ t.namesBy }}</Small>
     <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? null : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
@@ -65,10 +65,12 @@ async function next(): Promise<void> {
 .plant { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) 0; }
 .plant + .plant { box-shadow: inset 0 1px 0 var(--line); }
 .plant > div { flex: 1; min-width: 0; }
-.plant input { width: 100%; height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--corner); box-shadow: inset 0 0 0 1.5px var(--line); background: none; font: var(--lead); }
+.plant input { width: 100%; height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--corner); box-shadow: inset 0 0 0 1px var(--line); background: none; font: var(--lead); }
 .what { display: flex; align-items: center; overflow-wrap: anywhere; }
+/* said already: it is there to be checked, not to be done */
+.known { font: var(--small); color: var(--ink2); }
 .what .icon { flex: none; width: 22px; height: 22px; }
-.plant input:focus { outline: 0; box-shadow: inset 0 0 0 2px var(--act); }
+.plant input:focus { outline: 0; box-shadow: inset 0 0 0 1.5px var(--act); }
 .plant input::placeholder { color: var(--ink2); opacity: 1; }
 @media (prefers-reduced-motion: no-preference) { .coming { animation: coming 1s ease-in-out infinite alternate; } @keyframes coming { from { opacity: .4; } } }
 .plant > button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; color: var(--ink2); }

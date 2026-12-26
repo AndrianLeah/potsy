@@ -63,14 +63,15 @@ test("the exact name of a common plant and Enter are enough; any other name is k
   await tab(elena, "Aggiungi").click()
   await field(elena).fill("La zia Bartola")
   await elena.getByText("Non la trovo. Scegli il tipo: parto da quello.").waitFor()
-  // before the long list of types, not after it
-  expect((await button(elena, 'Usa "La zia Bartola"').boundingBox())!.y).toBeLessThan((await elena.getByRole("radiogroup").boundingBox())!.y)
+  // the long list of types comes only to who asks for it
+  expect(await elena.getByRole("radiogroup").count()).toBe(0)
   await button(elena, 'Usa "La zia Bartola"').click()
   await add(elena)
   expect(await known(elena, "La zia Bartola")).toMatchObject({ species: null, type: null })
   // nothing found, but the type is known
   await tab(elena, "Aggiungi").click()
   await field(elena).fill("Cactus di Ugo")
+  await button(elena, "Che tipo è?").click()
   await elena.getByText("Succulenta", { exact: true }).click()
   await add(elena)
   expect(await known(elena, "Cactus di Ugo")).toMatchObject({ species: null, type: "succulent" })

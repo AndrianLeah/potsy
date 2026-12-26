@@ -81,6 +81,7 @@ export default {
   thanks: "Done, thank you",
   wait: "Fine, we will wait",
   lastChecks: "Last checks",
+  showMore: "Show more",
   checkOn: (day: string, how: string) => (how === "near" ? `Check ${day}` : `Check on ${day}`),
   potIs: { small: "small pot", medium: "medium pot", large: "large pot", bed: "raised bed", ground: "in the ground" },
   allDone: "All done, see you tomorrow",

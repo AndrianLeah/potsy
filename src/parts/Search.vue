@@ -5,12 +5,13 @@ import type { Plant } from "../../shared/types.ts"
 import { about, find, type Match, more, near } from "../store/catalogue.ts"
 import { t } from "../words/index.ts"
 import Field from "./Field.vue"
+import Link from "./Link.vue"
 import Option from "./Option.vue"
 import Types from "./Types.vue"
 
 defineEmits<{ match: [plant: Match]; type: [type: Plant["type"]] }>()
 const text = defineModel<string>({ default: "" })
-const all = ref<Match[]>(), failed = ref(false)
+const all = ref<Match[]>(), failed = ref(false), open = ref(false)
 let soon = 0
 watch(text, (now) => {
   clearTimeout(soon); all.value = undefined
@@ -33,7 +34,7 @@ const none = computed(() => all.value?.length === 0)
     <p v-if="failed" role="status">{{ t.onlyCommon }}</p>
     <div class="own"><slot /></div>
     <p v-if="none" role="status">{{ t.notFound }}</p>
-    <Types v-if="none" @choose="$emit('type', $event)" />
+    <template v-if="none"><Link v-if="!open" type="button" @click="open = true">{{ t.typeAsk }}</Link><Types v-else @choose="$emit('type', $event)" /></template>
   </div>
 </template>
 

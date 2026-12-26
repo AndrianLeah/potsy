@@ -82,6 +82,7 @@ export default {
   thanks: "Klaar, dank je",
   wait: "Goed, we wachten",
   lastChecks: "Laatste controles",
+  showMore: "Meer tonen",
   checkOn: (day: string, how: string) => (how === "date" ? `Op ${day} controleren` : `${first(day)} controleren`),
   potIs: { small: "kleine pot", medium: "middelgrote pot", large: "grote pot", bed: "bak of moestuinbak", ground: "in de grond" },
   allDone: "Alles klaar, tot morgen",

@@ -18,14 +18,19 @@ defineProps<{ icon?: IconName; /** For a person: the first letter of the name in
 </template>
 
 <style scoped>
-.row { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); padding-bottom: 10px; }
-.row + .row::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: 1px; background: var(--line); }
+/* the width of what stands before the words: a photo, or less for an icon among icons */
+.row { --before: 60px; position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); padding-bottom: 10px; }
+.row + .row::before { content: ""; position: absolute; top: 0; left: calc(var(--before) + 12px); right: 0; height: 1px; background: var(--line); }
 .open { flex: 1 1 0; min-width: min(100%, 164px); display: flex; align-items: center; gap: var(--space-12); min-height: 80px; margin-bottom: -10px; padding: 10px 0; text-align: left; }
 .act { display: flex; align-items: center; gap: 6px; margin-left: auto; min-height: 44px; }
 /* beside the words it stays in their middle; below them, as far from the line as the picture is */
 .open + .act { margin-block: 10px 0; }
-.tile { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: var(--corner); background: var(--act2); color: var(--act); }
-.tile b { font: var(--heading); color: var(--onAct2); }
+.row:has(.tile):not(:has(~ .row .photo)) { --before: 36px; }
+.row:has(.tile):not(:has(~ .row .photo)) .open { min-height: 68px; }
+.tile { flex: none; display: grid; place-items: center; width: var(--before); height: 36px; color: var(--act); }
+/* an icon among icons stands on the margin of the page */
+.row:has(.tile):not(:has(~ .row .photo)) .tile { justify-items: start; }
+.tile b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--act2); font: var(--strong); color: var(--onAct2); }
 .words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .words b { display: block; font: var(--name); }
 .words span { display: block; font: var(--small); color: var(--ink2); }

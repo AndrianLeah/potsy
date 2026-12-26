@@ -80,6 +80,7 @@ const it = {
   thanks: "Fatto, grazie",
   wait: "Va bene, aspettiamo",
   lastChecks: "Ultimi controlli",
+  showMore: "Mostra di più",
   checkOn: (day: string, how: string) => (how === "date" ? `Da controllare il ${day}` : `Da controllare ${day}`),
   potIs: { small: "vaso piccolo", medium: "vaso medio", large: "vaso grande", bed: "aiuola o cassone", ground: "in terra" },
   allDone: "Tutto a posto, a domani",

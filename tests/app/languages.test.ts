@@ -121,7 +121,7 @@ test("every screen of the home", async () => {
     await open(`/plant/${plant}`, "plant")
     await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button")
     await open(`/plant/${plant}/edit`, "plant form")
-    await tap(".fact"); await page.locator("dialog input").fill("me"); await page.locator(".found button").nth(3).waitFor(); await check(page, `${locale} search`); await page.locator("dialog input").fill("qwertyuiop"); await page.getByText(t.notFound).waitFor(); await sheet("not found")
+    await tap(".fact"); await page.locator("dialog input").fill("me"); await page.locator(".found button").nth(3).waitFor(); await check(page, `${locale} search`); await page.locator("dialog input").fill("qwertyuiop"); await page.getByText(t.notFound).waitFor(); await check(page, `${locale} not found`); await page.getByRole("button", { name: t.typeAsk, exact: true }).click(); await page.locator("dialog [role=radio]").first().waitFor(); await sheet("the types")
     await tap(".fact", 1); await sheet("types")
     await tap(".bad"); await sheet("remove a plant")
     await open("/home")
@@ -153,7 +153,7 @@ test("every screen of the home", async () => {
     await context.route("**/api/recognise", async (r) => { const is = answers.shift(); if (is) { await r.fulfill({ json: is }); return } await wait; await r.fulfill({ status: 503, json: { error: trouble } }) })
     await page.locator("input[type=file]").setInputFiles(await picture(page)); await page.getByText(t.neverEat).waitFor()
     for (const colour of ["#a33", "#33a"]) await page.locator("input[type=file]").setInputFiles(await picture(page, colour))
-    await page.locator(`input[placeholder="${t.lookingFor}"]`).waitFor(); await page.getByText(t.dontKnow).waitFor(); await check(page, `${locale} names from photos`)
+    await page.getByText(t.dontKnow).waitFor(); await page.locator(`input[placeholder="${t.lookingFor}"]`).waitFor(); await check(page, `${locale} names from photos`)
     await tap(".what", 1); await page.getByRole("heading", { name: t.fromPhoto }).waitFor(); await sheet("guesses")
     unblock()
     for (trouble of ["names-down", "names-limit", "no-names"] as const) { await page.goto("/add/names"); await page.getByText(t.errors[trouble as "no-names"]).waitFor(); await check(page, `${locale} ${trouble}`) }

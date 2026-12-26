@@ -79,6 +79,7 @@ export default {
   thanks: "Tamam, teşekkürler",
   wait: "Peki, bekleyelim",
   lastChecks: "Son kontroller",
+  showMore: "Daha fazla göster",
   checkOn: (day: string, how: string) => (how === "near" ? `${first(day)} kontrol et` : how === "week" ? `${day} günü kontrol et` : `Kontrol: ${day}`),
   potIs: { small: "küçük saksı", medium: "orta saksı", large: "büyük saksı", bed: "yükseltilmiş yatak", ground: "toprakta" },
   allDone: "Her şey tamam, yarın görüşürüz",

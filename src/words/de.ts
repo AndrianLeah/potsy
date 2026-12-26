@@ -82,6 +82,7 @@ export default {
   thanks: "Erledigt, danke",
   wait: "Gut, wir warten",
   lastChecks: "Letzte Kontrollen",
+  showMore: "Mehr anzeigen",
   checkOn: (day: string, how: string) => (how === "near" ? `${first(day)} prüfen` : `Am ${day} prüfen`),
   potIs: { small: "kleiner Topf", medium: "mittlerer Topf", large: "großer Topf", bed: "Beet oder Kasten", ground: "im Boden" },
   allDone: "Alles erledigt, bis morgen",

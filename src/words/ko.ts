@@ -78,6 +78,7 @@ export default {
   thanks: "됐어요, 고마워요",
   wait: "좋아요, 기다릴게요",
   lastChecks: "최근 확인",
+  showMore: "더 보기",
   checkOn: (day: string, how: string) => (how === "near" ? `${day} 확인` : `${day}에 확인`),
   potIs: { small: "작은 화분", medium: "중간 화분", large: "큰 화분", bed: "화단이나 텃밭 상자", ground: "땅에 심음" },
   allDone: "다 끝났어요, 내일 만나요",

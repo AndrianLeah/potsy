@@ -81,6 +81,7 @@ export default {
   thanks: "Готово, спасибо",
   wait: "Хорошо, подождём",
   lastChecks: "Последние проверки",
+  showMore: "Показать ещё",
   checkOn: (day: string, how: string) => (how === "week" ? `Проверить: ${day}` : `Проверить ${day}`),
   potIs: { small: "маленький горшок", medium: "средний горшок", large: "большой горшок", bed: "грядка или ящик", ground: "в грунте" },
   allDone: "Всё готово, до завтра",

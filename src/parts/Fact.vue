@@ -9,8 +9,9 @@ defineProps<{ label: string; value: string; /** Still to do or to say: the value
 </template>
 
 <style scoped>
-.fact { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); width: 100%; min-height: 52px; padding: 13px 0; font: var(--body); color: var(--ink2); text-align: left; }
-b { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); max-width: 62%; font: var(--strong); color: var(--ink); text-align: right; overflow-wrap: anywhere; }
-.open { font: var(--body); color: var(--ink2); }
+.fact { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); width: 100%; min-height: 34px; padding: 6px 0; font: var(--body); color: var(--ink2); text-align: left; }
+b { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); max-width: 62%; font: var(--body); color: var(--ink); text-align: right; overflow-wrap: anywhere; }
+button.fact { min-height: 48px; }
+.open { color: var(--ink2); }
 b .icon { width: 22px; height: 22px; margin-right: -5px; color: var(--ink2); }
 </style>

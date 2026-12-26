@@ -65,6 +65,8 @@ const unlike = computed(() => {
   const days = (speed: number) => Math.max(1, Math.round(s.base * Math.exp(speed))), is = days(s.past.at(-1)!), before = days(s.past.at(-1)! - by)
   if (is !== before) return by < 0 ? { icon: "faster" as const, title: t.sooner, why: t.soonerWhy(when.days(is), String(before)) } : { icon: "slower" as const, title: t.later, why: t.laterWhy(when.days(is), String(before)) }
 })
+/** The last three checks say how it goes; the others for whoever asks. */
+const whole = ref(false)
 /** Told so on this visit: it can still be taken back. */
 const repot = ref(""), repotted = computed(() => checks.value.some((a) => a.id === repot.value))
 /** The row of the list that was tapped to come here was there a moment ago. */
@@ -102,8 +104,8 @@ const { wrong, send: add } = useSend(async () => {
     <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :aria-disabled="early || undefined" @click="undo(repot)">{{ t.undo }}</Link></Row>
     <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link :aria-disabled="early || undefined" @click="moved">{{ t.repotted }}</Link></Row>
     <Care :plant="plant" />
-    <Group v-if="checks.length" :title="t.lastChecks">
-      <div class="facts checks"><Fact v-for="a in checks.slice(0, 6)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
+    <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">
+      <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
     </Group>
   </div>
 </template>

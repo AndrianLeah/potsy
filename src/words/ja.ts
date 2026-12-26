@@ -78,6 +78,7 @@ export default {
   thanks: "完了です。ありがとう",
   wait: "わかりました。待ちましょう",
   lastChecks: "最近の記録",
+  showMore: "もっと見る",
   checkOn: (day: string, how: string) => (how === "near" ? `${day}チェック` : `${day}にチェック`),
   potIs: { small: "小さい鉢", medium: "中くらいの鉢", large: "大きい鉢", bed: "花壇・プランター", ground: "地植え" },
   allDone: "全部終わりました。また明日",

@@ -81,6 +81,7 @@ export default {
   thanks: "Gotowe, dzięki",
   wait: "Dobrze, poczekamy",
   lastChecks: "Ostatnie kontrole",
+  showMore: "Pokaż więcej",
   checkOn: (day: string, how: string) => (how === "week" ? `Do sprawdzenia: ${day}` : `Do sprawdzenia ${day}`),
   potIs: { small: "mała doniczka", medium: "średnia doniczka", large: "duża doniczka", bed: "skrzynia lub grządka", ground: "w gruncie" },
   allDone: "Wszystko zrobione, do jutra",

@@ -8,6 +8,7 @@ import { useSend } from "../store/send.ts"
 import { t } from "../words/index.ts"
 import Button from "./Button.vue"
 import Group from "./Group.vue"
+import Link from "./Link.vue"
 import Option from "./Option.vue"
 import Search from "./Search.vue"
 import Sheet from "./Sheet.vue"
@@ -18,6 +19,8 @@ import Types from "./Types.vue"
 const { type, guesses, photo } = defineProps<{ type: Plant["type"]; guesses?: Match[]; photo?: string | null }>()
 defineEmits<{ close: []; match: [plant: Match]; type: [type: Plant["type"]] }>()
 const text = ref(""), seen = ref<Match[]>()
+/** The types are many: they open at a tap, or at once where there is nothing better to choose from. */
+const open = ref(!guesses?.length && !photo)
 const { wrong, busy, send: look } = useSend(async () => { seen.value = (await lookAt(photo!)).guesses })
 </script>
 
@@ -33,7 +36,8 @@ const { wrong, busy, send: look } = useSend(async () => { seen.value = (await lo
       <p v-else-if="seen" role="status">{{ t.dontKnow }}</p>
       <Button v-else-if="photo" type="button" second :busy="busy" @click="look">{{ t.askPhoto }}</Button>
       <p v-if="wrong" role="alert">{{ wrong }}</p>
-      <Group :title="t.orType"><Types :type="type" @choose="$emit('type', $event)" /></Group>
+      <Group v-if="open" :title="t.orType"><Types :type="type" @choose="$emit('type', $event)" /></Group>
+      <Link v-else type="button" @click="open = true">{{ t.orType }}</Link>
     </template>
   </Sheet>
 </template>

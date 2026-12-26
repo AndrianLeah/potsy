@@ -78,6 +78,7 @@ export default {
   thanks: "好了，谢谢",
   wait: "好的，再等等",
   lastChecks: "最近的检查",
+  showMore: "显示更多",
   checkOn: (day: string) => `${day}检查`,
   potIs: { small: "小盆", medium: "中盆", large: "大盆", bed: "花坛或种植箱", ground: "地栽" },
   allDone: "全部完成，明天见",

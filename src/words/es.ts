@@ -81,6 +81,7 @@ export default {
   thanks: "Hecho, gracias",
   wait: "Vale, esperamos",
   lastChecks: "Últimos controles",
+  showMore: "Mostrar más",
   checkOn: (day: string, how: string) => (how === "near" ? `Revisar ${day}` : `Revisar el ${day}`),
   potIs: { small: "maceta pequeña", medium: "maceta mediana", large: "maceta grande", bed: "bancal o jardinera", ground: "en tierra" },
   allDone: "Todo listo, hasta mañana",

@@ -67,6 +67,8 @@ test("the unit of the bills of each country is there first: seven is hard water 
 })
 
 test("what cannot be is refused, and an empty field takes it away", async () => {
+  // the answer to the last one is written in the field: only then another can be typed
+  await expect.poll(known).toBe(9.8); await expect.poll(() => button(elena, "Salva").count()).toBe(0)
   for (const wrong of ["dura", "900", "-3", "1,2,3"]) {
     await field(elena).fill(wrong); await button(elena, "Salva").click()
     await elena.getByRole("alert").getByText("Scrivi solo il numero. Se è molto alto, controlla l'unità.").waitFor()
