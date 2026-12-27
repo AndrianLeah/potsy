@@ -11,6 +11,7 @@ import { pinRoutes } from "./pin.ts"
 import { pushRoutes } from "./push.ts"
 import { recogniseRoutes } from "./recognise.ts"
 import { syncRoutes } from "./sync.ts"
+import { look } from "./version.ts"
 import { refresh, weatherRoutes } from "./weather.ts"
 
 /** A route that ends with "/" takes the rest of the address. */
@@ -64,5 +65,6 @@ export default {
     await warn(env, event.scheduledTime)
     await tidy(env, event.scheduledTime)
     await copy(env, event.scheduledTime)
+    await look(env, event.scheduledTime)
   },
 } satisfies ExportedHandler<Env>

@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib"
 import vue from "@vitejs/plugin-vue"
 import { defineConfig, type Plugin } from "vite"
 import { cut, words } from "./catalogue/parts.ts"
+import { version } from "./package.json"
 
 /** Almost every plant, in small files that the app fetches while searching. They are not kept on the phone with the app. */
 function species(): Plugin {
@@ -49,4 +50,4 @@ function offline(): Plugin {
   }
 }
 
-export default defineConfig({ plugins: [vue(), species(), offline()], build: { target: "es2022", assetsInlineLimit: 0 } })
+export default defineConfig({ define: { __MINE__: JSON.stringify(version) }, plugins: [vue(), species(), offline()], build: { target: "es2022", assetsInlineLimit: 0 } })

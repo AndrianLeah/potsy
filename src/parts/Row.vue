@@ -5,14 +5,14 @@ import type { IconName } from "./icons.ts"
 import { shown } from "../wide.ts"
 import Icon from "./Icon.vue"
 
-const { to } = defineProps<{ icon?: IconName; /** For a person: the first letter of the name in place of an icon. */ letter?: string; title: string; detail?: string; /** Where a tap leads. */ to?: string; /** A tap chooses it. */ button?: boolean }>()
+const { to } = defineProps<{ icon?: IconName; /** For a person: the first letter of the name in place of an icon. */ letter?: string; title: string; detail?: string; /** Where a tap leads: a page of the app, or one of a website. */ to?: string; href?: string; /** A tap chooses it. */ button?: boolean }>()
 /** Its page is open beside the list, or one that belongs to it. */
 const open = computed(() => to !== undefined && (shown.value === to || shown.value.startsWith(`${to}/`)))
 </script>
 
 <template>
   <div class="row" :class="{ shown: open }">
-    <component :is="to ? RouterLink : button ? 'button' : 'div'" :to="to" :type="button ? 'button' : undefined" class="open">
+    <component :is="to ? RouterLink : href ? 'a' : button ? 'button' : 'div'" v-bind="to ? { to } : href ? { href, target: '_blank', rel: 'noopener' } : button ? { type: 'button' } : {}" class="open">
       <slot name="picture"><span class="tile"><Icon v-if="icon" :name="icon" /><b v-else>{{ letter }}</b></span></slot>
       <span class="words"><b>{{ title }}</b><span v-if="detail">{{ detail }}</span></span>
     </component>

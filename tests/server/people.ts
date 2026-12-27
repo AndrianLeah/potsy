@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers"
 import { expect } from "vitest"
 import { call } from "./call.ts"
 
@@ -14,10 +15,11 @@ export function cookieOf(r: Response): string {
 export async function me(cookie: string): Promise<unknown> {
   return (await call("/api/me", { headers: { cookie } })).json()
 }
-/** Elena creates the home. */
-export async function home(): Promise<string> {
+/** Elena creates the home. Its server does not look for a newer version, unless the test is about that: every other one counts what is asked of the world. */
+export async function home({ looks = false } = {}): Promise<string> {
   const r = await post("/api/home", { setup: SETUP, name: "Elena", device: "Android" })
   expect(r.status).toBe(200)
+  if (!looks) await env.DB.prepare("UPDATE home SET newest_at = ?").bind(Date.parse("2100-01-01")).run()
   return cookieOf(r)
 }
 export async function invite(cookie: string, name = "Bruno", role = "adult"): Promise<string> {

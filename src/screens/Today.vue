@@ -28,6 +28,7 @@ import { change, heard } from "../store/sync.ts"
 import { heat, inCold, left, list, type Listed, looks, night, soon, spared, today, total } from "../store/today.ts"
 import { openOf, tell, toAsk, triedText } from "../store/trouble.ts"
 import { again } from "../taps.ts"
+import { close, news as version, UPDATE } from "../store/version.ts"
 import { bare, first, listed, said } from "../when.ts"
 import { lang, t } from "../words/index.ts"
 
@@ -111,6 +112,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
         <Row v-for="{ plant, is } in toAsk" :key="plant.id" icon="help" :title="t.isBetter(plant.name)" :detail="t.pair(t.symptoms[is.symptom], triedText(is))" :to="`/today/${plant.id}/help`"><Link @click="mended(plant.id, 'same')">{{ t.same }}</Link><Link @click="mended(plant.id, 'better')">{{ t.better }}</Link></Row>
         <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>
         <Row v-if="copyStopped" icon="save" :title="t.copyStopped" :detail="t.copyStoppedAbout" to="/settings" />
+        <Row v-if="version" icon="save" :title="t.newVersion(version)" :detail="t.newVersionAbout" :href="UPDATE"><Link @click="close">{{ t.close }}</Link></Row>
       </div>
     </div>
     <div class="half">

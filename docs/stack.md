@@ -58,6 +58,7 @@ Counted for 3 people, 25 plants, 30 answers a day, the app opened 10 times a day
 | Pl@ntNet | 500 photos a day | 25 on the first day, then a few a month | 5% once | Search by name instead |
 | Web push | no published limit | 3 to 6 a day | – | – |
 | GitHub | 500 changes an hour | 1 a night | 0.2% | The copy is made the night after |
+| The website of Potsy | no published limit | 2 a day | – | Nobody hears of a new version, until it answers |
 
 One photo database fills in about 3 years; adding the next is part of a normal update.
 
@@ -94,6 +95,7 @@ To take the data elsewhere: the text and photos open with any program, and one c
 | GitHub | Everything, in a private repository |
 | Open-Meteo | The town, rounded to about 1 km; no names |
 | Pl@ntNet | The photo, with its hidden position and date removed; no names |
+| The website of Potsy, on GitHub | That some server asks for the number of the newest version, twice a day; nothing of the home |
 | Apple, Google | That a reminder arrived; its text is encrypted |
 
 The owner types the keys straight into Cloudflare. They are never in the code, the repository or a chat.
