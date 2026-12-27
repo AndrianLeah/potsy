@@ -8,6 +8,7 @@ import Away from "./screens/Away.vue"
 import Bin from "./screens/Bin.vue"
 import Enter from "./screens/Enter.vue"
 import Family from "./screens/Family.vue"
+import Growth from "./screens/Growth.vue"
 import Home from "./screens/Home.vue"
 import Install from "./screens/Install.vue"
 import Join from "./screens/Join.vue"
@@ -51,10 +52,12 @@ export const router = createRouter({
     { path: "/today/:id", component: Plant, props: true, meta: today },
     { path: "/today/:id/help", component: Trouble, props: true, meta: today },
     { path: "/today/:id/year", component: Year, props: true, meta: today },
+    { path: "/today/:id/photos", component: Growth, props: true, meta: today },
     { path: "/plants", component: Plants, meta: plants },
     { path: "/plant/:id", component: Plant, props: true, meta: plants },
     { path: "/plant/:id/help", component: Trouble, props: true, meta: plants },
     { path: "/plant/:id/year", component: Year, props: true, meta: plants },
+    { path: "/plant/:id/photos", component: Growth, props: true, meta: plants },
     { path: "/plant/:id/edit", component: PlantForm, meta: { ...plants, form: true } },
     { path: "/bin", component: Bin, meta: plants },
     { path: "/add", component: Add, meta: adding },

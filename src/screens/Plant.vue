@@ -20,11 +20,11 @@ import Spots from "../parts/Spots.vue"
 import Ways from "../parts/Ways.vue"
 import { isCrop, overText } from "../store/garden.ts"
 import { type Done, useDone } from "../store/done.ts"
-import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, placeOf, when } from "../store/home.ts"
+import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, photosOf, placeOf, when } from "../store/home.ts"
+import { shot } from "../store/growth.ts"
 import { house, seen } from "../store/house.ts"
 import { unhappy } from "../store/light.ts"
 import { nextJob } from "../store/month.ts"
-import { give, keepPhoto } from "../store/photos.ts"
 import { useSend } from "../store/send.ts"
 import { change } from "../store/sync.ts"
 import { repotOf } from "../store/repot.ts"
@@ -90,9 +90,7 @@ const early = justChanged(() => said.value && last.value!.id, !!(history.state a
 
 let files: File[] = []
 const { wrong, send: add } = useSend(async () => {
-  const photo = await keepPhoto(files[0]!)
-  give([{ id: photo, plant: id }])
-  await change({ table: "plant", id, set: { photo } })
+  await change(...(await shot(plant.value!, files[0]!)).is)
 })
 </script>
 
@@ -122,6 +120,7 @@ const { wrong, send: add } = useSend(async () => {
       <Row v-if="dark" button icon="today" :title="t.causes[dark.much ? 'sun' : 'light'][0]!" :detail="dark.better ? t.spots.better(dark.better.name) : t.spots.wants(t.lights[dark.light])" @click="asked = 'light'" />
       <Ways v-if="!plant.ended" :plant="plant" />
       <Row v-if="nextJob(plant)" icon="month" :title="t.year.title" :detail="nextJob(plant)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/year`" />
+      <Row v-if="photosOf(id).length" icon="pictures" :title="t.growth.title" :detail="t.growth.count(photosOf(id).length)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/photos`" />
       <Row v-if="!plant.ended" icon="help" :title="trouble ? t.symptoms[trouble.symptom] : t.wrong" :detail="trouble ? triedText(trouble) : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
       <Care :plant="plant" @light="asked = 'light'" />
       <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">

@@ -72,7 +72,7 @@ export function finish(taken: string[], watered?: number): Change[] {
     { table: "plant", id: p.id, add: true, set: { name: names[i]!, type: p.type, species: p.species, wild: p.wild, place: adding.place || null, pot: adding.pot, photo: p.photo } },
     ...(watered === undefined ? [] : [{ table: "answer", id: crypto.randomUUID(), add: true, set: { plant: p.id, kind: "watered", at: watered } } satisfies Change]),
   ])
-  give(adding.plants.flatMap((p) => (p.photo ? [{ id: p.photo, plant: p.id }] : [])))
+  out.push(...give(adding.plants.flatMap((p) => (p.photo ? [{ id: p.photo, plant: p.id }] : []))))
   // from here on what their photos say goes to the home, also while these changes are still being written
   adding.later = [...adding.later.filter((l) => !adding.plants.some((p) => p.id === l.id)), ...adding.plants.filter(unasked).map(({ id, photo }) => ({ id, photo }))]
   return out

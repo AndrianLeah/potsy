@@ -3,6 +3,7 @@
 import { computed, ref } from "vue"
 import type { Plant } from "../../shared/types.ts"
 import Bar from "../parts/Bar.vue"
+import Camera from "../parts/Camera.vue"
 import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
@@ -10,17 +11,24 @@ import Repot from "../parts/Repot.vue"
 import Round from "../parts/Round.vue"
 import Row from "../parts/Row.vue"
 import { type Done, useDone } from "../store/done.ts"
+import { shot } from "../store/growth.ts"
 import { when } from "../store/home.ts"
 import { misplaced } from "../store/light.ts"
-import { cleaned, due, monthName, names, pruned } from "../store/month.ts"
+import { cleaned, due, monthName, names, pruned, unseen } from "../store/month.ts"
 import { toLook } from "../store/round.ts"
+import { useSend } from "../store/send.ts"
 import { bare } from "../when.ts"
 import { t } from "../words/index.ts"
 
-const { done, early, tell, undo } = useDone<Done & { plant?: Plant }>(), asked = ref<Plant>(), whole = ref(false)
-const pots = computed(() => done.value.filter((d) => d.icon === "pot")), cuts = computed(() => done.value.filter((d) => d.icon === "cut")), leaves = computed(() => done.value.filter((d) => d.icon === "leaf"))
-const empty = computed(() => !done.value.length && !due.repot.value.length && !due.prune.value.length && !due.clean.value.length && !toLook.value)
+const { done, early, tell, undo } = useDone<Done & { plant?: Plant }>(), asked = ref<Plant>(), whole = ref(false), every = ref(false)
+const pots = computed(() => done.value.filter((d) => d.icon === "pot")), cuts = computed(() => done.value.filter((d) => d.icon === "cut")), leaves = computed(() => done.value.filter((d) => d.icon === "leaf")), shots = computed(() => done.value.filter((d) => d.icon === "pictures"))
+const empty = computed(() => !done.value.length && !due.repot.value.length && !due.prune.value.length && !due.clean.value.length && !unseen.value.length && !toLook.value)
 function repotted(is: Done): void { const plant = asked.value!; asked.value = undefined; tell({ ...is, plant }) }
+/** Whose photo is being taken. */
+const camera = ref<InstanceType<typeof Camera>>()
+let of: Plant | undefined, files: File[] = []
+function take(plant: Plant): void { if (early.value || busy.value) return; of = plant; camera.value!.open() }
+const { wrong, busy, send: keep } = useSend(async () => { const plant = of!, is = await shot(plant, files[0]!); tell({ ...is, plant }, true) })
 </script>
 
 <template>
@@ -44,6 +52,12 @@ function repotted(is: Done): void { const plant = asked.value!; asked.value = un
       </Group>
     </div>
     <div class="half">
+      <Group v-if="unseen.length || shots.length" :title="t.month.photos" :action="!every && unseen.length > 4 ? t.showMore : undefined" @action="every = true">
+        <p v-if="wrong" role="alert">{{ wrong }}</p>
+        <Row v-for="d in shots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.is[0]!.id" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
+        <Row v-for="p in unseen.slice(0, every || unseen.length < 5 ? undefined : 3)" :key="p.id" :title="p.name"><template #picture><Photo :id="p.photo" /></template><Link :aria-disabled="early || busy || undefined" :aria-label="t.pair(t.month.take, p.name)" @click="take(p)">{{ t.month.take }}</Link></Row>
+        <Camera ref="camera" from="camera" @photos="files = $event; keep()" />
+      </Group>
       <Group v-if="misplaced.length" :title="t.spots.group">
         <Row v-for="u in misplaced" :key="u.plant.id" :title="u.plant.name" :detail="t.spots.better(u.better!.name)" :to="`/plant/${u.plant.id}`"><template #picture><Photo :id="u.plant.photo" /></template></Row>
       </Group>

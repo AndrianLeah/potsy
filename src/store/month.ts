@@ -1,13 +1,14 @@
 // What there is to do through the year for the plants of the home, and what of it is due now.
 import { computed } from "vue"
 import { careOf, monthsAt } from "../../shared/care.ts"
+import { isoDay } from "../../shared/day.ts"
 import { AGAIN, type Cut, DUSTY, jobsOf, turnOf, type Way } from "../../shared/jobs.ts"
 import { SPRING } from "../../shared/repot.ts"
 import type { Answer, Plant } from "../../shared/types.ts"
 import { first, inside, listed, said } from "../when.ts"
 import { lang, t } from "../words/index.ts"
 import { type Done, say } from "./done.ts"
-import { answers, home, placeOf, plants, sky, when } from "./home.ts"
+import { answers, home, photosOf, placeOf, plants, sky, when } from "./home.ts"
 import { misplaced } from "./light.ts"
 import { repotOf } from "./repot.ts"
 import { today } from "./today.ts"
@@ -54,8 +55,11 @@ export const names = (of: readonly { plant: Plant }[]): string => listed(lang, [
 export const summary = computed(() => {
   const what = (["repot", "prune", "clean"] as const).filter((k) => due[k].value.length).map((k) => TITLES[k]())
   if (misplaced.value.length) what.push(t.spots.group)
+  if (!what.length && unseen.value.length) what.push(t.month.photos)
   return what.length ? what.reduce((a, b) => t.pair(a, inside(lang, b))) : t.month.nothing
 })
+/** Those without a photo since the month began: one a month shows how they grow. */
+export const unseen = computed(() => { const { clock } = sky.value, month = isoDay(today.value).slice(0, 7); return plants.value.filter((p) => { const last = photosOf(p.id)[0]; return !last || isoDay(clock.day(last.at)).slice(0, 7) !== month }) })
 /** For how many days something new stands on Today. */
 const NEWS = 10
 /** "Repotting: Calathea. Pruning: Rose and Hydrangea." */
@@ -64,4 +68,4 @@ export const news = computed(() => {
   return said(...fresh.map(([title, of]) => t.feedFor(title, names(of))))
 })
 /** "December". */
-export const monthName = computed(() => { const m = Number(new Date(today.value * 86_400_000).getUTCMonth()) + 1; return first(when.during([m, m])) })
+export const monthName = computed(() => { const m = Number(isoDay(today.value).slice(5, 7)); return first(when.during([m, m])) })

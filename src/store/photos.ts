@@ -1,5 +1,7 @@
 // Photos on the phone: made small here, kept in the browser's own cache, sent when there is a network.
+import type { Change } from "../../shared/types.ts"
 import { shrink } from "../photo.ts"
+import { photosOf } from "./home.ts"
 import { house, record } from "./house.ts"
 import { api } from "./session.ts"
 
@@ -30,14 +32,23 @@ export async function keepPhoto(file: Blob): Promise<string> {
   for (const [size, blob] of [[false, full], [true, small]] as const) { made.set(path(id, size), blob); await keep(path(id, size), blob) }
   return id
 }
-/** This photo now belongs to a plant, and may leave. */
-export function give(photos: { id: string; plant: string }[]): void {
-  if (photos.length) setToSend([...toSend(), ...photos.map((p) => ({ ...p, at: Date.now() }))])
+/** These photos now belong to a plant, and may leave. Returns what tells everyone, to be noted together with the plant itself. */
+export function give(photos: { id: string; plant: string }[]): Change[] {
+  const at = Date.now()
+  if (photos.length) setToSend([...toSend(), ...photos.map((p) => ({ ...p, at }))])
+  return photos.map(({ id, plant }) => ({ table: "answer", id, add: true, set: { plant, kind: "photo", at } }))
+}
+/** Takes one away from its plant, which shows the one before again. */
+export function without(plant: string, id: string): Change[] {
+  const before = photosOf(plant).find((a) => a.id !== id)
+  return [{ table: "answer", id, set: { undone: 1 } }, ...(house.plant.get(plant)?.photo === id ? [{ table: "plant" as const, id: plant, set: { photo: before?.id ?? null } }] : [])]
 }
 
 /** Sends what waits, one at a time. Without a network it stays for the next exchange. */
 export async function sendPhotos(): Promise<void> {
   for (const { id, plant, at } of toSend()) {
+    // taken away before it left
+    if (house.answer.get(id)?.undone) { setToSend(toSend().filter((w) => w.id !== id)); await discard(id); continue }
     const both = await Promise.all([bytes(id, true), bytes(id, false)]).catch(() => null)
     if (!both) continue
     const [small, full] = both
@@ -45,8 +56,8 @@ export async function sendPhotos(): Promise<void> {
       const form = new FormData()
       form.append("plant", plant); form.append("at", String(at)); form.append("small", small); form.append("full", full)
       try { await api("PUT", `photo/${id}`, form) } catch (e) { if (!["photo", "broken"].includes((e as Error).message)) throw e }
-    // the phone threw it away to make room: the plant goes back to having none, and asks for one
-    } else if (house.plant.get(plant)?.photo === id) await record([{ table: "plant", id: plant, set: { photo: null } }])
+    // the phone threw it away to make room: the plant goes back to the one before
+    } else await record(without(plant, id))
     setToSend(toSend().filter((w) => w.id !== id))
     made.delete(path(id, true)); made.delete(path(id, false))
   }

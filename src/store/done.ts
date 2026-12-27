@@ -16,7 +16,8 @@ export function say(plant: string, kind: Answer["kind"], note?: string, at = Dat
 
 export function useDone<T extends Done = Done>() {
   const done = shallowRef<T[]>([]), early = justChanged(() => done.value.length)
-  function tell(d: T): void { if (early.value) return; buzz(12); done.value = [...done.value, d]; void change(...d.is) }
+  /** `sure`: it is not the tap itself, but what came of it. */
+  function tell(d: T, sure = false): void { if (early.value && !sure) return; buzz(12); done.value = [...done.value, d]; void change(...d.is) }
   function undo(d: T): void { if (early.value) return; buzz(6); done.value = done.value.filter((x) => x.key !== d.key); void change(...d.back) }
   return { done, early, tell, undo }
 }
