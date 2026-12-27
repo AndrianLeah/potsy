@@ -1,4 +1,4 @@
-/** Names and shapes of design/mockup/system.py, on a 24 x 24 grid: "s" is a line, "f" is filled, "k" a line filled with the tile's colour. A part that moves has a name and the point it turns around. */
+/** The icons, on a 24 x 24 grid; the mockup (design/mockup) reads them from here: "s" is a line, "f" is filled, "k" a line filled with the tile's colour. A part that moves has a name and the point it turns around. */
 export const ICONS = {
   today: [["f", "M12 7.6 C14.4 7.6 16.4 9.6 16.4 12 C16.4 14.4 14.4 16.4 12 16.4 C9.6 16.4 7.6 14.4 7.6 12 C7.6 9.6 9.6 7.6 12 7.6 Z", "a"], ["s", "M12 1.8 L12 4.2 M12 19.8 L12 22.2 M1.8 12 L4.2 12 M19.8 12 L22.2 12 M4.8 4.8 L6.4 6.4 M17.6 17.6 L19.2 19.2 M4.8 19.2 L6.4 17.6 M17.6 6.4 L19.2 4.8", "b"]],
   cold: [["s", "M12 2.5 L12 21.5 M3.8 7.2 L20.2 16.8 M20.2 7.2 L3.8 16.8 M9.4 4.4 L12 6.6 L14.6 4.4 M9.4 19.6 L12 17.4 L14.6 19.6"]],

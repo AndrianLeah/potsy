@@ -44,7 +44,7 @@ A step's detailed plan is written when the step starts, since each one teaches s
 - Commits and pull requests carry no assistant's name.
 - One answer is one tap, visible within 100 ms and saved before its animation starts. It never waits for the network.
 - Today opens in less than 1 second on an installed phone, offline too. The app's own code stays under 150 KB compressed.
-- Colours, sizes, text styles, icons and components have the names and values of the mockup; since step 4 the text is lighter and the lists are quieter than there (`src/style.css`), and the mockup follows once the owner is happy with it. No tap target under 44 px. Text contrast at least 4.5.
+- Colours, sizes, text styles, icons and components have the same names and values in the app and in the mockup, which is drawn from the app (`design/mockup/app.ts`) and refreshed at the end of a step. No tap target under 44 px. Text contrast at least 4.5.
 - Distances are only 4, 8, 12, 16 and 24, by their names. Between two things of a screen: none between a title and its line, 8 after what goes back, 12 between things alike, 24 before a new part. Sizes are multiples of 4, and there is one corner. The tests refuse anything else.
 - Every screen also works on its side: from 640 px of width the bar stands at the left, from 720 px the page has two halves (`half` in the screens, the rules in `src/style.css`). `tests/app/wide.test.ts` and the language test check it.
 - Animations: under 0.7 s, once, only after a tap; none with reduced motion or when turned off in the settings.

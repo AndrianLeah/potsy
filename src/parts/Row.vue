@@ -39,7 +39,8 @@ const open = computed(() => to !== undefined && (shown.value === to || shown.val
 /* an icon among icons stands on the margin of the page */
 .row:has(.tile):not(:has(~ .row .photo)) .tile { justify-items: start; }
 .tile b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--act2); font: var(--strong); color: var(--onAct2); }
-.words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* no word alone on the last line */
+.words { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .words b { display: block; font: var(--name); }
 .words span { display: block; font: var(--small); color: var(--ink2); }
 </style>

@@ -1,4 +1,4 @@
-/* Names and values of design/mockup/system.py. */
+/* The colours, sizes and text styles of the app: the mockup (design/mockup) reads them from here. */
 @font-face { font-family: App; src: url("./font/flex.woff2") format("woff2"); font-weight: 400 700; font-display: block; }
 
 :root {

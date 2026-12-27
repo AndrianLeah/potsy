@@ -5,7 +5,7 @@ An app that helps a family care for its plants: it says which ones to check toda
 - [docs/plan.md](docs/plan.md): what gets built, in which order, and why
 - [docs/stack.md](docs/stack.md): the pieces, the free limits, sign-in, copies
 - [docs/prediction.md](docs/prediction.md): how the app decides when a plant is due
-- [design/mockup/](design/mockup/): every screen, in FigCraft
+- [design/mockup/](design/mockup/): every screen, in FigCraft, drawn from the app itself. To refresh it: `npx vite build`, `node design/mockup/app.ts DIR`, `python design/mockup/screens.py DIR`, then copy `DIR/mockup.figcraft` here
 
 ## Work on it
 
