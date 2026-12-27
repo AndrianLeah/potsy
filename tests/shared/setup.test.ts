@@ -1,21 +1,21 @@
+import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
 import { type Shell, setup } from "../../scripts/setup.ts"
 
 const CONFIG = `{
   "name": "potsy",
-  // kept as it is
   "d1_databases": [
-    { "binding": "DB", "database_name": "potsy", "database_id": "local", "migrations_dir": "migrations" },
-    { "binding": "PHOTOS", "database_name": "potsy-photos", "database_id": "local-photos", "migrations_dir": "migrations-photos" }
+    { "binding": "DB", "database_name": "potsy", "migrations_dir": "migrations" },
+    { "binding": "PHOTOS", "database_name": "potsy-photos", "migrations_dir": "migrations-photos" }
   ]
 }`
 const ID = { potsy: "11111111-1111-4111-8111-111111111111", "potsy-photos": "22222222-2222-4222-8222-222222222222" } as Record<string, string>
 
 /** Cloudflare, played here: what exists on it, and what it was told. */
-function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string[]; homes?: number; config?: string; local?: string; broken?: string; repo?: "private" | "public" | "closed" } = {}) {
+function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string[]; homes?: number; builds?: boolean; local?: string; broken?: string; repo?: "private" | "public" | "closed" } = {}) {
   const databases = [...(has.databases ?? [])], secrets: Record<string, string> = Object.fromEntries((has.secrets ?? []).map((s) => [s, "from before"]))
   const did: string[] = [], said: string[] = []
-  let config = has.config ?? CONFIG, signedIn = has.signedIn ?? true
+  let signedIn = has.signedIn ?? true
   const shell: Shell = {
     async run(line, input) {
       const what = line.join(" ")
@@ -31,23 +31,23 @@ function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string
       if (what.startsWith("wrangler d1 execute")) return { ok: true, out: `[{"results":[{"homes":${has.homes ?? 0}}],"success":true}]` }
       return { ok: true, out: "" }
     },
-    config: { read: () => config, write: (text) => { config = text } },
+    config: () => CONFIG,
+    builds: has.builds ?? false,
     local: () => has.local ?? "SETUP_CODE=for-this-pc-only\nPLANTNET_KEY=a-key-for-the-tests\n",
     alive: async () => true,
     repo: async (name, key) => (name === "someone/copies" && key === "github_pat_123" ? has.repo ?? "private" : "closed"),
     say: (text) => { said.push(text) },
   }
-  return { shell, did, said, secrets, config: () => config, databases }
+  return { shell, did, said, secrets, databases }
 }
 
 test("the first time it makes everything, in the order that works", async () => {
   const c = cloud({ signedIn: false })
   await setup(c.shell)
   expect(c.did).toEqual([
-    "wrangler whoami --json", "wrangler login", "vite build", "wrangler d1 list --json", "wrangler d1 create potsy", "wrangler d1 create potsy-photos", "wrangler d1 list --json",
+    "wrangler whoami --json", "wrangler login", "vite build", "wrangler d1 list --json", "wrangler d1 create potsy", "wrangler d1 create potsy-photos",
     "wrangler d1 migrations apply DB --remote", "wrangler d1 migrations apply PHOTOS --remote", "wrangler deploy", "wrangler secret list --format json", "wrangler d1 execute DB --remote --json --command SELECT count(*) AS homes FROM home", "wrangler secret bulk",
   ])
-  expect(c.config()).toBe(CONFIG.replace('"local"', `"${ID.potsy}"`).replace('"local-photos"', `"${ID["potsy-photos"]}"`))
   expect(Object.keys(c.secrets).sort()).toEqual(["PLANTNET_KEY", "SETUP_CODE", "VAPID_PRIVATE", "VAPID_PUBLIC"])
   expect(c.secrets.PLANTNET_KEY).toBe("a-key-for-the-tests")
   expect(c.secrets.SETUP_CODE).toMatch(/^[a-z2-9]{4}(-[a-z2-9]{4}){3}$/)
@@ -63,13 +63,11 @@ test("no key is ever shown or put in a command", async () => {
 })
 
 test("run again with people at home, it updates and changes no key", async () => {
-  const mine = CONFIG.replace('"local"', `"${ID.potsy}"`).replace('"local-photos"', `"${ID["potsy-photos"]}"`)
-  const c = cloud({ databases: ["potsy", "potsy-photos"], secrets: ["SETUP_CODE", "VAPID_PUBLIC", "VAPID_PRIVATE", "PLANTNET_KEY"], homes: 1, config: mine })
+  const c = cloud({ databases: ["potsy", "potsy-photos"], secrets: ["SETUP_CODE", "VAPID_PUBLIC", "VAPID_PRIVATE", "PLANTNET_KEY"], homes: 1 })
   await setup(c.shell)
   expect(c.did.filter((d) => /create|login|bulk/.test(d))).toEqual([])
   expect(c.did).toContain("wrangler deploy")
   expect(Object.values(c.secrets)).toEqual(Array(4).fill("from before"))
-  expect(c.config()).toBe(mine)
 })
 
 test("stopped halfway, it goes on from there: what exists is found, and a lost setup code is made anew", async () => {
@@ -121,4 +119,27 @@ test("without a repository for the copies it says so, once and only as long as t
   const c = cloud({ secrets: ["COPY_REPO", "COPY_KEY"] })
   await setup(c.shell)
   expect(c.said.join("\n")).not.toContain("COPY_REPO")
+})
+
+test("built by Cloudflare from a fork, it goes online the same way and says where its keys go", async () => {
+  const c = cloud({ builds: true, local: "" })
+  await setup(c.shell)
+  expect(c.databases).toEqual(["potsy", "potsy-photos"])
+  const said = c.said.join("\n")
+  expect(said).toContain(c.secrets.SETUP_CODE)
+  expect(said).toContain("Variables and Secrets")
+  // there is no such file, nor a terminal to run anything in
+  expect(said).not.toMatch(/\.dev\.vars|run this again/)
+})
+
+test("a build without a sign-in stops with the reason: nobody is there to sign in", async () => {
+  const c = cloud({ builds: true, signedIn: false })
+  await expect(setup(c.shell)).rejects.toThrow(/API token/)
+  expect(c.did).toEqual(["wrangler whoami --json"])
+})
+
+test("the public file names the databases and holds no id: each installation finds its own", () => {
+  const file = readFileSync("wrangler.jsonc", "utf8")
+  expect([...file.matchAll(/"database_name": "([^"]+)"/g)].map((m) => m[1])).toEqual(["potsy", "potsy-photos"])
+  expect(file).not.toContain("database_id")
 })

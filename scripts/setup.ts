@@ -1,7 +1,7 @@
-// Puts Potsy online on the owner's Cloudflare account, and later updates it: npm run setup
+// Puts Potsy online on the owner's Cloudflare account, and later updates it: npm run setup, on a PC or as the deploy command of a fork.
 // It can be run again at any time: what is already there is found and kept, and it goes on from where it stopped.
 import { spawn } from "node:child_process"
-import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { newKeys } from "./keys.ts"
 
@@ -9,7 +9,10 @@ import { newKeys } from "./keys.ts"
 export interface Shell {
   /** Runs one of the project's tools. A secret only ever goes in as `input`: a command can be seen by other programs. */
   run(line: string[], input?: string): Promise<{ ok: boolean; out: string }>
-  config: { read(): string; write(text: string): void }
+  /** wrangler.jsonc: it names the databases and has no ids, since Wrangler finds them by name. Nothing is ever written there: a fork that changes cannot be brought up to date with one click. */
+  config(): string
+  /** Cloudflare itself runs this, after a push to the owner's fork: nobody is there to sign in, and there is no `.dev.vars`. */
+  builds: boolean
   /** `.dev.vars`, where the owner keeps the keys of this PC. */
   local(): string
   alive(url: string): Promise<boolean>
@@ -18,7 +21,7 @@ export interface Shell {
   say(text: string): void
 }
 
-const DATABASE = /("database_name": "([^"]+)", "database_id": ")([^"]*)/g
+const DATABASE = /"database_name": "([^"]+)"/g
 /** 16 letters and numbers that cannot be mistaken for one another: it is typed on a phone, once. */
 function newCode(): string {
   const from = "abcdefghjkmnpqrstuvwxyz23456789", out: string[] = []
@@ -31,18 +34,16 @@ export async function setup(shell: Shell): Promise<void> {
   const json = async <T>(line: string[]) => { const out = await must(line); return JSON.parse(out.slice(out.indexOf("["))) as T }
 
   shell.say("1/5  Cloudflare…")
-  if (!(await shell.run(["wrangler", "whoami", "--json"])).ok) await must(["wrangler", "login"])
+  if (!(await shell.run(["wrangler", "whoami", "--json"])).ok) {
+    if (shell.builds) throw new Error("This build may not enter your Cloudflare account. In the Worker's Settings, Build, choose an API token, or make a new one.")
+    await must(["wrangler", "login"])
+  }
   shell.say("2/5  Building the app…")
   await must(["vite", "build"])
 
   shell.say("3/5  The databases…")
-  const list = async () => new Map((await json<{ name: string; uuid: string }[]>(["wrangler", "d1", "list", "--json"])).map((d) => [d.name, d.uuid]))
-  let there = await list()
-  const missing = [...shell.config.read().matchAll(DATABASE)].map((m) => m[2]!).filter((name) => !there.has(name))
-  for (const name of missing) await must(["wrangler", "d1", "create", name])
-  if (missing.length) there = await list()
-  const before = shell.config.read(), after = before.replace(DATABASE, (_, start: string, name: string) => { const id = there.get(name); if (!id) throw new Error(`The database ${name} was not created.`); return start + id })
-  if (after !== before) shell.config.write(after)
+  const there = new Set((await json<{ name: string }[]>(["wrangler", "d1", "list", "--json"])).map((d) => d.name))
+  for (const [, name] of shell.config().matchAll(DATABASE)) if (!there.has(name!)) await must(["wrangler", "d1", "create", name!])
   for (const db of ["DB", "PHOTOS"]) await must(["wrangler", "d1", "migrations", "apply", db, "--remote"])
 
   shell.say("4/5  Publishing…")
@@ -65,14 +66,15 @@ export async function setup(shell: Shell): Promise<void> {
     ...(is === "private" && { COPY_REPO: repo, COPY_KEY: key }),
   }
   if (Object.keys(put).length) await must(["wrangler", "secret", "bulk"], JSON.stringify(put))
-  if (!kept.has("PLANTNET_KEY") && !names) shell.say("     Photos will not give names yet: put PLANTNET_KEY in .dev.vars and run this again.")
+  const add = (what: string) => (shell.builds ? `add ${what} on Cloudflare, in the Worker's Settings, Variables and Secrets, as secrets` : `put ${what} in .dev.vars and run this again`)
+  if (!kept.has("PLANTNET_KEY") && !names) shell.say(`     Photos will not give names yet: ${add("PLANTNET_KEY")}.`)
   if (is === "private") shell.say(`     Every night at three a backup goes to ${repo}. If there has been none yet, the first one comes within half an hour.`)
   else if (is === "public") shell.say(`     No backups: ${repo} is public, and everyone could read them. Make it private on GitHub and run this again.`)
   else if (is === "closed") shell.say(`     No backups: the key does not open ${repo}. Check COPY_REPO and COPY_KEY in .dev.vars and run this again.`)
-  else if (!(kept.has("COPY_REPO") && kept.has("COPY_KEY"))) shell.say("     There will be no backups yet: put COPY_REPO and COPY_KEY in .dev.vars and run this again. README.md says how to get them.")
+  else if (!(kept.has("COPY_REPO") && kept.has("COPY_KEY"))) shell.say(`     There will be no backups yet: ${add("COPY_REPO and COPY_KEY")}. README.md says how to get them.`)
 
   shell.say((await shell.alive(url)) ? `\nPotsy is online: ${url}` : `\nPublished, but it does not answer yet. Try in a minute: ${url}`)
-  if (code) shell.say(`\nTo make the home, open this on your phone: ${url}/new\nSetup code: ${code}\n\nThe code works once. If you lose it before, run this again for a new one.`)
+  if (code) shell.say(`\nTo make the home, open this on your phone: ${url}/new\nSetup code: ${code}\n\nThe code works once. If you lose it before, ${shell.builds ? "retry this build" : "run this again"} for a new one.`)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
@@ -87,7 +89,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       p.stdin?.end(input ?? "")
       p.on("close", (exit) => done({ ok: !exit, out: exit ? wrong || out : out }))
     }),
-    config: { read: () => readFileSync("wrangler.jsonc", "utf8"), write: (text) => writeFileSync("wrangler.jsonc", text) },
+    config: () => readFileSync("wrangler.jsonc", "utf8"),
+    builds: process.env.WORKERS_CI === "1",
     local: () => (existsSync(".dev.vars") ? readFileSync(".dev.vars", "utf8") : ""),
     async alive(url) {
       for (let i = 0; i < 10; i++) { if ((await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(5000) }).catch(() => null))?.ok) return true; await wait(2000) }
@@ -98,5 +101,5 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       return r?.ok ? (((await r.json()) as { private: boolean }).private ? "private" : "public") : "closed"
     },
     say: (text) => console.log(text),
-  }).catch((e: Error) => { console.error(`\n${e.message}\n\nNothing is lost: run npm run setup again to go on.`); process.exit(1) })
+  }).catch((e: Error) => { console.error(`\n${e.message}\n\nNothing is lost: ${process.env.WORKERS_CI ? "retry the build" : "run npm run setup again"} to go on.`); process.exit(1) })
 }
