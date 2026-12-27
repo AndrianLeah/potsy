@@ -3,7 +3,7 @@ type Layer = Record<string, unknown> & { k: string; x: number; y: number; w: num
 
 export function read(iconOf: Record<string, string>): Layer {
   const root = getComputedStyle(document.documentElement), probe = document.body.appendChild(document.createElement("i"))
-  const NAMES = ["ground", "ink", "ink2", "line", "act2", "onAct2", "act", "onAct", "water", "leaf", "bad", "bloom", "sun", "shade"], STYLES = ["title", "heading", "name", "lead", "button", "strong", "body", "small", "tab"]
+  const NAMES = ["ground", "ink", "ink2", "line", "act2", "onAct2", "act", "onAct", "water", "leaf", "bad", "bloom", "sun", "shade"], STYLES = ["big", "title", "heading", "name", "lead", "button", "strong", "body", "small", "tab"]
   const colours = new Map<string, string>(), styles = new Map<string, string>()
   for (const n of NAMES) { probe.style.color = `var(--${n})`; const c = getComputedStyle(probe).color; if (!colours.has(c)) colours.set(c, n) }
   for (const n of STYLES) { probe.style.font = `var(--${n})`; const c = getComputedStyle(probe), key = `${c.fontSize} ${c.lineHeight} ${c.fontWeight}`; if (!styles.has(key)) styles.set(key, n) }
@@ -41,12 +41,16 @@ export function read(iconOf: Record<string, string>): Layer {
     if (is(".bar")) return kind("bar", { back: !!e.querySelector("svg.icon"), action: words(e.querySelector(".do")) })
     if (is(".row")) {
       const acts = [...e.querySelectorAll(".act > *")], tile = e.querySelector(".tile"), pic = e.querySelector(".photo"), open = e.querySelector(".open")!, act = e.querySelector(".act")
-      return kind("row", { title: broken(e.querySelector(".words b")), detail: broken(e.querySelector(".words span")), icon: icon(tile), letter: tile && !icon(tile) ? words(tile) : undefined, photo: pic ? photo(pic) : undefined, line: getComputedStyle(e, "::before").content !== "none" && getComputedStyle(e, "::before").display !== "none", shown: is(".shown"), below: !!act && act.getBoundingClientRect().top >= open.getBoundingClientRect().bottom - 13, acts: acts.map((a) => ({ text: words(a), kind: a.matches(".small.second") ? "quiet" : a.matches(".small") ? "small" : "link" })) })
+      const what = open.firstElementChild!, over = rect(what), after = rect(e.querySelector(".words")!)
+      // a photo with its words below; or what can be done right after the words, which is then where the row ends
+      const card = over.y + over.h <= after.y + 1 && { ...over, icon: icon(what.matches(".tile") ? what : null), photos: (what.matches(".mosaic") ? [...what.children] : what.matches(".photo") ? [what] : []).map((p) => ({ ...rect(p), ...photo(p) })) }
+      const near = !card && !!act && getComputedStyle(act).marginLeft === "0px" && { near: true, w: rect(act).x + rect(act).w - at.x }
+      return kind("row", { ...near, card,  title: broken(e.querySelector(".words b")), detail: broken(e.querySelector(".words span")), icon: icon(tile), letter: tile && !icon(tile) ? words(tile) : undefined, photo: pic ? photo(pic) : undefined, line: getComputedStyle(e, "::before").content !== "none" && getComputedStyle(e, "::before").display !== "none", below: !card && !!act && act.getBoundingClientRect().top >= open.getBoundingClientRect().bottom - 13, acts: acts.map((a) => ({ text: words(a), kind: a.matches(".small.second") ? "quiet" : a.matches(".small") ? "small" : "link" })) })
     }
-    if (is(".fact")) return kind("fact", { label: broken(e.querySelector("span")), value: broken(e.querySelector("b")), go: is("button"), quiet: !!e.querySelector("b.open"), line: c.boxShadow !== "none" })
-    if (is("[role=switch]")) return kind("switch", { label: words(e), on: e.getAttribute("aria-checked") === "true", line: c.boxShadow !== "none" })
+    if (is(".fact")) return kind("fact", { label: broken(e.querySelector("span")), value: broken(e.querySelector("b")), go: is("button"), under: c.flexDirection === "column", quiet: !!e.querySelector("b.open"), line: c.boxShadow !== "none" })
+    if (is("[role=switch]")) return kind("switch", { label: words(e), near: /start$/.test(c.justifyContent), on: e.getAttribute("aria-checked") === "true", line: c.boxShadow !== "none" })
     if (is("label:has(> select)")) return kind("pick", { label: words(e).split("\n")[0], value: (e.querySelector("select")!.selectedOptions[0] ?? { text: "" }).text, line: c.boxShadow !== "none" })
-    if (is("section > header, dialog header")) return kind("group", { title: words(e.querySelector("h2")), action: words(e.querySelector("button")), close: icon(e.querySelector("button")) === "close" })
+    if (is("section > header, dialog header")) return kind("group", { near: /start$/.test(c.justifyContent), title: words(e.querySelector("h2")), action: words(e.querySelector("button")), close: icon(e.querySelector("button")) === "close" })
     if (is("label:has(> input)")) { const i = e.querySelector("input")!; return kind("field", { text: i.type === "date" && i.value ? i.value.split("-").reverse().join("/") : i.value || i.placeholder, empty: !i.value, icon: icon(e) }) }
     if (is("input:not([type=file])")) { const i = e as HTMLInputElement; return kind("field", { text: i.value || i.placeholder, empty: !i.value }) }
     if (is(".photo")) return kind("photo", { ...photo(e), large: is(".large"), ring: !!e.closest("[aria-current=true]") })
@@ -65,7 +69,7 @@ export function read(iconOf: Record<string, string>): Layer {
     if (is("dialog")) return [{ k: "shade", x: 0, y: 0, w: innerWidth, h: innerHeight }, { k: "sheet", ...at, in: inside } as Layer]
     const name = is("section") ? "section" : is(".facts") ? "facts" : is(".half") ? "half" : is(".page") ? "page" : is(".pin") ? "pin" : ""
     const line = / 1px 0px 0px 0px inset$/.test(c.boxShadow) ? "left" : / 0px 1px 0px 0px inset$/.test(c.boxShadow) ? "top" : null, colourful = fill && fill !== "ground"
-    return colourful || line || name ? [{ k: "box", ...at, name: name || (is(".beside") ? "beside" : "box"), fill: colourful ? fill : null, line, in: inside } as Layer] : inside
+    return colourful || line || name ? [{ k: "box", ...at, name: name || "box", fill: colourful ? fill : null, line, in: inside } as Layer] : inside
   }
   return { k: "screen", x: 0, y: 0, w: innerWidth, h: innerHeight, in: [...layers(document.getElementById("app")!), ...[...document.querySelectorAll("body > dialog[open]")].flatMap(layer)] }
 }

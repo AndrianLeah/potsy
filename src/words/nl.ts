@@ -67,6 +67,7 @@ export default {
   firstDay: "Loop door je huis en fotografeer ze een voor een. Ik zoek de namen, jij controleert ze.",
   photograph: "Planten fotograferen",
   searchMine: "Zoek in je planten",
+  allPlants: "Alle",
   noneFound: "Geen plant met deze naam",
   noPlace: "Zonder plek",
   offlineNow: "Geen netwerk",

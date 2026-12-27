@@ -33,7 +33,7 @@ A step's detailed plan is written when the step starts, since each one teaches s
 | 2 | Plants, a plant (without "Soil" and "Care"), add by name, where they are, Home, a place, first day, offline |
 | 3 | Today and its five states, "Soil" and "Why today", unlike itself, limit reached, reminders off, area (town and weather), reminder time |
 | 4 | Add from photos, names found, search, "Care", rare plant, tap water |
-| 5 | Family, settings, the four computer screens |
+| 5 | Family, settings, the computer screens |
 | 6 | Garden, holidays, something wrong |
 
 ## Rules for every step
@@ -46,7 +46,8 @@ A step's detailed plan is written when the step starts, since each one teaches s
 - Today opens in less than 1 second on an installed phone, offline too. The app's own code stays under 150 KB compressed.
 - Colours, sizes, text styles, icons and components have the same names and values in the app and in the mockup, which is drawn from the app (`design/mockup/app.ts`) and refreshed at the end of a step. No tap target under 44 px. Text contrast at least 4.5.
 - Distances are only 4, 8, 12, 16 and 24, by their names. Between two things of a screen: none between a title and its line, 8 after what goes back, 12 between things alike, 24 before a new part. Sizes are multiples of 4, and there is one corner. The tests refuse anything else.
-- Every screen also works on its side: from 640 px of width the bar stands at the left, from 720 px the page has two halves (`half` in the screens, the rules in `src/style.css`). `tests/app/wide.test.ts` and the language test check it.
+- A phone on its side (lower than 500 px): from 640 px of width the bar stands at the left, from 720 px the page has two halves (`half` in the screens). `tests/app/wide.test.ts` checks it.
+- A tablet, either way up, and a computer (720 × 500 px or more, the same sizes in `src/wide.ts` and `src/style.css`): the menu is a bar at the top. Plants and places are a grid of photos, 3, 4 or 5 in a line, over a page up to 1200 px wide (`full`, `cards`, `groups`, `rows`); a plant has its photo beside its name, its answers and its soil; everything else is one column of 560 px in the middle. `tests/app/computer.test.ts` checks it, and the language test checks every screen on the narrowest of both.
 - Animations: under 0.7 s, once, only after a tap; none with reduced motion or when turned off in the settings.
 - Every sentence exists in all 15 languages in the same change: it, en, es, pt-BR, fr, de, nl, pl, tr, ru, uk, ja, ko, zh-Hans, zh-Hant, the same as the owner's TV apps. The device's language by default, English if it is none of them, and one choice per device in Settings. The build stops if one is missing.
 - Every care value has a source and our own words. No source for pets means "unknown", never "safe". No doses, no remedies, never "edible".
@@ -131,7 +132,7 @@ Five cases the drawings do not show. Each has a test in the step that owns it.
 
 ## Checks at the end of each step
 
-1. `npm run check`: types, tests of the shared code, tests of the server on Cloudflare's own engine, then the app driven in Chrome at 390 px, 320 px and computer width.
+1. `npm run check`: types, tests of the shared code, tests of the server on Cloudflare's own engine, then the app driven in Chrome at 390 px, 320 px, tablet and computer width.
 2. Pictures of every touched screen next to the mockup: light, dark, and a language with long words and one with other letters (German, Japanese).
 3. An independent review of the whole branch, and its real findings fixed.
 4. The measures in the rules above: size, opening time, server time per request.

@@ -45,6 +45,16 @@ class System(Fig):
     # ---- components page
     def sprout(self, a, k=1, x=0, y=0): self.line(a, scaled(SPROUT[0], k, x, y), "leaf", 3*k); self.shape(a, scaled(SPROUT[1], k, x, y), "leaf"); self.shape(a, scaled(SPROUT[2], k, x, y), "act")
     def nap(self, a, k=1, x=0, y=0): self.add("vector", a, "drop", path=scaled(DROP, k, x, y), fill="water", stroke="ground", strokeWeight=2*k, strokeAlign="center"); self.line(a, scaled("M7.6 16.4 C8.7 17.5 9.6 17.5 10.6 16.4 M13.4 16.4 C14.5 17.5 15.4 17.5 16.4 16.4", k, x, y), "white", 1.7*k)
+    def little(self, a, st, k=1, dx=-14, dy=0):
+        """The little pot, with its corner at -dx, -dy of the drawing."""
+        top = [50, 40, 32, 24, 18, 14][st]; at = lambda d: scaled(d, k, dx*k, dy*k); dot = lambda x, y, r, col: self.dot(a, (x+dx)*k, (y+dy)*k, r*k, col)
+        self.line(a, at(f"M31 58 C31 52 30 46 31 {top}"), "leaf", 3.6*k)
+        for n, d, col in ((1, "M31 50 C20 51 14 45 13 36 C24 35 31 41 31 50 Z", "leaf"), (2, "M30 42 C30 32 37 27 48 27 C49 37 41 43 30 42 Z", "act"), (3, "M31 31 C22 31 17 26 17 18 C26 18 31 23 31 31 Z", "act")):
+            if st >= n: self.shape(a, at(d), col)
+        if st == 5:
+            for px, py in ((31, 5.5), (38, 10.6), (35.4, 18.6), (26.6, 18.6), (24, 10.6)): dot(px, py, 5, "bloom")
+            dot(31, 12.8, 4.4, "sun")
+        self.shape(a, at("M14 57 L48 57 L45.4 76.6 C45 79.2 43 81 40.5 81 L21.5 81 C19 81 17 79.2 16.6 76.6 Z"), "pot"); dot(25.5, 67, 1.9, "potInk"); dot(36.5, 67, 1.9, "potInk"); self.line(a, at("M28.2 71.2 C30 73 32 73 33.8 71.2"), "potInk", 1.7*k)
     def components(self):
         c = self.c; y = 0
         for t, tone in enumerate(("act", "ink2")):   # one component per icon and tone
@@ -61,14 +71,7 @@ class System(Fig):
         a = self.add("frame", None, "Mark/Moist", 60, y, 24, 26, clip=False); self.nap(a); c["nap"] = self.comp(a)
         items = []   # the little pot: one leaf per part of the round done, a flower at the end
         for st in range(6):
-            a = self.add("frame", None, f"Step={st}", 130+st*80, y, 34, 82, clip=False); top = [50, 40, 32, 24, 18, 14][st]; at = lambda d: scaled(d, 1, -14, 0)
-            self.line(a, at(f"M31 58 C31 52 30 46 31 {top}"), "leaf", 3.6)
-            for n, d, col in ((1, "M31 50 C20 51 14 45 13 36 C24 35 31 41 31 50 Z", "leaf"), (2, "M30 42 C30 32 37 27 48 27 C49 37 41 43 30 42 Z", "act"), (3, "M31 31 C22 31 17 26 17 18 C26 18 31 23 31 31 Z", "act")):
-                if st >= n: self.shape(a, at(d), col)
-            if st == 5:
-                for px, py in ((31, 5.5), (38, 10.6), (35.4, 18.6), (26.6, 18.6), (24, 10.6)): self.dot(a, px-14, py, 5, "bloom")
-                self.dot(a, 17, 12.8, 4.4, "sun")
-            self.shape(a, at("M14 57 L48 57 L45.4 76.6 C45 79.2 43 81 40.5 81 L21.5 81 C19 81 17 79.2 16.6 76.6 Z"), "pot"); self.dot(a, 11.5, 67, 1.9, "potInk"); self.dot(a, 22.5, 67, 1.9, "potInk"); self.line(a, at("M28.2 71.2 C30 73 32 73 33.8 71.2"), "potInk", 1.7); items.append((a, {}))
+            a = self.add("frame", None, f"Step={st}", 130+st*80, y, 34, 82, clip=False); self.little(a, st); items.append((a, {}))
         c["pot"] = self.variants("Little pot", items); self.potv = [a for a, _ in items]; y += 140
         # buttons, links, choices, switches
         items = []
@@ -95,7 +98,7 @@ class System(Fig):
         for i, (pic, end) in enumerate([("Photo", e) for e in ("None", "Link", "Two links", "Answers")]+[("Icon", e) for e in ("None", "Link", "Two links")]+[("Letter", e) for e in ("None", "Link")]):
             wide = 56 if pic == "Photo" else 36
             a = self.box(None, f"Picture={pic}, End={end}", "horizontal", 12, [12, 0, 12, 0], w=358, h="hug", cross="center", x=i % 4*400, y=y+i//4*110, minHeight=80 if pic == "Photo" else 68)
-            ln = self.rect(a, wide+12, 0, 358-wide-12, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "top"}); L = {"Divider": ln, "Chosen": self.rect(a, -12, 0, 382, 80 if pic == "Photo" else 68, "act2", 12, absolute=True, name="chosen", constraints={"horizontal": "leftRight", "vertical": "topBottom"})}
+            ln = self.rect(a, wide+12, 0, 358-wide-12, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "top"}); L = {"Divider": ln}
             pw = self.add("frame", a, "picture", 0, 0, wide, wide, clip=False)
             if pic == "Photo": L["Photo"] = self.use(pw, c["p:"], x=0, y=0); L["Watered"] = self.use(pw, c["sprout"], x=31, y=-17); L["Moist"] = self.use(pw, c["nap"], x=41, y=-10)
             elif pic == "Icon": L["Icon"] = self.use(pw, c["i:area:act"], x=0, y=5)
@@ -107,7 +110,17 @@ class System(Fig):
                 else:
                     for n in ("Other", "Action")[0 if end == "Two links" else 1:]: L[n] = self.text(b, "Fatto" if n == "Action" else "Trovati", "Strong", "act")
             items.append((a, L)); self.row[pic, end] = a
-        self.variants("Row", items, [("Title", "text"), ("Detail", "text"), ("Has detail", "boolean"), ("Photo", "instanceSwap"), ("Icon", "instanceSwap"), ("Letter", "text"), ("Divider", "boolean"), ("Chosen", "boolean", False), ("Watered", "boolean", False), ("Moist", "boolean", False), ("Action", "text"), ("Other", "text")]); y += 360
+        self.variants("Row", items, [("Title", "text"), ("Detail", "text"), ("Has detail", "boolean"), ("Photo", "instanceSwap"), ("Icon", "instanceSwap"), ("Letter", "text"), ("Divider", "boolean"), ("Watered", "boolean", False), ("Moist", "boolean", False), ("Action", "text"), ("Other", "text")]); y += 360
+        # on a tablet and a computer: what stands below a photo
+        items, self.cards = [], {}
+        for i, end in enumerate(("None", "Link", "Answers")):
+            a = self.box(None, "End="+end, "vertical", 12, w=227, h="hug", main="spaceBetween", x=i*267, y=y); t = self.box(a, "words", w="fill"); L = {"Title": self.text(t, "Rosmarino", "Name", w="fill"), "Detail": self.text(t, "Forse asciutta", "Small", "ink2", w="fill")}; L["Has detail"] = L["Detail"]
+            if end != "None": b = self.box(a, "act", "horizontal", 8, h=44, w="fill", cross="center")
+            if end == "Link": L["Action"] = self.text(b, "Fatto", "Strong", "act")
+            if end == "Answers":
+                for word, wide in (("Umida", 84), ("Annaffiata", "fill")): q = self.box(b, word, "horizontal", 0, [4, 12, 4, 12], w=wide, h=44, main="center", cross="center", fill="act2", r=12); self.text(q, word, "Strong", "onAct2", shared=True)
+            items.append((a, L)); self.cards[end] = a
+        self.variants("Card", items, [("Title", "text"), ("Detail", "text"), ("Has detail", "boolean"), ("Action", "text")]); y += 160
         # facts, switches and lists to choose from
         items, self.fact = [], {}
         for i, end in enumerate(("Value", "Not said", "Go", "Go when not said", "On", "Off", "Pick")):
@@ -119,12 +132,19 @@ class System(Fig):
             elif end == "Pick": b = self.box(a, "list", "horizontal", 4, [0, 12, 0, 12], h=44, cross="center", fill="act2", r=12); L["Value"] = self.text(b, "08:00", "Strong", "onAct2")
             else: self.use(a, c["switch1" if end == "On" else "switch0"])
             items.append((a, L)); self.fact[end] = a
-        self.variants("Fact", items, [("Label", "text"), ("Value", "text"), ("Divider", "boolean")]); y += 100
+        for i, end in enumerate(("Value, below", "Not said, below", "Go, below", "Go when not said, below", "On, beside", "Off, beside")):   # in columns, on a tablet and a computer
+            down = "below" in end; a = self.box(None, "End="+end, "vertical" if down else "horizontal", 0 if down else 12, w=250, h="hug" if down else 44, cross="min" if down else "center", x=i*290, y=y+80); ln = self.rect(a, 0, 0, 250, 1, "line", absolute=True, name="divider"); L = {"Label": self.text(a, "Luce", "Small" if down else "Body", "ink2"), "Divider": ln}
+            if down:
+                b = self.box(a, "value", "horizontal", 4, w="fill", cross="center"); L["Value"] = self.text(b, "Sole pieno", "Name", "ink2" if "ot said" in end else "ink")
+                if end[0] == "G": e = self.add("frame", b, "end", 0, 0, 14, 22, clip=False); self.use(e, c["end"], x=0, y=0)
+            else: self.use(a, c["switch1" if end[:2] == "On" else "switch0"])
+            items.append((a, L)); self.fact[end] = a
+        self.variants("Fact", items, [("Label", "text"), ("Value", "text"), ("Divider", "boolean")]); y += 180
         # what a group is called, what goes back, a field, one of a list
         items, self.head = [], {}
-        for i, end in enumerate(("None", "Link", "Close")):
-            a = self.box(None, "End="+end, "horizontal", 12, w=358, h=44, main="spaceBetween", cross="center", x=i*400, y=y); L = {"Title": self.text(a, "Balcone sud", "Heading", w="fill")}
-            if end == "Link": L["Action"] = self.text(a, "Tutte annaffiate", "Strong", "act")
+        for i, end in enumerate(("None", "Link", "Link beside", "Close")):
+            a = self.box(None, "End="+end, "horizontal", 12, w=358, h=44, main="min" if "beside" in end else "spaceBetween", cross="center", x=i*400, y=y); L = {"Title": self.text(a, "Balcone sud", "Heading", w="hug" if "beside" in end else "fill")}
+            if "Link" in end: L["Action"] = self.text(a, "Tutte annaffiate", "Strong", "act")
             if end == "Close": e = self.add("frame", a, "close", 0, 0, 28, 44, clip=False); self.use(e, c["i:close:ink2"], x=9, y=9)
             items.append((a, L)); self.head[end] = a
         self.variants("Group", items, [("Title", "text"), ("Action", "text")]); y += 90
@@ -155,7 +175,7 @@ class System(Fig):
                 if lev: top = k*(1.5+23*(1-lev)); m = self.add("frame", q, "water", 0, round(top, 1), 28, round(28-top, 1), clip=True); self.add("vector", m, "fill", path=scaled(DROP, k, 1.1, -top), fill="water")
             d = self.text(a, "Ven\n9", "Today" if now else "Day", "onAct2" if st == "check" else "ink" if now else "ink2", align="center"); items.append((a, {"Day": d})); self.day[st, now] = a
         self.variants("Day", items, [("Day", "text")]); y += 130
-        # where to go: at the bottom of a phone, at its left when it lies on its side, with words on a computer
+        # where to go: at the bottom of a phone, at its left when it lies on its side, at the top of a tablet and a computer
         tabs = [("today", "Oggi"), ("plants", "Piante"), ("home", "Casa"), ("add", "Aggiungi")]; items, self.tabs = [], {}
         for i, on in enumerate(k for k, _ in tabs):
             a = self.box(None, f"Place=Bottom, On={on}", "horizontal", 0, [4, 0, 24, 0], w=390, h=84, fill="ground", x=i*430, y=y); self.rect(a, 0, 0, 390, 1, "line", absolute=True, name="divider"); self.rect(a, 128, 74, 134, 5, "ink", 3, absolute=True, name="home indicator")
@@ -164,10 +184,13 @@ class System(Fig):
             a = self.box(None, f"Place=Side, On={on}", "vertical", 12, w=80, h=390, main="center", fill="ground", x=i*120, y=y+130); self.rect(a, 79, 0, 1, 390, "line", absolute=True, name="divider", constraints={"horizontal": "right", "vertical": "topBottom"})
             for k, w in tabs: b = self.box(a, w, "vertical", 4, w="fill", h=56, main="center", cross="center"); self.use(b, c[f"i:{k}:{'act' if k == on else 'ink2'}"]); self.text(b, w, "Tab", "act" if k == on else "ink2", shared=True)
             items.append((a, {})); self.tabs["side", on] = a
-            a = self.box(None, f"Place=Menu, On={on}", "vertical", 4, [24, 12, 24, 12], w=224, h=390, fill="ground", x=520+i*264, y=y+130); self.rect(a, 223, 0, 1, 390, "line", absolute=True, name="divider", constraints={"horizontal": "right", "vertical": "topBottom"})
-            b = self.box(a, "name", pad=[0, 12, 8, 12]); self.text(b, "Potsy", "Heading")
-            for k, w in tabs: b = self.box(a, w, "horizontal", 12, [4, 12, 4, 12], w="fill", h=48, cross="center", r=12, fill="act2" if k == on else None); self.use(b, c[f"i:{k}:{'act' if k == on else 'ink2'}"]); self.text(b, w, "Button", "onAct2" if k == on else "ink2", shared=True)
-            items.append((a, {})); self.tabs["computer", on] = a
+            a = self.box(None, f"Place=Top, On={on}", "horizontal", 0, w=1440, h=64, main="center", fill="ground", x=520, y=y+130+i*84); self.rect(a, 0, 63, 1440, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "bottom"})
+            r = self.box(a, "as wide as the page", "horizontal", 4, [0, 24, 0, 24], w="fill", h=64, cross="center", maxWidth=1248)
+            b = self.box(r, "name", "horizontal", 8, [0, 16, 0, 0], h=44, cross="center"); q = self.add("frame", b, "pot", 0, 0, 24, 36, clip=False); self.little(q, 2, 36/56, -12.3, -26); self.text(b, "Potsy", "Heading")
+            for k, w in tabs:
+                if k == "add": self.box(r, "space", w="fill", h=44)
+                lit = k in (on, "add"); b = self.box(r, w, "horizontal", 8, [0, 16, 0, 12], h=44, cross="center", r=12, fill="act2" if lit else None); self.use(b, c[f"i:{k}:{'act' if lit else 'ink2'}"]); self.text(b, w, "Button", "onAct2" if lit else "ink2", shared=True)
+            items.append((a, {})); self.tabs["computer", on] = self.tabs["tablet", on] = a
         self.variants("Navigation", items); y += 560
         a = self.add("frame", None, "Status bar", 0, y, 390, 47, clip=False); self.text(a, "9:12", "Button", "ink", x=34, y=14); self.rect(a, 330, 20, 25, 12, None, 3.5, stroke="ink", strokeWeight=1.2); self.rect(a, 332, 22, 17, 8, "ink", 1.8)
         for i in range(4): self.rect(a, 304+i*5, 30-i*2.6, 3.2, 3+i*2.6, "ink", 1)

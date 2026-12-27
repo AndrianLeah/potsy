@@ -10,6 +10,7 @@ import Photo from "../parts/Photo.vue"
 import What from "../parts/What.vue"
 import Small from "../parts/Small.vue"
 import Tool from "../parts/Tool.vue"
+import { useDrop } from "../drop.ts"
 import { adding, addPhotos, allMade, type Draft, is, making, named, onlyType, photoWrong, typed, unasked } from "../store/adding.ts"
 import { plants } from "../store/home.ts"
 import { discard } from "../store/photos.ts"
@@ -18,6 +19,7 @@ import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked = ref("")
 let here = true
+useDrop((files) => { void addPhotos(files) })
 onBeforeUnmount(() => { here = false })
 // nothing left to name
 watchEffect(() => { if (!adding.plants.length && !making.value && router.currentRoute.value.path === "/add/names") void router.replace("/add") })

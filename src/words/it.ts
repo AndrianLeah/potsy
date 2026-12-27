@@ -67,6 +67,7 @@ const it = {
   firstDay: "Fai il giro della casa e fotografale una dopo l'altra. I nomi li cerco io, tu controlli.",
   photograph: "Fotografa le piante",
   searchMine: "Cerca tra le tue piante",
+  allPlants: "Tutte",
   noneFound: "Nessuna pianta con questo nome",
   noPlace: "Senza posto",
   offlineNow: "Senza rete",

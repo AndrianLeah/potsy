@@ -1,8 +1,6 @@
 import { ref } from "vue"
 
-const media = matchMedia("(min-width: 1100px)")
-/** A computer's window: a list stays at the left, and what was chosen opens beside it. The same width is in style.css. */
+const media = matchMedia("(min-width: 720px) and (min-height: 500px)")
+/** A tablet or a computer: the menu at the top, and plants as a grid of photos. A phone on its side is wide too, but low. The same sizes are in style.css. */
 export const wide = ref(media.matches)
 media.addEventListener("change", () => { wide.value = media.matches })
-/** Where the row leads whose page is open beside the list. Empty where there is no such list. */
-export const shown = ref("")

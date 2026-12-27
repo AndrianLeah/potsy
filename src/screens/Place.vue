@@ -50,7 +50,7 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
 </script>
 
 <template>
-  <div v-if="place" class="page">
+  <div v-if="place" class="page full">
     <div class="half">
       <Bar to="/home" :action="t.edit" @action="router.push(`/place/${id}/edit`)" />
       <h1>{{ place.name }}</h1>
@@ -65,17 +65,17 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
     <div class="half">
       <Group v-if="learnt" :title="t.learntHere"><p>{{ learnt }}</p></Group>
       <Row v-if="wrong.length" icon="today" :title="t.spots.group" :detail="listed(lang, wrong.map((u) => u.plant.name), t.count.more)" to="/month" />
-      <Todo :tasks="todo" :title="t.toDo" :more="sowable.length > 0">
+      <Todo class="rows" :tasks="todo" :title="t.toDo" :more="sowable.length > 0">
         <Row v-for="s in sowable" :key="s.species" icon="sow" :title="s.name" :detail="t.sowAgain" :to="`/place/${id}/sow?crop=${encodeURIComponent(s.species)}`" />
       </Todo>
-      <Group v-if="open" :title="t.crops">
+      <Group v-if="open" class="cards" :title="t.crops">
         <PlantRow v-for="p in crops" :key="p.id" :plant="p" :detail="about(p)" />
-        <Row icon="sow" :title="t.whatToSow" :detail="canSow" :to="`/place/${id}/sow`" />
+        <Row class="plain" icon="sow" :title="t.whatToSow" :detail="canSow" :to="`/place/${id}/sow`" />
       </Group>
-      <Group v-if="others.length" :title="t.tabs.plants">
+      <Group v-if="others.length" class="cards" :title="t.tabs.plants">
         <PlantRow v-for="p in others" :key="p.id" :plant="p" />
       </Group>
-      <Group v-if="before.length" :title="t.pastHere" :action="!whole && before.length > 3 ? t.showMore : undefined" @action="whole = true">
+      <Group v-if="before.length" class="cards" :title="t.pastHere" :action="!whole && before.length > 3 ? t.showMore : undefined" @action="whole = true">
         <p v-if="rests.length">{{ t.avoid(listed(lang, rests, t.count.more)) }}</p>
         <PlantRow v-for="p in before.slice(0, whole ? undefined : 3)" :key="p.id" :plant="p" :detail="overText(p)" />
       </Group>

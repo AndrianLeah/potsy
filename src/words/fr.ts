@@ -66,6 +66,7 @@ export default {
   firstDay: "Fais le tour de la maison et photographie-les l'une après l'autre. Je cherche les noms, tu vérifies.",
   photograph: "Photographier les plantes",
   searchMine: "Cherche dans tes plantes",
+  allPlants: "Toutes",
   noneFound: "Aucune plante de ce nom",
   noPlace: "Sans endroit",
   offlineNow: "Pas de réseau",

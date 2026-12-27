@@ -35,39 +35,43 @@ const { wrong, busy, send: keep } = useSend(async () => { const plant = of!, is 
 </script>
 
 <template>
-  <div class="page">
+  <div class="page full">
     <div class="half">
       <Bar to="/home" />
       <h1>{{ t.month.title }}</h1>
       <p class="lead">{{ empty ? t.month.nothing : monthName }}</p>
-      <Round />
-      <Group v-if="due.repot.value.length || pots.length" :title="t.month.repot" :action="repot.more" @action="repot.open">
-        <Row v-for="d in pots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.plant!.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
-        <Row v-for="j in repot.rows" :key="j.plant.id" :title="j.plant.name" :detail="t.repot.look" :to="`/plant/${j.plant.id}`"><template #picture><Photo :id="j.plant.photo" :of="j.plant.id" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.repotted, j.plant.name)" @click="early || (asked = j.plant)">{{ t.repotted }}</Link></Row>
-      </Group>
-      <Group v-if="due.prune.value.length || cuts.length" :title="t.month.prune" :action="prune.more" @action="prune.open">
-        <Row v-for="d in cuts" :key="d.key" :title="d.plant!.name" :detail="t.done"><template #picture><Photo :id="d.plant!.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
-        <Row v-for="j in prune.rows" :key="`${j.plant.id} ${j.cut}`" :title="j.plant.name" :detail="bare(t.cuts[j.cut!])" :to="`/plant/${j.plant.id}/year`"><template #picture><Photo :id="j.plant.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, j.plant.name)" @click="tell({ ...pruned(j.plant), plant: j.plant })">{{ t.done }}</Link></Row>
-      </Group>
-      <Group v-if="due.clean.value.length || leaves.length" :title="t.clean.title">
+      <div class="through rows two"><Round /></div>
+      <div class="through groups">
+        <Group v-if="due.repot.value.length || pots.length" class="cards" :style="{ '--n': pots.length + repot.rows.length }" :title="t.month.repot" :action="repot.more" @action="repot.open">
+          <Row v-for="d in pots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.plant!.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
+          <Row v-for="j in repot.rows" :key="j.plant.id" :title="j.plant.name" :detail="t.repot.look" :to="`/plant/${j.plant.id}`"><template #picture><Photo :id="j.plant.photo" :of="j.plant.id" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.repotted, j.plant.name)" @click="early || (asked = j.plant)">{{ t.repotted }}</Link></Row>
+        </Group>
+        <Group v-if="due.prune.value.length || cuts.length" class="cards" :style="{ '--n': cuts.length + prune.rows.length }" :title="t.month.prune" :action="prune.more" @action="prune.open">
+          <Row v-for="d in cuts" :key="d.key" :title="d.plant!.name" :detail="t.done"><template #picture><Photo :id="d.plant!.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
+          <Row v-for="j in prune.rows" :key="`${j.plant.id} ${j.cut}`" :title="j.plant.name" :detail="bare(t.cuts[j.cut!])" :to="`/plant/${j.plant.id}/year`"><template #picture><Photo :id="j.plant.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, j.plant.name)" @click="tell({ ...pruned(j.plant), plant: j.plant })">{{ t.done }}</Link></Row>
+        </Group>
+      </div>
+      <Group v-if="due.clean.value.length || leaves.length" class="rows two" :title="t.clean.title">
         <Row v-for="d in leaves" :key="d.key" :icon="d.icon" :title="t.done"><Link :aria-disabled="early || undefined" @click="undo(d)">{{ t.undo }}</Link></Row>
         <Row v-if="due.clean.value.length" icon="leaf" :title="names(due.clean.value)" :detail="bare(t.clean.how)"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, t.clean.title)" @click="tell(cleaned(due.clean.value.map((j) => j.plant)))">{{ t.done }}</Link></Row>
       </Group>
     </div>
     <div class="half">
       <Row class="part" icon="basket" :title="t.shopping.title" :detail="inShort" to="/shopping" />
-      <Group v-if="unseen.length || shots.length" :title="t.month.photos" :action="photos.more" @action="photos.open">
-        <p v-if="wrong" role="alert">{{ wrong }}</p>
-        <Row v-for="d in shots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.is[0]!.id" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
-        <Row v-for="p in photos.rows" :key="p.id" :title="p.name"><template #picture><Photo :id="p.photo" /></template><Link :aria-disabled="early || busy || undefined" :aria-label="t.pair(t.month.take, p.name)" @click="take(p)">{{ t.month.take }}</Link></Row>
-        <Camera ref="camera" from="camera" @photos="files = $event; keep()" />
-      </Group>
-      <Group v-if="misplaced.length" :title="t.spots.group" :action="lights.more" @action="lights.open">
-        <Row v-for="u in lights.rows" :key="u.plant.id" :title="u.plant.name" :detail="t.spots.better(u.better!.name)" :to="`/plant/${u.plant.id}`"><template #picture><Photo :id="u.plant.photo" /></template></Row>
-      </Group>
-      <Group v-if="due.grow.value.length" :title="t.month.grow" :action="grow.more" @action="grow.open">
-        <Row v-for="j in grow.rows" :key="j.plant.id" :title="j.plant.name" :detail="when.months(j.months!)" :to="`/plant/${j.plant.id}/year`"><template #picture><Photo :id="j.plant.photo" /></template></Row>
-      </Group>
+      <div class="through groups">
+        <Group v-if="unseen.length || shots.length" class="cards" :style="{ '--n': shots.length + photos.rows.length }" :title="t.month.photos" :action="photos.more" @action="photos.open">
+          <p v-if="wrong" role="alert">{{ wrong }}</p>
+          <Row v-for="d in shots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.is[0]!.id" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
+          <Row v-for="p in photos.rows" :key="p.id" :title="p.name"><template #picture><Photo :id="p.photo" /></template><Link :aria-disabled="early || busy || undefined" :aria-label="t.pair(t.month.take, p.name)" @click="take(p)">{{ t.month.take }}</Link></Row>
+          <Camera ref="camera" from="camera" @photos="files = $event; keep()" />
+        </Group>
+        <Group v-if="misplaced.length" class="cards" :style="{ '--n': lights.rows.length }" :title="t.spots.group" :action="lights.more" @action="lights.open">
+          <Row v-for="u in lights.rows" :key="u.plant.id" :title="u.plant.name" :detail="t.spots.better(u.better!.name)" :to="`/plant/${u.plant.id}`"><template #picture><Photo :id="u.plant.photo" /></template></Row>
+        </Group>
+        <Group v-if="due.grow.value.length" class="cards" :style="{ '--n': grow.rows.length }" :title="t.month.grow" :action="grow.more" @action="grow.open">
+          <Row v-for="j in grow.rows" :key="j.plant.id" :title="j.plant.name" :detail="when.months(j.months!)" :to="`/plant/${j.plant.id}/year`"><template #picture><Photo :id="j.plant.photo" /></template></Row>
+        </Group>
+      </div>
     </div>
     <Repot v-if="asked" :plant="asked" @close="asked = undefined" @done="repotted" />
   </div>

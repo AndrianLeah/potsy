@@ -1,4 +1,4 @@
-// A phone on its side, a tablet, a computer: the bar stands at the left and the page has two halves.
+// A phone on its side: the bar stands at the left and the page has two halves. Tablets and computers are in computer.test.ts.
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { add, type House, look, openHouse, tell } from "./house.ts"

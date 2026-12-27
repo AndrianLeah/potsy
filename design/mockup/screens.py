@@ -4,19 +4,20 @@ import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE+"/.."]
 from system import System
 TABS = {"/": "today", "/plants": "plants", "/home": "home", "/add": "add"}
-ONE = {"side": 390, "computer": 832}   # one screenful of these: what is beside stays there while the list moves
+ONE = {"side": 390}   # one screenful of it: what is beside stays there while the list moves
 TOP, END = 47, 20   # the status bar and the line at the bottom of a phone, which the app in a window does not have
 
 class App(System):
     size = "phone"
-    def picture(self, parent, n, x=0, y=0, w=None, **kw):
+    def picture(self, parent, n, x=0, y=0, w=None, r=12, **kw):
         """A photo of any size: the one of the row where it is as large as that."""
         name = self.app["names"].get(n["of"], n.get("title") or self.plant or ""); w = w or n["w"]; h = n["h"]
-        a = self.box(parent, "photo", w=w, h=h, main="center", cross="center", fill="act2", r=12, x=x, y=y, clip=False, **kw)
+        a = self.box(parent, "photo", w=w, h=h, main="center", cross="center", fill="act2", r=r, x=x, y=y, clip=False, **kw)
         if self.photos and n["shot"]:
             import photos
             if name in photos.P: self.shots[name] = i = self.shots.get(name, -1)+1; self.cmd("image.place", path=photos.crop(name, round(w), round(h), self.photos, None if w > 200 or i == 0 else (i-1) % 4), target=self.ref(a))
         elif n["large"]: g = self.add("frame", a, "camera", 0, 0, 44, 44, clip=False); self.glyph(g, "camera", "act", 44, w=3.4)
+        elif n.get("icon"): g = self.add("frame", a, "icon", 0, 0, 48, 48, clip=False); self.glyph(g, n["icon"], "act", 48, w=2.4)
         else: self.use(a, self.c["i:plants:act"])
         if n.get("ring"): self.add("rectangle", a, "chosen", -4, -4, w+8, h+8, fill=None, cornerRadius=16, stroke="act", strokeWeight=2, absolute=True)
         if n["mark"] and n["large"]:
@@ -26,8 +27,9 @@ class App(System):
     def put(self, parent, n, w, x=None, y=None):
         k, c = n["k"], self.c; at = {} if x is None else {"x": x, "y": y}; here = {"x": x or 0, "y": y or 0}
         if k == "row":
+            if n["card"]: return self.card(parent, n, w, here)
             letter = n.get("letter"); pic = "Photo" if n.get("photo") else "Letter" if letter else "Icon"; acts = n["acts"]; end = "None" if n["below"] or not acts else "Answers" if acts[0]["kind"] != "link" else ("Link", "Two links")[len(acts) > 1]
-            props = {"Title": n["title"], "Detail": n["detail"] or " ", "Has detail": bool(n["detail"]), "Divider": n["line"], "Chosen": n["shown"]}
+            props = {"Title": n["title"], "Detail": n["detail"] or " ", "Has detail": bool(n["detail"]), "Divider": n["line"]}
             if pic == "Photo":
                 ph = n["photo"]; props |= {"Watered": ph["mark"] == "watered", "Moist": ph["mark"] == "moist"}; name = self.app["names"].get(ph["of"], "") or self.known.get(n["title"], "")
                 if ph["shot"] and "p:"+name in c: props["Photo"] = "@"+c["p:"+name]
@@ -38,8 +40,10 @@ class App(System):
             b = self.box(parent, n["title"], w=w, **here); self.use(b, self.row[pic, end], props, w="fill"); l = self.box(b, "act", "horizontal", 16, [0, 0, 12, 0], w="fill", main="max"); [self.use(l, c["link:act"], {"Label": a["text"]}) for a in acts]; return b
         if k in ("fact", "switch", "pick"):
             end = ("Go when not said" if n["quiet"] else "Go") if n.get("go") else ("Not said" if n["quiet"] else "Value") if k == "fact" else "Pick" if k == "pick" else "On" if n["on"] else "Off"
+            if n.get("under"): end += ", below"
+            if n.get("near"): end += ", beside"
             return self.use(parent, self.fact[end], {"Label": n["label"], "Divider": n["line"], **({"Value": n["value"]} if "value" in n else {})}, w=w, **at)
-        if k == "group": end = "Close" if n["close"] else "Link" if n["action"] else "None"; return self.use(parent, self.head[end], {"Title": n["title"], **({"Action": n["action"]} if end == "Link" else {})}, w=w, **at)
+        if k == "group": end = "Close" if n["close"] else ("Link beside" if n["near"] else "Link") if n["action"] else "None"; return self.use(parent, self.head[end], {"Title": n["title"], **({"Action": n["action"]} if n["action"] and not n["close"] else {})}, w=w, **at)
         if k == "bar": end = "Action" if not n["back"] else "Back and action" if n["action"] else "Back"; return self.use(parent, self.bar[end], {"Action": n["action"]} if n["action"] else None, w=w, **at)
         if k == "button": return self.use(parent, c["button:"+n["as"]], {"Label": n["text"]}, w=w, **at)
         if k == "link": return self.use(parent, c["link:"+("bad" if n["tone"] == "bad" else "act")], {"Label": n["text"]}, **at) if n["tone"] in ("act", "bad") else self.say(self.box(parent, "link", "horizontal", h=44, cross="center", **here), {**n, "lines": [n["text"]], "style": "small", "color": n["tone"]}, "hug", {})
@@ -54,6 +58,12 @@ class App(System):
         if k == "text": return self.say(parent, n, w, here)
         if k == "box": return self.column(parent, n, w, here)
         print("not drawn:", k); return None
+    def card(self, parent, n, w, here):
+        """A photo, or four, or an icon, and below it the words and what can be done."""
+        p, acts = n["card"], n["acts"]; b = self.box(parent, n["title"], gap=12, w=w, h=n["h"], **here); f = self.add("frame", b, "picture", 0, 0, p["w"], p["h"], clip=len(p["photos"]) > 1, cornerRadius=12)
+        for ph in p["photos"] or [{**p, "of": "", "shot": False, "mark": ""}]: self.picture(f, {**ph, "title": self.known.get(n["title"], n["title"]), "large": False, "icon": p.get("icon") or "plants"}, ph["x"]-p["x"], ph["y"]-p["y"], r=12 if len(p["photos"]) < 2 else None)
+        end = "None" if not acts else "Answers" if acts[0]["kind"] != "link" else "Link"; props = {"Title": n["title"], "Detail": n["detail"] or " ", "Has detail": bool(n["detail"])}
+        self.use(b, self.cards[end], props | ({"Action": acts[0]["text"]} if end == "Link" else {}), w="fill", h=round(n["h"]-p["h"]-12, 1)); return b
     def say(self, parent, n, w, here):
         wide = w if len(n["lines"]) > 1 or w == "fill" else "hug"
         a = self.text(parent, " ".join(n["lines"]), n["style"].capitalize(), n["color"] or "ink", w=wide+3 if isinstance(wide, (int, float)) else wide, align=n.get("align") if n.get("align") in ("center", "right") else "left", **here)
@@ -93,19 +103,19 @@ class App(System):
                 else: self.put(to, s[0], "hug" if s[0]["k"] == "text" and len(s[0]["lines"]) == 1 else round(w, 1))
     def alone(self, a, k, x, wide):
         """One thing on its line: across the whole of it, or where it was."""
-        full = k["k"] in ("text", "row", "fact", "switch", "pick", "group", "bar", "button", "field", "option") or k["w"] > wide-2; dx = k["x"]-x; center = k.get("align") == "center" and k["k"] == "link" or not full and dx > 4 and abs(dx*2+k["w"]-wide) < 4
+        full = not (k["k"] in ("row", "switch") and k.get("near")) and k["k"] in ("text", "row", "fact", "switch", "pick", "group", "bar", "button", "field", "option") or k["w"] > wide-2; dx = k["x"]-x; center = k.get("align") == "center" and k["k"] == "link" or not full and dx > 4 and abs(dx*2+k["w"]-wide) < 4
         if not full and dx > 1: a = self.box(a, "in the middle" if center else "to the right", "horizontal", w="fill", main="center" if center else "max" if abs(dx+k["w"]-wide) < 3 else "min", pad=[0, 0, 0, 0 if center or abs(dx+k["w"]-wide) < 3 else round(dx)])
         self.put(a, k, "hug" if k["k"] == "text" and len(k["lines"]) == 1 and not center and k.get("align") != "center" else "fill" if full else k["w"])
     # ---- a screen, and a row of them
     def screen(self, s, x, y, size, dark, en):
-        phone = size == "phone"; top = TOP if phone else 0; h = s["h"]+TOP+END if phone else ONE[size]; self.shots = {}
+        phone = size == "phone"; top = TOP if phone else 0; h = s["h"]+TOP+END if phone else ONE.get(size, s["h"]); self.shots = {}
         f = self.add("frame", None, s["name"], x, y, s["w"], h, fill="ground", clip=True)
         if phone: self.use(f, self.c["status"], x=0, y=0)
         heads = [k for k in self.all(s["tree"]) if k["k"] == "text" and k["style"] in ("title", "lead")]; self.plant = next((self.known[" ".join(k["lines"])] for k in heads if " ".join(k["lines"]) in self.known), "")
         # the bar comes after the page and stays under a sheet
         self.fit(s["tree"])
         for n in sorted(self.lift(s["tree"]), key=lambda n: {"nav": 1, "shade": 2, "sheet": 3}.get(n["k"], 0)):
-            if n["k"] == "nav": self.use(f, self.tabs[size, TABS[n["on"]]], x=0, y=h-84 if size == "phone" else 0, h=None if size == "phone" else h); continue
+            if n["k"] == "nav": self.use(f, self.tabs[size, TABS[n["on"]]], x=0, y=h-84 if size == "phone" else 0, w=s["w"] if size in ("tablet", "computer") else None, h=h if size == "side" else None); continue
             if n["k"] == "shade": self.rect(f, 0, 0, s["w"], h, "shade", name="shade"); continue
             if n["k"] == "sheet": b = self.box(f, "sheet", w=n["w"], h=n["h"]+(END if phone else 0), x=n["x"], y=n["y"]+top, fill="ground", clip=True, cornerRadius=[12, 12, 0, 0] if phone else 12); self.flow(b, n["in"], n["x"], n["w"]); continue
             if n["k"] != "shape": self.put(f, n, n["w"], round(n["x"], 1), round(n["y"]+top, 1))
@@ -127,7 +137,7 @@ class App(System):
         for b in self.app["boards"]:
             self.page(b["page"]); y = 0
             for r in b["rows"]:
-                size = {390: "phone", 844: "side", 1280: "computer"}[r["screens"][0]["w"]]; t = self.text(None, r["title"], "Title", "ink", x=0, y=y); x = 0; y += 72
+                size = {390: "phone", 844: "side", 820: "tablet", 1440: "computer"}[r["screens"][0]["w"]]; t = self.text(None, r["title"], "Title", "ink", x=0, y=y); x = 0; y += 72
                 for s in r["screens"]: self.text(None, s["name"], "Name", "ink2", x=x, y=y); self.screen(s, x, y+36, size, r["dark"], r["en"]); x += s["w"]+60
                 y += max(ONE.get(size, s["h"]) for s in r["screens"])+200
             self.finish()

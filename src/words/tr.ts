@@ -64,6 +64,7 @@ export default {
   firstDay: "Evi dolaş ve bitkileri tek tek fotoğrafla. Adları ben ararım, sen kontrol edersin.",
   photograph: "Bitkileri fotoğrafla",
   searchMine: "Bitkilerinde ara",
+  allPlants: "Hepsi",
   noneFound: "Bu adda bitki yok",
   noPlace: "Yeri yok",
   offlineNow: "İnternet yok",

@@ -63,6 +63,7 @@ export default {
   firstDay: "집을 한 바퀴 돌며 하나씩 사진을 찍어 주세요. 이름은 제가 찾을 테니 확인만 해 주세요.",
   photograph: "식물 사진 찍기",
   searchMine: "내 식물 검색",
+  allPlants: "전체",
   noneFound: "이 이름의 식물이 없어요",
   noPlace: "장소 없음",
   offlineNow: "인터넷 없음",

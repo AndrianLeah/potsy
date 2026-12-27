@@ -63,6 +63,7 @@ export default {
   firstDay: "おうちを回って、植物を1つずつ撮ってください。名前は私が調べるので、確認してください。",
   photograph: "植物を撮る",
   searchMine: "植物を検索",
+  allPlants: "すべて",
   noneFound: "この名前の植物はありません",
   noPlace: "場所なし",
   offlineNow: "オフライン",

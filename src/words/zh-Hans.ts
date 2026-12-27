@@ -63,6 +63,7 @@ export default {
   firstDay: "在家里走一圈，一棵一棵拍照。名字我来查，你来核对。",
   photograph: "给植物拍照",
   searchMine: "搜索你的植物",
+  allPlants: "全部",
   noneFound: "没有这个名字的植物",
   noPlace: "没有位置",
   offlineNow: "没有网络",

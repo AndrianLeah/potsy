@@ -41,11 +41,13 @@ export function everyScreen(langs: readonly string[]): void {
     }
     await page.setViewportSize(small)
   }
-  /** With a list and a page beside it, or alone in its middle. What was open may go when the window changes: only for a screen just opened. */
+  /** On the narrowest tablet, and where five photos in a line have the least room. */
   async function onComputer(page: Page, where: string): Promise<void> {
-    await page.setViewportSize({ width: 1100, height: 700 })
-    await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))
-    faults.push(...(await measure(page)).map((w) => `${where}, on a computer: ${w}`))
+    for (const [name, size] of [["a tablet", { width: 720, height: 1000 }], ["a computer", { width: 1160, height: 700 }]] as const) {
+      await page.setViewportSize(size)
+      await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))
+      faults.push(...(await measure(page)).map((w) => `${where}, on ${name}: ${w}`))
+    }
     await page.setViewportSize(small)
   }
   /** What is done on a screen, and then looked at. */
@@ -57,7 +59,7 @@ export function everyScreen(langs: readonly string[]): void {
     return { tap, seen, open, sheet }
   }
   const measure = (page: Page): Promise<string[]> => page.evaluate(() => {
-    const out: string[] = [], wide = document.documentElement.clientWidth
+    const out: string[] = [], wide = document.documentElement.clientWidth, tablet = matchMedia("(min-width: 720px) and (min-height: 500px)").matches
     if (document.documentElement.scrollWidth > wide) out.push(`page ${document.documentElement.scrollWidth} wide`)
     for (const e of document.querySelectorAll<HTMLElement>("button, input:not([hidden]), a, [role=switch]")) {
       const r = e.getBoundingClientRect()
@@ -70,11 +72,13 @@ export function everyScreen(langs: readonly string[]): void {
       text.selectNodeContents(e)
       for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
     }
-    for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button, .act > button:last-child:not([class])")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
-    for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
+    // on a tablet and a computer what can be done is beside its words
+    if (!tablet) for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button, .act > button:last-child:not([class])")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
+    if (!tablet) for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
     // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
-    const parts = [...document.querySelectorAll<HTMLElement>(".page > :not(.half), .half > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))
-    const column = (e: Element) => (getComputedStyle(e.parentElement!).display === "contents" ? e.parentElement!.parentElement : e.parentElement)
+    // a half, or what stands around some of them, may not be there for the eye: its children are then those of the page
+    const column = (e: Element): Element => (getComputedStyle(e.parentElement!).display === "contents" ? column(e.parentElement!) : e.parentElement!)
+    const parts = [...document.querySelectorAll<HTMLElement>(".page > *, .half > *, .through > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position) && !column(e).matches(".rows, .cards, .groups"))
     parts.forEach((e, i) => {
       const at = e.getBoundingClientRect(), above = parts.slice(0, i).filter((u) => { const r = u.getBoundingClientRect(); return column(u) === column(e) && r.left < at.right && r.right > at.left }), up = above.reduce<Element | undefined>((low, u) => (low && low.getBoundingClientRect().bottom > u.getBoundingClientRect().bottom ? low : u), undefined)
       if (!up) return

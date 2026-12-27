@@ -44,9 +44,9 @@ async function furnish(page: Page, now: number): Promise<void> {
 /** The same home, as a family that speaks English would have named it. */
 const inEnglish = (page: Page) => tell(page, ...Object.entries({ sud: "South balcony", nord: "North balcony", sala: "Living room", bagno: "Bathroom", orto: "Vegetable garden" }).map(([k, name]) => ({ table: "place", id: place[k as keyof typeof place], set: { name } })), ...PLANTS.map(([it, name]) => ({ table: "plant", id: ids[it], set: { name } })))
 
-const SIZES = { phone: { width: 390, height: 844 }, side: { width: 844, height: 390 }, computer: { width: 1280, height: 832 } }
+const SIZES = { phone: { width: 390, height: 844 }, side: { width: 844, height: 390 }, tablet: { width: 820, height: 1180 }, computer: { width: 1440, height: 900 } }
 type Size = keyof typeof SIZES
-/** One phone or computer with the app open on it, and what is on its screen, as `read` tells it. */
+/** One phone, tablet or computer with the app open on it, and what is on its screen, as `read` tells it. */
 class Device {
   screens: Screen[] = []
   page: Page; size: Size
@@ -57,7 +57,7 @@ class Device {
     if (only && !name.includes(only)) return
     const { page, size } = this, { width, height } = SIZES[size], sheet = await page.locator("dialog[open]").count()
     await page.evaluate(() => { scrollTo(0, 0); (document.activeElement as HTMLElement | null)?.blur() })
-    const long = sheet || size !== "phone" ? height : Math.max(height, await page.evaluate(() => document.documentElement.scrollHeight))
+    const long = sheet || size === "side" ? height : Math.max(height, await page.evaluate(() => document.documentElement.scrollHeight))
     if (long !== height) { await page.setViewportSize({ width, height: long }); await page.waitForTimeout(150) }
     await page.waitForTimeout(250)
     const tree = await page.evaluate(read, Object.fromEntries(Object.entries(ICONS).map(([k, shape]) => [shape[0]![1], k])))
@@ -124,7 +124,7 @@ const over = await device("phone"), more = []
 await over.open(p("Calatea"))
 await over.sheet("Better spot", ".care .fact")
 await over.open(p("Monstera", "/year")); await over.sheet("Is the pot large enough", "section header button")
-await over.open(p("Orchidea")); await over.sheet("Water", ".half > .row >> nth=0"); await over.sheet("Feed", ".half > .row >> nth=1")
+await over.open(p("Orchidea")); await over.sheet("Water", ".rows > .row >> nth=0"); await over.sheet("Feed", ".rows > .row >> nth=1")
 await over.open(`/today/${ids.Basilico}`); await over.sheet("Why today", ".soil .when button")
 await over.open(p("Monstera", "/photos")); await over.sheet("Remove a photo", ".bad")
 await over.open(p("Basilico", "/edit")); await over.sheet("Which plant is it", "form .facts button, form button.fact")
@@ -144,8 +144,12 @@ for (const dark of [false, true]) {
   for (const [path, name] of [["/", "Today"], [p("Monstera"), "Plant"], ["/month", "This month"], ["/shopping", "What to buy"]] as const) await side.go(path, name)
   wide.push(side.row(dark ? "A phone on its side, dark" : "A phone on its side", { dark }))
   const computer = await device("computer", dark)
-  for (const [path, name] of [["/", "Today"], [p("Monstera"), "Plant"], ["/month", "This month"], [`/place/${place.sala}`, "Place"]] as const) await computer.go(path, name)
+  for (const [path, name] of [["/", "Today"], ["/plants", "Plants"], [p("Monstera"), "Plant"], ["/home", "Home"], [`/place/${place.sala}`, "Place"], ["/month", "This month"], ["/settings", "Settings"]].slice(0, dark ? 4 : 7) as [string, string][]) await computer.go(path, name)
   wide.push(computer.row(dark ? "Computer, dark" : "Computer", { dark }))
+  if (dark) continue
+  const tablet = await device("tablet")
+  for (const [path, name] of [["/", "Today"], ["/plants", "Plants"], [p("Monstera"), "Plant"], ["/home", "Home"]] as const) await tablet.go(path, name)
+  wide.push(tablet.row("Tablet"))
 }
 boards.push({ page: "Wide", rows: wide })
 
