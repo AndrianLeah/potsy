@@ -1,9 +1,18 @@
 /** What a clock on the wall shows there: the day, and the minutes since midnight. */
 export interface LocalTime { day: string; minutes: number }
 
+const walls = new Map<string, Intl.DateTimeFormat>()
+/** That moment as a clock there shows it, in milliseconds as if it were UTC. Making such a clock takes long, so each time zone has one. */
+function wall(at: number, tz: string): number {
+  let is = walls.get(tz)
+  if (!is) walls.set(tz, is = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }))
+  const p = Object.fromEntries(is.formatToParts(at).map((x) => [x.type, Number(x.value)]))
+  return Date.UTC(p.year!, p.month! - 1, p.day, p.hour, p.minute, p.second)
+}
+
 export function localTime(at: Date, tz: string): LocalTime {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(at).map((x) => [x.type, x.value]))
-  return { day: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) }
+  const there = new Date(wall(at.getTime(), tz)).toISOString()
+  return { day: there.slice(0, 10), minutes: Number(there.slice(11, 13)) * 60 + Number(there.slice(14, 16)) }
 }
 
 /** From the chosen time until midnight, unless it was already done that day. */
@@ -20,8 +29,7 @@ export const isoDay = (n: number): string => new Date(n * DAY).toISOString().sli
 export interface Clock { /** The day at home at that moment. */ day(at: number): number; /** The moment that day begins there. */ start(day: number): number }
 /** The days of a time zone. Asking the browser takes long, so it is asked once for a whole month: where the clocks change in it, also for the minute. */
 export function clock(tz: string): Clock {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" })
-  const ask = (at: number) => { const p = Object.fromEntries(parts.formatToParts(at).map((x) => [x.type, Number(x.value)])); return Date.UTC(p.year!, p.month! - 1, p.day, p.hour, p.minute, p.second) - Math.floor(at / 1000) * 1000 }
+  const ask = (at: number) => wall(at, tz) - Math.floor(at / 1000) * 1000
   const months = new Map<number, { before: number; after: number; from: number }>(), MONTH = 30 * DAY, MINUTE = 60_000
   const ahead = (at: number): number => {
     const m = Math.floor(at / MONTH)

@@ -13,9 +13,10 @@ import Switch from "../parts/Switch.vue"
 import Row from "../parts/Row.vue"
 import Todo from "../parts/Todo.vue"
 import { again, isCrop, overText, pastIn, resting, sowings, stageText, tasks } from "../store/garden.ts"
+import { misplaced } from "../store/light.ts"
 import { describe, placeOf, plantsIn, when } from "../store/home.ts"
-import { house, seen } from "../store/house.ts"
-import { change } from "../store/sync.ts"
+import { house } from "../store/house.ts"
+import { change, sure } from "../store/sync.ts"
 import { leaningOf } from "../store/today.ts"
 import { first, listed } from "../when.ts"
 import { lang, t } from "../words/index.ts"
@@ -23,10 +24,13 @@ import { lang, t } from "../words/index.ts"
 const { id } = defineProps<{ id: string }>(), router = useRouter()
 const place = computed(() => { const p = house.place.get(id); return p?.removed ? undefined : p })
 // someone else may take it away while it is open
-watchEffect(() => { if (seen.rev && !place.value) void router.replace("/home") })
+watchEffect(() => { if (sure.value && !place.value) void router.replace("/home") })
 
 /** A tenth faster or slower is not worth a sentence. */
 const learnt = computed(() => { const l = leaningOf(id); return l < -0.1 ? t.hereSooner : l > 0.1 ? t.hereLater : "" })
+
+/** Those that would get better light somewhere else in the home. */
+const wrong = computed(() => misplaced.value.filter((u) => u.plant.place === id))
 
 /** What only a place outside has. */
 const open = computed(() => place.value !== undefined && outside(place.value)), all = computed(() => plantsIn.value.get(id) ?? [])
@@ -46,7 +50,7 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
 </script>
 
 <template>
-  <div v-if="place" class="page">
+  <div v-if="place" class="page full">
     <div class="half">
       <Bar to="/home" :action="t.edit" @action="router.push(`/place/${id}/edit`)" />
       <h1>{{ place.name }}</h1>
@@ -60,17 +64,18 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
     </div>
     <div class="half">
       <Group v-if="learnt" :title="t.learntHere"><p>{{ learnt }}</p></Group>
-      <Todo :tasks="todo" :title="t.toDo" :more="sowable.length > 0">
+      <Row v-if="wrong.length" icon="today" :title="t.spots.group" :detail="listed(lang, wrong.map((u) => u.plant.name), t.count.more)" to="/month" />
+      <Todo class="rows" :tasks="todo" :title="t.toDo" :more="sowable.length > 0">
         <Row v-for="s in sowable" :key="s.species" icon="sow" :title="s.name" :detail="t.sowAgain" :to="`/place/${id}/sow?crop=${encodeURIComponent(s.species)}`" />
       </Todo>
-      <Group v-if="open" :title="t.crops">
+      <Group v-if="open" class="cards" :title="t.crops">
         <PlantRow v-for="p in crops" :key="p.id" :plant="p" :detail="about(p)" />
-        <Row icon="sow" :title="t.whatToSow" :detail="canSow" :to="`/place/${id}/sow`" />
+        <Row class="plain" icon="sow" :title="t.whatToSow" :detail="canSow" :to="`/place/${id}/sow`" />
       </Group>
-      <Group v-if="others.length" :title="t.tabs.plants">
+      <Group v-if="others.length" class="cards" :title="t.tabs.plants">
         <PlantRow v-for="p in others" :key="p.id" :plant="p" />
       </Group>
-      <Group v-if="before.length" :title="t.pastHere" :action="!whole && before.length > 3 ? t.showMore : undefined" @action="whole = true">
+      <Group v-if="before.length" class="cards" :title="t.pastHere" :action="!whole && before.length > 3 ? t.showMore : undefined" @action="whole = true">
         <p v-if="rests.length">{{ t.avoid(listed(lang, rests, t.count.more)) }}</p>
         <PlantRow v-for="p in before.slice(0, whole ? undefined : 3)" :key="p.id" :plant="p" :detail="overText(p)" />
       </Group>

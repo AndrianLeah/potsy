@@ -67,7 +67,7 @@ test("a pot that dries much faster than it used to gets a remark, and a new pot 
   await elena.goto(`/plant/${ids.Ficus}`)
   await elena.getByText("Asciuga prima", { exact: true }).waitFor()
   await elena.getByText(/^\d+ giorni invece di \d+\. Forse il vaso è piccolo$/).waitFor()
-  await button(elena, "Rinvasata").click()
+  await elena.getByText("Asciuga prima", { exact: true }).click(); await elena.getByRole("dialog").getByRole("button", { name: "Rinvasata" }).click()
   await expect.poll(() => elena.getByText("Asciuga prima", { exact: true }).count()).toBe(0)
   await elena.getByText("Rinvasata, Elena").waitFor()
   // watering is still to do: a new pot is not water

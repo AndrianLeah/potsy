@@ -1,4 +1,5 @@
 import { type Lang, LANGS, pickLang } from "../../shared/langs.ts"
+import { device } from "../device.ts"
 import type { Words } from "./it.ts"
 
 export type { Words }
@@ -6,7 +7,9 @@ export type { Words }
 const KEPT = "lang"
 /** The one chosen for this device; empty: as the device. */
 export const chosen = LANGS.find((l) => l === localStorage.getItem(KEPT)) ?? ""
-export const lang: Lang = chosen || pickLang(navigator.languages)
+/** A phone's browser is in the language of the phone, but may still ask for pages in another one first: that list is its own, and few people know it is there. On a computer it is where people choose. */
+const own = device === "computer" ? [] : [Intl.DateTimeFormat().resolvedOptions().locale]
+export const lang: Lang = chosen || pickLang([...own, ...navigator.languages])
 /** The app opens again in the other one, right here: every sentence, date and list depends on it. */
 export function setLang(to: string): void { if (to) localStorage.setItem(KEPT, to); else localStorage.removeItem(KEPT); location.reload() }
 /** The sentences, ready once loadWords() is done: main.ts waits for it before drawing anything. */

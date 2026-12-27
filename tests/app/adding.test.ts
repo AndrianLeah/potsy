@@ -53,8 +53,14 @@ test("photos chosen together become plants with their names, upright, and anothe
   elena.on("request", (r) => { if (r.method() === "PUT" && r.url().includes("/api/photo/")) sent.push(new URL(r.url()).pathname) })
   await tab(elena, "Aggiungi").click()
   await choose(elena, [await photo(elena, 1), await photo(elena, 3)])
-  await expect.poll(() => names(elena).count()).toBe(2)
+  await expect.poll(() => button(elena, "Non la riconosco. Cerca il nome").count()).toBe(2)
   await names(elena).nth(0).fill("Menta")
+  // leaving the field writes a shorter name under the finger: the tap still counts
+  const { x, y, width, height } = (await button(elena, "Non la riconosco. Cerca il nome").first().boundingBox())!
+  await elena.mouse.click(x + width - 6, y + height / 2)
+  await elena.getByRole("dialog", { name: "Che pianta è?" }).getByRole("button", { name: "Chiudi" }).click()
+  // no photo told that name: the line at the top stays as it was, and moves nothing below it
+  await elena.getByText("Scrivi i nomi. Quello che non sai, lascialo vuoto.").waitFor()
   // the name of a common plant says what it is; of the other at least the type is known
   await button(elena, "Non la riconosco. Cerca il nome").last().click()
   await button(elena, "Mentha spicata").waitFor()

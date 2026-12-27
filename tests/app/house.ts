@@ -148,8 +148,8 @@ export async function picture(p: Page, colour = "#3a3"): Promise<{ name: string;
   }, colour)
   return { name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) }
 }
-/** What the server says of the nightly copies, from now on, to this phone. */
-export async function copies(p: Page, set: { copied: number | null; photos: number }): Promise<void> {
+/** What the server says of the nightly copies and of a newer version, from now on, to this phone. */
+export async function copies(p: Page, set: { copied?: number | null; photos?: number; newest?: string | null }): Promise<void> {
   await p.unroute("**/api/sync")
   await p.route("**/api/sync", async (r) => {
     const all = (await (await r.fetch()).json()) as Exchange, whole = (await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange

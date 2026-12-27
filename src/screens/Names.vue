@@ -10,6 +10,7 @@ import Photo from "../parts/Photo.vue"
 import What from "../parts/What.vue"
 import Small from "../parts/Small.vue"
 import Tool from "../parts/Tool.vue"
+import { useDrop } from "../drop.ts"
 import { adding, addPhotos, allMade, type Draft, is, making, named, onlyType, photoWrong, typed, unasked } from "../store/adding.ts"
 import { plants } from "../store/home.ts"
 import { discard } from "../store/photos.ts"
@@ -18,6 +19,7 @@ import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked = ref("")
 let here = true
+useDrop((files) => { void addPhotos(files) })
 onBeforeUnmount(() => { here = false })
 // nothing left to name
 watchEffect(() => { if (!adding.plants.length && !making.value && router.currentRoute.value.path === "/add/names") void router.replace("/add") })
@@ -25,7 +27,8 @@ const names = computed(() => named(plants.value.map((p) => p.name))), typing = c
 function drop(p: Draft): void { adding.plants = adding.plants.filter((x) => x.id !== p.id); if (p.photo) void discard(p.photo) }
 // the last time it did not work: perhaps now
 void recognise()
-const known = computed(() => adding.plants.filter((p) => p.asked && p.species).length)
+/** Those that a photo told: a name written by hand is not one of them. */
+const known = computed(() => adding.plants.filter((p) => p.guesses.some((m) => m.species === p.species)).length)
 const what = (p: Draft) => p.species ?? (p.type ? t.types[p.type][0]! : p.asked ? t.dontKnow : t.whatAsk)
 const going = ref(false)
 async function next(): Promise<void> {
@@ -75,7 +78,8 @@ async function next(): Promise<void> {
 .plant + .plant { box-shadow: inset 0 1px 0 var(--line); }
 .plant > div { flex: 1; min-width: 0; }
 .plant input { width: 100%; height: 44px; padding: 0 var(--space-12); border: 0; border-radius: var(--corner); box-shadow: inset 0 0 0 1px var(--line); background: none; font: var(--lead); }
-.what { display: flex; align-items: center; overflow-wrap: anywhere; }
+/* as wide as its row: leaving the field above may write a shorter name here, and the finger must still be on it */
+.what { display: flex; align-items: center; width: 100%; overflow-wrap: anywhere; }
 /* said already: it is there to be checked, not to be done */
 .known { font: var(--small); color: var(--ink2); }
 .plant input:focus { outline: 0; box-shadow: inset 0 0 0 1.5px var(--act); }

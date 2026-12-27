@@ -23,14 +23,14 @@ const { wrong, busy, send: empty } = useSend(async () => { await exchange(); awa
 </script>
 
 <template>
-  <div class="page">
+  <div class="page full">
     <div class="half">
       <Bar to="/plants" />
       <h1>{{ t.bin }}</h1>
       <p class="lead">{{ t.binAbout }}</p>
     </div>
     <div class="half">
-      <div>
+      <div class="cards">
         <Row v-for="p in binned" :key="p.id" :title="p.name" :detail="first(t.goneIn(when.ahead(p.removed + BIN, now)))">
           <template #picture><Photo :id="p.photo" /></template>
           <Link @click="change({ table: 'plant', id: p.id, set: { removed: 0 } })">{{ t.putBack }}</Link>

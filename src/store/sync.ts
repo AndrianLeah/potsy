@@ -1,7 +1,8 @@
 // The exchange with the server: after each change, on opening, when the network returns, and every minute while someone looks.
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import { AT_ONCE, type Change, type Exchange, isGone } from "../../shared/types.ts"
 import { forgetAdding } from "./adding.ts"
+import { photosOf } from "./home.ts"
 import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
 import { mend } from "./keep.ts"
 import { discard, forgetPhotos, sendPhotos, toSend } from "./photos.ts"
@@ -14,6 +15,8 @@ export const online = ref(navigator.onLine), failing = ref(false)
 export const limited = ref(false)
 /** When this phone last heard from the server since it was opened: what it knew before may be old. */
 export const heard = ref(0)
+/** Whether what is not on this phone is really not there: the server was asked since the app was opened, or cannot be. Someone may have added it a moment ago. */
+export const sure = computed(() => seen.rev > 0 && (heard.value > 0 || !online.value || failing.value))
 
 let running: Promise<void> | null = null, again = false
 /** One at a time. Asked for meanwhile, it runs once more. It never fails: what could not go waits for the next. */
@@ -30,7 +33,8 @@ async function go(): Promise<void> {
     const me = seen.me, sent = waiting.slice(0, AT_ONCE)
     const answer = await api<Exchange>("POST", "sync", { since: seen.rev, changes: sent.map((s) => s.change) })
     if (seen.me !== me) return
-    const gone = answer.rows.plant.flatMap((p) => (isGone(p) ? house.plant.get(p.id)?.photo ?? [] : []))
+    // of a plant that is gone for good all of them, and those that someone took away
+    const gone = [...answer.rows.plant.flatMap((p) => (isGone(p) ? [house.plant.get(p.id)?.photo ?? [], photosOf(p.id).map((a) => a.id)].flat() : [])), ...answer.rows.answer.flatMap((a) => (a.kind === "photo" && a.undone ? a.id : []))]
     take(answer, sent)
     for (const photo of gone) void discard(photo)
     more = answer.more || answer.refused.length > 0 || waiting.length > 0

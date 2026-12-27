@@ -18,4 +18,5 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 /* a word narrower than a finger still ends where the page does */
 header > button { text-align: right; }
 h2 { font: var(--heading); min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 720px) and (min-height: 500px) { header { justify-content: flex-start; } }
 </style>

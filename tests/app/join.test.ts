@@ -181,3 +181,14 @@ test("every page comes with the rules that keep other sites and scripts out", as
     expect(h["x-content-type-options"], path).toBe("nosniff")
   }
 })
+
+test("a phone in Italian is read in Italian, also when its browser asks for pages in English first; on a computer the browser's list decides", async () => {
+  for (const [kind, reads] of [["android", "it"], ["iphone", "it"], ["computer", "en"]] as const) {
+    const { page, context } = await house.device(kind)
+    await context.addInitScript(() => Object.defineProperty(navigator, "languages", { get: () => ["en-US", "en", "it"] }))
+    await page.goto("/")
+    await page.locator("h1, form").first().waitFor()
+    expect([kind, await page.locator("html").getAttribute("lang")]).toEqual([kind, reads])
+    await context.close()
+  }
+})

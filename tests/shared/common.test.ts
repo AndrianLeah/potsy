@@ -3,6 +3,7 @@ import { gunzipSync } from "node:zlib"
 import { expect, test } from "vitest"
 import { BASE } from "../../shared/care.ts"
 import { COMMON, type Common } from "../../shared/common.ts"
+import { JOBS } from "../../shared/jobs.ts"
 import { LANGS } from "../../shared/langs.ts"
 import { parse, resolve } from "../../shared/species.ts"
 
@@ -34,18 +35,40 @@ test("only one plant speaks for its whole genus", () => {
 test("every value has its source, and every source its value", () => {
   const written = new Map(sources.map((s) => [`${s[0]} ${s[1]}`, s]))
   expect(written.size, "one line a value").toBe(sources.length)
-  for (const [name, c] of all) for (const k of ["kind", "light", "shelter", "feed", "pets", "soft"] as const) {
+  for (const [name, c] of all) for (const k of ["kind", "light", "shelter", "feed", "food", "often", "pets", "soft"] as const) {
     const line = written.get(`${name} ${k}`)
     expect(line !== undefined, `${name}, ${k}: ${c[k]}`).toBe(c[k] !== undefined && c[k] !== null)
     if (!line) continue
     written.delete(`${name} ${k}`)
-    // the limit of the cold is worked out from what the source says: below
-    if (k !== "shelter") expect(line[2], `${name}, ${k}`).toBe(k === "soft" ? "lime" : Array.isArray(c[k]) ? c[k].join("-") : String(c[k]))
+    // the limit of the cold and the days between two feeds are worked out from what the source says: below
+    if (k !== "shelter" && k !== "often") expect(line[2], `${name}, ${k}`).toBe(k === "soft" ? "lime" : Array.isArray(c[k]) ? c[k].join("-") : String(c[k]))
     // about pets nothing is ours: a source says it, or it is unknown
     expect(line[3], name).toMatch(k === "pets" ? /^https:\/\/\S+$/ : /^(https:\/\/\S+|ours: .+)$/)
     expect(line[3]).not.toMatch(/aspca|growli|wikipedia/i)
   }
+  // what there is to do through the year, in the same words
+  const span = ([from, to, how]: readonly [number, number, string]) => `${from}-${to} ${how}`
+  for (const [name, j] of Object.entries(JOBS)) {
+    const lines: [string, string][] = [...(j.repot ? [["repot", String(j.repot)] as [string, string]] : []), ...(j.mix ? [["mix", j.mix.join(" ")] as [string, string]] : []), ...(j.prune ?? []).map((p, i): [string, string] => [i ? `prune${i + 1}` : "prune", span(p)]), ...(j.grow ? [["grow", span(j.grow)] as [string, string]] : []), ...(j.wipe ? [["wipe", ""] as [string, string]] : []), ...(j.gloves ? [["gloves", ""] as [string, string]] : [])]
+    for (const [k, says] of lines) {
+      const line = written.get(`${name} ${k}`)
+      expect(line?.[2], `${name}, ${k}`).toBe(says)
+      expect(line![3], name).toMatch(/^(https:\/\/\S+|ours: .+)$/)
+      written.delete(`${name} ${k}`)
+    }
+  }
   expect([...written.keys()]).toEqual([])
+})
+
+test("the days between two feeds are the closest to what the source says", () => {
+  const STEPS = [7, 14, 30, 60, 90, 365]
+  for (const [name, value, says, where] of sources.filter((s) => s[1] === "often")) {
+    const [from, to = from] = says.split("-").map(Number), middle = (from! + to!) / 2, far = (step: number) => Math.abs(Math.log(step / middle))
+    expect(says, name).toMatch(/^\d+(-\d+)?$/)
+    expect((COMMON as Record<string, Common>)[name]!.often, `${name}, ${value}: ${says}, ${where}`).toBe(STEPS.reduce((a, b) => (far(b) < far(a) ? b : a)))
+  }
+  // only what is fed has a feed, and nothing is given to a plant that takes none
+  for (const [name, c] of all) if (c.food || c.often) expect(Array.isArray(c.feed), name).toBe(true)
 })
 
 test("no name says that a plant can be eaten", () => {
@@ -83,6 +106,7 @@ test("months are months, and types are types", () => {
     expect(Object.keys(BASE), name).toContain(c.type)
     if (Array.isArray(c.feed)) for (const m of c.feed) expect(m >= 1 && m <= 12, name).toBe(true)
   }
+  for (const [name, j] of Object.entries(JOBS)) for (const [from, to] of [...(j.prune ?? []), ...(j.grow ? [j.grow] : [])]) expect([from, to].every((m) => m >= 1 && m <= 12), name).toBe(true)
 })
 
 test.each(LANGS)("%s names every plant, each in its own way", (lang) => {

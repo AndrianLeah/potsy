@@ -55,4 +55,5 @@ function over(): void { if (early.value) return; buzz(12); void change({ table: 
 
 <style scoped>
 .do { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--space-24); }
+@media (min-width: 720px) and (min-height: 500px) { .do { justify-content: flex-start; } }
 </style>

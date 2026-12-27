@@ -41,11 +41,13 @@ export function everyScreen(langs: readonly string[]): void {
     }
     await page.setViewportSize(small)
   }
-  /** With a list and a page beside it, or alone in its middle. What was open may go when the window changes: only for a screen just opened. */
+  /** On the narrowest tablet, and where five photos in a line have the least room. */
   async function onComputer(page: Page, where: string): Promise<void> {
-    await page.setViewportSize({ width: 1100, height: 700 })
-    await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))
-    faults.push(...(await measure(page)).map((w) => `${where}, on a computer: ${w}`))
+    for (const [name, size] of [["a tablet", { width: 720, height: 1000 }], ["a computer", { width: 1160, height: 700 }]] as const) {
+      await page.setViewportSize(size)
+      await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))
+      faults.push(...(await measure(page)).map((w) => `${where}, on ${name}: ${w}`))
+    }
     await page.setViewportSize(small)
   }
   /** What is done on a screen, and then looked at. */
@@ -57,7 +59,7 @@ export function everyScreen(langs: readonly string[]): void {
     return { tap, seen, open, sheet }
   }
   const measure = (page: Page): Promise<string[]> => page.evaluate(() => {
-    const out: string[] = [], wide = document.documentElement.clientWidth
+    const out: string[] = [], wide = document.documentElement.clientWidth, tablet = matchMedia("(min-width: 720px) and (min-height: 500px)").matches
     if (document.documentElement.scrollWidth > wide) out.push(`page ${document.documentElement.scrollWidth} wide`)
     for (const e of document.querySelectorAll<HTMLElement>("button, input:not([hidden]), a, [role=switch]")) {
       const r = e.getBoundingClientRect()
@@ -70,11 +72,13 @@ export function everyScreen(langs: readonly string[]): void {
       text.selectNodeContents(e)
       for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
     }
-    for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button, .act > button:last-child:not([class])")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
-    for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
+    // on a tablet and a computer what can be done is beside its words
+    if (!tablet) for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button, .act > button:last-child:not([class])")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
+    if (!tablet) for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
     // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
-    const parts = [...document.querySelectorAll<HTMLElement>(".page > :not(.half), .half > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position))
-    const column = (e: Element) => (getComputedStyle(e.parentElement!).display === "contents" ? e.parentElement!.parentElement : e.parentElement)
+    // a half, or what stands around some of them, may not be there for the eye: its children are then those of the page
+    const column = (e: Element): Element => (getComputedStyle(e.parentElement!).display === "contents" ? column(e.parentElement!) : e.parentElement!)
+    const parts = [...document.querySelectorAll<HTMLElement>(".page > *, .half > *, .through > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position) && !column(e).matches(".rows, .cards, .groups"))
     parts.forEach((e, i) => {
       const at = e.getBoundingClientRect(), above = parts.slice(0, i).filter((u) => { const r = u.getBoundingClientRect(); return column(u) === column(e) && r.left < at.right && r.right > at.left }), up = above.reduce<Element | undefined>((low, u) => (low && low.getBoundingClientRect().bottom > u.getBoundingClientRect().bottom ? low : u), undefined)
       if (!up) return
@@ -128,7 +132,7 @@ export function everyScreen(langs: readonly string[]): void {
     await house.person("Bartolomeo", { role: "young" }); await invite("Massimiliano")
     await tell(elena,
       add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "NW", sun: 4, rain: 1, position: 1 }, place), add("place", { name: "Orto", kind: "garden", position: 2 }), add("place", { name: "Soggiorno", kind: "room", faces: "SE", sun: 2, position: 3 }),
-      add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "bed" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small", ...(i === 0 && { species: "Goeppertia makoyana", type: "tropical" }) })))
+      add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "small" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small", ...(i === 0 && { species: "Goeppertia makoyana", type: "tropical" }) })))
     await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }),
       ...Array.from({ length: 18 }, (_, i) => add("answer", { plant: odd, kind: "watered", at: Date.now() - (i < 9 ? 3 + i * 3 : 27 + (i - 8) * 11) * DAY })))
     expect((await elena.request.put("/api/water", { data: { hardness: 32 } })).ok()).toBe(true)
@@ -138,9 +142,9 @@ export function everyScreen(langs: readonly string[]): void {
       await page.addInitScript(() => { navigator.canShare = () => true })
       const { tap, open, sheet } = on(page, locale)
       const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
-      await copies(page, { copied: Date.now() - 4 * DAY, photos: 85 })
+      await copies(page, { copied: Date.now() - 4 * DAY, photos: 85, newest: "98.76.54" })
       await open("/", "today")
-      for (const line of [t.copyStopped, t.offHere, t.shelter("").trim().slice(0, 5)]) await page.getByText(line).first().waitFor()
+      for (const line of [t.copyStopped, t.newVersion("98.76.54"), t.offHere, t.shelter("").trim().slice(0, 5)]) await page.getByText(line).first().waitFor()
       await page.locator(".act button.small").first().waitFor(); await check(page, `${locale} today with its plants`)
       await page.unroute("**/api/sync")
       await open("/plants")
@@ -154,6 +158,7 @@ export function everyScreen(langs: readonly string[]): void {
       await open(`/plant/${odd}`, "plant unlike itself")
       await page.getByText(t.sooner, { exact: true }).waitFor()
       await tap(".soil .when button"); await sheet("why")
+      await page.getByText(t.sooner, { exact: true }).click(); await sheet("a larger pot")
       await open(`/plant/${other}`, "plant already watered")
       await open(`/plant/${plant}`, "plant")
       await alone(async () => { await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button"); await page.locator(".said").waitFor({ state: "detached" }) })
@@ -169,7 +174,7 @@ export function everyScreen(langs: readonly string[]): void {
       await tap(".bad"); await sheet("remove a place")
       await open("/place/new")
       await tap("[role=radio]", 1); await check(page, `${locale} new balcony`)
-      await copies(page, { copied: Date.now(), photos: 85 })
+      await copies(page, { copied: Date.now(), photos: 85, newest: "98.76.54" })
       await open("/settings"); await page.getByText(t.photosFull).waitFor(); await check(page, `${locale} settings, photos full`)
       await page.getByText(t.downloadAll).click(); await page.getByText(t.saveFile).waitFor(); await check(page, `${locale} the file is ready`)
       await page.unroute("**/api/sync")
@@ -217,11 +222,12 @@ export function everyScreen(langs: readonly string[]): void {
       const page = (await spring.person("Elena", { kind: "computer" })).page
       for (const who of PEOPLE.slice(1)) await spring.person(who, { kind: "computer" })
       await town(page); await page.request.put("/api/water", { data: { hardness: 32 } })
-      const garden = id(), balcony = id(), tomatoes = id(), peas = id(), over = id(), basil = id(), ficus = id(), tried = id()
+      const garden = id(), balcony = id(), tomatoes = id(), peas = id(), over = id(), basil = id(), ficus = id(), tried = id(), acid = id()
       const crop = (key: string, name: string, species: string, set: object, kind: "sown" | "planted", day: string) => [add("plant", { name, species, type: "fruitveg", place: garden, pot: "ground", ...set }, key), add("answer", { plant: key, kind, at: at(day) })]
       await tell(page, add("place", { name: "Orto dietro la casa della zia", kind: "garden", position: 1, soil: "clay" }, garden), add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "N", sun: 1, position: 2 }, balcony),
         ...crop(tomatoes, "Pomodori cuore di bue", "Solanum lycopersicum", { place: balcony, pot: "small", amount: "12 piante" }, "sown", "2026-02-01"), ...crop(peas, "Piselli rampicanti", "Lathyrus oleraceus", { amount: "2 file" }, "sown", "2025-12-20"), ...crop(over, "Peperoni", "Capsicum annuum", {}, "planted", "2025-05-01"),
         add("plant", { name: "Basilico", species: "Ocimum basilicum", type: "herb", place: balcony, pot: "medium" }, basil), add("plant", { name: "Potos", species: "Epipremnum aureum", type: "tropical", place: balcony, pot: "medium" }, tried), add("plant", { name: "Ficus elastica variegato", species: "Ficus elastica", type: "tropical", place: balcony, pot: "medium" }, ficus),
+        add("plant", { name: "Camelia", species: "Camellia japonica", type: "shrub", place: balcony, pot: "large" }, acid), add("answer", { plant: acid, kind: "watered", at: at("2026-01-02") }), add("answer", { plant: ficus, kind: "watered", at: at("2026-01-20") }),
         ...["2026-03-02", "2026-03-12", "2026-03-22", "2026-03-30"].map((day, i) => add("answer", { plant: ficus, kind: i ? "moist" : "watered", at: at(day) })), add("answer", { plant: tried, kind: "trouble", note: "yellow.all.wet", at: at("2026-03-10") }))
       await tell(page, { table: "plant", id: over, set: { ended: at("2025-10-10") } })
       const visit = async (locale: string, who: string) => {
@@ -247,6 +253,8 @@ export function everyScreen(langs: readonly string[]): void {
         await open(`/plant/${peas}`, "crop"); await open(`/plant/${peas}/edit`, "crop form"); await open(`/plant/${over}`, "past crop")
         await open("/area", "frost"); await open("/home", "home with a holiday")
         await open(`/plant/${tried}`, "plant with a trouble"); await open(`/plant/${tried}/help`, "what is being tried"); await page.getByText(t.better, { exact: true }).waitFor()
+        await open(`/plant/${acid}`, "plant to feed")
+        await page.getByText(t.watering.water, { exact: true }).click(); await sheet("how to water"); await page.getByText(t.feeding.now, { exact: true }).click(); await page.getByText(t.foods.acid, { exact: true }).waitFor(); await sheet("the feed")
         await open(`/plant/${ficus}/help`, "what do you see")
         // by the address, as going back does: without opening the app again
         const go = (query: string) => page.evaluate((q) => { history.pushState(history.state, "", q); dispatchEvent(new PopStateEvent("popstate", { state: history.state })) }, query)
@@ -258,6 +266,39 @@ export function everyScreen(langs: readonly string[]): void {
         }
         await seen("a cause"); await onComputer(page, `${locale} a cause`)
         for (const [day, text] of [["2026-04-10", t.awayQuiet], ["2026-04-23", t.wereWatered]] as const) { await context.clock.setSystemTime(at(day)); await open("/", `today, ${day}`); await page.getByText(text, { exact: true }).waitFor(); await seen(day) }
+        await page.getByText(t.feeding.now, { exact: true }).waitFor()
+        expect(errors, locale).toEqual([])
+        await context.close()
+      })
+    } finally { await spring.close() }
+  }, 150_000)
+
+  test("the jobs of the month and of the year, the photos through time, and what to buy", async () => {
+    // a home of its own, on a day of spring
+    const spring = await openHouse(), at = (iso: string) => Date.parse(`${iso}T10:00:00Z`), id = () => crypto.randomUUID()
+    try {
+      const page = (await spring.person("Elena", { kind: "computer" })).page
+      for (const who of PEOPLE.slice(1)) await spring.person(who, { kind: "computer" })
+      const bath = id(), kitchen = id(), balcony = id(), monstera = id(), shots = [id(), id(), id()]
+      const kinds: [name: string, species: string, place: string, key?: string][] = [["Monstera deliciosa della zia Bartola", "Monstera deliciosa", bath, monstera], ["Calatea", "Goeppertia makoyana", bath], ["Ficus elastica variegato", "Ficus elastica", kitchen], ["Croton", "Codiaeum variegatum", kitchen], ["Rosa", "Rosa", balcony], ["Salvia", "Salvia officinalis", balcony], ["Limone", "Citrus × limon", balcony]]
+      await tell(page, add("place", { name: "Bagno", kind: "room", faces: "N", position: 1 }, bath), add("place", { name: "Cucina grande con la veranda", kind: "room", faces: "E", position: 2 }, kitchen), add("place", { name: "Terrazzo", kind: "balcony", sun: 7, position: 3 }, balcony), { table: "home", id: "home", set: { have: "feed.cactus soil.house" } },
+        ...kinds.flatMap(([name, species, place, key = id()]) => [add("plant", { name, species, place, pot: "medium" }, key), ...["2025-01-10", "2026-03-30"].map((day) => add("answer", { plant: key, kind: "watered", at: at(day) }))]))
+      const { name, mimeType, buffer } = await picture(page)
+      for (const [i, shot] of shots.entries()) expect((await page.request.put(`/api/photo/${shot}`, { multipart: { plant: monstera, at: String(at(`2026-0${i + 1}-15`)), small: { name, mimeType, buffer }, full: { name, mimeType, buffer } } })).ok()).toBe(true)
+      await tell(page, { table: "plant", id: monstera, set: { photo: shots[2] } })
+      await inEach(async (locale, who) => {
+        const { page, context, errors } = await spring.person(who, { kind: "iphone", more: { locale, viewport: small } }), { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
+        await context.clock.setSystemTime(at("2026-04-02"))
+        const { open, tap, sheet } = on(page, locale)
+        await open("/", "today with the jobs"); await page.getByText(t.round.title, { exact: true }).waitFor(); await page.getByText(t.month.title, { exact: true }).waitFor()
+        await open("/month")
+        for (const title of [t.month.repot, t.month.prune, t.clean.title, t.month.photos, t.spots.group]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
+        await page.getByText(t.round.found, { exact: true }).click(); await sheet("insects on which plant")
+        await open("/shopping"); for (const title of [t.feed, t.shopping.soils, t.shopping.got]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
+        await open(`/plant/${monstera}`, "plant in the wrong light"); await page.getByText(t.causes.light[0]!, { exact: true }).click(); await sheet("the places")
+        await open(`/plant/${monstera}/year`, "a plant's year"); await page.getByText(t.repotted, { exact: true }).click(); await sheet("a new pot")
+        await open(`/plant/${monstera}/photos`, "photos through time"); await tap(".bad"); await sheet("take a photo away")
+        await open("/home", "home with the month"); await open(`/place/${bath}`, "place with too little light")
         expect(errors, locale).toEqual([])
         await context.close()
       })

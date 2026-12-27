@@ -21,7 +21,7 @@ async function photo(plant: string): Promise<string> {
   return id
 }
 const photos = async () => (await env.PHOTOS.prepare("SELECT plant FROM photo ORDER BY plant").all<{ plant: string }>()).results.map((p) => p.plant)
-/** Two plants with a photo and two answers each; the first goes to the bin. */
+/** Two plants with two answers each and a photo, which is one more; the first goes to the bin. */
 async function two(): Promise<[string, string]> {
   const ids: [string, string] = [uuid(), uuid()]
   for (const id of ids) { await sync(elena, 0, [add("plant", { name: `Menta ${id.slice(0, 4)}`, pot: "small", species: "Mentha spicata", type: "herb", amount: "2 file" }, id), add("answer", { plant: id, kind: "watered", at: NOW - DAY }), add("answer", { plant: id, kind: "moist", at: NOW - 2 * DAY })]); await sync(elena, 0, [edit(id, { photo: await photo(id) })]) }
@@ -42,7 +42,7 @@ test("in the bin nothing is lost for a week, by the server's clock, and it comes
   await run(NOW + 8 * DAY)
   const after = await sync(elena)
   expect(after.rows.plant.map(({ rev: _, ...p }) => p)).toEqual(before.rows.plant.map(({ rev: _, ...p }) => ({ ...p, removed: 0 })))
-  expect(after.rows.answer).toHaveLength(4)
+  expect(after.rows.answer).toHaveLength(6)
 })
 
 test("after a week nothing of it is left but that it is gone, and the other plant keeps everything", async () => {
@@ -50,7 +50,7 @@ test("after a week nothing of it is left but that it is gone, and the other plan
   await run(NOW + 7 * DAY)
   const news = await sync(elena, rev)
   expect(news.rows.plant).toEqual([{ id, rev: expect.any(Number), name: "", type: null, species: null, wild: null, place: null, pot: expect.any(String), photo: null, ask: null, still: null, amount: null, ended: null, removed: 1 }])
-  expect((await sync(elena)).rows.answer.map((a) => a.plant)).toEqual([other, other])
+  expect((await sync(elena)).rows.answer.map((a) => a.plant)).toEqual([other, other, other])
   expect(await photos()).toEqual([other])
   // once is enough
   await run(NOW + 7 * DAY + 30 * MINUTE)
@@ -66,7 +66,7 @@ test("emptied by hand it is gone at once: only by an adult, and only what they s
   expect((await empty(elena, [id, other])).status).toBe(200)
   const { rows } = await sync(elena)
   expect(rows.plant.map((p) => [p.id, p.removed]).sort()).toEqual([[id, 1], [other, 0]].sort())
-  expect([rows.answer.length, await photos()]).toEqual([2, [other]])
+  expect([rows.answer.length, await photos()]).toEqual([3, [other]])
 
   await sync(elena, 0, [edit(other, { removed: 1 })])
   await empty(elena, [])
@@ -81,9 +81,9 @@ test("what arrives late for a plant that is gone leaves nothing behind", async (
   expect(late.rows.plant).toMatchObject([{ id, name: "", removed: 1 }])
   expect(late.rows.answer).toEqual([])
   expect((await (await post("/api/changes", { changes: [add("answer", { plant: id, kind: "watered", at: NOW })] }, elena)).json())).toEqual({ refused: [] })
-  expect((await sync(elena)).rows.answer).toHaveLength(2)
   await photo(id)
   await run(NOW + 30 * MINUTE)
+  expect((await sync(elena)).rows.answer).toHaveLength(3)
   expect(await photos()).toHaveLength(1)
 })
 
@@ -94,7 +94,7 @@ test("removed while an update is on its way, by the server of before: it gets it
   await run(NOW + 30 * MINUTE)
   const { rows } = await sync(elena)
   expect(rows.plant.find((p) => p.id === other)).toMatchObject({ removed: NOW + 30 * MINUTE, species: "Mentha spicata" })
-  expect([rows.answer.filter((a) => a.plant === other).length, (await photos()).includes(other)]).toEqual([2, true])
+  expect([rows.answer.filter((a) => a.plant === other).length, (await photos()).includes(other)]).toEqual([3, true])
   // put back before anything ran
   await env.DB.prepare("UPDATE plant SET removed = 1 WHERE id = ?").bind(other).run()
   expect((await sync(elena, 0, [edit(other, { removed: 0 })])).rows.plant.find((p) => p.id === other)!.removed).toBe(0)

@@ -1,0 +1,13 @@
+# The keys of Potsy on this PC. npm run setup asks for them, writes them in .dev.vars and takes them to Cloudflare.
+# To write them by hand, copy this file, call the copy .dev.vars and fill that in: Git leaves it out. This one is public: never put a key here.
+# In a fork that Cloudflare builds, none of this is needed: they go in the Worker's Settings, Variables and Secrets. README.md says how.
+
+# Names from photos. Free, at https://my.plantnet.org. Without it, names are searched or typed.
+PLANTNET_KEY=
+
+# The backup of every night: a private repository on GitHub, as name/repository, and a key that opens only that one.
+COPY_REPO=
+COPY_KEY=
+
+# Only for npm run dev: a word of your own, 16 letters or more, to make the home at localhost:8787/new. Online, the setup makes one itself.
+SETUP_CODE=

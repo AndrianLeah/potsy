@@ -1,30 +1,36 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from "vue"
+import { onMounted, onUnmounted, ref, watch } from "vue"
 import { photoNow, photoUrl } from "../store/photos.ts"
 import { online } from "../store/sync.ts"
+import { wide } from "../wide.ts"
 import Icon from "./Icon.vue"
 
 const { id, large } = defineProps<{ id: string | null; large?: boolean; /** The plant it belongs to: between the list and its page the photo grows. */ of?: string }>()
-const url = ref<string>()
+const url = ref<string>(), box = ref<HTMLElement>()
+/** The small one is 240 dots wide: over the whole width of a card it would be blurred. */
+const sharp = () => large || (wide.value && box.value !== undefined && box.value.clientWidth * devicePixelRatio > 200)
 let again = 0, pause = 5000
 async function load(): Promise<void> {
   clearTimeout(again)
-  const wanted = id
+  const wanted = id, full = sharp()
   // the small one, already here, stands in for the large one
-  url.value = wanted ? photoNow(wanted, !large) ?? photoNow(wanted, true) : undefined
-  if (!wanted || photoNow(wanted, !large)) return
-  const got = await photoUrl(wanted, !large)
+  url.value = wanted ? photoNow(wanted, !full) ?? photoNow(wanted, true) : undefined
+  if (!wanted || photoNow(wanted, !full)) return
+  const got = await photoUrl(wanted, !full)
   if (wanted !== id) return
-  if (got) url.value = got
+  // the sharp one may be here before the small one, and stays
+  if (got) { if (full || !sharp() || !url.value) url.value = got }
   // the row of a new plant travels before its photo: it will be there in a moment. If it is not, less and less often
-  else { again = window.setTimeout(load, pause); pause = Math.min(pause * 2, 3_600_000) }
+  else { clearTimeout(again); again = window.setTimeout(load, pause); pause = Math.min(pause * 2, 3_600_000) }
 }
-watch([() => id, online], () => { pause = 5000; void load() }, { immediate: true })
+watch([() => id, online, wide], () => { pause = 5000; void load() }, { immediate: true, flush: "post" })
+// how wide it is can be told only now
+onMounted(() => { if (!large && sharp()) void load() })
 onUnmounted(() => { clearTimeout(again) })
 </script>
 
 <template>
-  <span class="photo" :class="{ large }" :data-plant="of"><img v-if="url" :src="url" alt="" /><Icon v-else :name="large ? 'camera' : 'plants'" /><slot /></span>
+  <span ref="box" class="photo" :class="{ large }" :data-plant="of"><img v-if="url" :src="url" alt="" /><Icon v-else :name="large ? 'camera' : 'plants'" /><slot /></span>
 </template>
 
 <style scoped>

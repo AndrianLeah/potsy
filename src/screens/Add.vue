@@ -11,7 +11,6 @@ import Icon from "../parts/Icon.vue"
 import Search from "../parts/Search.vue"
 import { adding, addPhotos, draft, is, making, photoWrong } from "../store/adding.ts"
 import { exactly, type Match } from "../store/catalogue.ts"
-import { wide } from "../wide.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), album = ref<InstanceType<typeof Camera>>(), name = ref("")
@@ -41,7 +40,7 @@ function byName(type: Plant["type"] = null): void {
       <p class="lead">{{ t.addAbout }}</p>
       <Camera ref="camera" from="camera" @photos="chosen" />
       <Camera ref="album" from="album" @photos="chosen" />
-      <Button v-if="adding.plants.length && !wide" class="part" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>
+      <Button v-if="adding.plants.length" class="part" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>
       <button v-if="device === 'computer'" type="button" class="drop part" :class="{ over }" @click="album!.open()"><Icon name="pictures" /><b>{{ t.dropHere }}</b><span>{{ t.pickPhotos }}</span></button>
       <template v-else>
         <Button :class="{ part: !adding.plants.length }" :second="adding.plants.length > 0" @click="camera!.open()">{{ t.takePhotos }}</Button>

@@ -73,13 +73,13 @@ class Fig:
     # ---- components
     def comp(self, a): self.cmd("component.create", ids=[self.ref(a)]); return a
     def variants(self, name, items, props=()):
-        """items: [(frame, {property: layer})]; props: [(name, type)]. Returns the set."""
+        """items: [(frame, {property: layer})]; props: [(name, type)], and False for a layer that is there only when asked for. Returns the set."""
         for a, _ in items: self.comp(a)
         st = self.new(); self.cmd("component.combineVariants", st, ids=[self.ref(a) for a, _ in items]); self.cmd("node.set", ids=[self.ref(st)], props={"name": name})
-        for pn, ty in props:
+        for pn, ty, *there in props:
             got = [l[pn] for _, l in items if l.get(pn)]
             if not got: continue
-            self.cmd("component.addProperty", id=self.ref(st), name=pn, type=ty, layer=self.ref(got[0]), **({"default": True} if ty == "boolean" else {}))
+            self.cmd("component.addProperty", id=self.ref(st), name=pn, type=ty, layer=self.ref(got[0]), **({"default": not there} if ty == "boolean" else {}))
             for l in got[1:]: self.cmd("component.bindProperty", layer=self.ref(l), property=pn)
         return st
     def props(self, a, layers):

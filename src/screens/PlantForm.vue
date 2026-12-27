@@ -54,8 +54,9 @@ async function save(): Promise<void> {
   if (busy.value) return
   const now: Partial<Plant> = { name: name.value.trim() || old!.name, type: type.value, species: species.value, wild: wild.value, place: place.value || null, pot: pot.value, photo: photo.value, amount: amount.value.trim() || null }
   const set = changed({ ...old!, place: placeOf(old!)?.id ?? null }, now)
-  if (set.photo) { give([{ id: set.photo, plant: id }]); const before = kept; kept = set.photo; unused(before) }
-  if (Object.keys(set).length) await change({ table: "plant", id, set })
+  // the one before stays among its photos
+  if (set.photo) kept = set.photo
+  if (Object.keys(set).length) await change({ table: "plant", id, set }, ...give(set.photo ? [{ id: set.photo, plant: id }] : []))
   goBack(router, parent)
 }
 async function remove(): Promise<void> {

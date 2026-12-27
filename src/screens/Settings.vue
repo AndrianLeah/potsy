@@ -20,6 +20,7 @@ import { addPasskey, canUseFinger, finger, removePasskey } from "../store/passke
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
 import { signOut } from "../store/sync.ts"
+import { MINE, newest, UPDATE } from "../store/version.ts"
 import { first } from "../when.ts"
 import { chosen, lang, setLang, t } from "../words/index.ts"
 
@@ -51,9 +52,11 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
           <Pick :label="t.look" :options="looks" :value="look" @pick="setLook" />
           <Switch :label="t.lively" :on="lively" @click="setLively(!lively)" />
           <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
+          <Fact :label="t.version" :value="MINE" />
         </div>
         <p v-if="turnWrong" role="alert">{{ turnWrong }}</p>
         <Row v-if="toInstall" icon="addbox" :title="t.install" to="/install" />
+        <Row v-if="newest" icon="save" :title="t.newVersion(newest)" :detail="t.newVersionAbout" :href="UPDATE" />
         <Row icon="plants" :title="t.sources" to="/sources" />
       </Group>
       <Group v-if="adult && home" :title="t.yourData">

@@ -1,196 +1,148 @@
-"""Every screen of the app, built only from the components. python screens.py OUT_DIR [photos]: photos builds the version with stand-in pictures, which is never committed."""
-import os, sys
+"""Draws every screen of the app, built only from the components, out of what app.ts read there.
+python design/mockup/screens.py DIR [photos]: DIR holds app.json; photos builds the version with stand-in pictures, which is never committed."""
+import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE+"/.."]
 from system import System
-APP = "Potsy"
+TABS = {"/": "today", "/plants": "plants", "/home": "home", "/add": "add"}
+ONE = {"side": 390}   # one screenful of it: what is beside stays there while the list moves
+TOP, END = 47, 20   # the status bar and the line at the bottom of a phone, which the app in a window does not have
 
 class App(System):
-    en = 0; dark = False; cx = cy = 0
-    def T(self, it, en): return en if self.en else it
-    # ---- pieces
-    def phone(self, name, h=844, tab=None, bar=None, action=None, fill="ground"):
-        f = self.add("frame", None, name, self.cx, self.cy, 390, h, fill=fill, clip=True); self.cx += 450; self.use(f, self.c["status"], x=0, y=0); y = 51
-        if bar: self.use(f, self.c["bar"], {"Has action": bool(action), **({"Action": action} if action else {}), "Lead": "@"+self.c["i:close:ink" if bar == "close" else "i:back:ink"]}, x=4, y=47); y = 95
-        b = self.box(f, "content", w=358, x=16, y=y)
-        if tab: self.use(f, self.tabs[tab], x=0, y=h-88)
-        self.mode(f, self.dark, self.en); self.last = f; return b
-    def title(self, b, t, sub=None, pot=None):
-        r = self.box(b, "title", "horizontal", 12, [0, 0, 4, 0], w="fill", main="spaceBetween", cross="max"); c = self.box(r, "words", w="fill"); self.text(c, t, "Title", w="fill")
-        if sub: self.text(c, sub, "Lead", "ink2", w="fill")
-        if pot is not None: self.use(r, self.potv[pot])
-    def group(self, b, t, all=False, action=None): self.use(b, self.c["group"], {"Title": t, "All": bool(all or action), "Action": action or self.T("Tutte annaffiate", "All watered")}, w="fill")
-    def r(self, b, end, title, detail, pic, first=False, action=None):
-        pic = self.c.get("t:"+pic[1:]) if pic.startswith("#") else self.c["p:"+pic]
-        return self.use(b, self.row[end], {"Title": title, "Detail": detail, "Picture": "@"+pic, "Divider": not first, **({"Action": action} if action else {})}, w="fill")
-    def rows(self, b, items):
-        for i, it in enumerate(items): self.r(b, *it[:4], first=i == 0, action=it[4] if len(it) > 4 else None)
-    def facts(self, b, items):
-        for i, (end, l, *v) in enumerate(items): self.use(b, self.fact[end], {"Label": l, "Divider": i > 0, **({"Value": v[0]} if v else {})}, w="fill")
-    def space(self, b, h): self.add("frame", b, "space", w=10, h=h)
-    def p(self, b, t, style="Body", color="ink2"): return self.text(b, t, style, color, w="fill")
-    def button(self, b, label, kind="Main", w="fill"): return self.use(b, self.btn[kind, "Page"], {"Label": label}, w=w)
-    def link(self, b, label): return self.use(b, self.c["link"], {"Label": label})
-    def chips(self, b, items, on):
-        r = self.box(b, "choices", "horizontal", 8, w="fill", wrap=True, crossGap=8)
-        for i, t in enumerate(items): self.use(r, self.c["chip1" if i == on else "chip0"], {"Label": t})
-    def hero(self, b, k, w=358, h=250):
-        a = self.add("frame", b, "Photo of "+k, w=w, h=h, fill="act2", cornerRadius=12, clip=True, sizingH="fill"); self.bind("cornerRadius", "s_corner", a)
-        import photos
-        if self.photos: self.cmd("image.place", path=photos.crop(k, w, h, self.photos), target=self.ref(a))
-    def pot(self, b, step): a = self.add("frame", b, "pot", w=48, h=82, clip=False); self.use(a, self.potv[step], x=-14, y=0)
-    def answers(self, b):
-        T = self.T; r = self.box(b, "answers", "horizontal", 8, [16, 0, 0, 0], w="fill"); self.use(r, self.btn["Second", "Page"], {"Label": T("Ancora umida", "Still moist")}, w="fill"); self.use(r, self.btn["Main", "Page"], {"Label": T("Annaffiata", "Watered")}, w="fill")
-    def days(self, b, items):
-        r = self.box(b, "soil", "horizontal", 3, [6, 0, 8, 0], w="fill", main="spaceBetween")
-        for st, d in items: self.use(r, self.day[st], {"Day": d})
-    # ---- names used everywhere
-    def names(self):
-        T = self.T; self.sud, self.nord, self.sala, self.orto = T("Balcone sud", "South balcony"), T("Balcone nord", "North balcony"), T("Soggiorno", "Living room"), T("Orto", "Garden")
-        self.likely, self.maybe, self.now = T("Sarà asciutta", "Likely dry"), T("Forse asciutta", "Maybe dry"), T("Annaffiata adesso", "Watered just now"); en = dict(Rosmarino="Rosemary", Basilico="Basil", Salvia="Sage", Potos="Pothos", Ficus="Fiddle-leaf fig", Timo="Thyme", Menta="Mint", Prezzemolo="Parsley", Sansevieria="Snake plant", Pilea="Pilea", Monstera="Monstera", Calatea="Calathea", Orchidea="Orchid", Aloe="Aloe", Falangio="Spider plant", Spatifillo="Peace lily", Dracena="Dragon tree", Zamia="ZZ plant")
-        self.N = lambda k: en.get(k, k) if self.en else k
-    def plant(self, end, k, detail): return (end, self.N(k), detail, k)
-    # ---- main screens
-    def today(self, name="Today", tail=True):
-        T, P = self.T, self.plant; b = self.phone(name, 1060, "today"); self.title(b, T("Oggi", "Today"), T("4 piante da controllare", "4 plants to check"), 1)
-        self.r(b, "Link", T("Stanotte 4 gradi", "4 degrees tonight"), T("Porta dentro il basilico", "Bring the basil inside"), "#cold", True, T("Fatto", "Done"))
-        self.today_rows(b)
-        self.group(b, T("Domani", "Tomorrow")); self.rows(b, [("Plain", T("Piove", "Rain"), T("Menta e prezzemolo possono aspettare", "Mint and parsley can wait"), "#rain"), P("Plain", "Timo", self.sud)])
-    def today_rows(self, b):
-        P = self.plant; self.group(b, self.sud, True); self.rows(b, [P("Watered", "Rosmarino", self.now), P("Check", "Basilico", self.likely), P("Check", "Salvia", self.maybe)]); self.group(b, self.sala, True); self.rows(b, [P("Check", "Potos", self.likely), P("Check", "Ficus", self.maybe)])
-    def plants(self):
-        T, P = self.T, self.plant; b = self.phone("Plants", 1330, "plants"); self.title(b, T("Piante", "Plants"), T("23 in 4 posti", "23 in 4 places")); self.space(b, 12); self.use(b, self.field["Empty"], {"Text": T("Cerca tra le tue piante", "Search your plants")}, w="fill"); t = T("Da controllare oggi", "Check today")
-        self.group(b, self.sud); self.rows(b, [P("Plain", "Rosmarino", T("Da controllare domenica", "Check on Sunday")), P("Plain", "Basilico", t), P("Plain", "Salvia", t), P("Plain", "Timo", T("Da controllare domani", "Check tomorrow"))])
-        self.group(b, self.sala); self.rows(b, [P("Plain", "Potos", t), P("Plain", "Ficus", t), P("Plain", "Pilea", T("Da controllare giovedì", "Check on Thursday")), P("Plain", "Sansevieria", T("Da controllare il 30 aprile", "Check on 30 April"))])
-        self.group(b, self.orto); self.rows(b, [("Plain", T("Insalata", "Lettuce"), T("12 piante, da controllare venerdì", "12 plants, check on Friday"), "None"), ("Plain", T("Piselli", "Peas"), T("2 file, da controllare giovedì", "2 rows, check on Thursday"), "None")])
-    def plant_page(self, name="Plant", h=1440, body=True):
-        T = self.T; b = self.phone(name, h, "today", "back", T("Modifica", "Edit")); self.hero(b, "Basilico"); self.space(b, 14); self.title(b, self.N("Basilico"), T("Balcone sud, annaffiata 4 giorni fa", "South balcony, watered 4 days ago")); self.answers(b)
-        self.group(b, T("Terra", "Soil")); D = T(("Ven 9", "Sab 10", "Dom 11", "Lun 12", "Oggi", "Mer 14", "Gio 15"), ("Fri 9", "Sat 10", "Sun 11", "Mon 12", "Today", "Wed 14", "Thu 15")); self.days(b, list(zip(("Watered", "Full", "Half", "Low", "Check", "Dry", "Dry"), D)))
-        r = self.box(b, "forecast", "horizontal", 8, w="fill", main="spaceBetween", cross="center"); self.text(r, T("Oggi sarà asciutta", "Likely dry today"), "Lead", w="fill"); self.link(r, T("Perché oggi?", "Why today?"))
-        if not body: return b
-        self.group(b, T("Cura", "Care")); self.facts(b, [("Value", T("Luce", "Light"), T("Sole, non a mezzogiorno", "Sun, not at midday")), ("Value", T("Acqua", "Water"), T("Asciutta in superficie", "Dry on the surface")), ("Value", T("Concime", "Feed"), T("Da marzo a settembre", "March to September")), ("Value", T("Freddo", "Cold"), T("Dentro sotto 10 gradi", "Inside below 10 degrees")), ("Value", T("Cani e gatti", "Cats and dogs"), T("Sicura", "Safe"))])
-        self.r(b, "Plain", T("Qualcosa non va?", "Something wrong?"), T("Foglie gialle, macchie, insetti", "Yellow leaves, spots, insects"), "#help")
-        self.group(b, T("Ultimi controlli", "Last checks")); self.facts(b, [("Value", T("Venerdì 9 aprile", "Friday 9 April"), T("Annaffiata, Elena", "Watered, Elena")), ("Value", T("Giovedì 8 aprile", "Thursday 8 April"), T("Umida, Bruno", "Moist, Bruno")), ("Value", T("Lunedì 5 aprile", "Monday 5 April"), T("Annaffiata, Paolo", "Watered, Paolo"))]); return b
-    def why(self):
-        T = self.T; self.plant_page("Why today", 844, False); f = self.last; self.rect(f, 0, 0, 390, 844, "shade", name="shade"); s = self.box(f, "sheet", gap=0, pad=[8, 16, 40, 16], w=390, h=470, fill="ground", x=0, y=386, cornerRadius=[12, 12, 0, 0])
-        self.group(s, T("Perché oggi", "Why today"), action=T("Chiudi", "Close")); self.facts(s, [("Value", T("Un basilico in vaso medio", "Basil in a medium pot"), T("6 giorni", "6 days")), ("Value", T("Il tuo vaso asciuga prima", "Your pot dries sooner"), T("1 in meno", "1 less")), ("Value", T("Sole degli ultimi giorni", "Sun in the last few days"), T("1 in meno", "1 less")), ("Value", T("In tutto", "In total"), T("4 giorni", "4 days"))])
-        self.space(s, 12); self.p(s, T("Ho imparato da 7 annaffiature. Se la trovi ancora umida dimmelo: la prossima volta aspetto di più.", "Learnt from 7 waterings. If it is still moist, tell me: next time I will wait longer."))
-    def trouble(self):
-        T = self.T; b = self.phone("Something wrong", 880, "plants", "back"); self.title(b, T("Foglie gialle", "Yellow leaves"), self.N("Potos")+", "+self.sala.lower()); self.group(b, T("Probabilmente troppa acqua", "Probably too much water")); self.p(b, T("Nelle ultime 3 settimane la terra era ancora umida 4 volte su 5, e sono gialle sia le foglie vecchie sia le nuove.", "In the last 3 weeks the soil was still moist 4 times out of 5, and both old and new leaves are yellow."), "Lead"); self.space(b, 8)
-        self.rows(b, [("Plain", T("Non bagnare per ora", "Do not water for now"), T("Ti avviso quando la terra è asciutta", "I will tell you when the soil is dry"), "#drop"), ("Plain", T("Guarda sotto il vaso", "Look under the pot"), T("Se nel sottovaso c'è acqua, svuotalo", "If the saucer holds water, empty it"), "#check"), ("Plain", T("Tra due settimane ti richiedo", "I will ask again in two weeks"), T("Così vediamo se è servito", "So we see if it helped"), "#bell")])
-        self.group(b, T("Vedi altro?", "See something else?")); self.chips(b, T(("Punte secche", "Foglie mosce", "Macchie", "Insetti", "Non cresce"), ("Dry tips", "Limp leaves", "Spots", "Insects", "Not growing")), -1)
-    def add_plant(self):
-        T = self.T; b = self.phone("Add", 844, "add"); self.title(b, T("Aggiungi", "Add"), T("Anche tutte insieme, una foto per pianta", "All together if you like, one photo each")); self.space(b, 16); self.button(b, T("Scatta le foto", "Take photos")); self.space(b, 8); self.button(b, T("Scegli dal telefono", "Choose from the phone"), "Second")
-        self.group(b, T("Oppure cerca il nome", "Or search by name")); self.space(b, 4); self.use(b, self.field["Filled"], {"Text": "mel"}, w="fill"); self.space(b, 8)
-        self.rows(b, [("Plain", T("Melissa", "Lemon balm"), T("Melissa officinalis, aromatica", "Melissa officinalis, herb"), "None"), ("Plain", T("Melanzana", "Melon"), T("Solanum melongena, da orto", "Cucumis melo, vegetable"), "None"), ("Plain", T("Melograno", "Honey flower"), T("Punica granatum, albero", "Melianthus major, ornamental"), "None")])
-    def recognised(self):
-        T, N = self.T, self.N; b = self.phone("Recognised", 860, None, "back"); self.title(b, T("Che piante sono", "What they are"), T("5 riconosciute su 6, controlla i nomi", "5 of 6 recognised, check the names")); self.space(b, 8); ch = T("Cambia", "Change")
-        self.rows(b, [("Link", N(k), s, k, ch) for k, s in (("Basilico", "Ocimum basilicum"), ("Menta", "Mentha spicata"), ("Aloe", "Aloe vera"), ("Calatea", "Goeppertia makoyana"), ("Orchidea", "Phalaenopsis"))]+[("Link", T("Non la riconosco", "I do not know it"), T("Cerca il nome, o scegli il tipo", "Search the name, or pick the type"), "Zamia", T("Cerca", "Search"))])
-        self.space(b, 8); self.p(b, T("Il nome è un suggerimento. Non mangiare una pianta solo perché l'app la riconosce.", "The name is a suggestion. Never eat a plant just because the app recognises it."), "Small"); self.space(b, 16); self.button(b, T("Avanti", "Next"))
-    def where(self):
-        T = self.T; b = self.phone("Where they are", 844, None, "back"); self.title(b, T("Dove stanno", "Where they are"), T("Vale per tutte e 5, poi puoi cambiare", "For all 5, you can change it later")); self.group(b, T("Posto", "Place")); self.chips(b, (self.sud, self.nord, self.sala, self.orto, T("Nuovo posto", "New place")), 0)
-        self.group(b, T("Vaso", "Pot")); self.chips(b, T(("Piccolo", "Medio", "Grande", "In terra"), ("Small", "Medium", "Large", "In the ground")), 1); self.group(b, T("Ultima acqua", "Last water")); self.chips(b, T(("Oggi", "Ieri", "Non so"), ("Today", "Yesterday", "Not sure")), 2)
-        self.group(b, T("Primo controllo giovedì", "First check on Thursday")); self.p(b, T("Parto dai valori di ogni pianta e da come asciugano gli altri vasi del balcone sud. Poi imparo dalle tue risposte.", "I start from each plant's values and from how the other pots on the south balcony dry. Then I learn from your answers.")); self.space(b, 20); self.button(b, T("Aggiungi 5 piante", "Add 5 plants"))
-    def home(self):
-        T = self.T; b = self.phone("Home", 1010, "home"); self.title(b, T("Casa", "Home")); self.group(b, T("Posti", "Places"), action=T("Nuovo", "New"))
-        self.rows(b, [("Plain", self.sud, T("6 piante, sole pieno", "6 plants, full sun"), "#balcony"), ("Plain", self.nord, T("4 piante, mezz'ombra", "4 plants, part shade"), "#balcony"), ("Plain", self.sala, T("9 piante, finestra a est", "9 plants, east window"), "#room"), ("Plain", self.orto, T("4 colture, in terra", "4 crops, in the ground"), "#garden")]); self.menu(b)
-    def menu(self, b):
-        T = self.T; self.group(b, T("Per tutti", "For everyone")); self.rows(b, [("Plain", T("Zona e acqua", "Area and water"), T("Milano, acqua dura", "Milano, hard water"), "#area"), ("Plain", T("Famiglia", "Family"), T("3 persone", "3 people"), "#family"), ("Plain", T("Vacanze", "Holidays"), T("Chi avrà sete mentre siete via", "Who gets thirsty while you are away"), "#away"), ("Plain", T("Impostazioni", "Settings"), T("Avvisi, lingua, i tuoi dati", "Reminders, language, your data"), "#settings")])
-    def place(self):
-        T, P = self.T, self.plant; b = self.phone("Place", 960, "home", "back", T("Modifica", "Edit")); self.title(b, self.sud); self.space(b, 8); self.facts(b, [("Go", T("Guarda a", "Faces"), T("Sud", "South")), ("Go", T("Sole diretto", "Direct sun"), T("6 ore", "6 hours")), ("Off", T("Ci piove sopra", "Rain reaches it"))])
-        self.group(b, T("Cosa ho imparato", "What I have learnt")); self.p(b, T("Qui i vasi asciugano circa un giorno prima del previsto. Le piante nuove partono già da questo.", "Pots here dry about a day sooner than expected. New plants already start from this."), "Lead"); self.group(b, T("6 piante", "6 plants")); t = T("Da controllare oggi", "Check today")
-        self.rows(b, [P("Plain", "Rosmarino", T("Da controllare domenica", "Check on Sunday")), P("Plain", "Basilico", t), P("Plain", "Salvia", t), P("Plain", "Timo", T("Da controllare domani", "Check tomorrow"))])
-    def garden(self):
-        T = self.T; b = self.phone("Garden", 1010, "home", "back", T("Modifica", "Edit")); self.title(b, self.orto, T("In terra, ci piove", "In the ground, rain reaches it")); self.group(b, T("Da fare ad aprile", "To do in April")); d = T("Fatto", "Done")
-        self.rows(b, [("Link", T("Trapianta i pomodori", "Plant out tomatoes"), T("Dal 20, quando non gela più", "From the 20th, after the last frost"), "#garden", d), ("Link", T("Semina le carote", "Sow carrots"), T("Direttamente in terra", "Straight into the ground"), "#sow", d)])
-        self.group(b, T("Colture", "Crops")); self.rows(b, [("Plain", T("Insalata", "Lettuce"), T("12 piante, si raccoglie tra 2 settimane", "12 plants, ready in 2 weeks"), "None"), ("Plain", T("Piselli", "Peas"), T("2 file, in fiore: ora bevono di più", "2 rows, in flower: they drink more now"), "None"), ("Plain", T("Cipolle", "Onions"), T("3 file, stanno ingrossando", "3 rows, bulbs are swelling"), "None"), ("Plain", self.N("Prezzemolo"), T("Pronto da raccogliere", "Ready to pick"), "Prezzemolo")])
-        self.group(b, T("L'anno scorso qui", "Here last year")); self.p(b, T("Pomodori e peperoni. Quest'anno mettili in un'altra aiuola: sono della stessa famiglia.", "Tomatoes and peppers. Use another bed this year: they belong to the same family."))
-    def area(self):
-        T = self.T; b = self.phone("Area and water", 900, "home", "back"); self.title(b, T("Zona e acqua", "Area and water")); self.space(b, 12); self.use(b, self.field["Filled"], {"Text": "Milano", "Icon": "@"+self.c["i:area:ink2"]}, w="fill"); self.space(b, 8); self.facts(b, [("Value", T("Oggi", "Today"), T("19 gradi, sole", "19 degrees, sunny")), ("Value", T("Stanotte", "Tonight"), T("4 gradi", "4 degrees")), ("Value", T("Ultimo gelo, di solito", "Last frost, usually"), T("Fine marzo", "End of March"))]); self.p(b, T("Meteo di Open-Meteo.com", "Weather data by Open-Meteo.com"), "Small")
-        self.group(b, T("Acqua del rubinetto", "Tap water")); self.space(b, 4); self.use(b, self.field["Filled"], {"Text": T("32 gradi francesi", "32 French degrees"), "Icon": "@"+self.c["i:drop:ink2"]}, w="fill"); self.space(b, 8); self.p(b, T("È acqua dura. Il numero è sul sito dell'acquedotto o in bolletta.", "This is hard water. The number is on your water company's site or bill.")); self.space(b, 8)
-        self.rows(b, [("Plain", self.N("Calatea"), T("Meglio acqua piovana o filtrata", "Rain or filtered water is better"), "Calatea"), ("Plain", self.N("Orchidea"), T("Meglio acqua piovana o filtrata", "Rain or filtered water is better"), "Orchidea")])
-    def family(self):
-        T = self.T; b = self.phone("Family", 844, "home", "back"); self.title(b, T("Famiglia", "Family"), T("Tutti vedono le stesse piante", "Everyone sees the same plants")); self.space(b, 8)
-        self.rows(b, [("Plain", "Elena", T("Adulto, ha creato la casa", "Adult, created this home"), "#Elena"), ("Plain", "Bruno", T("Adulto", "Adult"), "#Bruno"), ("Plain", "Paolo", T("Ragazzo, non può eliminare", "Young member, cannot delete"), "#Paolo"), ("Link", T("Invito in attesa", "Invitation waiting"), T("Vale fino a venerdì", "Valid until Friday"), "#share", T("Rimanda", "Send again"))]); self.space(b, 16); self.button(b, T("Invita qualcuno", "Invite someone")); self.space(b, 8); self.button(b, T("PIN per un altro telefono", "PIN for another phone"), "Second"); self.space(b, 12); self.p(b, T("Il link è per chi entra la prima volta. Il PIN è per chi cambia telefono o usa il computer.", "The link is for someone's first time. The PIN is for a new phone or the computer."))
-    def holidays(self):
-        T, P = self.T, self.plant; b = self.phone("Holidays", 940, "home", "back"); self.title(b, T("Vacanze", "Holidays")); self.space(b, 8); self.facts(b, [("Go", T("Partite", "You leave"), T("Sabato 24 aprile", "Saturday 24 April")), ("Go", T("Tornate", "You return"), T("Domenica 2 maggio", "Sunday 2 May"))])
-        self.group(b, T("4 piante avranno sete", "4 plants will get thirsty")); self.rows(b, [P("Plain", "Basilico", T("Martedì 27 e venerdì 30", "Tuesday 27 and Friday 30")), P("Plain", "Menta", T("Mercoledì 28", "Wednesday 28")), P("Plain", "Prezzemolo", T("Mercoledì 28", "Wednesday 28")), ("Plain", T("Insalata", "Lettuce"), T("Lunedì 26 e giovedì 29, se non piove", "Monday 26 and Thursday 29, if no rain"), "None")])
-        self.space(b, 8); self.p(b, T("Le altre 19 resistono, se le bagni venerdì 23.", "The other 19 will last if you water them on Friday 23."), "Lead"); self.space(b, 16); self.button(b, T("Manda la lista a chi passa", "Send the list to a helper")); self.space(b, 8); self.button(b, T("Ricordami venerdì 23", "Remind me on Friday 23"), "Second")
-    def settings(self):
-        T = self.T; b = self.phone("Settings", 1060, "home", "back"); self.title(b, T("Impostazioni", "Settings")); self.group(b, T("Avvisi", "Reminders")); self.facts(b, [("On", T("Un avviso al giorno, se serve", "One reminder a day, if needed")), ("Go", T("Ora", "Time"), "18:30"), ("On", T("Gelo e caldo forte", "Frost and strong heat"))])
-        self.group(b, T("App", "App")); self.facts(b, [("Go", T("Lingua", "Language"), T("Italiano", "English")), ("Go", T("Aspetto", "Appearance"), T("Come il telefono", "Same as the phone")), ("On", T("Animazioni", "Animations")), ("On", T("Entra con impronta o volto", "Sign in with fingerprint or face"))])
-        self.group(b, T("I tuoi dati", "Your data")); self.facts(b, [("Value", T("Ultima copia", "Last copy"), T("Stanotte alle 3", "Last night at 3")), ("Go", T("Scarica tutto", "Download everything"), ""), ("Go", T("Da dove vengono i dati", "Where the data comes from"), ""), ("Go", T("Esci", "Sign out"), "")])
-    MAIN = "today plants plant_page why trouble add_plant recognised where home place garden area family holidays settings".split()
-    # ---- states
-    def done(self):
-        T, P = self.T, self.plant; b = self.phone("Today, all done", 1000, "today"); self.title(b, T("Oggi", "Today"), T("Tutto a posto, a domani", "All done, see you tomorrow"), 5); self.group(b, self.sud); self.rows(b, [P("Watered", "Rosmarino", self.now), P("Watered", "Basilico", self.now), P("Moist", "Salvia", T("Ricontrolli giovedì", "Check again Thursday"))]); self.group(b, self.sala); self.rows(b, [P("Watered", "Potos", self.now), P("Watered", "Ficus", self.now)]); self.group(b, T("Domani", "Tomorrow")); self.rows(b, [P("Plain", "Timo", self.sud)])
-    def busy(self):
-        T, P = self.T, self.plant; b = self.phone("Today, a full day", 1330, "today"); self.title(b, T("Oggi", "Today"), T("11 piante da controllare", "11 plants to check"), 0); L, M = self.likely, self.maybe
-        self.group(b, self.sud, True); self.rows(b, [P("Check", k, d) for k, d in (("Basilico", L), ("Rosmarino", L), ("Salvia", L), ("Timo", M))]); self.group(b, self.nord, True); self.rows(b, [P("Check", k, d) for k, d in (("Menta", L), ("Prezzemolo", L))]); self.group(b, self.sala, True); self.rows(b, [P("Check", k, d) for k, d in (("Spatifillo", L), ("Potos", L), ("Ficus", M), ("Calatea", M), ("Pilea", M))])
-    def quiet(self):
-        T, P = self.T, self.plant; b = self.phone("Today, nothing to do", 844, "today"); self.title(b, T("Oggi", "Today"), T("Nessuna pianta ha sete", "No plant is thirsty"), 5); self.group(b, T("Giovedì", "Thursday")); self.rows(b, [P("Plain", "Pilea", self.sala), P("Plain", "Menta", self.nord)]); self.group(b, T("Venerdì", "Friday")); self.rows(b, [P("Plain", "Basilico", self.sud), P("Plain", "Prezzemolo", self.nord)])
-    def empty(self):
-        T = self.T; b = self.phone("First day", 844, "today"); self.title(b, T("Oggi", "Today"), T("Ancora nessuna pianta", "No plants yet"), 0); self.space(b, 24); self.p(b, T("Fai il giro della casa e fotografale una dopo l'altra. Ai nomi e alle date penso io, tu controlli.", "Walk around and photograph them one after the other. I fill in names and dates, you check them."), "Lead"); self.space(b, 20); self.button(b, T("Fotografa le piante", "Photograph the plants")); self.space(b, 8); self.button(b, T("Cerca per nome", "Search by name"), "Second")
-    def banner(self, name, title, detail, icon, action=None):
-        T = self.T; b = self.phone(name, 844, "today"); self.title(b, T("Oggi", "Today"), T("4 piante da controllare", "4 plants to check"), 1); self.r(b, "Link" if action else "Plain", title, detail, icon, True, action); self.today_rows(b)
-    def offline(self): T = self.T; self.banner("Offline", T("Senza rete", "No connection"), T("Rispondi pure: parte tutto quando torna", "Keep answering: all is sent when it is back"), "#offline")
-    def paused(self): T = self.T; self.banner("Free limit reached", T("Gli altri vedranno dopo le 2", "Others will see this after 2"), T("Il server gratuito ha finito per oggi. Qui funziona tutto", "The free server is done for today. All works here"), "#offline")
-    def muted(self): T = self.T; self.banner("Reminders off", T("Avvisi spenti qui", "Reminders are off here"), T("Accendili nelle impostazioni del telefono", "Turn them on in the phone's settings"), "#bell", T("Come si fa", "How to"))
-    def rare(self):
-        T = self.T; b = self.phone("Rare plant, no photo", 960, "plants", "back", T("Modifica", "Edit")); a = self.box(b, "no photo", gap=4, w="fill", h=160, main="center", cross="center", fill="act2", r=12); self.use(a, self.c["i:camera:act"]); self.use(a, self.c["link"], {"Label": T("Aggiungi una foto", "Add a photo")}); self.space(b, 14)
-        self.title(b, "Hoya kerrii", T("Soggiorno, annaffiata 6 giorni fa", "Living room, watered 6 days ago")); self.answers(b); self.group(b, T("Terra", "Soil")); D = T(("Dom 11", "Lun 12", "Oggi", "Mer 14", "Gio 15", "Ven 16", "Sab 17"), ("Sun 11", "Mon 12", "Today", "Wed 14", "Thu 15", "Fri 16", "Sat 17")); self.days(b, list(zip(("Full", "Half", "Half", "Low", "Low", "Check", "Dry"), D)))
-        self.text(b, T("Da controllare venerdì", "Check on Friday"), "Lead", w="fill"); self.space(b, 8); self.p(b, T("Per questa specie non ho valori sicuri: parto da quelli delle altre hoya. Dopo qualche annaffiata conosco il tuo vaso.", "I have no reliable values for this species, so I start from the other hoyas. After a few waterings I know your pot.")); self.group(b, T("Cura", "Care")); self.facts(b, [("Value", T("Luce", "Light"), T("Molta, senza sole", "Bright, no direct sun")), ("Value", T("Cani e gatti", "Cats and dogs"), T("Non lo so, tienila lontana", "Unknown, keep it away"))])
-    def changed(self):
-        T = self.T; b = self.phone("Unlike itself", 880, "plants", "back", T("Modifica", "Edit")); self.hero(b, "Ficus"); self.space(b, 14); self.title(b, self.N("Ficus"), T("Soggiorno, annaffiata 5 giorni fa", "Living room, watered 5 days ago")); self.answers(b); self.space(b, 12)
-        self.r(b, "Link", T("Asciuga prima", "It dries sooner"), T("5 giorni invece di 8, da un mese. Forse il vaso è piccolo", "5 days instead of 8, for a month. The pot may be too small"), "#faster", True, T("Rinvasata", "Repotted")); self.group(b, T("Terra", "Soil")); D = T(("Gio 8", "Ven 9", "Sab 10", "Dom 11", "Lun 12", "Oggi", "Mer 14"), ("Thu 8", "Fri 9", "Sat 10", "Sun 11", "Mon 12", "Today", "Wed 14")); self.days(b, list(zip(("Watered", "Full", "Full", "Half", "Low", "Check", "Dry"), D)))
-    def signin(self):
-        T = self.T; b = self.phone("Sign in", 844); self.space(b, 150); self.pot(b, 5); self.space(b, 20); self.title(b, APP, T("Le piante di casa, curate insieme", "The plants at home, cared for together")); self.space(b, 28); self.use(b, self.field["Empty"], {"Text": T("PIN di 6 cifre", "6-digit PIN"), "Icon": "@"+self.c["i:key:ink2"]}, w="fill"); self.space(b, 12); self.button(b, T("Entra", "Enter")); self.space(b, 12)
-        self.p(b, T("Il PIN te lo dà chi è già dentro, da Casa, Famiglia.", "Anyone already in can give you a PIN, from Home, Family.")); self.space(b, 8); self.link(b, T("Crea una casa nuova", "Create a new home"))
-    def signin_android(self):
-        T = self.T; b = self.phone("Sign in on Android", 844); self.space(b, 150); self.pot(b, 5); self.space(b, 20); self.title(b, APP, T("Le piante di casa, curate insieme", "The plants at home, cared for together")); self.space(b, 28); self.button(b, T("Entra con impronta o volto", "Sign in with fingerprint or face")); self.space(b, 8); self.button(b, T("Usa un PIN", "Use a PIN"), "Second")
-    def invite(self):
-        T = self.T; b = self.phone("Invitation", 844); self.space(b, 20); self.pot(b, 2); self.space(b, 12); self.title(b, T("Ciao, sei dei nostri", "Hello, you are in"), T("Elena ti ha invitato alle piante di casa.", "Elena invited you to the plants at home.")); self.space(b, 24); self.p(b, T("Il tuo nome", "Your name"), "Strong", "ink"); self.space(b, 8); self.use(b, self.field["Filled"], {"Text": "Bruno", "Icon": "@"+self.c["i:family:ink2"]}, w="fill"); self.space(b, 12); self.button(b, T("Entra", "Enter")); self.space(b, 12)
-        self.p(b, T("Senza password. Su questo telefono resti dentro.", "No password. You stay signed in on this phone."))
-    def invite_iphone(self):
-        T = self.T; b = self.phone("Invitation on iPhone", 844); self.space(b, 20); self.title(b, T("Vuoi gli avvisi?", "Want reminders?"), T("Su iPhone arrivano solo se metti l'app tra le altre. È gratis, senza App Store.", "On iPhone they only arrive if you put the app with your others. It is free, no App Store.")); self.space(b, 16)
-        self.rows(b, [("Plain", T("1. Tocca Condividi", "1. Tap Share"), T("Nel menu di Safari", "In Safari's menu"), "#share"), ("Plain", T("2. Aggiungi a Home", "2. Add to Home Screen"), T("Scorri l'elenco per trovarlo", "Scroll the list to find it"), "#addbox"), ("Plain", T("3. Apri l'app da lì", "3. Open the app from there"), T("Se chiede un PIN, scrivi questo", "If it asks for a PIN, type this one"), "#plants")]); self.space(b, 16)
-        c = self.box(b, "PIN", gap=4, pad=16, w="fill", cross="center", fill="act2", r=12); self.text(c, "482 915", "Title", "onAct2"); self.text(c, T("Vale 15 minuti", "Valid for 15 minutes"), "Body", "onAct2"); self.space(b, 16); self.button(b, T("Continua nel browser", "Stay in the browser"), "Second")
-    def invite_android(self):
-        T = self.T; b = self.phone("Invitation on Android", 844); self.space(b, 20); self.title(b, T("Metti l'app tra le altre", "Put the app with your others"), T("Si apre anche senza rete e ti avvisa quando serve.", "It opens without a network too, and reminds you when needed.")); self.space(b, 16); self.facts(b, [("Off", T("Entra con impronta o volto", "Sign in with fingerprint or face"))]); self.space(b, 16); self.button(b, T("Installa l'app", "Install the app")); self.space(b, 8); self.button(b, T("Continua nel browser", "Stay in the browser"), "Second")
-    def notices(self):
-        T = self.T; f = self.add("frame", None, "Reminders on the phones", self.cx, self.cy, 390, 844, fill="act2", clip=True); self.cx += 450; self.use(f, self.c["status"], x=0, y=0); self.mode(f, self.dark, self.en); b = self.box(f, "content", w=358, x=16, y=80, gap=12)
-        for who, acts in (("Android", 1), ("iPhone", 0)):
-            self.text(b, who, "Heading", w="fill"); c = self.box(b, "notification", gap=4, pad=16, w="fill", fill="ground", r=12); self.text(c, APP, "Small", "ink2", w="fill"); self.text(c, T("4 piante da controllare", "4 plants to check"), "Name", w="fill"); self.text(c, T("Basilico e potos saranno asciutti. Salvia e ficus, forse.", "Basil and pothos are likely dry. Sage and the fig, maybe."), "Body", "ink2", w="fill")
-            if acts: r = self.box(c, "actions", "horizontal", 24); self.link(r, T("Tutte annaffiate", "All watered")); self.link(r, T("Più tardi", "Later"))
-            self.space(b, 12)
-        c = self.box(b, "notification", gap=4, pad=16, w="fill", fill="ground", r=12); self.text(c, APP, "Small", "ink2", w="fill"); self.text(c, T("Stanotte 4 gradi", "4 degrees tonight"), "Name", w="fill"); self.text(c, T("Porta dentro il basilico prima di sera.", "Bring the basil inside before the evening."), "Body", "ink2", w="fill")
-    STATES = "done busy quiet empty offline paused muted rare changed signin signin_android invite invite_iphone invite_android notices".split()
-    # ---- desktop
-    def desk(self, name, on, h=832):
-        T = self.T; f = self.add("frame", None, name, self.cx, self.cy, 1280, h, fill="ground", clip=True); self.cx += 1360; self.mode(f, self.dark, self.en); s = self.box(f, "menu", gap=4, pad=[24, 12, 24, 12], w=224, h=h, x=0, y=0); self.rect(f, 224, 0, 1, h, "line", name="divider"); t = self.box(s, "name", "horizontal", 0, [0, 12, 12, 12], w="fill"); self.text(t, APP, "Heading")
-        for k, w in (("today", "Oggi"), ("plants", "Piante"), ("home", "Casa"), ("add", "Aggiungi")):
-            r = self.box(s, w, "horizontal", 12, [0, 12, 0, 12], w="fill", h=48, cross="center", r=12, fill="act2" if k == on else None); self.use(r, self.c[f"i:{k}:{'act' if k == on else 'ink2'}"]); self.text(r, w, "Button", "onAct2" if k == on else "ink2", shared=True)
-        self.last = f; return f
-    def col(self, f, x, w, y=32): return self.box(f, "column", w=w, x=x, y=y)
-    def d_today(self):
-        T, P = self.T, self.plant; f = self.desk("Desktop, today", "today", 960); b = self.col(f, 264, 460); self.title(b, T("Oggi", "Today"), T("4 piante da controllare", "4 plants to check"), 1); self.r(b, "Link", T("Stanotte 4 gradi", "4 degrees tonight"), T("Porta dentro il basilico", "Bring the basil inside"), "#cold", True, T("Fatto", "Done")); self.today_rows(b); self.group(b, T("Domani", "Tomorrow")); self.rows(b, [("Plain", T("Piove", "Rain"), T("Menta e prezzemolo possono aspettare", "Mint and parsley can wait"), "#rain"), P("Plain", "Timo", self.sud)])
-        self.rect(f, 764, 0, 1, 960, "line", name="divider"); b = self.col(f, 804, 436); self.hero(b, "Basilico", 436, 240); self.space(b, 14); self.title(b, self.N("Basilico"), T("Balcone sud, annaffiata 4 giorni fa", "South balcony, watered 4 days ago")); self.answers(b); self.group(b, T("Terra", "Soil")); D = T(("Ven 9", "Sab 10", "Dom 11", "Lun 12", "Oggi", "Mer 14", "Gio 15"), ("Fri 9", "Sat 10", "Sun 11", "Mon 12", "Today", "Wed 14", "Thu 15")); self.days(b, list(zip(("Watered", "Full", "Half", "Low", "Check", "Dry", "Dry"), D)))
-        r = self.box(b, "forecast", "horizontal", 8, w="fill", main="spaceBetween", cross="center"); self.text(r, T("Oggi sarà asciutta", "Likely dry today"), "Lead", w="fill"); self.link(r, T("Perché oggi?", "Why today?")); self.group(b, T("Cura", "Care")); self.facts(b, [("Value", T("Luce", "Light"), T("Sole, non a mezzogiorno", "Sun, not at midday")), ("Value", T("Acqua", "Water"), T("Asciutta in superficie", "Dry on the surface")), ("Value", T("Concime", "Feed"), T("Da marzo a settembre", "March to September")), ("Value", T("Freddo", "Cold"), T("Dentro sotto 10 gradi", "Inside below 10 degrees"))])
-    def d_plants(self):
-        T, P = self.T, self.plant; f = self.desk("Desktop, plants", "plants", 960); b = self.col(f, 264, 976); r = self.box(b, "top", "horizontal", 24, w="fill", main="spaceBetween", cross="center"); c = self.box(r, "words"); self.text(c, T("Piante", "Plants"), "Title"); self.text(c, T("23 in 4 posti", "23 in 4 places"), "Lead", "ink2"); self.use(r, self.field["Empty"], {"Text": T("Cerca tra le tue piante", "Search your plants")}, w=360); t = T("Oggi", "Today"); cols = self.box(b, "places", "horizontal", 40, w="fill")
-        for name, items in ((self.sud, [("Rosmarino", T("Domenica", "Sunday")), ("Basilico", t), ("Salvia", t), ("Timo", T("Domani", "Tomorrow")), ("Aloe", T("Giovedì 22", "Thursday 22")), (None, T("Pomodorino", "Cherry tomato"), T("Mercoledì", "Wednesday"))]), (self.sala, [("Potos", t), ("Ficus", t), ("Pilea", T("Giovedì", "Thursday")), ("Monstera", T("Venerdì", "Friday")), ("Sansevieria", T("30 aprile", "30 April")), ("Calatea", T("Domani", "Tomorrow")), ("Orchidea", T("Sabato", "Saturday")), ("Dracena", T("Lunedì 19", "Monday 19")), ("Zamia", T("4 maggio", "4 May"))]), (self.nord, [("Menta", T("Giovedì", "Thursday")), ("Prezzemolo", T("Venerdì", "Friday")), ("Falangio", T("Sabato", "Saturday")), ("Spatifillo", T("Venerdì", "Friday"))])):
-            c = self.box(cols, name, w="fill"); self.group(c, name); self.rows(c, [P("Plain", *i) if i[0] else ("Plain", i[1], i[2], "None") for i in items])
-        self.group(c, self.orto); self.rows(c, [("Plain", T("Insalata", "Lettuce"), T("Venerdì", "Friday"), "None"), ("Plain", T("Piselli", "Peas"), T("Giovedì", "Thursday"), "None"), ("Plain", T("Cipolle", "Onions"), T("Domenica", "Sunday"), "None"), P("Plain", "Prezzemolo", T("Venerdì", "Friday"))])
-    def d_add(self):
-        T, N = self.T, self.N; f = self.desk("Desktop, add", "add"); b = self.col(f, 264, 460); self.title(b, T("Aggiungi", "Add"), T("Anche tutte insieme, una foto per pianta", "All together if you like, one photo each")); self.space(b, 16); a = self.box(b, "drop area", gap=8, w="fill", h=220, main="center", cross="center", r=12, stroke="act", strokeWeight=2, dashes=[6, 6]); self.use(a, self.c["i:pictures:act"]); self.text(a, T("Trascina qui le foto", "Drop the photos here"), "Name"); self.link(a, T("o sceglile dal computer", "or choose them")); self.group(b, T("Oppure cerca il nome", "Or search by name")); self.space(b, 4); self.use(b, self.field["Empty"], {"Text": T("Basilico, monstera, pomodoro", "Basil, monstera, tomato")}, w="fill")
-        self.rect(f, 764, 0, 1, 832, "line", name="divider"); b = self.col(f, 804, 436); self.group(b, T("5 riconosciute su 6", "5 of 6 recognised")); ch = T("Cambia", "Change"); self.rows(b, [("Link", N(k), s, k, ch) for k, s in (("Basilico", "Ocimum basilicum"), ("Menta", "Mentha spicata"), ("Aloe", "Aloe vera"), ("Calatea", "Goeppertia makoyana"), ("Orchidea", "Phalaenopsis"))]+[("Link", T("Non la riconosco", "I do not know it"), T("Cerca il nome, o scegli il tipo", "Search the name, or pick the type"), "Zamia", T("Cerca", "Search"))]); self.space(b, 16); self.button(b, T("Avanti", "Next"))
-    def d_home(self):
-        T, P = self.T, self.plant; f = self.desk("Desktop, home", "home", 900); b = self.col(f, 264, 460); self.title(b, T("Casa", "Home")); self.group(b, T("Posti", "Places"), action=T("Nuovo", "New")); self.rows(b, [("Plain", self.sud, T("6 piante, sole pieno", "6 plants, full sun"), "#balcony"), ("Plain", self.nord, T("4 piante, mezz'ombra", "4 plants, part shade"), "#balcony"), ("Plain", self.sala, T("9 piante, finestra a est", "9 plants, east window"), "#room"), ("Plain", self.orto, T("4 colture, in terra", "4 crops, in the ground"), "#garden")]); self.menu(b)
-        self.rect(f, 764, 0, 1, 900, "line", name="divider"); b = self.col(f, 804, 436); self.title(b, self.orto, T("In terra, ci piove", "In the ground, rain reaches it")); self.group(b, T("Da fare ad aprile", "To do in April")); d = T("Fatto", "Done"); self.rows(b, [("Link", T("Trapianta i pomodori", "Plant out tomatoes"), T("Dal 20, quando non gela più", "From the 20th, after the last frost"), "#garden", d), ("Link", T("Semina le carote", "Sow carrots"), T("Direttamente in terra", "Straight into the ground"), "#sow", d)]); self.group(b, T("Colture", "Crops")); self.rows(b, [("Plain", T("Insalata", "Lettuce"), T("12 piante, si raccoglie tra 2 settimane", "12 plants, ready in 2 weeks"), "None"), ("Plain", T("Piselli", "Peas"), T("2 file, in fiore: ora bevono di più", "2 rows, in flower: they drink more now"), "None"), ("Plain", T("Cipolle", "Onions"), T("3 file, stanno ingrossando", "3 rows, bulbs are swelling"), "None")])
-    DESK = "d_today d_plants d_add d_home".split()
-    def sheet(self, names, y, dark=False, en=0): self.cx, self.cy, self.dark, self.en = 0, y, dark, en; self.names(); [getattr(self, n)() for n in names]
-
-def build(out, photos=None):
-    d = App(photos); d.page("Screens"); d.sheet(App.MAIN, 0); d.sheet(App.MAIN, 1500, True); d.sheet(App.MAIN, 3000, en=1); d.sheet(App.DESK, 4500); d.sheet(App.DESK, 5600, True)
-    d.finish(); d.page("States"); d.sheet(App.STATES, 0); d.sheet(App.STATES, 1450, True); d.sheet(App.STATES, 2900, en=1); d.finish(); return d.save(out+".json", out+".figcraft")
+    size = "phone"
+    def picture(self, parent, n, x=0, y=0, w=None, r=12, **kw):
+        """A photo of any size: the one of the row where it is as large as that."""
+        name = self.app["names"].get(n["of"], n.get("title") or self.plant or ""); w = w or n["w"]; h = n["h"]
+        a = self.box(parent, "photo", w=w, h=h, main="center", cross="center", fill="act2", r=r, x=x, y=y, clip=False, **kw)
+        if self.photos and n["shot"]:
+            import photos
+            if name in photos.P: self.shots[name] = i = self.shots.get(name, -1)+1; self.cmd("image.place", path=photos.crop(name, round(w), round(h), self.photos, None if w > 200 or i == 0 else (i-1) % 4), target=self.ref(a))
+        elif n["large"]: g = self.add("frame", a, "camera", 0, 0, 44, 44, clip=False); self.glyph(g, "camera", "act", 44, w=3.4)
+        elif n.get("icon"): g = self.add("frame", a, "icon", 0, 0, 48, 48, clip=False); self.glyph(g, n["icon"], "act", 48, w=2.4)
+        else: self.use(a, self.c["i:plants:act"])
+        if n.get("ring"): self.add("rectangle", a, "chosen", -4, -4, w+8, h+8, fill=None, cornerRadius=16, stroke="act", strokeWeight=2, absolute=True)
+        if n["mark"] and n["large"]:
+            k = 78/34 if n["mark"] == "watered" else 52/24; m = self.add("frame", a, "mark", w-14-78 if n["mark"] == "watered" else w-12-52, -14, 78, 69, clip=False, absolute=True); self.sprout(m, k) if n["mark"] == "watered" else self.nap(m, k)
+        return a
+    # ---- one thing of a screen: at x, y or in a column, as wide as it (w="fill") or as it was
+    def put(self, parent, n, w, x=None, y=None):
+        k, c = n["k"], self.c; at = {} if x is None else {"x": x, "y": y}; here = {"x": x or 0, "y": y or 0}
+        if k == "row":
+            if n["card"]: return self.card(parent, n, w, here)
+            letter = n.get("letter"); pic = "Photo" if n.get("photo") else "Letter" if letter else "Icon"; acts = n["acts"]; end = "None" if n["below"] or not acts else "Answers" if acts[0]["kind"] != "link" else ("Link", "Two links")[len(acts) > 1]
+            props = {"Title": n["title"], "Detail": n["detail"] or " ", "Has detail": bool(n["detail"]), "Divider": n["line"]}
+            if pic == "Photo":
+                ph = n["photo"]; props |= {"Watered": ph["mark"] == "watered", "Moist": ph["mark"] == "moist"}; name = self.app["names"].get(ph["of"], "") or self.known.get(n["title"], "")
+                if ph["shot"] and "p:"+name in c: props["Photo"] = "@"+c["p:"+name]
+            elif pic == "Icon": props["Icon"] = "@"+c[f"i:{n['icon']}:act"]
+            else: props["Letter"] = letter
+            if end in ("Link", "Two links"): props |= dict(zip(("Other", "Action") if len(acts) > 1 else ("Action",), (a["text"] for a in acts)))
+            if not n["below"]: return self.use(parent, self.row[pic, end], props, w=w, **at)
+            b = self.box(parent, n["title"], w=w, **here); self.use(b, self.row[pic, end], props, w="fill"); l = self.box(b, "act", "horizontal", 16, [0, 0, 12, 0], w="fill", main="max"); [self.use(l, c["link:act"], {"Label": a["text"]}) for a in acts]; return b
+        if k in ("fact", "switch", "pick"):
+            end = ("Go when not said" if n["quiet"] else "Go") if n.get("go") else ("Not said" if n["quiet"] else "Value") if k == "fact" else "Pick" if k == "pick" else "On" if n["on"] else "Off"
+            if n.get("under"): end += ", below"
+            if n.get("near"): end += ", beside"
+            return self.use(parent, self.fact[end], {"Label": n["label"], "Divider": n["line"], **({"Value": n["value"]} if "value" in n else {})}, w=w, **at)
+        if k == "group": end = "Close" if n["close"] else ("Link beside" if n["near"] else "Link") if n["action"] else "None"; return self.use(parent, self.head[end], {"Title": n["title"], **({"Action": n["action"]} if n["action"] and not n["close"] else {})}, w=w, **at)
+        if k == "bar": end = "Action" if not n["back"] else "Back and action" if n["action"] else "Back"; return self.use(parent, self.bar[end], {"Action": n["action"]} if n["action"] else None, w=w, **at)
+        if k == "button": return self.use(parent, c["button:"+n["as"]], {"Label": n["text"]}, w=w, **at)
+        if k == "link": return self.use(parent, c["link:"+("bad" if n["tone"] == "bad" else "act")], {"Label": n["text"]}, **at) if n["tone"] in ("act", "bad") else self.say(self.box(parent, "link", "horizontal", h=44, cross="center", **here), {**n, "lines": [n["text"]], "style": "small", "color": n["tone"]}, "hug", {})
+        if k == "choice": return self.use(parent, c["choice"+str(int(n["on"]))], {"Label": n["text"]}, **at)
+        if k == "field" and not n.get("icon"): return self.use(parent, self.field[("Empty" if n["empty"] else "Written")+" on a line"], {"Text": n["text"]}, w=w, **at)
+        if k == "field": return self.use(parent, self.field["Empty" if n["empty"] else "Filled"], {"Text": n["text"] or " ", "Icon": "@"+c[f"i:{n['icon']}:ink2"]}, w=w, **at)
+        if k == "option": return self.use(parent, self.option[int(n["on"])], {"Title": n["title"], "Detail": n["detail"] or " ", "Has detail": bool(n["detail"])}, w=w, **at)
+        if k == "day": return self.use(parent, self.day[n["soil"], int(n["today"])], {"Day": n["day"]}, w=n["w"], h=n["h"], **at)
+        if k == "icon": return self.use(parent, c[f"i:{n['icon']}:{'ink2' if n['tone'] == 'ink2' else 'act'}"], **at)
+        if k == "pot": return self.use(parent, self.potv[n["step"]], **at)
+        if k == "photo": return self.picture(parent, n, w=None if w == "fill" else w, **here)
+        if k == "text": return self.say(parent, n, w, here)
+        if k == "box": return self.column(parent, n, w, here)
+        print("not drawn:", k); return None
+    def card(self, parent, n, w, here):
+        """A photo, or four, or an icon, and below it the words and what can be done."""
+        p, acts = n["card"], n["acts"]; b = self.box(parent, n["title"], gap=12, w=w, h=n["h"], **here); f = self.add("frame", b, "picture", 0, 0, p["w"], p["h"], clip=len(p["photos"]) > 1, cornerRadius=12)
+        for ph in p["photos"] or [{**p, "of": "", "shot": False, "mark": ""}]: self.picture(f, {**ph, "title": self.known.get(n["title"], n["title"]), "large": False, "icon": p.get("icon") or "plants"}, ph["x"]-p["x"], ph["y"]-p["y"], r=12 if len(p["photos"]) < 2 else None)
+        end = "None" if not acts else "Answers" if acts[0]["kind"] != "link" else "Link"; props = {"Title": n["title"], "Detail": n["detail"] or " ", "Has detail": bool(n["detail"])}
+        self.use(b, self.cards[end], props | ({"Action": acts[0]["text"]} if end == "Link" else {}), w="fill", h=round(n["h"]-p["h"]-12, 1)); return b
+    def say(self, parent, n, w, here):
+        wide = w if len(n["lines"]) > 1 or w == "fill" else "hug"
+        a = self.text(parent, " ".join(n["lines"]), n["style"].capitalize(), n["color"] or "ink", w=wide+3 if isinstance(wide, (int, float)) else wide, align=n.get("align") if n.get("align") in ("center", "right") else "left", **here)
+        if n.get("under"): self.under.append(a)
+        return a
+    def column(self, parent, n, w, here):
+        """A box with its things in it, laid out as they are: one below the other, side by side, or each in its place."""
+        kids = [k for k in n["in"] if k["k"] != "shape"]; name = next((k["title"] for k in kids if k["k"] == "group"), n["name"])
+        if not kids: return None
+        left, top = max(0, min(k["x"] for k in kids)-n["x"]), max(0, min(k["y"] for k in kids)-n["y"]); right = left if n["w"]-left-left > 0 else 0; low = max(0, n["y"]+n["h"]-max(k["y"]+k["h"] for k in kids)) if n["fill"] or n["line"] else 0
+        a = self.box(parent, name, w=w, pad=[round(v, 1) for v in (top, right, low, left)], fill=n["fill"], r=12 if n["fill"] else None, **here)
+        if n["line"]: self.rect(a, 0, 0, *((1, n["h"]) if n["line"] == "left" else (n["w"], 1)), "line", absolute=True, name="divider")
+        self.flow(a, kids, n["x"]+left, n["w"]-left-right); return a
+    @staticmethod
+    def cut(kids, at, size):
+        """Splits things where a straight line passes between them."""
+        out, end = [], None
+        for k in sorted(kids, key=lambda k: k[at]):
+            if end is None or k[at] >= end-1.5: out.append([k]); end = k[at]+k[size]
+            else: out[-1].append(k); end = max(end, k[at]+k[size])
+        return out
+    def flow(self, a, kids, x, wide):
+        """Fills a vertical box that starts at x."""
+        ends = lambda band: max(k["y"]+k["h"] for k in band); starts = lambda band: min(k["y"] for k in band); bands = self.cut(kids, "y", "h"); below = starts(bands[0])
+        gaps = [max(0, round(starts(b)-e)) for b, e in zip(bands[1:], map(ends, bands))]; same = max(set(gaps), key=gaps.count) if gaps else 0; same = same if min(gaps, default=0) >= same else min(gaps)
+        if same: self.cmd("node.set", ids=[self.ref(a)], props={"gap": same}); f"space/{same}" in self.nums and self.bind("gap", f"s_space_{same}", a)
+        for i, band in enumerate(bands):
+            more = gaps[i-1]-same if i else 0; into = self.box(a, f"{more+same} above", w="fill", pad=[more, 0, 0, 0]) if more else a; sides = self.cut(band, "x", "w")
+            if len(band) == 1: self.alone(into, band[0], x, wide); continue
+            if len(sides) == 1: print("over each other:", [k["k"] for k in band]); [self.alone(into, k, x, wide) for k in band]; continue
+            edge = lambda s: max(k["x"]+k["w"] for k in s); at = lambda s: min(k["x"] for k in s); between = [at(b)-edge(c) for c, b in zip(sides, sides[1:])]; even = max(between)-min(between) < 3 and between[0] < 40
+            middles = [starts(s)+ends(s) for s in sides]; level = max(middles)-min(middles) < 6
+            r = self.box(into, "side by side", "horizontal", round(between[0]) if even else 0, w="fill", main="min" if even else "spaceBetween", cross="center" if level else "min")
+            for s in sides:
+                w, down = edge(s)-at(s), 0 if level else round(starts(s)-starts(band)); to = self.box(r, f"{down} lower", w=round(w, 1), pad=[down, 0, 0, 0]) if down else r
+                if len(s) > 1: self.flow(self.box(to, "column", w=round(w, 1)), s, at(s), w)
+                else: self.put(to, s[0], "hug" if s[0]["k"] == "text" and len(s[0]["lines"]) == 1 else round(w, 1))
+    def alone(self, a, k, x, wide):
+        """One thing on its line: across the whole of it, or where it was."""
+        full = not (k["k"] in ("row", "switch") and k.get("near")) and k["k"] in ("text", "row", "fact", "switch", "pick", "group", "bar", "button", "field", "option") or k["w"] > wide-2; dx = k["x"]-x; center = k.get("align") == "center" and k["k"] == "link" or not full and dx > 4 and abs(dx*2+k["w"]-wide) < 4
+        if not full and dx > 1: a = self.box(a, "in the middle" if center else "to the right", "horizontal", w="fill", main="center" if center else "max" if abs(dx+k["w"]-wide) < 3 else "min", pad=[0, 0, 0, 0 if center or abs(dx+k["w"]-wide) < 3 else round(dx)])
+        self.put(a, k, "hug" if k["k"] == "text" and len(k["lines"]) == 1 and not center and k.get("align") != "center" else "fill" if full else k["w"])
+    # ---- a screen, and a row of them
+    def screen(self, s, x, y, size, dark, en):
+        phone = size == "phone"; top = TOP if phone else 0; h = s["h"]+TOP+END if phone else ONE.get(size, s["h"]); self.shots = {}
+        f = self.add("frame", None, s["name"], x, y, s["w"], h, fill="ground", clip=True)
+        if phone: self.use(f, self.c["status"], x=0, y=0)
+        heads = [k for k in self.all(s["tree"]) if k["k"] == "text" and k["style"] in ("title", "lead")]; self.plant = next((self.known[" ".join(k["lines"])] for k in heads if " ".join(k["lines"]) in self.known), "")
+        # the bar comes after the page and stays under a sheet
+        self.fit(s["tree"])
+        for n in sorted(self.lift(s["tree"]), key=lambda n: {"nav": 1, "shade": 2, "sheet": 3}.get(n["k"], 0)):
+            if n["k"] == "nav": self.use(f, self.tabs[size, TABS[n["on"]]], x=0, y=h-84 if size == "phone" else 0, w=s["w"] if size in ("tablet", "computer") else None, h=h if size == "side" else None); continue
+            if n["k"] == "shade": self.rect(f, 0, 0, s["w"], h, "shade", name="shade"); continue
+            if n["k"] == "sheet": b = self.box(f, "sheet", w=n["w"], h=n["h"]+(END if phone else 0), x=n["x"], y=n["y"]+top, fill="ground", clip=True, cornerRadius=[12, 12, 0, 0] if phone else 12); self.flow(b, n["in"], n["x"], n["w"]); continue
+            if n["k"] != "shape": self.put(f, n, n["w"], round(n["x"], 1), round(n["y"]+top, 1))
+        self.mode(f, dark, en); return f
+    def all(self, n): return [n]+[m for k in n.get("in", []) for m in self.all(k)]
+    def fit(self, n):
+        """What goes back stands a little above its page: the page begins there."""
+        for k in n.get("in", []):
+            self.fit(k)
+            if k["k"] == "box" and k["in"]: low = k["y"]+k["h"]; k["y"] = min(k["y"], *(m["y"] for m in k["in"] if m["k"] not in ("shade", "sheet"))) if any(m["k"] not in ("shade", "sheet") for m in k["in"]) else k["y"]; k["h"] = low-k["y"]
+    def lift(self, n):
+        """What stands over the page is written inside it."""
+        over = [k for m in self.all(n) if m["k"] != "sheet" for k in m.get("in", []) if k["k"] in ("shade", "sheet")]
+        for m in self.all(n):
+            if "in" in m: m["in"] = [k for k in m["in"] if k["k"] not in ("shade", "sheet")]
+        return n["in"]+over
+    def draw(self):
+        self.known = {**{v: v for v in self.names}, **self.app["english"]}; self.under = []
+        for b in self.app["boards"]:
+            self.page(b["page"]); y = 0
+            for r in b["rows"]:
+                size = {390: "phone", 844: "side", 820: "tablet", 1440: "computer"}[r["screens"][0]["w"]]; t = self.text(None, r["title"], "Title", "ink", x=0, y=y); x = 0; y += 72
+                for s in r["screens"]: self.text(None, s["name"], "Name", "ink2", x=x, y=y); self.screen(s, x, y+36, size, r["dark"], r["en"]); x += s["w"]+60
+                y += max(ONE.get(size, s["h"]) for s in r["screens"])+200
+            self.finish()
+            if self.under: self.cmd("node.set", ids=[self.ref(a) for a in self.under], props={"textDecoration": "underline"}); self.under = []   # a text style takes it away
 if __name__ == "__main__":
-    o = sys.argv[1]; os.makedirs(o+"/ph", exist_ok=True); sys.exit(not build(o+"/mockup", o+"/ph" if "photos" in sys.argv else None))
+    out = sys.argv[1]; photos = out+"/ph" if "photos" in sys.argv else None
+    if photos: os.makedirs(photos, exist_ok=True)
+    d = App(json.load(open(out+"/app.json", encoding="utf8")), photos); d.draw(); sys.exit(not d.save(out+"/mockup.json", out+("/photos.figcraft" if photos else "/mockup.figcraft")))

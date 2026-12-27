@@ -1,7 +1,7 @@
 // What someone saw on a plant, what it was taken for, and whether it got better.
 import { computed } from "vue"
 import { DAY } from "../../shared/day.ts"
-import { causes, type Guess, open, ruled, type Signs, signsOf, type Symptom, type Told } from "../../shared/trouble.ts"
+import { causes, FORGET, type Guess, open, ruled, type Signs, signsOf, type Symptom, type Told } from "../../shared/trouble.ts"
 import type { Change, Plant } from "../../shared/types.ts"
 import { t } from "../words/index.ts"
 import { answers, home, now, placeOf, plants, sky, when } from "./home.ts"
@@ -27,8 +27,8 @@ export function signText({ sign }: Guess, s: Signs): string {
     default: return t.signs[sign]
   }
 }
-/** Two weeks show whether it helped; after two months nobody remembers. */
-const WAIT = 14, FORGET = 60
+/** Two weeks show whether it helped. */
+const WAIT = 14
 export const toAsk = computed(() => plants.value.flatMap((plant) => {
   const is = openOf(plant.id), days = is ? sky.value.clock.day(now.value) - sky.value.clock.day(is.at) : 0
   return is && days >= WAIT && days < FORGET ? [{ plant, is }] : []

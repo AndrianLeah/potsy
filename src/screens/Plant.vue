@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watchEffect } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { changed } from "../../shared/predict.ts"
+import { changed, sooner } from "../../shared/predict.ts"
 import { buzz, middle, move, nap, POP, water } from "../effects.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -13,24 +13,32 @@ import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Mark from "../parts/Mark.vue"
 import Photo from "../parts/Photo.vue"
+import Repot from "../parts/Repot.vue"
 import Row from "../parts/Row.vue"
 import Soil from "../parts/Soil.vue"
+import Spots from "../parts/Spots.vue"
+import Ways from "../parts/Ways.vue"
 import { isCrop, overText } from "../store/garden.ts"
-import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, placeOf, when } from "../store/home.ts"
-import { house, seen } from "../store/house.ts"
-import { give, keepPhoto } from "../store/photos.ts"
+import { type Done, useDone } from "../store/done.ts"
+import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, photosOf, placeOf, when } from "../store/home.ts"
+import { shot } from "../store/growth.ts"
+import { house } from "../store/house.ts"
+import { movable, unhappy } from "../store/light.ts"
+import { nextJob } from "../store/month.ts"
 import { useSend } from "../store/send.ts"
-import { change } from "../store/sync.ts"
-import { looks } from "../store/today.ts"
+import { change, sure } from "../store/sync.ts"
+import { repotOf } from "../store/repot.ts"
+import { looks, today } from "../store/today.ts"
 import { openOf, triedText } from "../store/trouble.ts"
 import { justChanged } from "../taps.ts"
 import { first } from "../when.ts"
+import { wide } from "../wide.ts"
 import { t } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = useRoute().meta.tab === "today" ? "/" : "/plants", page = ref<HTMLElement>(), camera = ref<InstanceType<typeof Camera>>()
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed ? undefined : p })
 // someone else may take it away while it is open
-watchEffect(() => { if (seen.rev && !plant.value) void router.replace(parent) })
+watchEffect(() => { if (sure.value && !plant.value) void router.replace(parent) })
 
 const place = computed(() => plant.value && placeOf(plant.value)?.name)
 const checks = computed(() => checksOf(id)), who = (a: Check) => t.pair(t.did[a.did], house.member.get(a.member)?.name ?? "")
@@ -63,62 +71,72 @@ function undo(id: string): void { if (early.value) return; buzz(6); void change(
 function goOn(): void { buzz(12); void change({ table: "plant", id, set: { ended: null } }) }
 
 const look = computed(() => looks.value.get(id)), trouble = computed(() => openOf(id))
-/** This pot no longer dries as it used to: how many days it takes now, and how many before. */
-const unlike = computed(() => {
-  const s = look.value?.soil, by = s && changed(s.past)
-  if (!s || !by) return
-  const days = (speed: number) => Math.max(1, Math.round(s.base * Math.exp(speed))), is = days(s.past.at(-1)!), before = days(s.past.at(-1)! - by)
-  if (is !== before) return by < 0 ? { icon: "faster" as const, title: t.sooner, why: t.soonerWhy(when.days(is), String(before)) } : { icon: "slower" as const, title: t.later, why: t.laterWhy(when.days(is), String(before)) }
+/** What there is to say of its pot: it no longer dries as it used to, with how many days it takes now and how many before; or it is the season to look at it. */
+const pot = computed(() => {
+  const s = look.value?.soil, small = plant.value && repotOf(plant.value), by = !s ? 0 : small?.why === "dries" ? s.past.at(-1)! - sooner(s.past)!.was : Math.max(0, changed(s.past))
+  if (s && by) {
+    const days = (speed: number) => Math.max(1, Math.round(s.base * Math.exp(speed))), is = days(s.past.at(-1)!), before = days(s.past.at(-1)! - by)
+    if (is !== before) return by < 0 ? { icon: "faster" as const, title: t.sooner, why: t.soonerWhy(when.days(is), String(before)) } : { icon: "slower" as const, title: t.later, why: t.laterWhy(when.days(is), String(before)) }
+  }
+  if (small && small.day <= today.value) return { icon: "pot" as const, title: t.repot.look, why: t.repot.about }
 })
+const { done, early: soon, tell, undo: back } = useDone(), asked = ref<"pot" | "light">()
+function told(is: Done): void { asked.value = undefined; tell(is) }
+/** Where it stands there is clearly too little light, or too much: where it would be better, or else what it wants. */
+const dark = computed(() => plant.value && unhappy(plant.value))
 /** The last three checks say how it goes; the others for whoever asks. */
 const whole = ref(false)
-/** Told so on this visit: it can still be taken back. */
-const repot = ref(""), repotted = computed(() => checks.value.some((a) => a.id === repot.value))
 /** The row of the list that was tapped to come here was there a moment ago. */
-const early = justChanged(() => `${said.value && last.value!.id} ${repotted.value}`, !!(history.state as { back?: string } | null)?.back)
-function moved(): void {
-  if (early.value) return
-  buzz(12); repot.value = crypto.randomUUID()
-  void change({ table: "answer", id: repot.value, add: true, set: { plant: id, kind: "repotted", at: Date.now() } })
-}
+const early = justChanged(() => said.value && last.value!.id, !!(history.state as { back?: string } | null)?.back)
 
 let files: File[] = []
 const { wrong, send: add } = useSend(async () => {
-  const photo = await keepPhoto(files[0]!)
-  give([{ id: photo, plant: id }])
-  await change({ table: "plant", id, set: { photo } })
+  await change(...(await shot(plant.value!, files[0]!)).is)
 })
 </script>
 
 <template>
-  <div v-if="plant" ref="page" class="page">
+  <div v-if="plant" ref="page" class="page full">
     <div class="half stay">
       <Bar :to="parent" :action="t.edit" @action="router.push(`/plant/${id}/edit`)" />
-      <Photo :id="plant.photo" large :of="id"><Mark v-if="markOf(id)" :kind="markOf(id)!" /></Photo>
-      <template v-if="!plant.photo">
-        <Camera ref="camera" from="either" @photos="files = $event; add()" />
-        <Link class="add" @click="camera!.open()">{{ t.addPhoto }}</Link>
-        <p v-if="wrong" role="alert">{{ wrong }}</p>
-      </template>
-      <h1>{{ plant.name }}</h1>
-      <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
-      <div class="answers part" aria-live="polite">
-        <template v-if="plant.ended"><b class="said">{{ overText(plant) }}</b><Link @click="goOn">{{ t.putBack }}</Link></template>
-        <template v-else-if="said"><b class="said">{{ said }}</b><Link :aria-disabled="early || undefined" @click="undo(last!.id)">{{ t.undo }}</Link></template>
-        <template v-else><Button second :aria-disabled="early || undefined" @click="answer('moist', $event)">{{ t.moist }}</Button><Button :aria-disabled="early || undefined" @click="answer('watered', $event)">{{ t.watered }}</Button></template>
+      <div class="through picture">
+        <Photo :id="plant.photo" large :of="id"><Mark v-if="markOf(id)" :kind="markOf(id)!" /></Photo>
+        <template v-if="!plant.photo">
+          <Camera ref="camera" from="either" @photos="files = $event; add()" />
+          <Link class="add" @click="camera!.open()">{{ t.addPhoto }}</Link>
+          <p v-if="wrong" role="alert">{{ wrong }}</p>
+        </template>
+      </div>
+      <div class="through what">
+        <h1>{{ plant.name }}</h1>
+        <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
+        <div class="answers part" aria-live="polite">
+          <template v-if="plant.ended"><b class="said">{{ overText(plant) }}</b><Link @click="goOn">{{ t.putBack }}</Link></template>
+          <template v-else-if="said"><b class="said">{{ said }}</b><Link :aria-disabled="early || undefined" @click="undo(last!.id)">{{ t.undo }}</Link></template>
+          <template v-else><Button second :aria-disabled="early || undefined" @click="answer('moist', $event)">{{ t.moist }}</Button><Button :aria-disabled="early || undefined" @click="answer('watered', $event)">{{ t.watered }}</Button></template>
+        </div>
+        <Soil v-if="look && wide" :look="look" />
       </div>
     </div>
     <div class="half">
       <Crop v-if="!plant.ended && isCrop(plant)" :plant="plant" />
-      <Soil v-if="look" :look="look" />
-      <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :aria-disabled="early || undefined" @click="undo(repot)">{{ t.undo }}</Link></Row>
-      <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link :aria-disabled="early || undefined" @click="moved">{{ t.repotted }}</Link></Row>
-      <Row v-if="!plant.ended" icon="help" :title="trouble ? t.symptoms[trouble.symptom] : t.wrong" :detail="trouble ? triedText(trouble) : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
-      <Care :plant="plant" />
+      <Soil v-if="look && !wide" :look="look" />
+      <div class="through rows part">
+        <Row v-for="d in done" :key="d.key" :icon="d.icon" :title="d.text"><Link :aria-disabled="soon || undefined" @click="back(d)">{{ t.undo }}</Link></Row>
+        <Row v-if="pot && !done.some((d) => d.icon === 'pot')" :button="movable(plant)" :icon="pot.icon" :title="pot.title" :detail="pot.why" @click="movable(plant) && (asked = 'pot')" />
+        <Row v-if="dark" button icon="today" :title="t.causes[dark.much ? 'sun' : 'light'][0]!" :detail="dark.better ? t.spots.better(dark.better.name) : t.spots.wants(t.lights[dark.light])" @click="asked = 'light'" />
+        <Ways v-if="!plant.ended" :plant="plant" />
+        <Row v-if="nextJob(plant)" icon="month" :title="t.year.title" :detail="nextJob(plant)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/year`" />
+        <Row v-if="photosOf(id).length" icon="pictures" :title="t.growth.title" :detail="t.growth.count(photosOf(id).length)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/photos`" />
+        <Row v-if="!plant.ended" icon="help" :title="trouble ? t.symptoms[trouble.symptom] : t.wrong" :detail="trouble ? triedText(trouble) : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
+      </div>
+      <Care :plant="plant" @light="asked = 'light'" />
       <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">
         <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
       </Group>
     </div>
+    <Repot v-if="asked === 'pot'" :plant="plant" :same="pot?.icon === 'slower'" @close="asked = undefined" @done="told" />
+    <Spots v-if="asked === 'light'" :plant="plant" @close="asked = undefined" @done="told" />
   </div>
 </template>
 
@@ -130,4 +148,16 @@ const { wrong, send: add } = useSend(async () => {
 .said { flex: 1; min-width: 0; font: var(--button); overflow-wrap: anywhere; }
 .said + button { flex: none; }
 .add { align-self: flex-start; }
+/* the photo, and beside it all that is asked of it today */
+@media (min-width: 720px) and (min-height: 500px) {
+  .stay { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: start; }
+  .stay > .bar { grid-column: 1 / -1; }
+  .picture, .what { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+  .picture > .photo { height: 336px; aspect-ratio: auto; }
+  h1 { font: var(--big); }
+}
+@media (min-width: 1000px) and (min-height: 500px) {
+  .stay { grid-template-columns: 520px minmax(0, 1fr); }
+  .picture > .photo { height: 372px; }
+}
 </style>

@@ -1,5 +1,6 @@
 import { type Call, type Handler, Refused, signedIn } from "./http.ts"
-import { isId } from "./sync.ts"
+import type { Env } from "./env.ts"
+import { GONE, isId } from "./sync.ts"
 
 const LONGEST = { small: 50_000, full: 300_000 }
 
@@ -15,13 +16,24 @@ export async function photo(part: unknown, size: keyof typeof LONGEST): Promise<
   return bytes
 }
 
+/** A photo is one of the answers of its plant too. Those that are missing there are added; when none is, no phone hears of anything. */
+export async function listed(env: Env, photos: { id: string; plant: string; at: number; member: string }[]): Promise<void> {
+  const missing = `FROM json_each(?) AS j WHERE NOT EXISTS (SELECT 1 FROM answer WHERE id = j.value ->> 'id') AND NOT EXISTS (SELECT 1 FROM plant WHERE id = j.value ->> 'plant' AND ${GONE})`, all = JSON.stringify(photos)
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE counter SET rev = rev + 1 WHERE EXISTS (SELECT 1 ${missing})`).bind(all),
+    env.DB.prepare(`INSERT INTO answer (id, rev, plant, member, kind, at) SELECT j.value ->> 'id', (SELECT rev FROM counter), j.value ->> 'plant', j.value ->> 'member', 'photo', j.value ->> 'at' ${missing}`).bind(all),
+  ])
+}
+
 const save: Handler = async (c, id) => {
   const me = signedIn(c)
   const body = await photoForm(c), plant = body?.get("plant"), at = Number(body?.get("at") ?? "x")
   if (!body || !isId(id) || !isId(plant) || !Number.isSafeInteger(at)) throw new Refused(400, "broken")
   const [small, full] = await Promise.all([photo(body.get("small"), "small"), photo(body.get("full"), "full")])
   // As text on the way and as bytes in the table: D1 would turn bytes into a list of numbers, which alone takes longer than the free 10 ms.
-  await c.env.PHOTOS.prepare("INSERT INTO photo (id, plant, at, member, small, full) VALUES (?, ?, ?, ?, unhex(?), unhex(?)) ON CONFLICT DO NOTHING").bind(id, plant, at, me.id, small.toHex(), full.toHex()).run()
+  await c.env.PHOTOS.prepare("INSERT INTO photo (id, plant, at, member, small, full, listed) VALUES (?, ?, ?, ?, unhex(?), unhex(?), 1) ON CONFLICT DO NOTHING").bind(id, plant, at, me.id, small.toHex(), full.toHex()).run()
+  // the phone says it itself, but one of before does not
+  await listed(c.env, [{ id, plant, at: Math.min(at, Date.now()), member: me.id }])
   return Response.json({ ok: true })
 }
 

@@ -18,8 +18,8 @@ export const isId = (v: unknown): v is string => typeof v === "string" && /^[\da
 
 /** What a phone may write, field by field: `must` to create a row, `may` also to create it, `edit` afterwards. */
 const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string, Check>; edit: Record<string, Check> }> = {
-  // the town and its weather are written by the server
-  home: { may: {}, edit: { away_from: day, away_to: day } },
+  // the town and its weather are written by the server; a look for insects in days to come would keep everyone from the next one
+  home: { may: {}, edit: { away_from: day, away_to: day, looked: (v) => day(v) && (v === null || dayNumber(v as string) <= Math.floor(Date.now() / 86_400_000) + 1), have: orNone((v) => typeof v === "string" && /^[a-z]{1,8}\.[a-z]{1,8}( [a-z]{1,8}\.[a-z]{1,8}){0,39}$/.test(v)) } },
   // people come in by invitation, and each decides on their own reminders
   member: { may: {}, edit: { remind: flag, remind_at: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[03]0$/.test(v), cold: flag } },
   place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: flag, soil: orNone(oneOf(SOILS)) }, { removed: flag }),
@@ -30,6 +30,9 @@ function table(must: Record<string, Check>, may: Record<string, Check>, later: R
 
 /** A plant that is gone for good. One with a name was removed by a server of before, which knew only yes and no: it is on its way to the bin. */
 export const GONE = "removed = 1 AND name = ''"
+/** Of the answers: a photo of the plant, with the id of its bytes; and one that someone took away. */
+const PHOTO = "kind = 'photo'"
+export const TAKEN = `${PHOTO} AND undone = 1`
 
 const REV = "(SELECT rev FROM counter)"
 /** The statement for one change, or nothing when it cannot be accepted. */
@@ -41,14 +44,20 @@ function statement(db: D1Database, me: Me, change: unknown, now: number): D1Prep
   if (!given.length || !given.every(([k, v]) => Object.hasOwn(checks, k) && checks[k]!(v))) return
   if (me.role !== "adult" && "removed" in set) return
   if (table === "member" && id !== me.id) return
-  if (table === "home" && me.role !== "adult") return
+  // where the home is and when everyone is away is for adults
+  if (table === "home" && me.role !== "adult" && !given.every(([k]) => k === "looked" || k === "have")) return
 
   // the names of the columns are ours: the checks above let no other through
   if (add !== true) {
-    // the week in the bin counts from the first removal, by our clock; and what is gone for good does not come back
-    const bin = (k: string) => table === "plant" && k === "removed"
-    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${given.map(([k]) => (bin(k) ? "removed = CASE WHEN ? = 0 THEN 0 WHEN removed > 0 THEN removed ELSE ? END" : `${k} = ?`)).join(", ")} WHERE id = ?${table === "plant" ? ` AND NOT (${GONE})` : ""}`)
-      .bind(...given.flatMap(([k, v]) => (bin(k) ? [v, now] : [v])), id)
+    const sets = given.map(([k, v]): [string, unknown[]] =>
+      // the week in the bin counts from the first removal, by our clock
+      table === "plant" && k === "removed" ? ["removed = CASE WHEN ? = 0 THEN 0 WHEN removed > 0 THEN removed ELSE ? END", [v, now]]
+      // a photo taken away does not come back: its bytes are gone
+      : table === "answer" && k === "undone" ? [`undone = CASE WHEN ${PHOTO} THEN max(undone, ?) ELSE ? END`, [v, v]]
+      : [`${k} = ?`, [v]])
+    // neither does a plant that is gone for good; and a young person takes away only their own photos
+    const [where, who] = table === "plant" ? [` AND NOT (${GONE})`, []] : table === "answer" && me.role !== "adult" ? [` AND (NOT (${PHOTO}) OR member = ?)`, [me.id]] : ["", []]
+    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${sets.map(([sql]) => sql).join(", ")} WHERE id = ?${where}`).bind(...sets.flatMap(([, v]) => v), id, ...who)
   }
   if (!known.must || !Object.keys(known.must).every((k) => k in set)) return
   const row: Record<string, unknown> = { ...set, id }
@@ -72,7 +81,7 @@ const COUNT = "UPDATE counter SET rev = rev + 1"
 
 /** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
 const COLUMNS: Record<Table, string> = {
-  home: "town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
+  home: "town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have, newest", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
   place: "name, kind, faces, sun, rain, soil, position, removed", plant: "name, type, species, wild, place, pot, photo, ask, still, amount, ended, removed", answer: "plant, member, kind, at, undone, note",
 }
 const NAMES = Object.keys(COLUMNS) as Table[]

@@ -1,4 +1,4 @@
-/* Names and values of design/mockup/system.py. */
+/* The colours, sizes and text styles of the app: the mockup (design/mockup) reads them from here. */
 @font-face { font-family: App; src: url("./font/flex.woff2") format("woff2"); font-weight: 400 700; font-display: block; }
 
 :root {
@@ -26,13 +26,14 @@
   --wide: 432px;
   --tabs: 64px;
   --rail: 80px;
-  --menu: 224px;
-  --broad: 1040px;
+  --column: 560px;
+  --broad: 1200px;
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
   --space-16: 16px;
   --space-24: 24px;
+  --big: 600 40px/48px var(--font);
   --title: 600 32px/40px var(--font);
   --heading: 600 18px/24px var(--font);
   --name: 500 17px/22px var(--font);
@@ -87,8 +88,8 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 /* Every screen is one column with four distances: none between a title and its line, 8 after what goes back, 12 between
    things alike, 24 before a new part. tests/shared/spacing.test.ts and tests/app/every.ts refuse any other. */
 .page { display: flex; flex-direction: column; gap: var(--space-12); }
-:is(.page, .half) > h1 + .lead { margin-top: calc(-1 * var(--space-12)); }
-:is(.page, .half) > .part { margin-top: var(--space-12); }
+:is(.page, .half, .through) > h1 + .lead { margin-top: calc(-1 * var(--space-12)); }
+:is(.page, .half, .through) > .part { margin-top: var(--space-12); }
 :is(.page, .half) > div:empty { display: none; }
 .top { display: flex; align-items: flex-start; justify-content: space-between; }
 .top > .pot { margin-top: calc(-1 * var(--space-16)); }
@@ -101,53 +102,71 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 /* in a group what is to be read stands off what is above it, but not off the group's name */
 .page section > :not(header) + p { margin-top: var(--space-12); }
 .credit { align-self: flex-start; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font: var(--small); color: var(--ink2); text-decoration: underline; text-underline-offset: 3px; }
-/* The two halves of a screen: one after the other on a phone held upright, side by side where it is wide. */
-.half { display: contents; }
+/* The two halves of a screen: one after the other on a phone held upright, side by side on its side. What stands in a
+   `through` is laid out by it only on a tablet or a computer. */
+.half, :where(.through) { display: contents; }
 
 /* A phone on its side is wide and low: the bar stands at the left, where it takes no height. */
-@media (min-width: 640px) {
+@media (min-width: 640px) and (height < 500px) {
   main.tabs { max-width: var(--broad); padding-left: calc(var(--rail) + var(--space-24) + env(safe-area-inset-left)); padding-right: max(var(--space-16), env(safe-area-inset-right)); padding-bottom: calc(var(--space-24) + env(safe-area-inset-bottom)); }
   /* low enough to leave room for the name and what is asked */
-  .half > .photo.large { height: 160px; aspect-ratio: auto; }
-  .half > .photo.large:not(:has(img)) { height: 96px; }
+  .half .photo.large { height: 160px; aspect-ratio: auto; }
+  .half .photo.large:not(:has(img)) { height: 96px; }
 }
-@media (min-width: 720px) {
+@media (min-width: 720px) and (height < 500px) {
   main { max-width: var(--broad); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
   /* what has no halves stays as wide as a phone */
-  main > :where(.alone) > .page:not(:has(> .half), .pairs) { max-width: var(--wide); margin: auto; }
-  main > :where(.alone) > .page:has(> .half), .pairs, .pairs > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
+  main > .page:not(:has(> .half), .pairs) { max-width: var(--wide); margin: auto; }
+  main > .page:has(> .half), .pairs, .pairs > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
   /* few words beside a list whose rows have two buttons */
-  main > :where(.alone) > .narrow-first.page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  main > :where(.alone) > .page > .half { display: flex; flex-direction: column; gap: var(--space-12); }
-  main > :where(.alone) > .page > .half > :first-child:not(.bar) { margin-top: 0; }
+  main > .narrow-first.page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  main > .page > .half { display: flex; flex-direction: column; gap: var(--space-12); }
+  main > .page > .half > :first-child:not(.bar), main > .page > .half > .through:first-child > :first-child { margin-top: 0; }
   /* beside both the half before it and the one after */
-  main > :where(.alone) > .page:has(> .far) { grid-template-rows: auto 1fr; }
-  main > :where(.alone) > .page > .far { grid-area: 1 / 2 / span 2; }
+  main > .page:has(> .far) { grid-template-rows: auto 1fr; }
+  main > .page > .far { grid-area: 1 / 2 / span 2; }
   /* what is asked stays in sight while the other half scrolls, and the photo takes the height that is left */
-  main > :where(.alone) > .page > .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
-  main > :where(.alone) > .page > .stay:has(> .photo) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  main > :where(.alone) > .page > .stay > .photo.large { flex: 0 1 320px; min-height: 56px; }
+  main > .page > .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
+  main > .page > .stay:has(.photo.large) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  main > .page > .stay .photo.large { flex: 0 1 320px; min-height: 56px; }
   /* rows two by two, and the search beside the title */
   .pairs > *, .pairs > section > header { grid-column: 1 / -1; }
   .pairs > .top { grid-column: 1; }
   .pairs > .field { grid-column: 2; align-self: center; }
   .pairs .row:nth-of-type(2)::before { display: none; }
 }
-/* A computer: the menu has its words beside the icons, a list stays at the left and what was chosen opens beside it.
-   Each of the two is a column like that of a phone. The same width is in wide.ts. */
-@media (min-width: 1100px) {
-  main.tabs { max-width: calc(var(--menu) + 1200px); margin: 0; padding-left: calc(var(--menu) + var(--space-24) + env(safe-area-inset-left)); padding-right: var(--space-24); }
-  main.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
-  .beside { position: sticky; top: 0; height: 100dvh; margin: calc(-1 * var(--space-24)) calc(-1 * var(--space-24)) calc(-1 * var(--space-24)) 0; padding: var(--space-24); overflow-y: auto; box-shadow: inset 1px 0 0 var(--line); }
-  .beside:focus { outline: 0; }
-  .beside .photo.large { height: 240px; aspect-ratio: auto; }
-  .beside .photo.large:not(:has(img)) { height: 96px; }
-  :is(.list, .beside) > .page > .half:first-child > :first-child:not(.bar) { margin-top: 0; }
-  .pairs > section { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .pairs .row:nth-of-type(3)::before { display: none; }
+/* A tablet, either way up, or a computer: the menu is a bar at the top, as wide as the page. Plants are a grid of photos
+   over the whole page (`full`), anything else is one column in its middle. The same sizes are in wide.ts. */
+@media (min-width: 720px) and (min-height: 500px) {
+  /* how many photos stand in a line, and how many rows with an icon */
+  :root { --cols: 3; --few: 2; scroll-padding-top: calc(var(--tabs) + var(--space-24)); }
+  main { max-width: calc(var(--broad) + 2 * var(--space-24)); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
+  main.tabs { padding-top: calc(var(--tabs) + var(--space-24) + env(safe-area-inset-top)); padding-bottom: calc(var(--space-24) + env(safe-area-inset-bottom)); }
+  main > .page:not(.full) { max-width: var(--column); margin-inline: auto; }
+  /* a way in has no menu above it: it stands in the middle of the window */
+  main:not(.tabs) { display: grid; align-content: center; }
+  main:not(.tabs) > .page { width: 100%; }
+  .cards > button { max-width: var(--column); }
+  .full .top { align-items: center; justify-content: flex-start; gap: var(--space-16); }
+  .full .top > .pot { order: -1; margin-block: calc(-1 * var(--space-12)); }
+  /* photos with their words below. In `groups` each group is as wide as its photos (--n), and two stand side by side where there is room */
+  .cards, .groups { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--space-24) var(--space-16); }
+  .groups > .cards { grid-template-columns: subgrid; grid-column: span min(var(--n), var(--cols)); align-content: start; margin: 0; }
+  .cards > header { margin-bottom: calc(-1 * var(--space-24)); }
+  /* rows with an icon, or a small photo in `many`: side by side, without lines between them */
+  .rows { display: grid; grid-template-columns: repeat(var(--few), minmax(0, 1fr)); column-gap: var(--space-16); }
+  .rows.two { grid-template-columns: minmax(0, 1fr); }
+  .rows.many { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+  .cards > :is(:not(.row), .plain), .rows > :not(.row), .rows.many > .row:has(.tile), .groups > :not(section) { grid-column: 1 / -1; }
+  .full :is(.half, section) > .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12) var(--space-16); }
 }
+/* two jobs of the day side by side, each with its two buttons */
+@media (min-width: 800px) and (min-height: 500px) { .rows.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 936px) and (min-height: 500px) { :root { --cols: 4; --few: 3; } }
+@media (min-width: 1160px) and (min-height: 500px) { :root { --cols: 5; } }
 /* a line only between what can be touched: what is only to be read stands closer, and needs none */
 .facts > * + :not(div.fact) { box-shadow: inset 0 1px 0 var(--line); }
+@media (min-width: 720px) and (min-height: 500px) { .full :is(.half, section) > .facts > * { box-shadow: none; } }
 
 /* The small animations are drawn here, above everything and out of reach. */
 #fx { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }

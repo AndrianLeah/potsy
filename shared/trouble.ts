@@ -3,9 +3,12 @@ import { outside, shelterOf } from "./base.ts"
 import { careOf, LIMY } from "./care.ts"
 import { DAY } from "./day.ts"
 import { asksOf, PLANNED, type Soil } from "./pot.ts"
-import { changed } from "./predict.ts"
+import { sooner } from "./predict.ts"
 import { type Sky, wear } from "./sky.ts"
 import type { Answer, Home, Place, Plant } from "./types.ts"
+
+/** After so many days nobody remembers whether it helped. */
+export const FORGET = 60
 
 /** What someone sees, and the answers to the one question about it. */
 export const ASKED = {
@@ -135,7 +138,7 @@ export function signsOf(plant: Plant, place: Place | undefined, answers: readonl
     looks: looked.length, moist: looked.filter((a) => a.kind === "moist").length, waters, late, out, ground: spot?.ground ?? false, winter: light < 0.9,
     ...(out && cold < shelterOf(plant) && { cold }), ...(out && hot >= WARM && { hot }),
     ...(home && home.hardness !== null && { lime: care.soft && home.hardness > LIMY }),
-    ...(changed(soil.past) < 0 && { faster: true }),
+    ...(sooner(soil.past) && { faster: true }),
     ...(repotted && now - repotted.at < SOME_WEEKS && { repotted: today - sky.clock.day(repotted.at) }),
     ...(sun !== null && care.light === "sun" && sun < 3 && { dim: sun }), ...(sun !== null && (care.light === "half" || care.light === "bright") && sun >= 5 && { bright: sun }),
   }

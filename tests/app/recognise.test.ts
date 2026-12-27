@@ -122,7 +122,8 @@ test("the network goes after two of four: the others are asked when it is back",
 
 test("closed while it looks: opened again it goes on, on any screen", async () => {
   const { page, context } = await house.person("Marta"), go = hold()
-  house.names.push({ "Ocimum basilicum": 0.9 }, { "Lavandula angustifolia": 0.9 })
+  // moving on may interrupt it once more, and then it asks a third time
+  house.names.push({ "Ocimum basilicum": 0.9 }, { "Lavandula angustifolia": 0.9 }, { "Lavandula angustifolia": 0.9 })
   await choose(page, 1)
   await expect.poll(() => house.photos.length).toBe(1)
   await page.close(); go()

@@ -1,0 +1,31 @@
+<script setup lang="ts">
+// Whether the pot is large enough: how to look, how to move it, and which of the two it was.
+import { ref } from "vue"
+import { largerPot } from "../../shared/repot.ts"
+import type { Plant } from "../../shared/types.ts"
+import type { Done } from "../store/done.ts"
+import { when } from "../store/home.ts"
+import { repotHow, repotMonths, repotOf, repotted, soilOf, stillFits } from "../store/repot.ts"
+import { t } from "../words/index.ts"
+import Button from "./Button.vue"
+import Choice from "./Choice.vue"
+import Fact from "./Fact.vue"
+import Sheet from "./Sheet.vue"
+import Term from "./Term.vue"
+
+const { plant, same } = defineProps<{ plant: Plant; /** Nothing says that it is small. */ same?: boolean }>()
+defineEmits<{ close: []; done: [what: Done] }>()
+const pot = ref<Plant["pot"]>(same ? plant.pot : largerPot(plant.pot)), sizes = (["small", "medium", "large"] as const).map((p) => [p, t.pots[p]] as const)
+const months = when.months(repotMonths(repotOf(plant)?.why))
+</script>
+
+<template>
+  <Sheet :title="t.repot.ask" @close="$emit('close')">
+    <p v-for="how in repotHow(plant)" :key="how">{{ how }}</p>
+    <div class="facts"><Fact :label="t.soil" :value="soilOf(plant)" /><Fact :label="t.feeding.months" :value="months" /></div>
+    <Term :title="t.repot.size" />
+    <Choice v-model="pot" :label="t.repot.size" :options="sizes" />
+    <Button @click="$emit('done', repotted(plant, pot))">{{ t.repotted }}</Button>
+    <Button second @click="$emit('done', stillFits(plant))">{{ t.repot.fits }}</Button>
+  </Sheet>
+</template>

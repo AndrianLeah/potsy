@@ -83,7 +83,8 @@ test("everything in one file, which goes back into an empty home with every phot
   expect(file.suggestedFilename()).toMatch(/^potsy-\d{4}-\d\d-\d\d\.zip$/)
   const back = restored(readFileSync(await file.path()))
   expect(back.plants).toEqual(["L'erba \"buona\" 🌿"])
-  expect(back.answers).toBe(1)
+  // the photo is one of them
+  expect(back.answers).toBe(2)
   expect(back.photos).toHaveLength(1)
   for (const [size, query] of [["full", ""], ["small", "?small"]] as const) expect(back.photos[0]![size]).toBe((await (await page.request.get(`/api/photo/${back.photos[0]!.id}${query}`)).body()).toString("hex").toUpperCase())
   // it can be asked for again, and what was fetched for it does not fill the phone

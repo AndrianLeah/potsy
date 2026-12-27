@@ -51,7 +51,7 @@ for (const how of ["open", "read"] as const) {
     await page.getByText(`Menta ${how}`).waitFor({ timeout: 8000 })
     await breakAt(page, "")
     await page.goto("/")
-    await expect.poll(async () => (await all()).answer.filter((a) => a.plant === id).length).toBe(1)
+    await expect.poll(async () => (await all()).answer.filter((a) => a.plant === id).map((a) => a.kind).sort()).toEqual(["photo", "watered"])
     const photo = await expect.poll(async () => (await all()).plant.find((p) => p.id === id)!.photo).not.toBeNull().then(async () => (await all()).plant.find((p) => p.id === id)!.photo)
     await expect.poll(async () => (await elena.request.get(`/api/photo/${photo}`)).status()).toBe(200)
     await page.goto("/add/names")

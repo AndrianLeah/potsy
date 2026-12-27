@@ -21,12 +21,12 @@ const open = async (p: Page, name: string) => { await p.goto(`/plant/${ids[name]
 const care = async (p: Page) => Object.fromEntries((await p.locator(".care .fact").allInnerTexts()).map((s) => s.split(/\n+/).map((x) => x.replace(/\s+/gu, " ").trim()) as [string, string]))
 const known = async (name: string) => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { plant: Plant[] } }).rows.plant.find((p) => p.id === ids[name])!
 
-test("a common plant: light, water, feed, cold, cats and dogs, without a word on where they come from", async () => {
+test("a common plant: light, cold, cats and dogs, without a word on where they come from", async () => {
   await open(elena, "Monstera")
-  expect(await care(elena)).toEqual({ "Luce": "Molta, senza sole", "Acqua": "Asciutta in superficie", "Concime": expect.stringMatching(/^Aprile ?– ?settembre$/), "Freddo": "Al riparo sotto 10 °C", "Cani e gatti": "Tossica, tienila lontana" })
+  expect(await care(elena)).toEqual({ "Luce": "Molta, senza sole", "Freddo": "Al riparo sotto 10 °C", "Cani e gatti": "Tossica, tienila lontana" })
   expect(await elena.locator(".care p").count()).toBe(0)
   await open(elena, "Lavanda")
-  expect(await care(elena)).toEqual({ "Luce": "Sole pieno", "Acqua": "Asciutta fino in fondo", "Concime": "Poco o niente", "Freddo": "Resiste al gelo", "Cani e gatti": "Tossica, tienila lontana" })
+  expect(await care(elena)).toEqual({ "Luce": "Sole pieno", "Freddo": "Resiste al gelo", "Cani e gatti": "Tossica, tienila lontana" })
 })
 
 test("a rare plant says from which others it starts, and never that it is safe", async () => {
@@ -35,13 +35,13 @@ test("a rare plant says from which others it starts, and never that it is safe",
   expect(await care(elena)).toMatchObject({ "Luce": "Molta, senza sole", "Cani e gatti": "Non lo so, tienila lontana" })
   await open(elena, "Leccio")
   await elena.getByText("Per questa pianta non ho valori sicuri. Parto da quelli del suo tipo: albero o da frutto.").waitFor()
-  expect(await care(elena)).toMatchObject({ "Acqua": "Asciutta fino in fondo", "Freddo": "Al riparo sotto -5 °C" })
+  expect(await care(elena)).toMatchObject({ "Freddo": "Al riparo sotto -5 °C" })
 })
 
 test("a plant that nobody told what it is asks for it, and a tap is enough", async () => {
   await open(elena, "Zia Bartola")
   await elena.getByText("Dimmi che pianta è: avrò valori più precisi.").waitFor()
-  expect(await care(elena)).toMatchObject({ "Acqua": "Mai del tutto asciutta", "Cani e gatti": "Non lo so, tienila lontana" })
+  expect(await care(elena)).toMatchObject({ "Luce": "Molta, senza sole", "Cani e gatti": "Non lo so, tienila lontana" })
   await open(elena, "Pianta 1")
   // nothing is known: nothing is said, but that
   expect(await care(elena)).toEqual({ "Cani e gatti": "Non lo so, tienila lontana" })
@@ -70,5 +70,6 @@ test("south of the equator the months turn round", async () => {
   const r = await elena.request.put("/api/town", { data: { name: "Montevideo", lat: -34.9, lon: -56.19, tz: "America/Montevideo" } })
   expect(r.ok()).toBe(true)
   await look(elena); await open(elena, "Monstera")
-  await expect.poll(async () => (await care(elena)).Concime).toMatch(/^Ottobre ?– ?marzo$/)
+  await elena.locator(".row").filter({ hasText: "Concime" }).click()
+  await expect.poll(() => elena.locator("dialog .fact").nth(2).innerText()).toMatch(/Ottobre\s?–\s?marzo/)
 })

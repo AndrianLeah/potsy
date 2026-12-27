@@ -5,6 +5,7 @@ import { play } from "../moves.ts"
 import { wide } from "../wide.ts"
 import { t } from "../words/index.ts"
 import Icon from "./Icon.vue"
+import Pot from "./Pot.vue"
 
 defineProps<{ on: "today" | "plants" | "home" | "add" }>()
 const TABS = [["today", "/"], ["plants", "/plants"], ["home", "/home"], ["add", "/add"]] as const
@@ -14,7 +15,7 @@ function tapped(e: MouseEvent, name: (typeof TABS)[number][0]): void { buzz(6); 
 <template>
   <nav>
     <div>
-      <b v-if="wide">Potsy</b>
+      <b v-if="wide"><Pot :step="2" viewBox="12 26 38 56" />Potsy</b>
       <RouterLink v-for="[name, to] in TABS" :key="name" :to="to" :aria-current="on === name ? 'page' : undefined" @click="tapped($event, name)"><Icon :name="name" />{{ t.tabs[name] }}</RouterLink>
     </div>
   </nav>
@@ -25,17 +26,19 @@ nav { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; padding: var(--
 div { display: flex; max-width: var(--wide); margin: auto; }
 a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); color: var(--ink2); font: var(--tab); text-align: center; transition: color .2s; }
 [aria-current] { color: var(--act); }
-@media (min-width: 640px) {
+@media (min-width: 640px) and (height < 500px) {
   nav { right: auto; top: 0; display: grid; align-items: center; width: calc(var(--rail) + env(safe-area-inset-left)); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left); box-shadow: inset -1px 0 0 var(--line); }
   div { flex-direction: column; gap: var(--space-12); width: 100%; }
   a { flex: none; }
 }
-@media (min-width: 1100px) {
-  nav { align-items: start; width: calc(var(--menu) + env(safe-area-inset-left)); padding-block: var(--space-24); }
-  div { gap: var(--space-4); margin: 0; padding-inline: var(--space-12); }
-  b { padding: 0 var(--space-12) var(--space-12); font: var(--heading); }
-  a { flex-direction: row; justify-content: flex-start; gap: var(--space-12); min-height: 48px; padding: var(--space-4) var(--space-12); border-radius: var(--corner); font: var(--button); text-align: left; }
-  [aria-current] { background: var(--act2); color: var(--onAct2); }
-  [aria-current] .icon { color: var(--act); }
+@media (min-width: 720px) and (min-height: 500px) {
+  nav { top: 0; bottom: auto; padding: env(safe-area-inset-top) 0 0; box-shadow: inset 0 -1px 0 var(--line); }
+  div { align-items: center; gap: var(--space-4); height: var(--tabs); max-width: calc(var(--broad) + 2 * var(--space-24)); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
+  b { display: flex; align-items: center; gap: var(--space-8); margin-right: var(--space-16); font: var(--heading); }
+  b .pot { width: 24px; height: 36px; }
+  a { flex: none; flex-direction: row; gap: var(--space-8); min-height: 44px; padding-inline: var(--space-12) var(--space-16); border-radius: var(--corner); font: var(--button); }
+  a:last-child { margin-left: auto; }
+  a:last-child, [aria-current] { background: var(--act2); color: var(--onAct2); }
+  :is(a:last-child, [aria-current]) .icon { color: var(--act); }
 }
 </style>
