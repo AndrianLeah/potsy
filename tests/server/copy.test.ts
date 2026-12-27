@@ -325,6 +325,32 @@ test("a photo taken away is gone from the copy too, and from the older versions;
   const { head } = github; await at("2027-04-19T01:00:00Z"); expect(github.head).toBe(head)
 })
 
+test("a photo taken back before it was ever copied costs nothing: the copy goes on as every night", async () => {
+  const { plants, photos } = await full()
+  await at("2027-04-13T16:30:00Z"); await at("2027-04-13T17:00:00Z")
+  const before = github.messages.length, blurred = await photo(plants[0]!, 700, 3)
+  await tell({ table: "answer", id: blurred, set: { undone: 1 } })
+  await at("2027-04-14T01:00:00Z")
+  expect(Object.keys(github.files).filter((f) => f.endsWith(".jpg"))).toHaveLength(photos.length * 2)
+  // the older versions are still there, with one more on top
+  expect(github.messages).toHaveLength(before + 1)
+})
+
+test("a photo that was already there when the server stopped halfway is taken out like the others", async () => {
+  const { plants } = await full()
+  await at("2027-04-13T16:30:00Z"); await at("2027-04-13T17:00:00Z")
+  const late = await photo(plants[0]!, 700, 3), { head } = github
+  await at("2027-04-14T01:00:00Z")
+  expect(Object.keys(github.files).some((f) => f.includes(late))).toBe(true)
+  // it was written there, and nothing was noted of it any more
+  await env.DB.prepare("UPDATE home SET copied_head = ?, copied = ?").bind(head, Date.parse("2027-04-13T17:00:00Z")).run()
+  await env.PHOTOS.prepare("UPDATE photo SET copied = 2 WHERE id = ?").bind(late).run()
+  await tell({ table: "answer", id: late, set: { undone: 1 } })
+  await at("2027-04-14T01:30:00Z"); await at("2027-04-14T02:00:00Z")
+  expect(Object.keys(github.files).some((f) => f.includes(late))).toBe(false)
+  expect(github.messages).toHaveLength(1)
+})
+
 test("starting over never writes over what someone just put there, and tries again", async () => {
   const { plants } = await full()
   await at("2027-04-13T16:30:00Z")

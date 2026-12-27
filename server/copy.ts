@@ -4,7 +4,7 @@ import { sweep } from "./bin.ts"
 import type { Env } from "./env.ts"
 import { type Handler, Refused, signedIn } from "./http.ts"
 import { KEPT, photoPath } from "./restore.ts"
-import { GONE, TAKEN } from "./sync.ts"
+import { GONE } from "./sync.ts"
 
 interface File { path: string; content?: string; /** Of what is kept already; null takes the file away. */ sha?: string | null }
 interface Home { tz: string; copied: number | null; photos: number }
@@ -25,8 +25,8 @@ async function texts(env: Env, files: string[]): Promise<Record<string, string>>
 /** The files of answers and weather there are. */
 const names = async (env: Env) => (await env.DB.prepare(`SELECT DISTINCT ${MONTH} AS file FROM answer UNION SELECT DISTINCT ${YEAR} FROM weather ORDER BY 1`).all<{ file: string }>()).results.map((r) => r.file)
 
-/** The last change the repository has. None, where it is not as we left it: another one, an older version of it, someone wrote there; and none where a plant has to go, which can be in any file, or a photo. */
-const SINCE = `(SELECT CASE WHEN copied_head IS ?1 AND NOT EXISTS (SELECT 1 FROM plant WHERE ${GONE} AND rev > copied_rev) AND NOT EXISTS (SELECT 1 FROM answer WHERE ${TAKEN} AND rev > copied_rev) THEN copied_rev ELSE 0 END FROM home)`
+/** The last change the repository has. None, where it is not as we left it: another one, an older version of it, someone wrote there; and none where a plant has to go, which can be in any file. A photo that has to go is noted when it goes: see `sweep`. */
+const SINCE = `(SELECT CASE WHEN copied_head IS ?1 AND NOT EXISTS (SELECT 1 FROM plant WHERE ${GONE} AND rev > copied_rev) THEN copied_rev ELSE 0 END FROM home)`
 const owe = (what: string, where: string) => `INSERT OR REPLACE INTO owed (file, rev) SELECT DISTINCT ${what}, (SELECT rev FROM counter) ${where}`
 /** Writes down what the repository misses, with what was left from the last run. All in one step: whatever changes after it is seen by the next one. */
 async function plan(env: Env, head: string): Promise<{ rev: number; owed: string[] }> {
@@ -35,7 +35,7 @@ async function plan(env: Env, head: string): Promise<{ rev: number; owed: string
       // what is there and should not be
       owe("'all'", `WHERE ${SINCE} = 0`),
       // what is gone for good is to be gone from the older versions too
-      owe("'history'", `FROM plant WHERE ${GONE} AND ${SINCE} = 0`), owe("'history'", `FROM answer WHERE ${TAKEN} AND ${SINCE} = 0`),
+      owe("'history'", `FROM plant WHERE ${GONE} AND ${SINCE} = 0`),
       owe(MONTH, `FROM answer WHERE rev > ${SINCE}`), owe(YEAR, `FROM weather WHERE rev > ${SINCE}`),
       "UPDATE home SET copied_rev = (SELECT rev FROM counter), copied_head = ?1",
     ].map((sql) => env.DB.prepare(sql).bind(head)),
@@ -131,9 +131,10 @@ export async function copy(env: Env, at: number): Promise<void> {
     if (!home) return
     await measure(env, home)
     if (!env.COPY_REPO || !env.COPY_KEY || !isTime(home, at)) return
-    const repo = await repository(env), { day } = localTime(new Date(at), home.tz), { rev, owed } = await plan(env, repo.head)
-    // a photo taken away a moment ago: the plan counts it as gone
+    const repo = await repository(env), { day } = localTime(new Date(at), home.tz)
+    // a photo taken away a moment ago; one that goes from here on is taken out by the next copy
     await sweep(env)
+    const { rev, owed } = await plan(env, repo.head)
 
     // the text first, by itself: whatever happens to a photo, it is there
     const parts = owed.filter((f) => f.includes("/")), now = parts.slice(0, FILES), out: File[] = [], done = [...now]
@@ -152,16 +153,18 @@ export async function copy(env: Env, at: number): Promise<void> {
     await paid(env, done, rev, repo.head)
     if (parts.length >= FILES) return
 
-    const { results: photos } = await env.PHOTOS.prepare("SELECT id, hex(small) AS small, hex(full) AS full FROM photo WHERE copied = 0 LIMIT ?").bind(AT_ONCE).all<{ id: string; small: string; full: string }>()
+    const { results: photos } = await env.PHOTOS.prepare("SELECT id, hex(small) AS small, hex(full) AS full FROM photo WHERE copied <> 1 LIMIT ?").bind(AT_ONCE).all<{ id: string; small: string; full: string }>()
     if (photos.length) {
       const here = photos.map(() => "?").join(", "), ids = photos.map((p) => p.id), kept: File[] = []
+      // on its way: from now on it may be there, whatever happens
+      await env.PHOTOS.prepare(`UPDATE photo SET copied = 2 WHERE id IN (${here})`).bind(...ids).run()
       for (const p of photos) for (const [bytes, small] of [[p.small, true], [p.full, false]] as const) kept.push({ path: photoPath(p.id, small), sha: await repo.keep(Uint8Array.fromHex(bytes).toBase64()) })
       const list = await env.PHOTOS.prepare(`${PHOTOS} WHERE copied = 1 OR id IN (${here})`).bind(...ids).first<{ text: string }>()
       await repo.put([...kept, { path: "photos.json", content: list!.text }], `${day}, photos`)
       await env.PHOTOS.prepare(`UPDATE photo SET copied = 1 WHERE id IN (${here})`).bind(...ids).run()
       await paid(env, [], rev, repo.head)
     }
-    if (await env.PHOTOS.prepare("SELECT 1 FROM photo WHERE copied = 0 LIMIT 1").first()) return
+    if (await env.PHOTOS.prepare("SELECT 1 FROM photo WHERE copied <> 1 LIMIT 1").first()) return
     if (owed.includes("history") && !done.includes("history")) { await repo.startAgain(day); await paid(env, ["history"], rev, repo.head) }
     await tell(env, "copied", at)
   } catch (e) { console.warn("copy", String(e)) }

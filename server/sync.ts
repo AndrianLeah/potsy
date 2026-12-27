@@ -18,8 +18,8 @@ export const isId = (v: unknown): v is string => typeof v === "string" && /^[\da
 
 /** What a phone may write, field by field: `must` to create a row, `may` also to create it, `edit` afterwards. */
 const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string, Check>; edit: Record<string, Check> }> = {
-  // the town and its weather are written by the server
-  home: { may: {}, edit: { away_from: day, away_to: day, looked: day, have: orNone((v) => typeof v === "string" && /^[a-z]{1,8}\.[a-z]{1,8}( [a-z]{1,8}\.[a-z]{1,8}){0,39}$/.test(v)) } },
+  // the town and its weather are written by the server; a look for insects in days to come would keep everyone from the next one
+  home: { may: {}, edit: { away_from: day, away_to: day, looked: (v) => day(v) && (v === null || dayNumber(v as string) <= Math.floor(Date.now() / 86_400_000) + 1), have: orNone((v) => typeof v === "string" && /^[a-z]{1,8}\.[a-z]{1,8}( [a-z]{1,8}\.[a-z]{1,8}){0,39}$/.test(v)) } },
   // people come in by invitation, and each decides on their own reminders
   member: { may: {}, edit: { remind: flag, remind_at: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[03]0$/.test(v), cold: flag } },
   place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: flag, soil: orNone(oneOf(SOILS)) }, { removed: flag }),

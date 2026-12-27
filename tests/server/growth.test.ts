@@ -39,9 +39,11 @@ test("those kept before the list are added by the next run, and none twice", asy
   const keep = (id: string, of: string, at: number) => env.PHOTOS.prepare("INSERT INTO photo (id, plant, at, member, small, full) VALUES (?, ?, ?, ?, x'ffd8ff', x'ffd8ff')").bind(id, of, at, who).run()
   for (const [i, id] of before.entries()) await keep(id, plant, NOW - (9 - i) * DAY)
   await sync(elena, 0, add("plant", { name: "Via", pot: "small" }, gone)); await env.DB.prepare("UPDATE plant SET removed = 1, name = '' WHERE id = ?").bind(gone).run(); await keep(uuid(), gone, NOW)
+  // from a phone whose clock was ahead: not the newest for ever
+  await env.PHOTOS.prepare("UPDATE photo SET at = ? WHERE id = ?").bind(NOW + 90 * DAY, before[1]).run()
   await run(NOW)
   const first = await sync(elena)
-  expect(first.rows.answer.map(({ rev: _, ...a }) => a).sort((a, b) => a.at - b.at)).toEqual(before.map((id, i) => ({ id, plant, member: who, kind: "photo", at: NOW - (9 - i) * DAY, undone: 0, note: null })))
+  expect(first.rows.answer.map(({ rev: _, ...a }) => a).sort((a, b) => a.at - b.at)).toEqual(before.map((id, i) => ({ id, plant, member: who, kind: "photo", at: i ? NOW : NOW - 9 * DAY, undone: 0, note: null })))
   await run(NOW + 30 * MINUTE)
   expect((await sync(elena)).rev).toBe(first.rev)
 })

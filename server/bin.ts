@@ -18,11 +18,13 @@ async function forget(env: Env, plants: string[]): Promise<void> {
 export async function sweep(env: Env): Promise<void> {
   const [plants, photos] = (await env.DB.batch<{ id: string }>([env.DB.prepare(`SELECT id FROM plant WHERE ${GONE}`), env.DB.prepare(`SELECT id FROM answer WHERE ${TAKEN}`)])).map((r) => JSON.stringify(r.results.map((x) => x.id)))
   if (plants === "[]" && photos === "[]") return
+  // one that may be in the backup is to go from there too, and from its older versions; noted first: whatever stops this halfway, it is not forgotten
+  if (await env.PHOTOS.prepare("SELECT 1 FROM photo WHERE copied <> 0 AND id IN (SELECT value FROM json_each(?)) LIMIT 1").bind(photos).first()) await env.DB.prepare("INSERT OR REPLACE INTO owed (file, rev) SELECT value, (SELECT rev FROM counter) FROM json_each('[\"all\", \"history\"]')").run()
   await env.PHOTOS.prepare("DELETE FROM photo WHERE plant IN (SELECT value FROM json_each(?)) OR id IN (SELECT value FROM json_each(?))").bind(plants, photos).run()
 }
 /** Photos of before the list of them, a hundred at a time. */
 async function list(env: Env): Promise<void> {
-  const { results: photos } = await env.PHOTOS.prepare("SELECT id, plant, at, member FROM photo WHERE listed = 0 LIMIT 100").all<{ id: string; plant: string; at: number; member: string }>()
+  const { results: photos } = await env.PHOTOS.prepare("SELECT id, plant, min(at, ?) AS at, member FROM photo WHERE listed = 0 LIMIT 100").bind(Date.now()).all<{ id: string; plant: string; at: number; member: string }>()
   if (!photos.length) return
   await listed(env, photos)
   await env.PHOTOS.prepare("UPDATE photo SET listed = 1 WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(photos.map((p) => p.id))).run()

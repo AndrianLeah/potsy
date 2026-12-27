@@ -47,11 +47,12 @@ test("an adult sets the holiday, a young person does not, and only days are take
 })
 
 test("the look for insects and what is in the cupboard: anyone writes them, only as they should be", async () => {
+  vi.setSystemTime(Date.parse("2027-04-24T10:00:00Z"))
   const elena = await home(), paolo = await person(elena, "Paolo", "young"), set = (set: object): Change => ({ table: "home", id: "home", set: { ...set } })
   expect((await sync(paolo, set({ looked: "2027-04-24" }), set({ have: "feed.green soil.cactus" }))).rows.home).toMatchObject([{ looked: "2027-04-24", have: "feed.green soil.cactus" }])
   // not together with what only an adult decides
   expect((await sync(paolo, set({ looked: "2027-04-25", away_from: null }))).refused).toEqual(["home"])
-  for (const wrong of [{ looked: "today" }, { looked: 5 }, { have: "" }, { have: "Feed" }, { have: "feed.green " }, { have: "feed.green  soil.house" }, { have: "feed" }, { have: Array(41).fill("feed.green").join(" ") }]) expect((await sync(elena, set(wrong))).refused, JSON.stringify(wrong)).toEqual(["home"])
+  for (const wrong of [{ looked: isoDay(Math.floor(Date.now() / 86_400_000) + 3) }, { looked: "today" }, { looked: 5 }, { have: "" }, { have: "Feed" }, { have: "feed.green " }, { have: "feed.green  soil.house" }, { have: "feed" }, { have: Array(41).fill("feed.green").join(" ") }]) expect((await sync(elena, set(wrong))).refused, JSON.stringify(wrong)).toEqual(["home"])
   expect((await sync(elena, set({ looked: null, have: null }))).rows.home).toMatchObject([{ looked: null, have: null }])
 })
 
