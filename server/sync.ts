@@ -30,6 +30,9 @@ function table(must: Record<string, Check>, may: Record<string, Check>, later: R
 
 /** A plant that is gone for good. One with a name was removed by a server of before, which knew only yes and no: it is on its way to the bin. */
 export const GONE = "removed = 1 AND name = ''"
+/** Of the answers: a photo of the plant, with the id of its bytes; and one that someone took away. */
+const PHOTO = "kind = 'photo'"
+export const TAKEN = `${PHOTO} AND undone = 1`
 
 const REV = "(SELECT rev FROM counter)"
 /** The statement for one change, or nothing when it cannot be accepted. */
@@ -46,10 +49,15 @@ function statement(db: D1Database, me: Me, change: unknown, now: number): D1Prep
 
   // the names of the columns are ours: the checks above let no other through
   if (add !== true) {
-    // the week in the bin counts from the first removal, by our clock; and what is gone for good does not come back
-    const bin = (k: string) => table === "plant" && k === "removed"
-    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${given.map(([k]) => (bin(k) ? "removed = CASE WHEN ? = 0 THEN 0 WHEN removed > 0 THEN removed ELSE ? END" : `${k} = ?`)).join(", ")} WHERE id = ?${table === "plant" ? ` AND NOT (${GONE})` : ""}`)
-      .bind(...given.flatMap(([k, v]) => (bin(k) ? [v, now] : [v])), id)
+    const sets = given.map(([k, v]): [string, unknown[]] =>
+      // the week in the bin counts from the first removal, by our clock
+      table === "plant" && k === "removed" ? ["removed = CASE WHEN ? = 0 THEN 0 WHEN removed > 0 THEN removed ELSE ? END", [v, now]]
+      // a photo taken away does not come back: its bytes are gone
+      : table === "answer" && k === "undone" ? [`undone = CASE WHEN ${PHOTO} THEN max(undone, ?) ELSE ? END`, [v, v]]
+      : [`${k} = ?`, [v]])
+    // neither does a plant that is gone for good; and a young person takes away only their own photos
+    const [where, who] = table === "plant" ? [` AND NOT (${GONE})`, []] : table === "answer" && me.role !== "adult" ? [` AND (NOT (${PHOTO}) OR member = ?)`, [me.id]] : ["", []]
+    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${sets.map(([sql]) => sql).join(", ")} WHERE id = ?${where}`).bind(...sets.flatMap(([, v]) => v), id, ...who)
   }
   if (!known.must || !Object.keys(known.must).every((k) => k in set)) return
   const row: Record<string, unknown> = { ...set, id }

@@ -2,7 +2,8 @@
 import { BIN } from "../shared/types.ts"
 import type { Env } from "./env.ts"
 import { type Handler, read, Refused, signedIn } from "./http.ts"
-import { GONE, isId } from "./sync.ts"
+import { listed } from "./photos.ts"
+import { GONE, isId, TAKEN } from "./sync.ts"
 
 async function forget(env: Env, plants: string[]): Promise<void> {
   // only from the bin: one put back meanwhile stays
@@ -13,10 +14,18 @@ async function forget(env: Env, plants: string[]): Promise<void> {
     env.DB.prepare(`UPDATE plant SET rev = (SELECT rev FROM counter), name = '', type = NULL, species = NULL, wild = NULL, place = NULL, photo = NULL, ask = NULL, still = NULL, amount = NULL, ended = NULL, removed = 1 WHERE ${these}`).bind(ids),
   ])
 }
-/** Photos live in another database, which cannot be part of the same step: also those that arrived late, or were left when something went wrong. */
-async function sweep(env: Env): Promise<void> {
-  const { results: gone } = await env.DB.prepare(`SELECT id FROM plant WHERE ${GONE}`).all<{ id: string }>()
-  if (gone.length) await env.PHOTOS.prepare("DELETE FROM photo WHERE plant IN (SELECT value FROM json_each(?))").bind(JSON.stringify(gone.map((p) => p.id))).run()
+/** Photos live in another database, which cannot be part of the same step: those of the plants that are gone, and those someone took away; also the ones that arrived late, or were left when something went wrong. */
+export async function sweep(env: Env): Promise<void> {
+  const [plants, photos] = (await env.DB.batch<{ id: string }>([env.DB.prepare(`SELECT id FROM plant WHERE ${GONE}`), env.DB.prepare(`SELECT id FROM answer WHERE ${TAKEN}`)])).map((r) => JSON.stringify(r.results.map((x) => x.id)))
+  if (plants === "[]" && photos === "[]") return
+  await env.PHOTOS.prepare("DELETE FROM photo WHERE plant IN (SELECT value FROM json_each(?)) OR id IN (SELECT value FROM json_each(?))").bind(plants, photos).run()
+}
+/** Photos of before the list of them, a hundred at a time. */
+async function list(env: Env): Promise<void> {
+  const { results: photos } = await env.PHOTOS.prepare("SELECT id, plant, at, member FROM photo WHERE listed = 0 LIMIT 100").all<{ id: string; plant: string; at: number; member: string }>()
+  if (!photos.length) return
+  await listed(env, photos)
+  await env.PHOTOS.prepare("UPDATE photo SET listed = 1 WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(photos.map((p) => p.id))).run()
 }
 
 /** Every half hour: those whose week is over. First, those the server of before removed while the new one was on its way: their week starts now. */
@@ -28,6 +37,7 @@ export async function tidy(env: Env, at: number): Promise<void> {
   const { results: over } = await env.DB.prepare("SELECT id FROM plant WHERE removed > 1 AND removed <= ?").bind(at - BIN).all<{ id: string }>()
   if (over.length) await forget(env, over.map((p) => p.id))
   await sweep(env)
+  await list(env)
 }
 
 /** Says which plants: someone else may have put another one in while the question was on the screen. */

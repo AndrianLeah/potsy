@@ -79,7 +79,7 @@ test("after that it runs at three at night, once, with only what changed; and wi
   expect(github.head).not.toBe(first)
   expect(github.sent).toContain("answers/2027-04.json")
   for (const path of ["answers/2027-03.json", "weather/", "photos/"]) expect(github.sent).not.toContain(path)
-  expect((JSON.parse(github.text("answers/2027-04.json")) as unknown[]).length).toBe(2)
+  expect((JSON.parse(github.text("answers/2027-04.json")) as unknown[]).length).toBe(4)
   // the run of three did not come: the next one does it
   await at("2027-04-16T04:30:00Z")
   expect(await last()).toBe(Date.parse("2027-04-16T04:30:00Z"))
@@ -289,8 +289,8 @@ test("a plant in the bin is in the copy; gone for good, it is gone from there to
   expect((await bin(plants[0]!)).status).toBe(200)
   await at("2027-04-15T01:00:00Z")
   expect(written()).not.toContain(plants[0]!)
-  // all its answers: the months that had only those are gone, as its photo is
-  expect(Object.keys(github.files).sort()).toEqual(["README.md", "home.json", "note.txt", `photos/${photos[1]!}.jpg`, `photos/${photos[1]!}.small.jpg`, "photos.json", "weather/2026.json", "weather/2027.json"].sort())
+  // all its answers: the month that had only those is gone, as its photo is
+  expect(Object.keys(github.files).sort()).toEqual(["README.md", "answers/2027-04.json", "home.json", "note.txt", `photos/${photos[1]!}.jpg`, `photos/${photos[1]!}.small.jpg`, "photos.json", "weather/2026.json", "weather/2027.json"].sort())
   expect(github.messages).toEqual(["2027-04-15"])
   expect(await last()).toBe(Date.parse("2027-04-15T01:00:00Z"))
 
@@ -301,6 +301,28 @@ test("a plant in the bin is in the copy; gone for good, it is gone from there to
   const { head } = github
   await at("2027-04-17T01:00:00Z")
   expect(github.head).toBe(head)
+})
+
+test("a photo taken away is gone from the copy too, and from the older versions; the plant and its other photos stay", async () => {
+  const { plants, photos } = await full(), more = await photo(plants[0]!, 700, 3)
+  await at("2027-04-13T16:30:00Z"); await at("2027-04-13T17:00:00Z")
+  expect(Object.keys(github.files)).toContain(`photos/${more}.jpg`)
+  const gone = (id: string) => ({ table: "answer", id, set: { undone: 1 } })
+  await tell(gone(photos[0]!))
+  await at("2027-04-14T01:00:00Z")
+  expect(Object.keys(github.files).filter((f) => f.endsWith(".jpg")).sort()).toEqual([photos[1]!, more].flatMap((p) => [`photos/${p}.jpg`, `photos/${p}.small.jpg`]).sort())
+  expect(github.text("photos.json")).not.toContain(photos[0]!); expect(github.text("home.json")).toContain(plants[0]!)
+  expect(github.messages).toHaveLength(1)
+  // taken away just as a copy starts, or while it is being written
+  for (const [moment, id, day] of [["GET", photos[1]!, 15], ["POST git/commits", more, 17]] as const) {
+    if (day === 17) await tell(add("answer", { plant: plants[1], kind: "watered", at: Date.now() }))
+    github.trouble = { [moment]: async () => { github.trouble = {}; await tell(gone(id)) } }
+    await at(`2027-04-${day}T01:00:00Z`); await at(`2027-04-${day + 1}T01:00:00Z`)
+    expect([moment, Object.keys(github.files).some((f) => f.includes(id)), github.text("photos.json").includes(id)]).toEqual([moment, false, false])
+    expect(github.messages).toHaveLength(1)
+  }
+  // and nothing more to do from here on
+  const { head } = github; await at("2027-04-19T01:00:00Z"); expect(github.head).toBe(head)
 })
 
 test("starting over never writes over what someone just put there, and tries again", async () => {
