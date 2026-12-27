@@ -23,7 +23,7 @@ Why this order: the iPhone facts nobody could confirm come first, because remind
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
-A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md).
+A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md), and [7-more-help.md](plans/7-more-help.md), which the owner asked for after step 6.
 
 ### Which screens belong to which step
 
@@ -66,7 +66,7 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/parts/` | One file per component of the mockup: `Row`, `Button`, `Link`, `Choice`, `Switch`, `Fact`, `Group`, `Field`, `Tile`, `Photo`, `Day`, `Pot`, `TabBar` |
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
-| `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `water.ts` (how to water it), `feed.ts` (what to feed it with, and when), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
+| `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `water.ts` (how to water it), `feed.ts` (what to feed it with, and when), `repot.ts` (when its pot is too small), `light.ts` (which place gives it the right light), `jobs.ts` (what there is to do through the year), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
 | `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `family`, `bin`, `copy`, `restore`, `clock` for what happens every half hour) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
@@ -77,11 +77,11 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 | Table | Fields besides `id` and `rev` |
 |---|---|
-| `home` (one row) | town, lat, lon, tz, hardness, frost_last, frost_late, frost_first (days of the year, 0 where it hardly ever freezes), away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths) |
+| `home` (one row) | town, lat, lon, tz, hardness, frost_last, frost_late, frost_first (days of the year, 0 where it hardly ever freezes), away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths), looked (the day someone last looked for insects), have (what there is for the plants, `feed.green soil.cactus`) |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
 | `place` | name, kind, faces, sun, rain, soil, position, removed |
 | `plant` | name, species, wild (where it grows wild), type, place, pot, amount, photo, ask, still, ended (the moment a crop was over), removed (the moment it went to the bin; 1 with no name is gone for good) |
-| `answer` | plant, member, kind, at, note (what a trouble was taken for), undone |
+| `answer` | plant, member, kind, at, note (what a trouble was taken for; of a new pot, the size before and after), undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |
 
 | Field | Allowed values |
@@ -90,11 +90,11 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 | `place.kind` | room, balcony, garden |
 | `plant.pot` | small, medium, large, bed, ground |
 | `plant.type` | one of 15 in `shared/care.ts`; the species fills it in, or a person picks it |
-| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, trouble (something is wrong), better, same (as before), seen (a plant brought in from the cold) |
+| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, trouble (something is wrong), better, same (as before), seen (a plant brought in from the cold), fits (the pot is still large enough), pruned, cleaned (its leaves), photo (with the id of the photo) |
 
-A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe.
+A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe. A photo taken away is the one answer that cannot come back: its bytes are deleted, also from the copy.
 
-Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced), `owed` (what of the copy is still to be written). Photos have their own database, `photo(id, plant, at, member, small, full, copied)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
+Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced), `owed` (what of the copy is still to be written). Photos have their own database, `photo(id, plant, at, member, small, full, copied, listed)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
 
 ### Exchange between phone and server
 

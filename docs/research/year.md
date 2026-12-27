@@ -1,6 +1,6 @@
 # Through the year: pots, light, pruning, new plants, leaves, insects (checked 2026-12-27)
 
-Facts behind "This month", "Through the year" on a plant's page, "Light" and the shopping list. The wording is ours. The rules are in `shared/repot.ts`, `shared/light.ts`, `shared/jobs.ts` and `shared/mix.ts`; the value of each plant, with its page, is in `catalogue/sources.tsv`.
+Facts behind "This month", "Through the year" on a plant's page, "Light" and the shopping list. The wording is ours. The rules are in `shared/repot.ts`, `shared/light.ts` and `shared/jobs.ts`; the value of each plant, with its page, is in `catalogue/sources.tsv`.
 
 ## A larger pot
 
@@ -27,11 +27,13 @@ Ours:
 | To the south | Bright, 500 to 1000; close to it 4 to 6 hours of sun | Maryland |
 | Outside | Full sun from 6 hours, part shade from 3, less is shade | the measure that places already use |
 
-Ours: the verdict for each pair of plant and place (`FIT` in `shared/light.ts`); a window to the south-east or the south-west counts as one to the south; hours written for a room weigh more than its side. In the southern half of the world north and south change places. Plants that live outside are never sent into a room.
+Ours: the verdict for each pair of plant and place (`FIT` in `shared/light.ts`); a window to the south-east or the south-west counts as one to the south; hours written for a room weigh more than its side. In the southern half of the world north and south change places. Plants that live outside are never sent into a room. The others may go outside from May to September, when no night of the week ahead is colder than they bear.
 
 ## Pruning and new plants
 
-Months are those of the page: "spring" is March to May, "early spring" March and April, "summer" June to August, "late summer" August and September, "autumn" September to November; turned round in the south. Where a page says only "after flowering" or "while it flowers", the line says `ours:` and why. A plant without a line has no row in the app.
+Months are those of the page: "spring" is March to May, "early spring" March and April, "summer" June to August, "late summer" August and September, "autumn" September to November; turned round in the south. Where a page says only "after flowering" or "while it flowers", the line says `ours:` and why. A plant without a line has no row in the app. How to take a cutting, and how long: the RHS on [softwood](https://www.rhs.org.uk/propagation/softwood-cuttings), [hardwood](https://www.rhs.org.uk/propagation/hardwood-cuttings) and [leaf cuttings](https://www.rhs.org.uk/propagation/leaf-cuttings).
+
+Ours: a job done is over until next year; faded flowers come again after 14 days, as long as the plant flowers.
 
 ## Clean leaves
 
