@@ -15,6 +15,6 @@ function undo(): void { if (early.value) return; buzz(6); void change(...unfed(.
 </script>
 
 <template>
-  <Row v-if="toFeed.length" icon="feed" :title="t.feeding.now" :detail="feedsText(toFeed)"><Link :aria-disabled="early || undefined" @click="all">{{ t.done }}</Link></Row>
+  <Row v-if="toFeed.length" icon="feed" :title="t.feeding.now" :detail="feedsText(toFeed)"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, t.feeding.now)" @click="all">{{ t.done }}</Link></Row>
   <Row v-else-if="justFed.length" icon="feed" :title="t.feeding.done" :detail="listed(lang, justFed.map((f) => f.plant.name), t.count.more)"><Link :aria-disabled="early || undefined" @click="undo">{{ t.undo }}</Link></Row>
 </template>

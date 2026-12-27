@@ -17,7 +17,7 @@ function found(plant: string): void { asked.value = false; tell(looked()); void 
 
 <template>
   <Row v-for="d in done" :key="d.key" :icon="d.icon" :title="d.text"><Link :aria-disabled="early || undefined" @click="undo(d)">{{ t.undo }}</Link></Row>
-  <Row v-if="toLook && !done.length" icon="insect" :title="t.round.title" :detail="t.round.about"><Link :aria-disabled="early || undefined" @click="early || (asked = true)">{{ t.round.found }}</Link><Link :aria-disabled="early || undefined" @click="tell(looked())">{{ t.done }}</Link></Row>
+  <Row v-if="toLook && !done.length" icon="insect" :title="t.round.title" :detail="t.round.about"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.round.found, t.round.title)" @click="early || (asked = true)">{{ t.round.found }}</Link><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, t.round.title)" @click="tell(looked())">{{ t.done }}</Link></Row>
   <Sheet v-if="asked" :title="t.round.which" @close="asked = false">
     <div><Row v-for="p in plants" :key="p.id" button :title="p.name" @click="found(p.id)"><template #picture><Photo :id="p.photo" /></template></Row></div>
   </Sheet>

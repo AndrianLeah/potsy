@@ -51,7 +51,7 @@ const { wrong, busy, send: keep } = useSend(async () => { const plant = of!, is 
       </Group>
       <Group v-if="due.clean.value.length || leaves.length" :title="t.clean.title">
         <Row v-for="d in leaves" :key="d.key" :icon="d.icon" :title="t.done"><Link :aria-disabled="early || undefined" @click="undo(d)">{{ t.undo }}</Link></Row>
-        <Row v-if="due.clean.value.length" icon="leaf" :title="names(due.clean.value)" :detail="bare(t.clean.how)"><Link :aria-disabled="early || undefined" @click="tell(cleaned(due.clean.value.map((j) => j.plant)))">{{ t.done }}</Link></Row>
+        <Row v-if="due.clean.value.length" icon="leaf" :title="names(due.clean.value)" :detail="bare(t.clean.how)"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, t.clean.title)" @click="tell(cleaned(due.clean.value.map((j) => j.plant)))">{{ t.done }}</Link></Row>
       </Group>
     </div>
     <div class="half">
