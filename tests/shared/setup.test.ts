@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
+import { PassThrough } from "node:stream"
 import { expect, test } from "vitest"
-import { type Shell, setup } from "../../scripts/setup.ts"
+import { ask, fill, type Shell, setup } from "../../scripts/setup.ts"
 
 const CONFIG = `{
   "name": "potsy",
@@ -12,10 +13,11 @@ const CONFIG = `{
 const ID = { potsy: "11111111-1111-4111-8111-111111111111", "potsy-photos": "22222222-2222-4222-8222-222222222222" } as Record<string, string>
 
 /** Cloudflare, played here: what exists on it, and what it was told. */
-function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string[]; homes?: number; builds?: boolean; local?: string; broken?: string; repo?: "private" | "public" | "closed" } = {}) {
+function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string[]; homes?: number; builds?: boolean; local?: string; broken?: string; repo?: "private" | "public" | "closed"; types?: string[] } = {}) {
   const databases = [...(has.databases ?? [])], secrets: Record<string, string> = Object.fromEntries((has.secrets ?? []).map((s) => [s, "from before"]))
   const did: string[] = [], said: string[] = []
-  let signedIn = has.signedIn ?? true
+  const asked: { question: string; hidden: boolean }[] = []
+  let signedIn = has.signedIn ?? true, local = has.local ?? "SETUP_CODE=for-this-pc-only\nPLANTNET_KEY=a-key-for-the-tests\n"
   const shell: Shell = {
     async run(line, input) {
       const what = line.join(" ")
@@ -33,12 +35,15 @@ function cloud(has: { signedIn?: boolean; databases?: string[]; secrets?: string
     },
     config: () => CONFIG,
     builds: has.builds ?? false,
-    local: () => has.local ?? "SETUP_CODE=for-this-pc-only\nPLANTNET_KEY=a-key-for-the-tests\n",
+    local: () => local,
+    // as the real one: a file that is not there yet starts as the example
+    keep: (answers) => { local = fill(local || readFileSync(".dev.vars.example", "utf8"), answers) },
+    ...(has.types && { ask: async (question: string, hidden: boolean) => { asked.push({ question, hidden }); return has.types![asked.length - 1] ?? "" } }),
     alive: async () => true,
     repo: async (name, key) => (name === "someone/copies" && key === "github_pat_123" ? has.repo ?? "private" : "closed"),
     say: (text) => { said.push(text) },
   }
-  return { shell, did, said, secrets, databases }
+  return { shell, did, said, asked, secrets, databases, local: () => local }
 }
 
 test("the first time it makes everything, in the order that works", async () => {
@@ -121,6 +126,65 @@ test("without a repository for the copies it says so, once and only as long as t
   expect(c.said.join("\n")).not.toContain("COPY_REPO")
 })
 
+test("on a PC it asks for the keys that are missing, keeps them in .dev.vars and takes them to Cloudflare", async () => {
+  const c = cloud({ local: "SETUP_CODE=for-this-pc-only\n", types: ["a-typed-key", "someone/copies", "github_pat_123"] })
+  await setup(c.shell)
+  expect(c.asked.map((a) => a.hidden)).toEqual([true, false, true])
+  expect(c.secrets).toMatchObject({ PLANTNET_KEY: "a-typed-key", COPY_REPO: "someone/copies", COPY_KEY: "github_pat_123" })
+  expect(c.local()).toBe("SETUP_CODE=for-this-pc-only\nPLANTNET_KEY=a-typed-key\nCOPY_REPO=someone/copies\nCOPY_KEY=github_pat_123\n")
+  expect([...c.did, ...c.said].join("\n")).not.toMatch(/a-typed-key|github_pat_123/)
+})
+
+test("what is skipped is not asked again, and without a repository there is no key to ask for", async () => {
+  const c = cloud({ local: "", types: ["", ""] })
+  await setup(c.shell)
+  expect(c.asked).toHaveLength(2)
+  expect(Object.keys(c.secrets).filter((k) => /PLANTNET|COPY/.test(k))).toEqual([])
+  expect(c.said.join("\n")).toMatch(/put PLANTNET_KEY in \.dev\.vars[^]*put COPY_REPO and COPY_KEY in \.dev\.vars/)
+  const again = cloud({ local: c.local(), types: [] })
+  await setup(again.shell)
+  expect(again.asked).toEqual([])
+})
+
+test("stopped at the second question, it asks both again", async () => {
+  const c = cloud({ local: "", types: ["a-typed-key"] }), first = c.shell.ask!
+  await expect(setup({ ...c.shell, ask: (q, hidden) => (c.asked.length ? Promise.reject(new Error("Stopped.")) : first(q, hidden)) })).rejects.toThrow("Stopped")
+  expect(c.local()).toBe("")
+})
+
+test("it asks for nothing that Cloudflare has already", async () => {
+  const c = cloud({ local: "", secrets: ["PLANTNET_KEY", "COPY_REPO", "COPY_KEY"], types: [] })
+  await setup(c.shell)
+  expect(c.asked).toEqual([])
+})
+
+test("answers go in their own lines, and leave the rest of the file as it was", () => {
+  expect(fill("# Pl@ntNet\nPLANTNET_KEY=\n\nSETUP_CODE=mine\n", { PLANTNET_KEY: "a$&b", COPY_REPO: "" })).toBe("# Pl@ntNet\nPLANTNET_KEY=a$&b\n\nSETUP_CODE=mine\nCOPY_REPO=\n")
+  expect(fill("PLANTNET_KEY=x", { COPY_REPO: "a/b" })).toBe("PLANTNET_KEY=x\nCOPY_REPO=a/b\n")
+})
+
+test("a key does not show while it is typed", async () => {
+  for (const hidden of [true, false]) {
+    const input = new PassThrough(), output = new PassThrough(), answer = ask("The key: ", hidden, input, output)
+    input.write("  typed-by-hand \r")
+    expect(await answer).toBe("typed-by-hand")
+    const seen = String(output.read())
+    expect(seen).toContain("The key: ")
+    expect(seen.includes("typed-by-hand")).toBe(!hidden)
+  }
+})
+
+test("Ctrl+C at a question stops the setup", async () => {
+  const input = new PassThrough(), answer = ask("The key: ", true, input, new PassThrough())
+  input.write("\u0003")
+  await expect(answer).rejects.toThrow("Stopped")
+})
+
+test("the example of .dev.vars names every key, and has none", () => {
+  const lines = readFileSync(".dev.vars.example", "utf8").split("\n").filter((l) => l && !l.startsWith("#"))
+  expect(lines).toEqual(["PLANTNET_KEY=", "COPY_REPO=", "COPY_KEY=", "SETUP_CODE="])
+})
+
 test("built by Cloudflare from a fork, it goes online the same way and says where its keys go", async () => {
   const c = cloud({ builds: true, local: "" })
   await setup(c.shell)
@@ -136,6 +200,14 @@ test("a build without a sign-in stops with the reason: nobody is there to sign i
   const c = cloud({ builds: true, signedIn: false })
   await expect(setup(c.shell)).rejects.toThrow(/API token/)
   expect(c.did).toEqual(["wrangler whoami --json"])
+})
+
+test("a build that may not touch the databases says what to give it", async () => {
+  for (const broken of ["wrangler d1 list", "wrangler d1 create", "wrangler d1 migrations"]) {
+    await expect(setup(cloud({ builds: true, broken }).shell), broken).rejects.toThrow(/it broke[^]*Account, D1, Edit/)
+    await expect(setup(cloud({ broken }).shell), broken).rejects.not.toThrow(/Account, D1, Edit/)
+  }
+  expect(readFileSync("README.md", "utf8")).toContain("**Account**, **D1**, **Edit**")
 })
 
 test("the public file names the databases and holds no id: each installation finds its own", () => {
