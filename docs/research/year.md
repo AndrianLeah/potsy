@@ -10,13 +10,16 @@ Facts behind "This month", "Through the year" on a plant's page, "Light" and the
 | In spring, when growth starts | Penn State, RHS ([how to repot](https://www.rhs.org.uk/advice/profile?pid=1122)); Iowa: late winter or early spring, possible all year |
 | One size larger, never more: around a small root ball the soil stays wet | Iowa: one size, perhaps two; RHS: every two to three years |
 | Loosen the roots that go round, water well afterwards | [Maryland](https://extension.umd.edu/resource/pot-bound-indoor-plants), RHS |
+| A cactus is watered only some days after it was moved | [Florida](https://gardeningsolutions.ifas.ufl.edu/plants/houseplants/cactus/) |
+| An orchid: when it has outgrown its pot or the bark has fallen apart, not while it is in flower; roots in the air are normal | [Maryland](https://extension.umd.edu/resource/care-phalaenopsis-orchids-moth-orchids), [North Carolina](https://plants.ces.ncsu.edu/plants/phalaenopsis/), RHS for [cymbidium](https://www.rhs.org.uk/plants/cymbidium-orchids/how-to-grow-cymbidium-orchids) and [moth orchid](https://www.rhs.org.uk/plants/phalaenopsis/growing-guide) |
 
 Ours:
 
 - Without a page of its own a plant is looked at after 3 years, the longer of the RHS's two to three. "Every few years" is 3 too.
-- A pot that dries sooner is worth a look from March to August; found in autumn, it waits until March.
-- Of a pot nobody has written about, the roots are looked at in the first spring that comes at least two months after its first answer. "It still fits" puts it off to the next spring.
-- Herbs, flowers and bulbs are never asked by the calendar, only when they dry sooner; vegetables, and what grows in the ground or in a raised bed, never.
+- A pot that dries sooner is worth a look from March to August; found in autumn, it waits until March. The first four waterings only teach the app how a pot dries: in a simulation of 150 pots that never changed none was called small. Of 150 that began to dry in half the time about half were found: 8 in 10 of those that had dried at the usual pace, hardly any of those that were very quick from the start.
+- Of a pot nobody has written about, the roots are looked at in the first spring that comes at least two months after its first answer. "It still fits" puts it off to the next spring, also when it dries sooner.
+- Waiting for the flowers to be over is said for shrubs, flowers, bulbs and clivia too, and dry soil at first for whatever grows in soil for cacti.
+- Herbs, flowers and bulbs are never asked by the calendar, only when they dry sooner; vegetables, what grows in the ground or in a raised bed, and air plants, never.
 
 ## Light
 
@@ -27,13 +30,17 @@ Ours:
 | To the south | Bright, 500 to 1000; close to it 4 to 6 hours of sun | Maryland |
 | Outside | Full sun from 6 hours, part shade from 3, less is shade | the measure that places already use |
 
-Ours: the verdict for each pair of plant and place (`FIT` in `shared/light.ts`); a window to the south-east or the south-west counts as one to the south; hours written for a room weigh more than its side. In the southern half of the world north and south change places. Plants that live outside are never sent into a room. The others may go outside from May to September, when no night of the week ahead is colder than they bear.
+Ours: the verdict for each pair of plant and place (`FIT` in `shared/light.ts`); a window to the south-east or the south-west counts as one to the south; hours written for a room weigh more than its side. In the southern half of the world north and south change places. Plants that live outside are never sent into a room, unless they stand in one. The others may go outside from May to September, when no night of the week ahead is colder than they bear; what stands in a room goes out only then, however hardy it is.
+
+From indoors to the sun, a little more each day for two weeks: [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/moving-indoor-plants-outside-summer) says 10 to 14 days, the [RHS](https://www.rhs.org.uk/plants/types/houseplants/moving-houseplants-outdoors) that even cacti can burn.
 
 ## Pruning and new plants
 
-Months are those of the page: "spring" is March to May, "early spring" March and April, "summer" June to August, "late summer" August and September, "autumn" September to November; turned round in the south. Where a page says only "after flowering" or "while it flowers", the line says `ours:` and why. A plant without a line has no row in the app. How to take a cutting, and how long: the RHS on [softwood](https://www.rhs.org.uk/propagation/softwood-cuttings), [hardwood](https://www.rhs.org.uk/propagation/hardwood-cuttings) and [leaf cuttings](https://www.rhs.org.uk/propagation/leaf-cuttings).
+Months are those of the page: "spring" is March to May, "early spring" March and April, "summer" June to August, "late summer" August and September, "autumn" September to November; turned round in the south. Where a page says only "after flowering" or "while it flowers", the line says `ours:` and why. A plant without a line has no row in the app. How to take a cutting, and how long: the RHS on [softwood](https://www.rhs.org.uk/propagation/softwood-cuttings), [hardwood](https://www.rhs.org.uk/propagation/hardwood-cuttings) and [leaf cuttings](https://www.rhs.org.uk/propagation/leaf-cuttings). The cut of a succulent dries for 4 to 7 days first: [Illinois](https://extension.illinois.edu/blogs/hort-home-landscape/2015-06-04-propagating-succulents-and-cacti).
 
-Ours: a job done is over until next year; faded flowers come again after 14 days, as long as the plant flowers.
+Gloves are named only for plants whose page says that the sap irritates the skin (`gloves` in `catalogue/sources.tsv`), which is not the same as being toxic to eat.
+
+Ours: a job done is over until next year, also when it was done up to 60 days early; faded flowers, and the tips of basil, come again after 14 days in their season.
 
 ## Clean leaves
 

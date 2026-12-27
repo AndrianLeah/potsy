@@ -33,7 +33,7 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Above all: 
 | And those replaced before today? | They are still kept, though no screen showed them. The server gives each one its answer, once |
 | Who removes a photo? | An adult, or whoever took it. It is gone for good, also from the backup |
 | How much space? | 20 plants, one photo a month, 220 KB each at most: 53 MB a year of the free 500 |
-| The shopping list? | The feeds and soils for the year to come, with when and for which plants. "I have it" takes a thing off for everyone, "It is finished" puts it back: `have`, the other field of the home |
+| The shopping list? | The feeds and soils for the year to come, with when and for which plants. "I have it" takes a thing off for everyone, "It is finished" puts it back: `have`, the other field of the home. It is one text: of two phones that write it before they hear of each other, the last one counts, and a thing is ticked again |
 | Reminders? | None new: the phone rings only for water, frost and heat |
 
 ## Review focus
@@ -49,9 +49,9 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Above all: 
 Each one: tests that fail first, the rule in `shared/`, the screen, the words in 15 languages, a commit.
 
 - [x] **1. Repotting.** `shared/repot.ts`: `repotting(plant, answers, past, lat, dayOf, today) → { day, why: "dries" | "time" | "unknown" } | undefined`; `sooner(past)` in `shared/predict.ts`; `season(months, lat, from, today)` in `shared/care.ts`; `replay` reads the pot of then; `src/store/{done,repot}.ts`, `src/parts/Repot.vue`. Kind of answer: `fits`
-- [x] **2. Best spot.** `shared/light.ts`: `shineOf(place, lat)`, `fit(light, shine)`, `mayStand(plant, place, lat, month, cold)`; `src/store/light.ts`; `src/parts/Spots.vue`
+- [x] **2. Best spot.** `shared/light.ts`: `shineOf(place, lat)`, `fit(light, shine)`, `mayStand(plant, place, lat, month, cold, indoors)`; `src/store/light.ts`; `src/parts/Spots.vue`
 - [x] **3. Jobs of the month.** `shared/jobs.ts` with its lines in `catalogue/sources.tsv`, `turnOf(...)` for when it is time again; `src/store/month.ts`; `src/screens/{Month,Year}.vue`. Kinds: `pruned`, `cleaned`
 - [x] **4. Quick pest check.** `src/store/round.ts`, `src/parts/Round.vue` on Today and in "This month"; `home.looked`, `migrations/0013_jobs.sql`
 - [x] **5. Growth photos.** `src/screens/Growth.vue`, `src/store/growth.ts`; `server/photos.ts`, `server/bin.ts`, `server/copy.ts`; `migrations-photos/0002_listed.sql`. Kind: `photo`
 - [x] **6. Shopping list.** `src/screens/Shopping.vue`, `src/store/shopping.ts`; `home.have`
-- [ ] **7. Review** of the whole branch by a fresh pair of eyes, fixes, every test.
+- [x] **7. Review** of the whole branch by a fresh pair of eyes, fixes, every test. What it changed: which photo is removed while they follow each other; no gloves, water or sun where they are wrong; a job that could not be ticked off; pots called small while the app was still learning them.
