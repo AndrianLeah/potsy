@@ -1,0 +1,35 @@
+# Publishes the website, and with it version.json, where every Potsy reads whether a newer one is out.
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: [site/**, package.json, shared/version.ts, src/words/en.ts, src/words/it.ts, src/font/**, design/icon.svg, .github/workflows/website.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: website
+  cancel-in-progress: false
+jobs:
+  publish:
+    # a fork has Potsy, not its website
+    if: github.repository == 'AndrianLeah/potsy'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node site/build.ts site/dist
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/dist
+      - id: publish
+        uses: actions/deploy-pages@v5
