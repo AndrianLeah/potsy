@@ -32,7 +32,7 @@ test("I have it, it is finished: for everyone, and by anyone", async () => {
   expect((await home()).have).toBe("feed.green soil.house")
   await look(ugo); await ugo.goto("/shopping")
   expect(await rows(ugo, "Avete già")).toEqual(["Concime per piante verdi", "Terriccio per piante verdi"])
-  await ugo.waitForTimeout(600); await ugo.getByRole("button", { name: "È finito, Concime per piante verdi" }).click(); await sent(ugo)
+  await ugo.waitForTimeout(600); await ugo.getByRole("button", { name: "Non c'è più, Concime per piante verdi" }).click(); await sent(ugo)
   expect((await home()).have).toBe("soil.house")
   expect((await rows(ugo, "Concime"))[0]).toBe("Concime per piante verdi | Ficus")
 })
