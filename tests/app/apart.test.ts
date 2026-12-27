@@ -144,6 +144,24 @@ function listen(p: Page): object[] {
   return out
 }
 
+test("what another phone has just added opens from its address, also when this one has not heard of it yet", async () => {
+  const cedro = crypto.randomUUID(), veranda = crypto.randomUUID()
+  await sent(elena)
+  await tell(elena, add("place", { name: "Veranda", kind: "balcony", position: 9 }, veranda), add("plant", { name: "Cedro", pot: "medium", place: veranda }, cedro))
+  await elena.goto(`/plant/${cedro}`)
+  await elena.getByRole("heading", { name: "Cedro" }).waitFor()
+  const olivo = crypto.randomUUID()
+  await tell(elena, add("plant", { name: "Olivo", pot: "medium" }, olivo))
+  await elena.goto(`/plant/${olivo}/help`)
+  await elena.waitForTimeout(500)
+  expect(new URL(elena.url()).pathname).toBe(`/plant/${olivo}/help`)
+  // what is really not there still leads back to the list
+  await elena.goto(`/plant/${crypto.randomUUID()}`)
+  await elena.waitForURL("**/plants")
+  await elena.goto(`/place/${crypto.randomUUID()}`)
+  await elena.waitForURL("**/home")
+})
+
 test("the same answer given, taken back and given again: the server follows every time", async () => {
   const mirto = crypto.randomUUID(), of = async () => { const p = (await all(elena)).plant.find((x) => x.id === mirto)!; return [p.ask, p.still] }
   await tell(elena, add("plant", { name: "Mirto", pot: "medium", type: "mediterranean" }, mirto), add("answer", { plant: mirto, kind: "watered", at: ago(9) })); await look(elena)

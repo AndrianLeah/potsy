@@ -12,17 +12,17 @@ import Row from "../parts/Row.vue"
 import { goBack } from "../back.ts"
 import { family, lookAtFamily, takeOut } from "../store/family.ts"
 import { when } from "../store/home.ts"
-import { house, seen } from "../store/house.ts"
+import { house } from "../store/house.ts"
 import { useSend } from "../store/send.ts"
 import { api, session } from "../store/session.ts"
-import { exchange } from "../store/sync.ts"
+import { exchange, sure } from "../store/sync.ts"
 import { first } from "../when.ts"
 import { t } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), mine = id === session.me?.id, adult = session.me?.role === "adult"
 const person = computed(() => { const m = house.member.get(id); return m?.removed ? undefined : m })
 // someone else may take them out while this is open; and a young person looks only at themselves
-watchEffect(() => { if (!(mine || adult) || (seen.rev && !person.value)) void router.replace("/family") })
+watchEffect(() => { if (!(mine || adult) || (sure.value && !person.value)) void router.replace("/family") })
 
 const { wrong: trouble, send: look } = useSend(lookAtFamily)
 void look()

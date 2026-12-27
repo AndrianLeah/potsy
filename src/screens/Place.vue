@@ -15,8 +15,8 @@ import Todo from "../parts/Todo.vue"
 import { again, isCrop, overText, pastIn, resting, sowings, stageText, tasks } from "../store/garden.ts"
 import { misplaced } from "../store/light.ts"
 import { describe, placeOf, plantsIn, when } from "../store/home.ts"
-import { house, seen } from "../store/house.ts"
-import { change } from "../store/sync.ts"
+import { house } from "../store/house.ts"
+import { change, sure } from "../store/sync.ts"
 import { leaningOf } from "../store/today.ts"
 import { first, listed } from "../when.ts"
 import { lang, t } from "../words/index.ts"
@@ -24,7 +24,7 @@ import { lang, t } from "../words/index.ts"
 const { id } = defineProps<{ id: string }>(), router = useRouter()
 const place = computed(() => { const p = house.place.get(id); return p?.removed ? undefined : p })
 // someone else may take it away while it is open
-watchEffect(() => { if (seen.rev && !place.value) void router.replace("/home") })
+watchEffect(() => { if (sure.value && !place.value) void router.replace("/home") })
 
 /** A tenth faster or slower is not worth a sentence. */
 const learnt = computed(() => { const l = leaningOf(id); return l < -0.1 ? t.hereSooner : l > 0.1 ? t.hereLater : "" })

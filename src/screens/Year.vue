@@ -12,15 +12,16 @@ import Row from "../parts/Row.vue"
 import Term from "../parts/Term.vue"
 import { type Done, useDone } from "../store/done.ts"
 import { answers, now, when } from "../store/home.ts"
-import { house, seen } from "../store/house.ts"
+import { house } from "../store/house.ts"
 import { cleaned, cutHow, growHow, type Job, jobsFor, pruned } from "../store/month.ts"
 import { soilOf } from "../store/repot.ts"
+import { sure } from "../store/sync.ts"
 import { today } from "../store/today.ts"
 import { t } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = `${useRoute().meta.tab === "today" ? "/today" : "/plant"}/${id}`
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed || p?.ended ? undefined : p })
-watchEffect(() => { if (seen.rev && !plant.value) void router.replace(parent) })
+watchEffect(() => { if (sure.value && !plant.value) void router.replace(parent) })
 
 const jobs = computed(() => (plant.value ? jobsFor(plant.value) : [])), of = (what: Job["what"]) => jobs.value.filter((j) => j.what === what)
 const { done, early, tell, undo } = useDone(), asked = ref(false), noted = (icon: Done["icon"]) => done.value.find((d) => d.icon === icon)

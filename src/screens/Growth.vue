@@ -11,19 +11,19 @@ import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
 import Remove from "../parts/Remove.vue"
 import { photosOf, sky, when } from "../store/home.ts"
-import { house, seen } from "../store/house.ts"
+import { house } from "../store/house.ts"
 import { shot, takeAway } from "../store/growth.ts"
 import { photoUrl } from "../store/photos.ts"
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
-import { change } from "../store/sync.ts"
+import { change, sure } from "../store/sync.ts"
 import { today } from "../store/today.ts"
 import { first } from "../when.ts"
 import { t } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = `${useRoute().meta.tab === "today" ? "/today" : "/plant"}/${id}`
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed ? undefined : p }), all = computed(() => photosOf(id))
-watchEffect(() => { if (seen.rev && (!plant.value || !all.value.length)) void router.replace(parent) })
+watchEffect(() => { if (sure.value && (!plant.value || !all.value.length)) void router.replace(parent) })
 
 const chosen = ref<string>(), photo = ref<InstanceType<typeof Photo>>(), camera = ref<InstanceType<typeof Camera>>(), /** The one asked about, whatever is shown meanwhile. */ removing = ref<Answer>()
 const is = computed(() => all.value.find((a) => a.id === chosen.value) ?? all.value[0]), dayOf = (at: number) => first(when.date(sky.value.clock.day(at), today.value))

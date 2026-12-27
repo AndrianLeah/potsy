@@ -14,13 +14,13 @@ import Option from "../parts/Option.vue"
 import Sheet from "../parts/Sheet.vue"
 import { begin, clash, type Sowing, sowings, wayOf, windowText } from "../store/garden.ts"
 import { home, when } from "../store/home.ts"
-import { house, seen } from "../store/house.ts"
-import { change } from "../store/sync.ts"
+import { house } from "../store/house.ts"
+import { change, sure } from "../store/sync.ts"
 import { t } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), route = useRoute()
 const place = computed(() => { const p = house.place.get(id); return p && !p.removed && outside(p) ? p : undefined })
-watchEffect(() => { if (seen.rev && !place.value) void router.replace("/home") })
+watchEffect(() => { if (sure.value && !place.value) void router.replace("/home") })
 const chosen = ref<Sowing>(), amount = ref("")
 onMounted(() => { const { crop } = route.query; if (crop) chosen.value = [...sowings.value.now, ...sowings.value.soon].find((s) => s.species === crop) })
 const had = computed(() => (chosen.value && place.value ? clash(chosen.value.crop, place.value).map((p) => p.name) : []))

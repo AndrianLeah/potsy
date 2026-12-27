@@ -22,11 +22,11 @@ import { isCrop, overText } from "../store/garden.ts"
 import { type Done, useDone } from "../store/done.ts"
 import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, photosOf, placeOf, when } from "../store/home.ts"
 import { shot } from "../store/growth.ts"
-import { house, seen } from "../store/house.ts"
+import { house } from "../store/house.ts"
 import { movable, unhappy } from "../store/light.ts"
 import { nextJob } from "../store/month.ts"
 import { useSend } from "../store/send.ts"
-import { change } from "../store/sync.ts"
+import { change, sure } from "../store/sync.ts"
 import { repotOf } from "../store/repot.ts"
 import { looks, today } from "../store/today.ts"
 import { openOf, triedText } from "../store/trouble.ts"
@@ -37,7 +37,7 @@ import { t } from "../words/index.ts"
 const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = useRoute().meta.tab === "today" ? "/" : "/plants", page = ref<HTMLElement>(), camera = ref<InstanceType<typeof Camera>>()
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed ? undefined : p })
 // someone else may take it away while it is open
-watchEffect(() => { if (seen.rev && !plant.value) void router.replace(parent) })
+watchEffect(() => { if (sure.value && !plant.value) void router.replace(parent) })
 
 const place = computed(() => plant.value && placeOf(plant.value)?.name)
 const checks = computed(() => checksOf(id)), who = (a: Check) => t.pair(t.did[a.did], house.member.get(a.member)?.name ?? "")

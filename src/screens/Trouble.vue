@@ -11,8 +11,8 @@ import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Option from "../parts/Option.vue"
 import { placeOf } from "../store/home.ts"
-import { house, seen } from "../store/house.ts"
-import { change } from "../store/sync.ts"
+import { house } from "../store/house.ts"
+import { change, sure } from "../store/sync.ts"
 import { guesses, openOf, signs, signText, tell, triedText } from "../store/trouble.ts"
 import { justChanged } from "../taps.ts"
 import { said } from "../when.ts"
@@ -20,7 +20,7 @@ import { t } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), route = useRoute(), parent = `${route.meta.tab === "today" ? "/today" : "/plant"}/${id}`
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed || p?.ended ? undefined : p })
-watchEffect(() => { if (seen.rev && !plant.value) void router.replace(parent) })
+watchEffect(() => { if (sure.value && !plant.value) void router.replace(parent) })
 const about = computed(() => { const place = plant.value && placeOf(plant.value)?.name; return place ? t.pair(plant.value!.name, place) : plant.value?.name })
 
 const SYMPTOMS = Object.keys(ASKED) as Symptom[], known = (x: unknown): x is Symptom => SYMPTOMS.includes(x as Symptom)
