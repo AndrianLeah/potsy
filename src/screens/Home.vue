@@ -11,7 +11,8 @@ import Group from "../parts/Group.vue"
 import type { IconName } from "../parts/icons.ts"
 import Row from "../parts/Row.vue"
 import { phase, trip } from "../store/away.ts"
-import { describe, home, members, places, when } from "../store/home.ts"
+import { describe, home, members, places, plants, when } from "../store/home.ts"
+import { summary } from "../store/month.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), page = ref<HTMLElement>()
@@ -33,6 +34,7 @@ onMounted(() => {
     </div>
     <div class="half">
       <Group :title="t.forEveryone">
+        <Row v-if="plants.length" icon="month" data-icon="month" :title="t.month.title" :detail="summary" to="/month" @click="left = '/month'" />
         <Row icon="area" data-icon="area" :title="t.area" :detail="home?.town ?? t.areaAbout" to="/area" @click="left = '/area'" />
         <Row icon="away" data-icon="away" :title="t.away" :detail="trip && phase !== 'back' ? `${when.date(trip.from)} – ${when.date(trip.to)}` : t.awayAbout" to="/away" @click="left = '/away'" />
         <Row icon="family" data-icon="family" :title="t.family" :detail="t.count.people(members.length)" to="/family" @click="left = '/family'" />

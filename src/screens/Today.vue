@@ -20,13 +20,14 @@ import { asks, back, phase, trip } from "../store/away.ts"
 import { news } from "../store/garden.ts"
 import { home, places, plants, sky, unknown, when } from "../store/home.ts"
 import { house } from "../store/house.ts"
+import { news as jobs } from "../store/month.ts"
 import { reminders } from "../store/push.ts"
 import { session } from "../store/session.ts"
 import { change, heard } from "../store/sync.ts"
 import { heat, inCold, left, list, type Listed, looks, night, soon, spared, today, total } from "../store/today.ts"
 import { openOf, tell, toAsk, triedText } from "../store/trouble.ts"
 import { again } from "../taps.ts"
-import { first, listed, said } from "../when.ts"
+import { bare, first, listed, said } from "../when.ts"
 import { lang, t } from "../words/index.ts"
 
 const router = useRouter(), count = ref<HTMLElement>(), pot = ref<InstanceType<typeof Pot>>()
@@ -104,6 +105,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
         <Row v-if="rainToday.length" icon="rain" :title="t.rainy" :detail="t.canWait(names(rainToday))" />
         <Feed v-if="phase !== 'eve' && phase !== 'away'" />
         <Row v-for="n in news" :key="n.place.id" :icon="n.place.kind" :title="n.place.name" :detail="said(...(n.pick.length ? [t.toPick(names(n.pick))] : []), ...(n.out.length ? [t.toMoveOut(names(n.out))] : []))" :to="`/place/${n.place.id}`" />
+        <Row v-if="jobs && phase !== 'eve' && phase !== 'away'" icon="month" :title="t.month.title" :detail="bare(jobs)" to="/month" />
         <Row v-for="{ plant, is } in toAsk" :key="plant.id" icon="help" :title="t.isBetter(plant.name)" :detail="t.pair(t.symptoms[is.symptom], triedText(is))" :to="`/today/${plant.id}/help`"><Link @click="mended(plant.id, 'same')">{{ t.same }}</Link><Link @click="mended(plant.id, 'better')">{{ t.better }}</Link></Row>
         <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>
         <Row v-if="copyStopped" icon="save" :title="t.copyStopped" :detail="t.copyStoppedAbout" to="/settings" />

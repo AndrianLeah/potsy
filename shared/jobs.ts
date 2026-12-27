@@ -1,5 +1,5 @@
 // What there is to do for a plant through the year. Where each value comes from: catalogue/sources.tsv; the rules: docs/research/year.md.
-import { careOf } from "./care.ts"
+import { careOf, season } from "./care.ts"
 import type { Species } from "./common.ts"
 import type { Plant } from "./types.ts"
 import { carnivore } from "./water.ts"
@@ -142,4 +142,15 @@ const MIX: Partial<Record<Type, Mix>> = { succulent: "cactus", tropical: "house"
 export function mixOf(plant: Pick<Plant, "type" | "species" | "wild">): readonly Mix[] {
   const { type } = careOf(plant)
   return carnivore(plant.species) ? ["bog"] : jobsOf(plant).mix ?? [type ? MIX[type] ?? "plain" : "house"]
+}
+
+/** Longer than any of the times of the year above, shorter than what is left until the next. */
+const PAST = 160
+/** Faded flowers come all the time; the leaves are dusty again after a month: ours. */
+export const AGAIN = 14, DUSTY = 28
+/** The day since which it is time for something done in these months, or the day it will be. Once done it is over until next year, or for `every` so many days. */
+export function turnOf(months: readonly [number, number], lat: number | null, last: number | undefined, today: number, every?: number): number {
+  if (every !== undefined && last !== undefined) return season(months, lat, last + every, today)
+  const open = season(months, lat, 0, today)
+  return last !== undefined && last >= open ? season(months, lat, open + PAST, today) : open
 }

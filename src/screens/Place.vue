@@ -13,6 +13,7 @@ import Switch from "../parts/Switch.vue"
 import Row from "../parts/Row.vue"
 import Todo from "../parts/Todo.vue"
 import { again, isCrop, overText, pastIn, resting, sowings, stageText, tasks } from "../store/garden.ts"
+import { misplaced } from "../store/light.ts"
 import { describe, placeOf, plantsIn, when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
 import { change } from "../store/sync.ts"
@@ -27,6 +28,9 @@ watchEffect(() => { if (seen.rev && !place.value) void router.replace("/home") }
 
 /** A tenth faster or slower is not worth a sentence. */
 const learnt = computed(() => { const l = leaningOf(id); return l < -0.1 ? t.hereSooner : l > 0.1 ? t.hereLater : "" })
+
+/** Those that would get better light somewhere else in the home. */
+const wrong = computed(() => misplaced.value.filter((u) => u.plant.place === id))
 
 /** What only a place outside has. */
 const open = computed(() => place.value !== undefined && outside(place.value)), all = computed(() => plantsIn.value.get(id) ?? [])
@@ -60,6 +64,7 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
     </div>
     <div class="half">
       <Group v-if="learnt" :title="t.learntHere"><p>{{ learnt }}</p></Group>
+      <Row v-if="wrong.length" icon="today" :title="t.spots.group" :detail="listed(lang, wrong.map((u) => u.plant.name), t.count.more)" to="/month" />
       <Todo :tasks="todo" :title="t.toDo" :more="sowable.length > 0">
         <Row v-for="s in sowable" :key="s.species" icon="sow" :title="s.name" :detail="t.sowAgain" :to="`/place/${id}/sow?crop=${encodeURIComponent(s.species)}`" />
       </Todo>

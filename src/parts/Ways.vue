@@ -57,7 +57,7 @@ function undo(): void { if (early.value) return; buzz(6); void change(...unfed(g
 
 <template>
   <Row button icon="drop" :title="t.watering.water" :detail="bare(t.waterWhen[way.when])" @click="asked = 'water'" />
-  <Row v-if="feeding" button icon="feed" :title="given ? t.feeding.done : due ? t.feeding.now : t.feed" :detail="typeof feeding === 'object' ? t.pair(t.foods[feeding.food], t.often[feeding.often]) : t.little" @click="asked = 'feed'">
+  <Row v-if="feeding" button icon="feed" :title="given ? t.feeding.done : due ? t.feeding.now : t.feed" :detail="typeof feeding === 'object' ? [t.often[feeding.often], when.during(monthsAt(feeding.months, home?.lat ?? null))].reduce(t.pair, t.foods[feeding.food]) : t.little" @click="asked = 'feed'">
     <Link v-if="given" :aria-disabled="early || undefined" @click.stop="undo">{{ t.undo }}</Link>
     <Link v-else-if="due" :aria-disabled="early || undefined" @click.stop="feed">{{ t.done }}</Link>
   </Row>

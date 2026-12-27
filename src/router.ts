@@ -11,6 +11,7 @@ import Family from "./screens/Family.vue"
 import Home from "./screens/Home.vue"
 import Install from "./screens/Install.vue"
 import Join from "./screens/Join.vue"
+import Month from "./screens/Month.vue"
 import Names from "./screens/Names.vue"
 import NewHome from "./screens/NewHome.vue"
 import Person from "./screens/Person.vue"
@@ -25,6 +26,7 @@ import Sow from "./screens/Sow.vue"
 import Trouble from "./screens/Trouble.vue"
 import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
+import Year from "./screens/Year.vue"
 import { session } from "./store/session.ts"
 import { wide } from "./wide.ts"
 
@@ -48,9 +50,11 @@ export const router = createRouter({
     { path: "/", component: Today, meta: today },
     { path: "/today/:id", component: Plant, props: true, meta: today },
     { path: "/today/:id/help", component: Trouble, props: true, meta: today },
+    { path: "/today/:id/year", component: Year, props: true, meta: today },
     { path: "/plants", component: Plants, meta: plants },
     { path: "/plant/:id", component: Plant, props: true, meta: plants },
     { path: "/plant/:id/help", component: Trouble, props: true, meta: plants },
+    { path: "/plant/:id/year", component: Year, props: true, meta: plants },
     { path: "/plant/:id/edit", component: PlantForm, meta: { ...plants, form: true } },
     { path: "/bin", component: Bin, meta: plants },
     { path: "/add", component: Add, meta: adding },
@@ -62,6 +66,7 @@ export const router = createRouter({
     { path: "/place/:id", component: Place, props: true, meta: home },
     { path: "/place/:id/sow", component: Sow, props: true, meta: home },
     { path: "/place/:id/edit", component: PlaceForm, meta: { ...home, form: true } },
+    { path: "/month", component: Month, meta: home },
     { path: "/away", component: Away, meta: home },
     { path: "/area", component: Area, meta: home },
     { path: "/family", component: Family, meta: home },

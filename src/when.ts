@@ -3,6 +3,9 @@ import { DAY } from "../shared/day.ts"
 /** The first letter large, for a sentence that may also stand in the middle of another. */
 export const first = (text: string) => text.replace(/^\p{L}/u, (c) => c.toUpperCase())
 
+/** Its first letter small, for the second of two things in one line; German writes its nouns large. */
+export const inside = (lang: string, text: string) => (lang === "de" ? text : text.replace(/^\p{L}/u, (c) => c.toLocaleLowerCase(lang)))
+
 /** "Basil, mint and 2 more". */
 export function listed(lang: string, names: string[], more: (n: number) => string, most = 3): string {
   const shown = names.length > most + 1 ? [...names.slice(0, most), more(names.length - most)] : names
