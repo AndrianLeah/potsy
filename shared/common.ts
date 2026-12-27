@@ -5,7 +5,8 @@ import type { Plant } from "./types.ts"
 /** Sun all day, sun but not at noon, much light without sun, half shade, or little light too. */
 export type Light = "sun" | "part" | "bright" | "half" | "low"
 /** What it is fed with: for green leaves, for flowers and fruit, for succulents, for orchids, for citrus, for plants of acid soil, or grains on the soil. */
-export type Food = "green" | "bloom" | "cactus" | "orchid" | "citrus" | "acid" | "grains"
+export const FOODS = ["green", "bloom", "cactus", "orchid", "citrus", "acid", "grains"] as const
+export type Food = (typeof FOODS)[number]
 /** Days between two feeds, in the months it is fed; 365 is once a year. */
 export type Often = 7 | 14 | 30 | 60 | 90 | 365
 export interface Common {

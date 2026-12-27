@@ -268,4 +268,36 @@ export function everyScreen(langs: readonly string[]): void {
       })
     } finally { await spring.close() }
   }, 150_000)
+
+  test("the jobs of the month and of the year, the photos through time, and what to buy", async () => {
+    // a home of its own, on a day of spring
+    const spring = await openHouse(), at = (iso: string) => Date.parse(`${iso}T10:00:00Z`), id = () => crypto.randomUUID()
+    try {
+      const page = (await spring.person("Elena", { kind: "computer" })).page
+      for (const who of PEOPLE.slice(1)) await spring.person(who, { kind: "computer" })
+      const bath = id(), kitchen = id(), balcony = id(), monstera = id(), shots = [id(), id(), id()]
+      const kinds: [name: string, species: string, place: string, key?: string][] = [["Monstera deliciosa della zia Bartola", "Monstera deliciosa", bath, monstera], ["Calatea", "Goeppertia makoyana", bath], ["Ficus elastica variegato", "Ficus elastica", kitchen], ["Croton", "Codiaeum variegatum", kitchen], ["Rosa", "Rosa", balcony], ["Salvia", "Salvia officinalis", balcony], ["Limone", "Citrus × limon", balcony]]
+      await tell(page, add("place", { name: "Bagno", kind: "room", faces: "N", position: 1 }, bath), add("place", { name: "Cucina grande con la veranda", kind: "room", faces: "E", position: 2 }, kitchen), add("place", { name: "Terrazzo", kind: "balcony", sun: 7, position: 3 }, balcony), { table: "home", id: "home", set: { have: "feed.cactus soil.house" } },
+        ...kinds.flatMap(([name, species, place, key = id()]) => [add("plant", { name, species, place, pot: "medium" }, key), ...["2025-01-10", "2026-03-30"].map((day) => add("answer", { plant: key, kind: "watered", at: at(day) }))]))
+      const { name, mimeType, buffer } = await picture(page)
+      for (const [i, shot] of shots.entries()) expect((await page.request.put(`/api/photo/${shot}`, { multipart: { plant: monstera, at: String(at(`2026-0${i + 1}-15`)), small: { name, mimeType, buffer }, full: { name, mimeType, buffer } } })).ok()).toBe(true)
+      await tell(page, { table: "plant", id: monstera, set: { photo: shots[2] } })
+      await inEach(async (locale, who) => {
+        const { page, context, errors } = await spring.person(who, { kind: "iphone", more: { locale, viewport: small } }), { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
+        await context.clock.setSystemTime(at("2026-04-02"))
+        const { open, tap, sheet } = on(page, locale)
+        await open("/", "today with the jobs"); await page.getByText(t.round.title, { exact: true }).waitFor(); await page.getByText(t.month.title, { exact: true }).waitFor()
+        await open("/month")
+        for (const title of [t.month.repot, t.month.prune, t.clean.title, t.month.photos, t.spots.group]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
+        await page.getByText(t.round.found, { exact: true }).click(); await sheet("insects on which plant")
+        await open("/shopping"); for (const title of [t.feed, t.shopping.soils, t.shopping.got]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
+        await open(`/plant/${monstera}`, "plant in the wrong light"); await page.getByText(t.causes.light[0]!, { exact: true }).click(); await sheet("the places")
+        await open(`/plant/${monstera}/year`, "a plant's year"); await page.getByText(t.repotted, { exact: true }).click(); await sheet("a new pot")
+        await open(`/plant/${monstera}/photos`, "photos through time"); await tap(".bad"); await sheet("take a photo away")
+        await open("/home", "home with the month"); await open(`/place/${bath}`, "place with too little light")
+        expect(errors, locale).toEqual([])
+        await context.close()
+      })
+    } finally { await spring.close() }
+  }, 150_000)
 }

@@ -10,6 +10,7 @@ import Link from "../parts/Link.vue"
 import PlantRow from "../parts/PlantRow.vue"
 import WeatherBy from "../parts/WeatherBy.vue"
 import When from "../parts/When.vue"
+import { share } from "../share.ts"
 import { dates, letter, phase, save, thirsty, type Thirsty, trip } from "../store/away.ts"
 import { plants, when } from "../store/home.ts"
 import { session } from "../store/session.ts"
@@ -38,9 +39,7 @@ const others = computed(() => plants.value.length - thirsty.value.length)
 /** The evening before, or today when it is already here. */
 const eve = computed(() => (trip.value ? when.long(Math.max(trip.value.from - 1, today.value)) : ""))
 async function send(): Promise<void> {
-  if (navigator.share) { await navigator.share({ text: letter() }).catch(() => {}); return }
-  await navigator.clipboard.writeText(letter())
-  copied.value = true
+  copied.value = (await share(letter())) === "copied"
 }
 </script>
 

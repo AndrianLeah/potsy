@@ -22,6 +22,7 @@ import Plant from "./screens/Plant.vue"
 import PlantForm from "./screens/PlantForm.vue"
 import Plants from "./screens/Plants.vue"
 import Settings from "./screens/Settings.vue"
+import Shopping from "./screens/Shopping.vue"
 import Sources from "./screens/Sources.vue"
 import Sow from "./screens/Sow.vue"
 import Trouble from "./screens/Trouble.vue"
@@ -70,6 +71,7 @@ export const router = createRouter({
     { path: "/place/:id/sow", component: Sow, props: true, meta: home },
     { path: "/place/:id/edit", component: PlaceForm, meta: { ...home, form: true } },
     { path: "/month", component: Month, meta: home },
+    { path: "/shopping", component: Shopping, meta: { ...home, row: "/month" } },
     { path: "/away", component: Away, meta: home },
     { path: "/area", component: Area, meta: home },
     { path: "/family", component: Family, meta: home },

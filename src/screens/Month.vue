@@ -17,6 +17,7 @@ import { misplaced } from "../store/light.ts"
 import { cleaned, due, monthName, names, pruned, unseen } from "../store/month.ts"
 import { toLook } from "../store/round.ts"
 import { useSend } from "../store/send.ts"
+import { inShort } from "../store/shopping.ts"
 import { bare } from "../when.ts"
 import { t } from "../words/index.ts"
 
@@ -52,6 +53,7 @@ const { wrong, busy, send: keep } = useSend(async () => { const plant = of!, is 
       </Group>
     </div>
     <div class="half">
+      <Row icon="basket" :title="t.shopping.title" :detail="inShort" to="/shopping" />
       <Group v-if="unseen.length || shots.length" :title="t.month.photos" :action="!every && unseen.length > 4 ? t.showMore : undefined" @action="every = true">
         <p v-if="wrong" role="alert">{{ wrong }}</p>
         <Row v-for="d in shots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.is[0]!.id" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
