@@ -2,6 +2,7 @@
 // How a plant has grown: its photos through time, one after the other.
 import { computed, nextTick, onBeforeUnmount, ref, watchEffect } from "vue"
 import { useRoute, useRouter } from "vue-router"
+import type { Answer } from "../../shared/types.ts"
 import { move } from "../effects.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -24,7 +25,7 @@ const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = `${
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed ? undefined : p }), all = computed(() => photosOf(id))
 watchEffect(() => { if (seen.rev && (!plant.value || !all.value.length)) void router.replace(parent) })
 
-const chosen = ref<string>(), photo = ref<InstanceType<typeof Photo>>(), camera = ref<InstanceType<typeof Camera>>(), removing = ref(false)
+const chosen = ref<string>(), photo = ref<InstanceType<typeof Photo>>(), camera = ref<InstanceType<typeof Camera>>(), /** The one asked about, whatever is shown meanwhile. */ removing = ref<Answer>()
 const is = computed(() => all.value.find((a) => a.id === chosen.value) ?? all.value[0]), dayOf = (at: number) => first(when.date(sky.value.clock.day(at), today.value))
 const mine = computed(() => session.me?.role === "adult" || is.value?.member === session.me?.id)
 
@@ -49,7 +50,8 @@ async function play(): Promise<void> {
 }
 let files: File[] = []
 const { wrong, busy, send: add } = useSend(async () => { const { is } = await shot(plant.value!, files[0]!); await change(...is); choose(is[0]!.id) })
-async function remove(): Promise<void> { const { id: gone } = is.value!; removing.value = false; playing.value = 0; await takeAway(id, gone) }
+function ask(): void { playing.value = 0; removing.value = is.value }
+async function remove(): Promise<void> { const { id: gone } = removing.value!; removing.value = undefined; await takeAway(id, gone) }
 </script>
 
 <template>
@@ -66,8 +68,8 @@ async function remove(): Promise<void> { const { id: gone } = is.value!; removin
     <div class="half">
       <div v-if="all.length > 1" class="all part"><button v-for="a in all" :key="a.id" type="button" :aria-label="dayOf(a.at)" :aria-current="a.id === is.id || undefined" @click="choose(a.id)"><Photo :id="a.id" /></button></div>
       <Button v-if="all.length > 1" class="part" second @click="play">{{ t.growth.play }}</Button>
-      <Link v-if="mine" class="bad" @click="removing = true">{{ t.growth.remove }}</Link>
-      <Remove v-if="removing" :name="plant.name" :title="t.growth.ask" :detail="dayOf(is.at)" :about="t.growth.about" @yes="remove" @no="removing = false" />
+      <Link v-if="mine" class="bad" @click="ask">{{ t.growth.remove }}</Link>
+      <Remove v-if="removing" :name="plant.name" :title="t.growth.ask" :detail="dayOf(removing.at)" :about="t.growth.about" @yes="remove" @no="removing = undefined" />
     </div>
   </div>
 </template>

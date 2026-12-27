@@ -52,13 +52,21 @@ test("a new photo stands in front, the one before stays; they follow each other 
 
 test("taken away it is gone from everywhere, and the one before stands in front again", async () => {
   await day(elena, NOW, `/plant/${fig}/photos`)
-  await elena.getByRole("button", { name: "Togli questa foto" }).click()
-  const ask = elena.getByRole("dialog", { name: "Togliere questa foto?" }); await ask.getByText("Sparisce per sempre, anche dal backup.").waitFor(); await elena.waitForTimeout(600)
+  const ask = elena.getByRole("dialog", { name: "Togliere questa foto?" })
+  // asked while they follow each other: it is about the one that was there, and stays about that
+  await elena.getByRole("button", { name: "Guardala crescere" }).click(); await elena.getByRole("status").getByText(/5 maggio/).waitFor()
+  await elena.getByRole("button", { name: "Togli questa foto" }).click(); await elena.waitForTimeout(1500)
+  await ask.getByText(/5 maggio/).waitFor(); await ask.getByRole("button", { name: "Lascia" }).click(); await ask.waitFor({ state: "detached" })
+  await elena.locator(".all button").first().click()
+  await elena.getByRole("button", { name: "Togli questa foto" }).click(); await ask.getByText(/14 giugno/).waitFor()
+  await ask.getByText("Sparisce per sempre, anche dal backup.").waitFor(); await elena.waitForTimeout(600)
   await ask.getByRole("button", { name: "Togli", exact: true }).click(); await ask.waitFor({ state: "detached" })
   expect(await elena.locator(".all button").count()).toBe(0); await settle(elena)
   const [, first, second] = await photos()
   expect([first!.undone, second!.undone, (await rows()).plant.find((p) => p.id === fig)!.photo]).toEqual([0, 1, first!.id])
-  // nothing of it stays on this phone
-  expect(await elena.evaluate(async (id) => (await (await caches.open("photos")).keys()).filter((r) => r.url.includes(id)).length, second!.id)).toBe(0)
+  // nothing of it stays on this phone, nor on the one that took it once it hears of it
+  const left = (page: Page) => page.evaluate(async (id) => (await (await caches.open("photos")).keys()).filter((r) => r.url.includes(id)).length, second!.id)
+  expect([await left(elena), await left(ugo) > 0]).toEqual([0, true])
+  await look(ugo); await expect.poll(() => left(ugo)).toBe(0)
   await elena.goto(`/plant/${fig}`); await elena.locator(".row", { hasText: "1 foto" }).waitFor()
 })

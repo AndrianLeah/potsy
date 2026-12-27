@@ -16,8 +16,8 @@ const ask = (p: Partial<Plant>, answers: Answer[], today: string, past: number[]
   const is = repotting(plant(p), [...answers].sort((a, b) => b.at - a.at), past, lat, dayOf, dayNumber(today))
   return is && [isoDay(is.day), is.why]
 }
-/** Ten waterings: the last ones much sooner than the first. */
-const SOONER = [0, 0, 0, 0, -0.1, -0.2, -0.3, -0.5, -0.6, -0.7]
+/** After the four in which the app learns the pot, ten waterings: the last ones much sooner than the first. */
+const SOONER = [0, 0, 0, 0, 0, 0, 0, 0, -0.1, -0.2, -0.3, -0.5, -0.6, -0.7]
 
 test("the time of the year for a job: since when it is open, or when it opens", () => {
   const at = (months: [number, number], from: string, today: string, lat: number | null = NORTH) => isoDay(season(months, lat, dayNumber(from), dayNumber(today)))
@@ -79,9 +79,19 @@ test("it still fits: nothing more until next spring, whatever it dries like", ()
   expect(ask({}, all, "2027-03-21")).toEqual(["2028-03-01", "time"])
   expect(ask({}, [...all, said("watered", "2027-05-02")], "2027-05-04", SOONER)).toEqual(["2028-03-01", "time"])
   expect(ask({}, all, "2028-04-01", SOONER)![1]).toBe("dries")
+  // not in August either, and from next spring on until someone looks again
+  for (const day of ["2027-08-20", "2027-12-20"]) expect(ask({}, all, day, SOONER), day).toEqual(["2028-03-01", "time"])
+  for (const day of ["2028-03-02", "2028-07-10"]) expect(ask({}, all, day, SOONER), day).toEqual(["2028-03-01", "dries"])
+  expect(ask({ type: "herb" }, all, "2027-08-20", SOONER)).toBeUndefined()
 })
 
-test("never in the ground, in a raised bed, for a vegetable", () => {
+test("one that was always quick is no pot that became small: the first waterings only teach the app how it dries", () => {
+  const learning = [0, -0.2, -0.45, -0.7, -0.85, -0.95, ...Array<number>(12).fill(-1)]
+  expect(ask({}, [said("watered", "2027-05-02")], "2027-05-04", learning)![1]).toBe("unknown")
+})
+
+test("never without soil, in the ground, in a raised bed, for a vegetable", () => {
+  expect(ask({ species: "Tillandsia ionantha", type: "tropical" }, [said("watered", "2024-04-20")], "2027-04-01", SOONER)).toBeUndefined()
   const was = [said("watered", "2024-04-20")]
   for (const p of [{ pot: "ground" }, { pot: "bed" }, { type: "fruitveg" }, { type: "leafveg" }, { type: "rootveg" }] as Partial<Plant>[]) expect(ask(p, was, "2027-04-01", SOONER), JSON.stringify(p)).toBeUndefined()
   expect([largerPot("small"), largerPot("medium"), largerPot("large")]).toEqual(["medium", "large", "large"])

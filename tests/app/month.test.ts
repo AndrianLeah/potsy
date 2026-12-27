@@ -13,7 +13,7 @@ const said = (name: string, kind: Answer["kind"], days: number) => add("answer",
 beforeAll(async () => {
   house = await openHouse(); elena = (await house.person("Elena")).page
   await tell(elena, add("place", { name: "Bagno", kind: "room", faces: "N", position: 1 }, id("Bagno")), add("place", { name: "Cucina", kind: "room", faces: "E", position: 2 }, id("Cucina")), add("place", { name: "Terrazzo", kind: "balcony", sun: 7, position: 3 }, id("Terrazzo")))
-  await tell(elena, plant("Monstera", "Cucina", { species: "Monstera deliciosa", type: "climber" }), plant("Ficus", "Cucina", { species: "Ficus elastica", type: "tropical" }), plant("Calatea", "Bagno", { species: "Goeppertia makoyana", type: "tropical" }), plant("Salvia", "Terrazzo", { species: "Salvia officinalis", type: "mediterranean" }), plant("Menta", "Terrazzo", { species: "Mentha spicata", type: "herb", pot: "bed" }))
+  await tell(elena, plant("Monstera", "Cucina", { species: "Monstera deliciosa", type: "climber" }), plant("Ficus", "Cucina", { species: "Ficus elastica", type: "tropical" }), plant("Calatea", "Bagno", { species: "Goeppertia makoyana", type: "tropical" }), plant("Salvia", "Terrazzo", { species: "Salvia officinalis", type: "mediterranean" }), plant("Menta", "Terrazzo", { species: "Mentha spicata", type: "herb", pot: "bed" }), plant("Filo di cuori", "Cucina", { species: "Ceropegia woodii", type: "climber" }))
   await tell(elena, said("Monstera", "watered", 400), said("Monstera", "watered", 2), said("Monstera", "repotted", 300), said("Ficus", "watered", 50), said("Ficus", "watered", 2), said("Calatea", "watered", 40), said("Calatea", "watered", 1), said("Salvia", "watered", 20), said("Salvia", "watered", 2), said("Menta", "watered", 1))
   await elena.clock.setSystemTime(NOW); await look(elena); await elena.goto("/")
 }, 60_000)
@@ -27,7 +27,7 @@ test("from the home page to the month: each job with the plants it is for", asyn
   await tab(elena, "Casa").click()
   await elena.locator(".row", { hasText: "Questo mese" }).click(); await elena.waitForURL("**/month")
   await elena.locator(".lead", { hasText: "Aprile" }).waitFor()
-  expect(await titles("Potatura")).toEqual(["Monstera | Accorcia i rami troppo lunghi, appena sopra una foglia", "Salvia | Accorciala poco, mai fino al legno vecchio"])
+  expect(await titles("Potatura")).toEqual(["Monstera | Accorcia i rami troppo lunghi, appena sopra una foglia o una gemma", "Salvia | Accorciala poco, mai fino al legno vecchio"])
   expect(await titles("Pulisci le foglie")).toEqual(["Calatea, Ficus e Monstera | Con un panno umido, sopra e sotto: la polvere toglie luce"])
   expect(await titles("Starebbero meglio altrove")).toEqual(["Calatea | Il posto giusto: Cucina"])
   expect(await group("Rinvaso").count()).toBe(0)
@@ -52,7 +52,7 @@ test("pruned, cleaned, and both taken back", async () => {
 
 test("through the year with one plant", async () => {
   await elena.goto(`/plant/${ids.Monstera}`); await elena.locator(".row", { hasText: "Durante l'anno" }).click(); await elena.waitForURL("**/year")
-  expect(await group("Potatura").locator("p").innerText()).toMatch(/^Marzo ?– ?maggio\s+Accorcia i rami troppo lunghi, appena sopra una foglia\. Usa i guanti: è una pianta tossica\.$/)
+  expect(await group("Potatura").locator("p").innerText()).toMatch(/^Marzo ?– ?maggio\s+Accorcia i rami troppo lunghi, appena sopra una foglia o una gemma\. Usa i guanti: la sua linfa può irritare la pelle\.$/)
   expect(await group("Rinvaso").locator(".fact").allInnerTexts()).toEqual([expect.stringMatching(/^Ultima volta/), expect.stringMatching(/^Prossima volta\s/), expect.stringMatching(/^Terra\s+Corteccia per orchidee, terriccio per acidofile$/)])
   await elena.waitForTimeout(600)
   await group("Potatura").getByRole("button", { name: "Potata oggi" }).click()
@@ -60,6 +60,13 @@ test("through the year with one plant", async () => {
   expect(await group("Potatura").locator(".fact").innerText()).toMatch(/^Ultima volta\s+Oggi$/i)
   await elena.waitForTimeout(600); await group("Potatura").getByRole("button", { name: "Annulla" }).click()
   await group("Potatura").getByRole("button", { name: "Potata oggi" }).waitFor(); await sent(elena)
+})
+
+test("a cutting of a succulent dries before it goes into the soil; what is only bad to eat needs no gloves", async () => {
+  await elena.goto(`/plant/${ids["Filo di cuori"]}/year`)
+  expect(await group("Nuove piante").locator("p").innerText()).toMatch(/infilala nella terra umida\. Prima lascia asciugare il taglio per qualche giorno\.$/)
+  await elena.goto(`/plant/${ids.Salvia}/year`); await group("Potatura").waitFor()
+  expect(await elena.getByText("guanti").count()).toBe(0)
 })
 
 test("what is new stands on Today for some days, and leads to the month", async () => {

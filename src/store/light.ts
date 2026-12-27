@@ -14,6 +14,8 @@ import { night, today } from "./today.ts"
 export interface Spot { place: Place; /** Nothing: nobody has written how much light there is. */ fit?: Fit; /** Only as long as the nights are warm. */ warm?: true; here?: true }
 /** What stands in a pot can be moved; of the others only the light is told. */
 export const movable = (p: Plant): boolean => !p.ended && p.pot !== "ground" && p.pot !== "bed"
+/** It stands in a room. */
+export const indoors = (p: Plant): boolean => placeOf(p)?.kind === "room"
 /** The coldest night of the week to come. */
 const cold = computed(() => { const all = Array.from({ length: 7 }, (_, i) => sky.value.at(night.value + i)?.tmin).filter((n) => n !== undefined); return all.length ? Math.min(...all) : undefined })
 
@@ -22,10 +24,12 @@ export function spotsOf(plant: Plant): Spot[] {
   const { light } = careOf(plant), lat = home.value?.lat ?? null, at = placeOf(plant)
   if (!light) return []
   return places.value.flatMap((place): Spot[] => {
-    const here = place.id === at?.id, may = mayStand(plant, place, lat, Number(isoDay(today.value).slice(5, 7)), cold.value), shine = shineOf(place, lat)
+    const here = place.id === at?.id, may = mayStand(plant, place, lat, Number(isoDay(today.value).slice(5, 7)), cold.value, indoors(plant)), shine = shineOf(place, lat)
     return here || may ? [{ place, ...(shine && { fit: fit(light, shine) }), ...(may === "warm" && { warm: true }), ...(here && { here: true }) }] : []
   }).sort((a, b) => (b.fit?.score ?? -1) - (a.fit?.score ?? -1))
 }
+/** One of them is outside, and it is not used to the sun: it stands in a room, or nobody said where. */
+export const slowly = (plant: Plant, spots: readonly Spot[]): boolean => (indoors(plant) || !placeOf(plant)) && spots.some((s) => outside(s.place))
 export interface Unhappy { plant: Plant; light: Light; much: boolean; /** A place where it would be well. */ better?: Place }
 /** Where it stands there is clearly too little light for it, or too much. */
 export function unhappy(plant: Plant): Unhappy | undefined {

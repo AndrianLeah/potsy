@@ -2,6 +2,7 @@
 import { ref } from "vue"
 import { AT_ONCE, type Change, type Exchange, isGone } from "../../shared/types.ts"
 import { forgetAdding } from "./adding.ts"
+import { photosOf } from "./home.ts"
 import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
 import { mend } from "./keep.ts"
 import { discard, forgetPhotos, sendPhotos, toSend } from "./photos.ts"
@@ -30,7 +31,8 @@ async function go(): Promise<void> {
     const me = seen.me, sent = waiting.slice(0, AT_ONCE)
     const answer = await api<Exchange>("POST", "sync", { since: seen.rev, changes: sent.map((s) => s.change) })
     if (seen.me !== me) return
-    const gone = answer.rows.plant.flatMap((p) => (isGone(p) ? house.plant.get(p.id)?.photo ?? [] : []))
+    // of a plant that is gone for good all of them, and those that someone took away
+    const gone = [...answer.rows.plant.flatMap((p) => (isGone(p) ? [house.plant.get(p.id)?.photo ?? [], photosOf(p.id).map((a) => a.id)].flat() : [])), ...answer.rows.answer.flatMap((a) => (a.kind === "photo" && a.undone ? a.id : []))]
     take(answer, sent)
     for (const photo of gone) void discard(photo)
     more = answer.more || answer.refused.length > 0 || waiting.length > 0

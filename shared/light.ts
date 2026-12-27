@@ -35,12 +35,11 @@ export function fit(light: Light, shine: Shine): Fit {
 
 /** From May to September the nights are warm: ours. */
 const WARM = [5, 9] as const
-/** Whether it may stand there in these days: nothing when it may not, "warm" when only as long as the nights are. `cold`: the coldest night to come, if anyone knows it. What lives outside is never sent into a room. */
-export function mayStand(plant: Plant, place: Pick<Place, "kind">, lat: number | null, month: number, cold: number | undefined): "always" | "warm" | undefined {
+/** Whether it may stand there in these days: nothing when it may not, "warm" when only as long as the nights are. `cold`: the coldest night to come, if anyone knows it; `indoors`: it stands in a room now. What lives outside is never sent into one, and what has lived in one does not go out in winter, however hardy. */
+export function mayStand(plant: Plant, place: Pick<Place, "kind">, lat: number | null, month: number, cold: number | undefined, indoors: boolean): "always" | "warm" | undefined {
   const { from, shelter } = careOf(plant)
-  if (!outside(place)) return from === "out" ? undefined : "always"
+  if (!outside(place)) return from === "out" && !indoors ? undefined : "always"
   if (cold !== undefined && cold < shelter) return
-  if (shelter <= 0) return "always"
-  const [a, b] = monthsAt(WARM, lat)
-  return (a <= b ? month >= a && month <= b : month >= a || month <= b) ? "warm" : undefined
+  const [a, b] = monthsAt(WARM, lat), warm = a <= b ? month >= a && month <= b : month >= a || month <= b
+  return shelter <= 0 ? (warm || !indoors ? "always" : undefined) : warm ? "warm" : undefined
 }

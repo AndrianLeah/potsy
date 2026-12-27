@@ -49,7 +49,7 @@ test("every value has its source, and every source its value", () => {
   // what there is to do through the year, in the same words
   const span = ([from, to, how]: readonly [number, number, string]) => `${from}-${to} ${how}`
   for (const [name, j] of Object.entries(JOBS)) {
-    const lines: [string, string][] = [...(j.repot ? [["repot", String(j.repot)] as [string, string]] : []), ...(j.mix ? [["mix", j.mix.join(" ")] as [string, string]] : []), ...(j.prune ?? []).map((p, i): [string, string] => [i ? `prune${i + 1}` : "prune", span(p)]), ...(j.grow ? [["grow", span(j.grow)] as [string, string]] : []), ...(j.wipe ? [["wipe", ""] as [string, string]] : [])]
+    const lines: [string, string][] = [...(j.repot ? [["repot", String(j.repot)] as [string, string]] : []), ...(j.mix ? [["mix", j.mix.join(" ")] as [string, string]] : []), ...(j.prune ?? []).map((p, i): [string, string] => [i ? `prune${i + 1}` : "prune", span(p)]), ...(j.grow ? [["grow", span(j.grow)] as [string, string]] : []), ...(j.wipe ? [["wipe", ""] as [string, string]] : []), ...(j.gloves ? [["gloves", ""] as [string, string]] : [])]
     for (const [k, says] of lines) {
       const line = written.get(`${name} ${k}`)
       expect(line?.[2], `${name}, ${k}`).toBe(says)

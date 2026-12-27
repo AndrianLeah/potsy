@@ -36,11 +36,13 @@ test("each plant in each light: only a clear mistake is said", () => {
 test("where it may stand: what lives outside never in a room, what minds the cold outside only while the nights are warm", () => {
   const plant = (p: Partial<Plant>) => ({ id: "a", rev: 1, name: "Pianta", type: null, species: null, wild: null, place: "p", pot: "medium", photo: null, ask: null, still: null, amount: null, ended: null, removed: 0, ...p }) as Plant
   const ficus = plant({ type: "tropical" }), basil = plant({ type: "herb" }), lavender = plant({ species: "Lavandula angustifolia", type: "mediterranean" }), room = place({}), balcony = place({ kind: "balcony" })
-  expect([ficus, basil, lavender].map((p) => mayStand(p, room, NORTH, 1, 2))).toEqual(["always", undefined, undefined])
-  expect([1, 4, 5, 9, 10].map((m) => mayStand(ficus, balcony, NORTH, m, 14))).toEqual([undefined, undefined, "warm", "warm", undefined])
-  expect([1, 4, 5, 9, 10, 12].map((m) => mayStand(basil, balcony, SOUTH, m, 14))).toEqual(["warm", undefined, undefined, undefined, undefined, "warm"])
+  expect([ficus, basil, lavender].map((p) => mayStand(p, room, NORTH, 1, 2, false))).toEqual(["always", undefined, undefined])
+  expect([1, 4, 5, 9, 10].map((m) => mayStand(ficus, balcony, NORTH, m, 14, true))).toEqual([undefined, undefined, "warm", "warm", undefined])
+  expect([1, 4, 5, 9, 10, 12].map((m) => mayStand(basil, balcony, SOUTH, m, 14, false))).toEqual(["warm", undefined, undefined, undefined, undefined, "warm"])
   // a cold night in May
-  expect([mayStand(ficus, balcony, NORTH, 5, 8), mayStand(ficus, balcony, NORTH, 5, undefined)]).toEqual([undefined, "warm"])
+  expect([mayStand(ficus, balcony, NORTH, 5, 8, true), mayStand(ficus, balcony, NORTH, 5, undefined, true)]).toEqual([undefined, "warm"])
   // it bears the frost of here, but not any frost
-  expect([mayStand(lavender, balcony, NORTH, 1, 0), mayStand(lavender, balcony, NORTH, 1, -30)]).toEqual(["always", undefined])
+  expect([mayStand(lavender, balcony, NORTH, 1, 0, false), mayStand(lavender, balcony, NORTH, 1, -30, false)]).toEqual(["always", undefined])
+  // one that has lived indoors goes to another room, or out when it is warm: not from there into the frost
+  expect([mayStand(lavender, room, NORTH, 1, 0, true), ...[1, 4, 5, 9, 10].map((m) => mayStand(lavender, balcony, NORTH, m, 14, true))]).toEqual(["always", undefined, undefined, "always", "always", undefined])
 })

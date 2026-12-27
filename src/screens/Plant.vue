@@ -23,7 +23,7 @@ import { type Done, useDone } from "../store/done.ts"
 import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, photosOf, placeOf, when } from "../store/home.ts"
 import { shot } from "../store/growth.ts"
 import { house, seen } from "../store/house.ts"
-import { unhappy } from "../store/light.ts"
+import { movable, unhappy } from "../store/light.ts"
 import { nextJob } from "../store/month.ts"
 import { useSend } from "../store/send.ts"
 import { change } from "../store/sync.ts"
@@ -116,7 +116,7 @@ const { wrong, send: add } = useSend(async () => {
       <Crop v-if="!plant.ended && isCrop(plant)" :plant="plant" />
       <Soil v-if="look" :look="look" />
       <Row v-for="d in done" :key="d.key" :icon="d.icon" :title="d.text"><Link :aria-disabled="soon || undefined" @click="back(d)">{{ t.undo }}</Link></Row>
-      <Row v-if="pot && !done.some((d) => d.icon === 'pot')" button :icon="pot.icon" :title="pot.title" :detail="pot.why" @click="asked = 'pot'" />
+      <Row v-if="pot && !done.some((d) => d.icon === 'pot')" :button="movable(plant)" :icon="pot.icon" :title="pot.title" :detail="pot.why" @click="movable(plant) && (asked = 'pot')" />
       <Row v-if="dark" button icon="today" :title="t.causes[dark.much ? 'sun' : 'light'][0]!" :detail="dark.better ? t.spots.better(dark.better.name) : t.spots.wants(t.lights[dark.light])" @click="asked = 'light'" />
       <Ways v-if="!plant.ended" :plant="plant" />
       <Row v-if="nextJob(plant)" icon="month" :title="t.year.title" :detail="nextJob(plant)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/year`" />

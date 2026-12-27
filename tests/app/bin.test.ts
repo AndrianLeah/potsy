@@ -55,13 +55,19 @@ test("removed by mistake, a plant waits in the bin, also without a network, and 
 
 test("emptied, it is gone everywhere, from the phones too; one that arrived meanwhile stays", async () => {
   await elena.goto(`/plant/${ids.basilico}/edit`)
+  // the one it had before goes too
+  await elena.locator("input[type=file]").setInputFiles(await picture(elena, "#a33")); await elena.locator("img").first().waitFor()
+  await button(elena, "Salva").click(); await sent(elena)
+  const before = (await all(elena)).plant.find((p) => p.id === ids.basilico)!.photo!
+  await elena.goto(`/plant/${ids.basilico}/edit`)
   await elena.locator("input[type=file]").setInputFiles(await picture(elena))
   await elena.locator("img").first().waitFor()
   await button(elena, "Salva").click(); await sent(elena)
-  await expect.poll(async () => (await all(elena)).plant.find((p) => p.id === ids.basilico)!.photo).toBeTruthy()
+  await expect.poll(async () => (await all(elena)).plant.find((p) => p.id === ids.basilico)!.photo).not.toBe(before)
   const photo = (await all(elena)).plant.find((p) => p.id === ids.basilico)!.photo!
   await expect.poll(async () => (await elena.request.get(`/api/photo/${photo}`)).status()).toBe(200)
-  const cached = (p: Page) => p.evaluate(async (id) => Promise.all(["", "?small"].map(async (q) => (await caches.match(`/api/photo/${id}${q}`)) !== undefined)), photo)
+  const cached = (p: Page, of = photo) => p.evaluate(async (id) => Promise.all(["", "?small"].map(async (q) => (await caches.match(`/api/photo/${id}${q}`)) !== undefined)), of)
+  expect(await cached(elena, before)).toEqual([true, true])
   await bruno.goto(`/plant/${ids.basilico}`); await look(bruno)
   await expect.poll(async () => (await cached(bruno))[0]).toBe(true)
 
@@ -81,6 +87,7 @@ test("emptied, it is gone everywhere, from the phones too; one that arrived mean
   expect(rows.answer.some((a) => a.plant === ids.basilico)).toBe(false)
   expect((await elena.request.get(`/api/photo/${photo}`)).status()).toBe(404)
   await look(bruno)
+  await expect.poll(async () => cached(elena, before)).toEqual([false, false])
   for (const p of [elena, bruno]) {
     await expect.poll(async () => cached(p)).toEqual([false, false])
     await expect.poll(async () => { const k = await kept(p); return k.answer! + k.pack! * 1000 }).toBe(1000)

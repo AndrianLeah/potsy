@@ -13,10 +13,9 @@ import Term from "../parts/Term.vue"
 import { type Done, useDone } from "../store/done.ts"
 import { answers, now, when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
-import { cleaned, gloves, type Job, jobsFor, pruned } from "../store/month.ts"
+import { cleaned, cutHow, growHow, type Job, jobsFor, pruned } from "../store/month.ts"
 import { soilOf } from "../store/repot.ts"
 import { today } from "../store/today.ts"
-import { said } from "../when.ts"
 import { t } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = `${useRoute().meta.tab === "today" ? "/today" : "/plant"}/${id}`
@@ -27,7 +26,6 @@ const jobs = computed(() => (plant.value ? jobsFor(plant.value) : [])), of = (wh
 const { done, early, tell, undo } = useDone(), asked = ref(false), noted = (icon: Done["icon"]) => done.value.find((d) => d.icon === icon)
 const last = (...kinds: Answer["kind"][]) => { const a = answers.value.get(id)?.find((a) => kinds.includes(a.kind)); return a ? when.day(a.at, now.value) : t.feeding.never }
 const next = (all: Job[]) => { const day = Math.min(...all.map((j) => j.day)); return day <= today.value ? t.nowOn : when.date(day, today.value) }
-const care = computed(() => (plant.value && gloves(plant.value) ? [t.gloves] : []))
 </script>
 
 <template>
@@ -42,13 +40,13 @@ const care = computed(() => (plant.value && gloves(plant.value) ? [t.gloves] : [
       </Group>
       <Group v-if="of('prune').length" :title="t.month.prune" :action="noted('cut') ? undefined : t.year.pruned" @action="tell(pruned(plant))">
         <Row v-if="noted('cut')" icon="cut" :title="t.done"><Link :aria-disabled="early || undefined" @click="undo(noted('cut')!)">{{ t.undo }}</Link></Row>
-        <Term v-for="j in of('prune')" :key="j.cut! + j.months" :title="when.months(j.months!)" :text="said(t.cuts[j.cut!], ...care)" />
+        <Term v-for="j in of('prune')" :key="j.cut! + j.months" :title="when.months(j.months!)" :text="cutHow(plant, j.cut!)" />
         <div class="facts"><Fact :label="t.feeding.last" :value="last('pruned')" /></div>
       </Group>
     </div>
     <div class="half">
       <Group v-if="of('grow').length" :title="t.month.grow">
-        <Term v-for="j in of('grow')" :key="j.way" :title="when.months(j.months!)" :text="said(t.grows[j.way!], ...care)" />
+        <Term v-for="j in of('grow')" :key="j.way" :title="when.months(j.months!)" :text="growHow(plant, j.way!)" />
       </Group>
       <Group v-if="of('clean').length" :title="t.clean.title" :action="noted('leaf') ? undefined : t.year.cleaned" @action="tell(cleaned([plant]))">
         <Row v-if="noted('leaf')" icon="leaf" :title="t.done"><Link :aria-disabled="early || undefined" @click="undo(noted('leaf')!)">{{ t.undo }}</Link></Row>
