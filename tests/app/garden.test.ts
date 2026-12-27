@@ -111,7 +111,8 @@ test("a cold night to come: it says to wait, and Today does not call for it", as
   await elena.route("**/api/sync", async (r) => {
     const answer = await r.fetch(), body = (await answer.json()) as Exchange
     body.rows.weather = [...(body.rows.weather ?? []), { id: "2026-04-04", rev: 1, et0: 2, rain: 0, radiation: 14, tmin: 7, tmax: 14 }]
-    await r.fulfill({ response: answer, json: body })
+    // the page may have moved on, and closed this request already
+    await r.fulfill({ response: answer, json: body }).catch(() => {})
   })
   await look(elena)
   await elena.goto(`/place/${balcony}`)

@@ -204,7 +204,9 @@ test("strong heat tomorrow has its line", async () => {
 
 test("rain tomorrow says who can wait", async () => {
   house.sky[1] = {}
-  await tell(elena, plant("Lavanda", sud)); await tell(elena, answer("Lavanda", "watered", 2.6))
+  // in the night of the day before yesterday, whatever the hour is now: how much light the pot has had since decides the day
+  const night = (dayNumber(localTime(new Date(), "Europe/Rome").day) - 2) * DAY + 3 * HOUR
+  await tell(elena, plant("Lavanda", sud)); await tell(elena, add("answer", { plant: ids.Lavanda, kind: "watered", at: night }))
   await town(elena); await look(elena)
   await row(elena, "Lavanda").waitFor()
   house.sky[1] = { rain: 14 }

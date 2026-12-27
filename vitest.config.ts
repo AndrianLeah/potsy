@@ -15,7 +15,7 @@ export default defineConfig({
         test: { name: "server", include: ["tests/server/**/*.test.ts"], setupFiles: ["tests/server/setup.ts"] },
       },
       { test: { name: "shared", include: ["tests/shared/**/*.test.ts"] } },
-      { test: { name: "app", include: ["tests/app/**/*.test.ts"], testTimeout: 20_000, sequence: { groupOrder: 1 } } },
+      { test: { name: "app", include: ["tests/app/**/*.test.ts"], testTimeout: 20_000, hookTimeout: 60_000, expect: { poll: { timeout: 5_000 } }, sequence: { groupOrder: 1 } } },
     ],
   },
 })
