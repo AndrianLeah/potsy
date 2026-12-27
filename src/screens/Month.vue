@@ -7,17 +7,19 @@ import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
 import Repot from "../parts/Repot.vue"
+import Round from "../parts/Round.vue"
 import Row from "../parts/Row.vue"
 import { type Done, useDone } from "../store/done.ts"
+import { when } from "../store/home.ts"
 import { misplaced } from "../store/light.ts"
 import { cleaned, due, monthName, names, pruned } from "../store/month.ts"
+import { toLook } from "../store/round.ts"
 import { bare } from "../when.ts"
-import { when } from "../store/home.ts"
 import { t } from "../words/index.ts"
 
 const { done, early, tell, undo } = useDone<Done & { plant?: Plant }>(), asked = ref<Plant>(), whole = ref(false)
 const pots = computed(() => done.value.filter((d) => d.icon === "pot")), cuts = computed(() => done.value.filter((d) => d.icon === "cut")), leaves = computed(() => done.value.filter((d) => d.icon === "leaf"))
-const empty = computed(() => !done.value.length && !due.repot.value.length && !due.prune.value.length && !due.clean.value.length)
+const empty = computed(() => !done.value.length && !due.repot.value.length && !due.prune.value.length && !due.clean.value.length && !toLook.value)
 function repotted(is: Done): void { const plant = asked.value!; asked.value = undefined; tell({ ...is, plant }) }
 </script>
 
@@ -27,6 +29,7 @@ function repotted(is: Done): void { const plant = asked.value!; asked.value = un
       <Bar to="/home" />
       <h1>{{ t.month.title }}</h1>
       <p class="lead">{{ empty ? t.month.nothing : monthName }}</p>
+      <Round />
       <Group v-if="due.repot.value.length || pots.length" :title="t.month.repot">
         <Row v-for="d in pots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.plant!.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
         <Row v-for="j in due.repot.value" :key="j.plant.id" :title="j.plant.name" :detail="t.repot.look" :to="`/plant/${j.plant.id}`"><template #picture><Photo :id="j.plant.photo" :of="j.plant.id" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.repotted, j.plant.name)" @click="early || (asked = j.plant)">{{ t.repotted }}</Link></Row>

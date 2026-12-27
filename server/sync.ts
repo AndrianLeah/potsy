@@ -19,7 +19,7 @@ export const isId = (v: unknown): v is string => typeof v === "string" && /^[\da
 /** What a phone may write, field by field: `must` to create a row, `may` also to create it, `edit` afterwards. */
 const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string, Check>; edit: Record<string, Check> }> = {
   // the town and its weather are written by the server
-  home: { may: {}, edit: { away_from: day, away_to: day } },
+  home: { may: {}, edit: { away_from: day, away_to: day, looked: day, have: orNone((v) => typeof v === "string" && /^[a-z]{1,8}\.[a-z]{1,8}( [a-z]{1,8}\.[a-z]{1,8}){0,39}$/.test(v)) } },
   // people come in by invitation, and each decides on their own reminders
   member: { may: {}, edit: { remind: flag, remind_at: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[03]0$/.test(v), cold: flag } },
   place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: flag, soil: orNone(oneOf(SOILS)) }, { removed: flag }),
@@ -41,7 +41,8 @@ function statement(db: D1Database, me: Me, change: unknown, now: number): D1Prep
   if (!given.length || !given.every(([k, v]) => Object.hasOwn(checks, k) && checks[k]!(v))) return
   if (me.role !== "adult" && "removed" in set) return
   if (table === "member" && id !== me.id) return
-  if (table === "home" && me.role !== "adult") return
+  // where the home is and when everyone is away is for adults
+  if (table === "home" && me.role !== "adult" && !given.every(([k]) => k === "looked" || k === "have")) return
 
   // the names of the columns are ours: the checks above let no other through
   if (add !== true) {
@@ -72,7 +73,7 @@ const COUNT = "UPDATE counter SET rev = rev + 1"
 
 /** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
 const COLUMNS: Record<Table, string> = {
-  home: "town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
+  home: "town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
   place: "name, kind, faces, sun, rain, soil, position, removed", plant: "name, type, species, wild, place, pot, photo, ask, still, amount, ended, removed", answer: "plant, member, kind, at, undone, note",
 }
 const NAMES = Object.keys(COLUMNS) as Table[]

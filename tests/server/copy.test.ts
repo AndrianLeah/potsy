@@ -39,7 +39,7 @@ const NAMES = ["L'erba \"buona\"", "Riga\\nuova; DROP TABLE plant; --", "ðŸŒ¿ è–
 async function full(): Promise<{ plants: string[]; photos: string[]; place: string }> {
   const place = id(), plants = [id(), id(), id()]
   await env.DB.batch([
-    env.DB.prepare("UPDATE home SET town = 'Milano', lat = 45.46, lon = 9.19, hardness = 26.5"),
+    env.DB.prepare("UPDATE home SET town = 'Milano', lat = 45.46, lon = 9.19, hardness = 26.5, looked = '2027-04-10', have = 'feed.green'"),
     env.DB.prepare("INSERT INTO weather (id, rev, et0, rain, radiation, tmin, tmax) VALUES ('2026-12-31', 1, 0.5, 0, 4.25, -3, 5), ('2027-04-12', 1, 3.2, 12.5, 17, 9, 19)"),
   ])
   await tell(add("place", { name: "Balcone", kind: "balcony", position: 1, faces: "S", sun: 6, rain: 1 }, place),
@@ -53,7 +53,7 @@ test("the first copy starts at once and has everything, as text anyone can read"
   await at("2027-04-13T16:30:00Z")
   expect(Object.keys(github.files).sort()).toEqual(["README.md", "answers/2027-03.json", "answers/2027-04.json", "home.json", ...photos.flatMap((p) => [`photos/${p}.jpg`, `photos/${p}.small.jpg`]), "photos.json", "weather/2026.json", "weather/2027.json"].sort())
   const kept = JSON.parse(github.text("home.json")) as Record<string, Record<string, unknown>[]>
-  expect(kept.home).toMatchObject([{ town: "Milano", lat: 45.46, lon: 9.19, hardness: 26.5, tz: "Europe/Rome" }])
+  expect(kept.home).toMatchObject([{ town: "Milano", lat: 45.46, lon: 9.19, hardness: 26.5, tz: "Europe/Rome", looked: "2027-04-10", have: "feed.green" }])
   expect(kept.members).toMatchObject([{ name: "Elena", role: "adult" }])
   expect(kept.plants!.map((p) => p.name).sort()).toEqual([...NAMES].sort())
   // one on each line: what changed can be seen

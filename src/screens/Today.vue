@@ -14,6 +14,7 @@ import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
 import Pot from "../parts/Pot.vue"
+import Round from "../parts/Round.vue"
 import Row from "../parts/Row.vue"
 import WeatherBy from "../parts/WeatherBy.vue"
 import { asks, back, phase, trip } from "../store/away.ts"
@@ -106,6 +107,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
         <Feed v-if="phase !== 'eve' && phase !== 'away'" />
         <Row v-for="n in news" :key="n.place.id" :icon="n.place.kind" :title="n.place.name" :detail="said(...(n.pick.length ? [t.toPick(names(n.pick))] : []), ...(n.out.length ? [t.toMoveOut(names(n.out))] : []))" :to="`/place/${n.place.id}`" />
         <Row v-if="jobs && phase !== 'eve' && phase !== 'away'" icon="month" :title="t.month.title" :detail="bare(jobs)" to="/month" />
+        <Round v-if="phase !== 'eve' && phase !== 'away'" />
         <Row v-for="{ plant, is } in toAsk" :key="plant.id" icon="help" :title="t.isBetter(plant.name)" :detail="t.pair(t.symptoms[is.symptom], triedText(is))" :to="`/today/${plant.id}/help`"><Link @click="mended(plant.id, 'same')">{{ t.same }}</Link><Link @click="mended(plant.id, 'better')">{{ t.better }}</Link></Row>
         <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>
         <Row v-if="copyStopped" icon="save" :title="t.copyStopped" :detail="t.copyStoppedAbout" to="/settings" />
