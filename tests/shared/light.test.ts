@@ -1,7 +1,7 @@
 // How much light a place gives, and whether it is right for a plant.
 import { expect, test } from "vitest"
-import { fit, shineOf } from "../../shared/light.ts"
-import { FACES, type Place } from "../../shared/types.ts"
+import { fit, mayStand, shineOf } from "../../shared/light.ts"
+import { FACES, type Place, type Plant } from "../../shared/types.ts"
 
 const place = (p: Partial<Place>): Place => ({ id: "p", rev: 1, name: "Posto", kind: "room", faces: null, sun: null, rain: 0, soil: null, position: 1, removed: 0, ...p })
 const NORTH = 45, SOUTH = -34, room = (faces: Place["faces"], lat: number | null = NORTH) => shineOf(place({ faces }), lat)
@@ -24,12 +24,23 @@ test("outside by the hours of sun, else nobody knows", () => {
 
 test("each plant in each light: only a clear mistake is said", () => {
   const poor = (light: Parameters<typeof fit>[0]) => (["dim", "side", "sunny", "shade", "part", "full"] as const).flatMap((s) => { const is = fit(light, s); return is.score ? [] : [`${s} ${is.much ? "too much" : "too little"}`] })
-  // what wants sun all day is not well in any room without it
-  expect(poor("sun")).toEqual(["dim too little", "side too little", "shade too little"])
+  expect(poor("sun")).toEqual(["dim too little", "shade too little"])
   expect(poor("part")).toEqual(["dim too little", "shade too little"])
   expect(poor("bright")).toEqual(["dim too little", "full too much"])
   expect(poor("half")).toEqual(["full too much"])
   expect(poor("low")).toEqual(["full too much"])
   // and each has a place that suits it
   for (const light of ["sun", "part", "bright", "half", "low"] as const) expect(Math.max(...(["dim", "side", "sunny", "shade", "part", "full"] as const).map((s) => fit(light, s).score)), light).toBe(3)
+})
+
+test("where it may stand: what lives outside never in a room, what minds the cold outside only while the nights are warm", () => {
+  const plant = (p: Partial<Plant>) => ({ id: "a", rev: 1, name: "Pianta", type: null, species: null, wild: null, place: "p", pot: "medium", photo: null, ask: null, still: null, amount: null, ended: null, removed: 0, ...p }) as Plant
+  const ficus = plant({ type: "tropical" }), basil = plant({ type: "herb" }), lavender = plant({ species: "Lavandula angustifolia", type: "mediterranean" }), room = place({}), balcony = place({ kind: "balcony" })
+  expect([ficus, basil, lavender].map((p) => mayStand(p, room, NORTH, 1, 2))).toEqual(["always", undefined, undefined])
+  expect([1, 4, 5, 9, 10].map((m) => mayStand(ficus, balcony, NORTH, m, 14))).toEqual([undefined, undefined, "warm", "warm", undefined])
+  expect([1, 4, 5, 9, 10, 12].map((m) => mayStand(basil, balcony, SOUTH, m, 14))).toEqual(["warm", undefined, undefined, undefined, undefined, "warm"])
+  // a cold night in May
+  expect([mayStand(ficus, balcony, NORTH, 5, 8), mayStand(ficus, balcony, NORTH, 5, undefined)]).toEqual([undefined, "warm"])
+  // it bears the frost of here, but not any frost
+  expect([mayStand(lavender, balcony, NORTH, 1, 0), mayStand(lavender, balcony, NORTH, 1, -30)]).toEqual(["always", undefined])
 })

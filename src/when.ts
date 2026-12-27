@@ -30,6 +30,7 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
   const unit = (unit: string, o: Intl.NumberFormatOptions = {}) => { const f = once(() => new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "long", ...o })); return (n: number) => f().format(n) }
   const month = once(() => new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" })), middle = (m: number) => Date.UTC(2026, m - 1, 15)
   const degrees = unit("celsius", { unitDisplay: "short", maximumFractionDigits: 0 }), clock = once(() => new Intl.DateTimeFormat(lang, { timeStyle: "short" }))
+  const between = (from: number, to: number) => (from === to ? month().format(middle(from)) : from < to ? month().formatRange(middle(from), middle(to)) : `${month().format(middle(from))} – ${month().format(middle(to))}`)
   const days = (at: number, now: number) => Math.min(0, dayOf(at) - dayOf(now))
   return {
     /** "today", "4 days ago". */
@@ -55,7 +56,9 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
     /** "+2 days". */
     more: unit("day", { signDisplay: "exceptZero" }),
     /** "March – September". Over the end of the year a browser would write the years too. */
-    months: ([from, to]: readonly [number, number]) => first(from === to ? month().format(middle(from)) : from < to ? month().formatRange(middle(from), middle(to)) : `${month().format(middle(from))} – ${month().format(middle(to))}`),
+    months: ([from, to]: readonly [number, number]) => first(between(from, to)),
+    /** The same inside a sentence: "march – september". */
+    during: ([from, to]: readonly [number, number]) => between(from, to),
     // no "-0"
     degrees: (n: number) => degrees(Math.round(n) + 0),
     /** The time on this phone. */

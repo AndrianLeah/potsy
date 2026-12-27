@@ -12,9 +12,9 @@ export const repotOf = (plant: Plant): Repotting | undefined =>
 /** It is in this pot now: the answer keeps both sizes, and taking it back brings the old one back too. */
 export function repotted(plant: Plant, pot: Plant["pot"]): Done {
   const [is, back] = say(plant.id, "repotted", potNote(plant.pot, pot)), same = pot === plant.pot
-  return { key: plant.id, text: t.did.repotted, is: [is, ...(same ? [] : [{ table: "plant" as const, id: plant.id, set: { pot } }])], back: [back, ...(same ? [] : [{ table: "plant" as const, id: plant.id, set: { pot: plant.pot } }])] }
+  return { key: `pot ${plant.id}`, icon: "pot", text: t.did.repotted, is: [is, ...(same ? [] : [{ table: "plant" as const, id: plant.id, set: { pot } }])], back: [back, ...(same ? [] : [{ table: "plant" as const, id: plant.id, set: { pot: plant.pot } }])] }
 }
 export function stillFits(plant: Plant): Done {
   const [is, back] = say(plant.id, "fits")
-  return { key: plant.id, text: t.repot.fits, is: [is], back: [back] }
+  return { key: `pot ${plant.id}`, icon: "pot", text: t.repot.fits, is: [is], back: [back] }
 }

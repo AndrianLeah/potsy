@@ -2,11 +2,12 @@
 import { shallowRef } from "vue"
 import type { Answer, Change } from "../../shared/types.ts"
 import { buzz } from "../effects.ts"
+import type { IconName } from "../parts/icons.ts"
 import { justChanged } from "../taps.ts"
 import { change } from "./sync.ts"
 
 /** `text`: what the row says then; `back`: what takes it all back. */
-export interface Done { key: string; text: string; is: Change[]; back: Change[] }
+export interface Done { key: string; icon: IconName; text: string; is: Change[]; back: Change[] }
 /** An answer, and the change that takes it back. */
 export function say(plant: string, kind: Answer["kind"], note?: string, at = Date.now()): [is: Change, back: Change] {
   const id = crypto.randomUUID()

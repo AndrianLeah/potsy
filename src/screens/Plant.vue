@@ -16,11 +16,13 @@ import Photo from "../parts/Photo.vue"
 import Repot from "../parts/Repot.vue"
 import Row from "../parts/Row.vue"
 import Soil from "../parts/Soil.vue"
+import Spots from "../parts/Spots.vue"
 import Ways from "../parts/Ways.vue"
 import { isCrop, overText } from "../store/garden.ts"
 import { type Done, useDone } from "../store/done.ts"
 import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, placeOf, when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
+import { unhappy } from "../store/light.ts"
 import { give, keepPhoto } from "../store/photos.ts"
 import { useSend } from "../store/send.ts"
 import { change } from "../store/sync.ts"
@@ -76,8 +78,10 @@ const pot = computed(() => {
   }
   if (small && small.day <= today.value) return { icon: "pot" as const, title: t.repot.look, why: t.repot.about }
 })
-const { done, early: soon, tell, undo: back } = useDone(), asked = ref(false)
-function told(is: Done): void { asked.value = false; tell(is) }
+const { done, early: soon, tell, undo: back } = useDone(), asked = ref<"pot" | "light">()
+function told(is: Done): void { asked.value = undefined; tell(is) }
+/** Where it stands there is clearly too little light, or too much: where it would be better, or else what it wants. */
+const dark = computed(() => plant.value && unhappy(plant.value))
 /** The last three checks say how it goes; the others for whoever asks. */
 const whole = ref(false)
 /** The row of the list that was tapped to come here was there a moment ago. */
@@ -112,16 +116,18 @@ const { wrong, send: add } = useSend(async () => {
     <div class="half">
       <Crop v-if="!plant.ended && isCrop(plant)" :plant="plant" />
       <Soil v-if="look" :look="look" />
-      <Row v-if="done.length" icon="pot" :title="done[0]!.text"><Link :aria-disabled="soon || undefined" @click="back(done[0]!)">{{ t.undo }}</Link></Row>
-      <Row v-else-if="pot" button :icon="pot.icon" :title="pot.title" :detail="pot.why" @click="asked = true" />
+      <Row v-for="d in done" :key="d.key" :icon="d.icon" :title="d.text"><Link :aria-disabled="soon || undefined" @click="back(d)">{{ t.undo }}</Link></Row>
+      <Row v-if="pot && !done.some((d) => d.icon === 'pot')" button :icon="pot.icon" :title="pot.title" :detail="pot.why" @click="asked = 'pot'" />
+      <Row v-if="dark" button icon="today" :title="t.causes[dark.much ? 'sun' : 'light'][0]!" :detail="dark.better ? t.spots.better(dark.better.name) : t.spots.wants(t.lights[dark.light])" @click="asked = 'light'" />
       <Ways v-if="!plant.ended" :plant="plant" />
       <Row v-if="!plant.ended" icon="help" :title="trouble ? t.symptoms[trouble.symptom] : t.wrong" :detail="trouble ? triedText(trouble) : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
-      <Care :plant="plant" />
+      <Care :plant="plant" @light="asked = 'light'" />
       <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">
         <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
       </Group>
     </div>
-    <Repot v-if="asked" :plant="plant" :same="pot?.icon === 'slower'" @close="asked = false" @done="told" />
+    <Repot v-if="asked === 'pot'" :plant="plant" :same="pot?.icon === 'slower'" @close="asked = undefined" @done="told" />
+    <Spots v-if="asked === 'light'" :plant="plant" @close="asked = undefined" @done="told" />
   </div>
 </template>
 
