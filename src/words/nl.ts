@@ -449,6 +449,21 @@ export default {
   isBetter: (name: string) => `Gaat het beter met ${name}?`,
   better: "Gaat beter",
   same: "Zoals eerst",
+  // a pot that is too small
+  repot: { look: "Kijk naar zijn pot", about: "Dit is de goede tijd om te zien of die nog groot genoeg is", ask: "Is de pot nog groot genoeg?", check: "Haal hem voorzichtig uit de pot. Komen er wortels uit de gaten of groeien ze in het rond, dan heeft hij een grotere nodig.", how: "Maak de wortels wat los, zet hem even diep als eerst in nieuwe aarde en geef goed water.", size: "Nieuwe pot, één maat groter", fits: "Hij past nog" },
+  mixes: { house: "Potgrond voor groene planten", plain: "Universele potgrond", cactus: "Cactusgrond", bark: "Orchideeënschors", acid: "Grond voor zuurminnende planten", bog: "Grond voor vleesetende planten" },
+  // where it is well
+  spots: { title: "Waar hij goed zou staan", best: "De beste plek", good: "Goed", fair: "Kan ermee door", unknown: "Ik weet niet hoeveel licht er is", warm: "alleen bij warme nachten", here: "hij staat hier nu", better: (place: string) => `De goede plek: ${place}`, wants: (light: string) => `Het goede licht: ${light}`, moved: "Verplaatst", group: "Beter op een andere plek" },
+  // through the year
+  month: { title: "Deze maand", nothing: "Alles is klaar voor deze maand", repot: "Verpotten", prune: "Snoeien", photos: "Foto van de maand", grow: "Nieuwe planten", take: "Maak foto" },
+  year: { title: "Door het jaar heen", pruned: "Vandaag gesnoeid", cleaned: "Vandaag schoongemaakt" },
+  cuts: { tips: "Knip de toppen eraf: hij wordt er voller van.", trim: "Knip hem licht bij, nooit tot in het oude hout.", back: "Kort te lange stengels in, net boven een blad.", base: "Knip droge stengels onderaan af.", spent: "Haal vaak de uitgebloeide bloemen weg: er komen nieuwe.", thin: "Haal takken weg die dood of ziek zijn of elkaar kruisen.", spurs: "Kort te lange stengels in, maar laat de korte bloemsteeltjes zitten: daar bloeit hij weer." },
+  gloves: "Draag handschoenen: deze plant is giftig.",
+  grows: { stem: "Knip een top van 5 tot 10 cm af, haal de onderste bladeren weg en zet hem in vochtige aarde.", leaf: "Haal een gezond blad af en zet de onderkant in licht vochtige aarde.", divide: "Haal hem uit de pot en verdeel de pol: elk deel met eigen wortels in een eigen pot.", pups: "Haal de kleine plantjes aan de voet los, met hun wortels, en zet ze in een pot.", runners: "Leg een plantje van een lange stengel op de aarde van een potje. Heeft het wortels, knip het dan los.", wood: "Knip een tak van dit jaar van 15 tot 30 cm af en steek hem voor twee derde in de aarde." },
+  clean: { title: "Maak de bladeren schoon", how: "Met een vochtige doek, aan beide kanten: stof neemt licht weg." },
+  round: { title: "Kijk onder de bladeren", about: "Insecten raak je makkelijker kwijt als het er weinig zijn", found: "Gevonden", which: "Op welke plant?", done: "Planten bekeken" },
+  growth: { title: "Hoe hij gegroeid is", count: (n: number) => `${n} ${f(n, "foto", "foto's")}`, play: "Zie hem groeien", add: "Nieuwe foto", remove: "Deze foto weghalen", ask: "Deze foto weghalen?", about: "Die is dan voorgoed weg, ook uit de back-up." },
+  shopping: { title: "Wat jullie nodig hebben", about: "Voeding en aarde voor jullie planten", nothing: "Jullie hebben alles", soils: "Aarde om te verpotten", have: "Heb ik", got: "Jullie hebben al", over: "Het is op", send: "Stuur de lijst" },
   errors: {
     offline: "Geen netwerk. Probeer het als het terug is.",
     other: "Er gaat iets mis. Probeer het zo nog eens.",

@@ -445,6 +445,21 @@ export default {
   isBetter: (name: string) => `${name}好些了嗎？`,
   better: "好些了",
   same: "和以前一樣",
+  // a pot that is too small
+  repot: { look: "看看花盆", about: "現在正是查看花盆夠不夠大的好時節", ask: "花盆夠大嗎？", check: "輕輕把它從盆裡取出來。如果根從孔裡長出來或繞著圈長，就需要大一點的花盆。", how: "把根稍微鬆開，照原來的深度種進新土裡，澆透水。", size: "新花盆，大一號", fits: "還夠用" },
+  mixes: { house: "觀葉植物土", plain: "通用培養土", cactus: "仙人掌和多肉土", bark: "蘭花樹皮", acid: "喜酸植物土", bog: "食蟲植物土" },
+  // where it is well
+  spots: { title: "適合它的位置", best: "最好的位置", good: "合適", fair: "也可以", unknown: "不知道那裡有多少光", warm: "只在夜裡暖和的時候", here: "現在在這裡", better: (place: string) => `合適的位置：${place}`, wants: (light: string) => `合適的光照：${light}`, moved: "已移動", group: "換個位置會更好" },
+  // through the year
+  month: { title: "本月", nothing: "這個月的事都做完了", repot: "換盆", prune: "修剪", photos: "本月照片", grow: "繁殖新植株", take: "拍照" },
+  year: { title: "一年四季", pruned: "今天修剪了", cleaned: "今天擦過了" },
+  cuts: { tips: "剪掉頂端，會長得更茂密。", trim: "輕輕修剪，不要剪到老木頭。", back: "把太長的枝條在葉子上方剪短。", base: "從根部剪掉乾枯的莖。", spent: "經常摘掉凋謝的花，會再開新花。", thin: "剪掉枯死、生病或交叉的枝條。", spurs: "把太長的枝條剪短，但留下短花梗：花會在那裡再開。" },
+  gloves: "請戴手套：這種植物有毒。",
+  grows: { stem: "剪下 5 到 10 公分長的頂端，去掉下面的葉子，插進濕潤的土裡。", leaf: "取一片健康的葉子，把基部插進微濕的土裡。", divide: "從盆裡取出來分株：每一份都帶著自己的根，各種一盆。", pups: "把根部長出的小植株連根分開，種進花盆。", runners: "把長莖上的小植株放在小花盆的土上。長出根後再剪下來。", wood: "剪下 15 到 30 公分長的當年枝條，把三分之二插進土裡。" },
+  clean: { title: "擦擦葉子", how: "用濕布擦正反兩面：灰塵會擋住光。" },
+  round: { title: "看看葉子背面", about: "蟲子少的時候更容易除掉", found: "有蟲", which: "在哪棵植物上？", done: "植物已檢查" },
+  growth: { title: "成長紀錄", count: (n: number) => `${n} 張照片`, play: "看它長大", add: "新照片", remove: "移除這張照片", ask: "要移除這張照片嗎？", about: "它會永遠消失，備份裡也一樣。" },
+  shopping: { title: "要買什麼", about: "家裡植物用的肥料和土", nothing: "你們什麼都有了", soils: "換盆用土", have: "我有", got: "已經有的", over: "用完了", send: "傳送清單" },
   errors: {
     offline: "沒有網路。恢復後請再試一次。",
     other: "出了點問題。請稍後再試。",

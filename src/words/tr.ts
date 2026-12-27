@@ -446,6 +446,21 @@ export default {
   isBetter: (name: string) => `${name} daha iyi mi?`,
   better: "Daha iyi",
   same: "Eskisi gibi",
+  // a pot that is too small
+  repot: { look: "Saksısına bak", about: "Yetip yetmediğini görmek için doğru mevsim", ask: "Saksısı yetiyor mu?", check: "Bitkiyi saksıdan yavaşça çıkar. Kökler deliklerden çıkıyor veya dönüp duruyorsa daha büyüğü gerekir.", how: "Kökleri biraz gevşet, yeni toprağa eskisi kadar derin dik ve iyice sula.", size: "Yeni saksı, bir boy büyük", fits: "Hâlâ sığıyor" },
+  mixes: { house: "Yeşil bitki toprağı", plain: "Çok amaçlı saksı toprağı", cactus: "Kaktüs ve sukulent toprağı", bark: "Orkide kabuğu", acid: "Asit seven bitki toprağı", bog: "Etçil bitki toprağı" },
+  // where it is well
+  spots: { title: "Nerede iyi olur", best: "En iyi yer", good: "İyi", fair: "İdare eder", unknown: "Ne kadar ışık var, bilmiyorum", warm: "sadece geceler ılıkken", here: "şimdi burada", better: (place: string) => `Doğru yer: ${place}`, wants: (light: string) => `Doğru ışık: ${light}`, moved: "Yeri değişti", group: "Başka yerde daha iyi olurlar" },
+  // through the year
+  month: { title: "Bu ay", nothing: "Bu ay için her şey tamam", repot: "Saksı değiştirme", prune: "Budama", photos: "Ayın fotoğrafı", grow: "Yeni bitkiler", take: "Çek" },
+  year: { title: "Yıl boyunca", pruned: "Bugün budandı", cleaned: "Bugün silindi" },
+  cuts: { tips: "Uçlarını kes: daha gür olur.", trim: "Hafifçe kısalt, eski oduna kadar kesme.", back: "Fazla uzayan dalları bir yaprağın hemen üstünden kısalt.", base: "Kuru sapları dipten kes.", spent: "Solan çiçekleri sık sık kopar: yenileri gelir.", thin: "Kuru, hasta veya birbirine değen dalları çıkar.", spurs: "Fazla uzayan dalları kısalt ama çiçeklerin kısa saplarını bırak: orada yine çiçek açar." },
+  gloves: "Eldiven giy: bu bitki zehirli.",
+  grows: { stem: "5–10 cm uzunluğunda bir uç kes, alttaki yaprakları kopar ve nemli toprağa dik.", leaf: "Sağlam bir yaprak kopar, dibini hafif nemli toprağa batır.", divide: "Saksıdan çıkar ve kümeyi böl: her parça kendi kökleriyle ayrı bir saksıya.", pups: "Dibinde çıkan küçük bitkileri kökleriyle ayır ve saksıya dik.", runners: "Uzun sapındaki küçük bir bitkiyi ufak bir saksının toprağına koy. Köklenince kes.", wood: "Bu yılın dalından 15–30 cm kes ve üçte ikisini toprağa batır." },
+  clean: { title: "Yaprakları sil", how: "Nemli bir bezle, iki yüzünü de: toz ışığı keser." },
+  round: { title: "Yaprakların altına bak", about: "Böcekler azken daha kolay temizlenir", found: "Böcek var", which: "Hangi bitkide?", done: "Bitkiler kontrol edildi" },
+  growth: { title: "Nasıl büyüdü", count: (n: number) => `${n} fotoğraf`, play: "Büyümesini izle", add: "Yeni fotoğraf", remove: "Bu fotoğrafı kaldır", ask: "Bu fotoğraf kaldırılsın mı?", about: "Yedekten de sonsuza dek silinir." },
+  shopping: { title: "Ne almalı", about: "Bitkileriniz için gübre ve toprak", nothing: "Her şeyiniz var", soils: "Saksı değiştirmek için toprak", have: "Bende var", got: "Sizde olanlar", over: "Bitti", send: "Listeyi gönder" },
   errors: {
     offline: "İnternet yok. Gelince yeniden dene.",
     other: "Bir sorun var. Biraz sonra yeniden dene.",

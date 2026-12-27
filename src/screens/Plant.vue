@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watchEffect } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { changed } from "../../shared/predict.ts"
+import { changed, sooner } from "../../shared/predict.ts"
 import { buzz, middle, move, nap, POP, water } from "../effects.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -13,16 +13,19 @@ import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
 import Mark from "../parts/Mark.vue"
 import Photo from "../parts/Photo.vue"
+import Repot from "../parts/Repot.vue"
 import Row from "../parts/Row.vue"
 import Soil from "../parts/Soil.vue"
 import Ways from "../parts/Ways.vue"
 import { isCrop, overText } from "../store/garden.ts"
+import { type Done, useDone } from "../store/done.ts"
 import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, placeOf, when } from "../store/home.ts"
 import { house, seen } from "../store/house.ts"
 import { give, keepPhoto } from "../store/photos.ts"
 import { useSend } from "../store/send.ts"
 import { change } from "../store/sync.ts"
-import { looks } from "../store/today.ts"
+import { repotOf } from "../store/repot.ts"
+import { looks, today } from "../store/today.ts"
 import { openOf, triedText } from "../store/trouble.ts"
 import { justChanged } from "../taps.ts"
 import { first } from "../when.ts"
@@ -64,24 +67,21 @@ function undo(id: string): void { if (early.value) return; buzz(6); void change(
 function goOn(): void { buzz(12); void change({ table: "plant", id, set: { ended: null } }) }
 
 const look = computed(() => looks.value.get(id)), trouble = computed(() => openOf(id))
-/** This pot no longer dries as it used to: how many days it takes now, and how many before. */
-const unlike = computed(() => {
-  const s = look.value?.soil, by = s && changed(s.past)
-  if (!s || !by) return
-  const days = (speed: number) => Math.max(1, Math.round(s.base * Math.exp(speed))), is = days(s.past.at(-1)!), before = days(s.past.at(-1)! - by)
-  if (is !== before) return by < 0 ? { icon: "faster" as const, title: t.sooner, why: t.soonerWhy(when.days(is), String(before)) } : { icon: "slower" as const, title: t.later, why: t.laterWhy(when.days(is), String(before)) }
+/** What there is to say of its pot: it no longer dries as it used to, with how many days it takes now and how many before; or it is the season to look at it. */
+const pot = computed(() => {
+  const s = look.value?.soil, small = plant.value && repotOf(plant.value), by = !s ? 0 : small?.why === "dries" ? s.past.at(-1)! - sooner(s.past)!.was : Math.max(0, changed(s.past))
+  if (s && by) {
+    const days = (speed: number) => Math.max(1, Math.round(s.base * Math.exp(speed))), is = days(s.past.at(-1)!), before = days(s.past.at(-1)! - by)
+    if (is !== before) return by < 0 ? { icon: "faster" as const, title: t.sooner, why: t.soonerWhy(when.days(is), String(before)) } : { icon: "slower" as const, title: t.later, why: t.laterWhy(when.days(is), String(before)) }
+  }
+  if (small && small.day <= today.value) return { icon: "pot" as const, title: t.repot.look, why: t.repot.about }
 })
+const { done, early: soon, tell, undo: back } = useDone(), asked = ref(false)
+function told(is: Done): void { asked.value = false; tell(is) }
 /** The last three checks say how it goes; the others for whoever asks. */
 const whole = ref(false)
-/** Told so on this visit: it can still be taken back. */
-const repot = ref(""), repotted = computed(() => checks.value.some((a) => a.id === repot.value))
 /** The row of the list that was tapped to come here was there a moment ago. */
-const early = justChanged(() => `${said.value && last.value!.id} ${repotted.value}`, !!(history.state as { back?: string } | null)?.back)
-function moved(): void {
-  if (early.value) return
-  buzz(12); repot.value = crypto.randomUUID()
-  void change({ table: "answer", id: repot.value, add: true, set: { plant: id, kind: "repotted", at: Date.now() } })
-}
+const early = justChanged(() => said.value && last.value!.id, !!(history.state as { back?: string } | null)?.back)
 
 let files: File[] = []
 const { wrong, send: add } = useSend(async () => {
@@ -112,8 +112,8 @@ const { wrong, send: add } = useSend(async () => {
     <div class="half">
       <Crop v-if="!plant.ended && isCrop(plant)" :plant="plant" />
       <Soil v-if="look" :look="look" />
-      <Row v-if="repotted" icon="plants" :title="t.did.repotted"><Link :aria-disabled="early || undefined" @click="undo(repot)">{{ t.undo }}</Link></Row>
-      <Row v-else-if="unlike" :icon="unlike.icon" :title="unlike.title" :detail="unlike.why"><Link :aria-disabled="early || undefined" @click="moved">{{ t.repotted }}</Link></Row>
+      <Row v-if="done.length" icon="pot" :title="done[0]!.text"><Link :aria-disabled="soon || undefined" @click="back(done[0]!)">{{ t.undo }}</Link></Row>
+      <Row v-else-if="pot" button :icon="pot.icon" :title="pot.title" :detail="pot.why" @click="asked = true" />
       <Ways v-if="!plant.ended" :plant="plant" />
       <Row v-if="!plant.ended" icon="help" :title="trouble ? t.symptoms[trouble.symptom] : t.wrong" :detail="trouble ? triedText(trouble) : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
       <Care :plant="plant" />
@@ -121,6 +121,7 @@ const { wrong, send: add } = useSend(async () => {
         <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
       </Group>
     </div>
+    <Repot v-if="asked" :plant="plant" :same="pot?.icon === 'slower'" @close="asked = false" @done="told" />
   </div>
 </template>
 

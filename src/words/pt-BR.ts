@@ -448,6 +448,21 @@ export default {
   isBetter: (name: string) => `${name} melhorou?`,
   better: "Melhorou",
   same: "Como antes",
+  // a pot that is too small
+  repot: { look: "Olhe o vaso dela", about: "É a época certa para ver se ainda serve", ask: "O vaso ainda serve?", check: "Tire-a do vaso com cuidado. Se as raízes saem pelos furos ou dão voltas, ela precisa de um maior.", how: "Solte um pouco as raízes, coloque-a em terra nova na mesma altura de antes e regue bem.", size: "Vaso novo, um tamanho maior", fits: "Ainda serve" },
+  mixes: { house: "Substrato para folhagens", plain: "Substrato universal", cactus: "Substrato para cactos e suculentas", bark: "Casca de pinus para orquídeas", acid: "Substrato para plantas de solo ácido", bog: "Substrato para plantas carnívoras" },
+  // where it is well
+  spots: { title: "Onde ela ficaria bem", best: "O melhor lugar", good: "Fica bem", fair: "Pode servir", unknown: "Não sei quanta luz tem", warm: "só com noites quentes", here: "agora está aqui", better: (place: string) => `O lugar certo: ${place}`, wants: (light: string) => `A luz certa: ${light}`, moved: "Mudou de lugar", group: "Ficariam melhor em outro lugar" },
+  // through the year
+  month: { title: "Este mês", nothing: "Tudo feito por este mês", repot: "Troca de vaso", prune: "Poda", photos: "Foto do mês", grow: "Plantas novas", take: "Fotografar" },
+  year: { title: "Ao longo do ano", pruned: "Podada hoje", cleaned: "Limpas hoje" },
+  cuts: { tips: "Corte as pontas: ela fica mais cheia.", trim: "Apare só um pouco, nunca até a madeira velha.", back: "Encurte os ramos compridos demais, logo acima de uma folha.", base: "Corte na base os ramos secos.", spent: "Tire sempre as flores murchas: nascem outras.", thin: "Tire os galhos secos, doentes ou que se cruzam.", spurs: "Encurte os ramos compridos demais, mas deixe os cabinhos das flores: ela floresce ali de novo." },
+  gloves: "Use luvas: esta planta é tóxica.",
+  grows: { stem: "Corte uma ponta de 5 a 10 cm, tire as folhas de baixo e enfie-a na terra úmida.", leaf: "Tire uma folha saudável e enfie a base em terra levemente úmida.", divide: "Tire-a do vaso e divida a touceira: cada parte com suas raízes, em um vaso só dela.", pups: "Separe as mudinhas da base, com as raízes delas, e plante-as em um vaso.", runners: "Apoie uma mudinha de um dos ramos compridos na terra de um vasinho. Quando tiver raízes, corte-a.", wood: "Corte um galho deste ano de 15 a 30 cm e enfie dois terços na terra." },
+  clean: { title: "Limpe as folhas", how: "Com um pano úmido, dos dois lados: o pó tira a luz delas." },
+  round: { title: "Olhe embaixo das folhas", about: "É mais fácil tirar os insetos quando são poucos", found: "Achei", which: "Em qual planta?", done: "Plantas conferidas" },
+  growth: { title: "Como ela cresceu", count: (n: number) => `${n} ${f(n, "foto", "fotos")}`, play: "Veja-a crescer", add: "Nova foto", remove: "Tirar esta foto", ask: "Tirar esta foto?", about: "Some para sempre, também do backup." },
+  shopping: { title: "O que comprar", about: "Adubo e terra para as plantas de vocês", nothing: "Vocês já têm tudo", soils: "Terra para trocar de vaso", have: "Eu tenho", got: "Vocês já têm", over: "Acabou", send: "Mandar a lista" },
   errors: {
     offline: "Sem internet. Tente de novo quando ela voltar.",
     other: "Algo deu errado. Tente de novo daqui a pouco.",

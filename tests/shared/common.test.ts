@@ -3,6 +3,7 @@ import { gunzipSync } from "node:zlib"
 import { expect, test } from "vitest"
 import { BASE } from "../../shared/care.ts"
 import { COMMON, type Common } from "../../shared/common.ts"
+import { JOBS } from "../../shared/jobs.ts"
 import { LANGS } from "../../shared/langs.ts"
 import { parse, resolve } from "../../shared/species.ts"
 
@@ -44,6 +45,17 @@ test("every value has its source, and every source its value", () => {
     // about pets nothing is ours: a source says it, or it is unknown
     expect(line[3], name).toMatch(k === "pets" ? /^https:\/\/\S+$/ : /^(https:\/\/\S+|ours: .+)$/)
     expect(line[3]).not.toMatch(/aspca|growli|wikipedia/i)
+  }
+  // what there is to do through the year, in the same words
+  const span = ([from, to, how]: readonly [number, number, string]) => `${from}-${to} ${how}`
+  for (const [name, j] of Object.entries(JOBS)) {
+    const lines: [string, string][] = [...(j.repot ? [["repot", String(j.repot)] as [string, string]] : []), ...(j.mix ? [["mix", j.mix.join(" ")] as [string, string]] : []), ...(j.prune ?? []).map((p, i): [string, string] => [i ? `prune${i + 1}` : "prune", span(p)]), ...(j.grow ? [["grow", span(j.grow)] as [string, string]] : []), ...(j.wipe ? [["wipe", ""] as [string, string]] : [])]
+    for (const [k, says] of lines) {
+      const line = written.get(`${name} ${k}`)
+      expect(line?.[2], `${name}, ${k}`).toBe(says)
+      expect(line![3], name).toMatch(/^(https:\/\/\S+|ours: .+)$/)
+      written.delete(`${name} ${k}`)
+    }
   }
   expect([...written.keys()]).toEqual([])
 })
@@ -94,6 +106,7 @@ test("months are months, and types are types", () => {
     expect(Object.keys(BASE), name).toContain(c.type)
     if (Array.isArray(c.feed)) for (const m of c.feed) expect(m >= 1 && m <= 12, name).toBe(true)
   }
+  for (const [name, j] of Object.entries(JOBS)) for (const [from, to] of [...(j.prune ?? []), ...(j.grow ? [j.grow] : [])]) expect([from, to].every((m) => m >= 1 && m <= 12), name).toBe(true)
 })
 
 test.each(LANGS)("%s names every plant, each in its own way", (lang) => {

@@ -40,3 +40,13 @@ export const placeOf = (pots: { m: number; sd: number }[]) => { let a = 0, b = 1
 export const caution = (w: Belief, kind: "thirsty" | "normal" | "dry" = "normal") => { const q = { thirsty: .35, normal: .5, dry: .7 }[kind]; return speed(w).sd > .34 ? q * .7 : q; };
 /** Unlike itself: past holds the speed after each watering. Negative: dries faster than it used to. */
 export function changed(past: number[], back = 6, limit = .4) { const n = past.length; if (n < back + 4) return 0; const old = past.slice(n - back - 3, n - back).reduce((a, b) => a + b, 0) / 3, d = past[n - 1]! - old; return Math.abs(d) > limit ? d : 0; }
+/** Dries sooner than it used to: since which entry of `past`, and how fast it was before. It stays so while the pot goes on like this, until it is almost as it was. */
+export function sooner(past: number[]): { at: number; was: number } | undefined {
+  let is: { at: number; was: number } | undefined
+  past.forEach((now, at) => {
+    if (is) { if (now - is.was > -.3) is = undefined; return }
+    const by = changed(past.slice(0, at + 1))
+    if (by < 0) is = { at, was: now - by }
+  })
+  return is
+}

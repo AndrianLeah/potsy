@@ -448,6 +448,21 @@ export default {
   isBetter: (name: string) => `${name}: czy jest lepiej?`,
   better: "Jest lepiej",
   same: "Bez zmian",
+  // a pot that is too small
+  repot: { look: "Obejrzyj doniczkę", about: "To dobra pora, by sprawdzić, czy nie jest za mała", ask: "Czy doniczka wystarcza?", check: "Wyjmij ją ostrożnie z doniczki. Jeśli korzenie wychodzą otworami albo rosną w kółko, potrzebuje większej.", how: "Rozluźnij trochę korzenie, posadź ją w nowej ziemi na tej samej głębokości i dobrze podlej.", size: "Nowa doniczka, o rozmiar większa", fits: "Jeszcze się mieści" },
+  mixes: { house: "Ziemia do roślin zielonych", plain: "Ziemia uniwersalna", cactus: "Ziemia do kaktusów i sukulentów", bark: "Kora do storczyków", acid: "Ziemia do roślin kwasolubnych", bog: "Podłoże do roślin owadożernych" },
+  // where it is well
+  spots: { title: "Gdzie byłoby jej dobrze", best: "Najlepsze miejsce", good: "Dobre miejsce", fair: "Może być", unknown: "Nie wiem, ile tam światła", warm: "tylko gdy noce są ciepłe", here: "teraz jest tutaj", better: (place: string) => `Właściwe miejsce: ${place}`, wants: (light: string) => `Właściwe światło: ${light}`, moved: "Przestawiona", group: "Lepiej byłoby im gdzie indziej" },
+  // through the year
+  month: { title: "W tym miesiącu", nothing: "Na ten miesiąc wszystko zrobione", repot: "Przesadzanie", prune: "Przycinanie", photos: "Zdjęcie miesiąca", grow: "Nowe rośliny", take: "Zrób zdjęcie" },
+  year: { title: "Przez cały rok", pruned: "Dziś przycięta", cleaned: "Dziś umyte" },
+  cuts: { tips: "Obetnij czubki: będzie gęstsza.", trim: "Przytnij ją lekko, nigdy do starego drewna.", back: "Skróć za długie pędy tuż nad liściem.", base: "Obetnij suche łodygi przy ziemi.", spent: "Często usuwaj przekwitłe kwiaty: wyrosną nowe.", thin: "Usuń gałęzie suche, chore albo krzyżujące się.", spurs: "Skróć za długie pędy, ale zostaw krótkie szypułki po kwiatach: tam zakwitnie znowu." },
+  gloves: "Załóż rękawiczki: ta roślina jest trująca.",
+  grows: { stem: "Odetnij czubek długości 5–10 cm, usuń dolne liście i wsadź go do wilgotnej ziemi.", leaf: "Oderwij zdrowy liść i wsadź go nasadą w lekko wilgotną ziemię.", divide: "Wyjmij ją z doniczki i podziel kępę: każda część z własnymi korzeniami do osobnej doniczki.", pups: "Oddziel małe rośliny u podstawy, razem z korzeniami, i posadź je w doniczce.", runners: "Połóż małą roślinę z długiego pędu na ziemi w małej doniczce. Gdy ma korzenie, odetnij ją.", wood: "Odetnij tegoroczną gałązkę długości 15–30 cm i wsadź ją w ziemię na dwie trzecie." },
+  clean: { title: "Umyj liście", how: "Wilgotną ściereczką, z obu stron: kurz zabiera im światło." },
+  round: { title: "Zajrzyj pod liście", about: "Owadów łatwiej się pozbyć, póki jest ich mało", found: "Są owady", which: "Na której roślinie?", done: "Rośliny sprawdzone" },
+  growth: { title: "Jak urosła", count: (n: number) => `${n} ${f(n, "zdjęcie", "zdjęcia", "zdjęć")}`, play: "Zobacz, jak rośnie", add: "Nowe zdjęcie", remove: "Usuń to zdjęcie", ask: "Usunąć to zdjęcie?", about: "Zniknie na zawsze, także z kopii zapasowej." },
+  shopping: { title: "Co kupić", about: "Nawóz i ziemia dla waszych roślin", nothing: "Macie już wszystko", soils: "Ziemia do przesadzania", have: "Mam", got: "Już macie", over: "Skończyło się", send: "Wyślij listę" },
   errors: {
     offline: "Brak sieci. Spróbuj, gdy wróci.",
     other: "Coś poszło nie tak. Spróbuj za chwilę.",

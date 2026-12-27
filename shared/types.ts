@@ -4,7 +4,8 @@ export const FACES = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const
 export const POTS = ["small", "medium", "large", "bed", "ground"] as const
 /** Plants that drink alike. The species tells it, or someone picks it. */
 export const TYPES = ["succulent", "tropical", "climber", "palm", "fern", "orchid", "flowers", "bulb", "herb", "mediterranean", "shrub", "tree", "leafveg", "fruitveg", "rootveg"] as const
-export const ANSWERS = ["watered", "moist", "all", "repotted", "fed", "sown", "planted", "harvested", "seen", "trouble", "better", "same"] as const
+/** The last four: the pot is still large enough, it was pruned, its leaves were cleaned, and a photo, whose id is the photo's. */
+export const ANSWERS = ["watered", "moist", "all", "repotted", "fed", "sown", "planted", "harvested", "seen", "trouble", "better", "same", "fits", "pruned", "cleaned", "photo"] as const
 /** What the ground of a garden is made of. */
 export const SOILS = ["sand", "loam", "clay"] as const
 type Flag = 0 | 1
@@ -21,7 +22,7 @@ export const BIN = 7 * 86_400_000
 export interface Plant extends Row { name: string; type: (typeof TYPES)[number] | null; /** Its scientific name, as Kew writes it or as in common.ts. */ species: string | null; /** Where it grows wild: see `Found`. */ wild: string | null; place: string | null; pot: (typeof POTS)[number]; photo: string | null; /** Typical days after water at which to ask. A phone works it out, the server compares. */ ask: number | null; /** The same number once "still moist" is the last answer: it counts from the water too, or from that answer when no water is known. */ still: number | null; /** "12 plants", "2 rows": of a crop, in anyone's words. */ amount: string | null; /** When this crop was over: it leaves the lists, and its story stays. */ ended: number | null; /** 0, or the moment it went to the bin; 1 when it is gone for good. */ removed: number }
 /** Gone for good: only its id is left, so that every phone hears of it. */
 export const isGone = (plant: Plant): boolean => plant.removed === 1 && plant.name === ""
-export interface Answer extends Row { plant: string; member: string; kind: (typeof ANSWERS)[number]; at: number; undone: Flag; /** Of a trouble: what was seen, on which leaves, and the cause that was thought of. "yellow.all.wet" */ note: string | null }
+export interface Answer extends Row { plant: string; member: string; kind: (typeof ANSWERS)[number]; at: number; undone: Flag; /** Of a trouble: what was seen, on which leaves, and the cause that was thought of, "yellow.all.wet". Of a new pot: the size before and after, "small.medium" */ note: string | null }
 export interface Tables { home: Home; weather: Weather; member: Member; place: Place; plant: Plant; answer: Answer }
 export type Table = keyof Tables
 

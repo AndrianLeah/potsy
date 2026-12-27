@@ -448,6 +448,21 @@ export default {
   isBetter: (name: string) => `${name} va mieux ?`,
   better: "Elle va mieux",
   same: "Comme avant",
+  // a pot that is too small
+  repot: { look: "Regarde son pot", about: "C'est la bonne saison pour voir s'il lui suffit", ask: "Son pot lui suffit-il ?", check: "Sors-la doucement du pot. Si les racines sortent par les trous ou tournent en rond, il lui en faut un plus grand.", how: "Desserre un peu les racines, mets-la dans une terre neuve à la même hauteur qu'avant et arrose bien.", size: "Nouveau pot, une taille au-dessus", fits: "Il lui suffit encore" },
+  mixes: { house: "Terreau pour plantes vertes", plain: "Terreau universel", cactus: "Terreau pour cactus et succulentes", bark: "Écorce pour orchidées", acid: "Terre de bruyère", bog: "Substrat pour plantes carnivores" },
+  // where it is well
+  spots: { title: "Où elle serait bien", best: "Le meilleur endroit", good: "C'est bien", fair: "Ça peut aller", unknown: "Je ne sais pas combien de lumière il y a", warm: "seulement quand les nuits sont douces", here: "elle est ici", better: (place: string) => `Le bon endroit : ${place}`, wants: (light: string) => `La bonne lumière : ${light}`, moved: "Déplacée", group: "Elles seraient mieux ailleurs" },
+  // through the year
+  month: { title: "Ce mois-ci", nothing: "Tout est fait pour ce mois-ci", repot: "Rempotage", prune: "Taille", photos: "Photo du mois", grow: "Nouvelles plantes", take: "Prendre" },
+  year: { title: "Au fil de l'année", pruned: "Taillée aujourd'hui", cleaned: "Nettoyées aujourd'hui" },
+  cuts: { tips: "Coupe les pointes : elle devient plus touffue.", trim: "Taille-la légèrement, jamais jusqu'au vieux bois.", back: "Raccourcis les tiges trop longues, juste au-dessus d'une feuille.", base: "Coupe les tiges sèches à la base.", spent: "Enlève souvent les fleurs fanées : elle en fait d'autres.", thin: "Enlève les branches mortes, malades ou qui se croisent.", spurs: "Raccourcis les tiges trop longues, mais laisse les petites queues des fleurs : elle y refleurit." },
+  gloves: "Mets des gants : cette plante est toxique.",
+  grows: { stem: "Coupe une pointe de 5 à 10 cm, enlève les feuilles du bas et plante-la dans une terre humide.", leaf: "Détache une feuille saine et enfonce sa base dans une terre à peine humide.", divide: "Sors-la du pot et divise la touffe : chaque part avec ses racines, dans son propre pot.", pups: "Détache les petites plantes à sa base, avec leurs racines, et mets-les en pot.", runners: "Pose une petite plante d'une de ses longues tiges sur la terre d'un petit pot. Quand elle a des racines, coupe-la.", wood: "Coupe un rameau de l'année de 15 à 30 cm et enfonce-le aux deux tiers dans la terre." },
+  clean: { title: "Nettoie les feuilles", how: "Avec un chiffon humide, dessus et dessous : la poussière leur prend la lumière." },
+  round: { title: "Regarde sous les feuilles", about: "On chasse mieux les insectes quand il y en a peu", found: "Trouvés", which: "Sur quelle plante ?", done: "Plantes vérifiées" },
+  growth: { title: "Comme elle a grandi", count: (n: number) => `${n} ${f(n, "photo", "photos")}`, play: "Regarde-la grandir", add: "Nouvelle photo", remove: "Retirer cette photo", ask: "Retirer cette photo ?", about: "Elle disparaît pour toujours, aussi de la sauvegarde." },
+  shopping: { title: "Quoi acheter", about: "Engrais et terre pour vos plantes", nothing: "Vous avez tout", soils: "Terre pour rempoter", have: "Je l'ai", got: "Vous avez déjà", over: "Il n'y en a plus", send: "Envoyer la liste" },
   errors: {
     offline: "Pas de réseau. Réessaie quand il revient.",
     other: "Quelque chose ne va pas. Réessaie dans un moment.",

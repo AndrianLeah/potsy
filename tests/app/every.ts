@@ -128,7 +128,7 @@ export function everyScreen(langs: readonly string[]): void {
     await house.person("Bartolomeo", { role: "young" }); await invite("Massimiliano")
     await tell(elena,
       add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "NW", sun: 4, rain: 1, position: 1 }, place), add("place", { name: "Orto", kind: "garden", position: 2 }), add("place", { name: "Soggiorno", kind: "room", faces: "SE", sun: 2, position: 3 }),
-      add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "bed" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small", ...(i === 0 && { species: "Goeppertia makoyana", type: "tropical" }) })))
+      add("plant", { name: "Pomodoro cuore di bue", type: "fruitveg", place, pot: "ground" }, plant), add("plant", { name: "Timo", place, pot: "small" }, other), add("plant", { name: "Pelargonio zonale rosa della zia Bartola", type: "tropical", place, pot: "small" }, odd), ...Array.from({ length: 7 }, (_, i) => add("plant", { name: `Pianta ${i + 1}`, pot: "small", ...(i === 0 && { species: "Goeppertia makoyana", type: "tropical" }) })))
     await tell(elena, ...[["watered", 4], ["moist", 6], ["watered", 30]].map(([kind, days]) => add("answer", { plant, kind, at: Date.now() - Number(days) * DAY })), add("answer", { plant: other, kind: "watered", at: Date.now() - 1000 }),
       ...Array.from({ length: 18 }, (_, i) => add("answer", { plant: odd, kind: "watered", at: Date.now() - (i < 9 ? 3 + i * 3 : 27 + (i - 8) * 11) * DAY })))
     expect((await elena.request.put("/api/water", { data: { hardness: 32 } })).ok()).toBe(true)
@@ -154,6 +154,7 @@ export function everyScreen(langs: readonly string[]): void {
       await open(`/plant/${odd}`, "plant unlike itself")
       await page.getByText(t.sooner, { exact: true }).waitFor()
       await tap(".soil .when button"); await sheet("why")
+      await page.getByText(t.sooner, { exact: true }).click(); await sheet("a larger pot")
       await open(`/plant/${other}`, "plant already watered")
       await open(`/plant/${plant}`, "plant")
       await alone(async () => { await tap(".answers button"); await page.locator(".said").waitFor(); await check(page, `${locale} still moist`); await tap(".answers button"); await page.locator(".said").waitFor({ state: "detached" }) })

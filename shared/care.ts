@@ -1,5 +1,6 @@
 // What a plant needs before it has taught us anything: from the plant itself, else from its genus, else from its type and from where it grows wild.
-import { COMMON, type Common, type Food, type Light, type Often } from "./common.ts"
+import { COMMON, type Common, type Food, type Light, type Often, type Species } from "./common.ts"
+import { dayNumber, isoDay } from "./day.ts"
 import type { Level } from "./predict.ts"
 import type { Plant } from "./types.ts"
 
@@ -30,6 +31,8 @@ export const BASE: Record<Type, Base> = {
 /** French degrees from which on the water leaves lime, and plants that mind it suffer. */
 export const LIMY = 15
 export interface Care {
+  /** The common plant that speaks for this one: itself, or the one of its genus. */
+  who?: Species
   /** Where the values come from; with the genus, its name. */
   level: Level
   genus?: string
@@ -68,10 +71,10 @@ const FOOD: Record<Type, [Food, Often]> = {
 }
 
 /** What a genus says of its other plants: the one that speaks for all, and whether any of them is toxic. */
-const GENERA = new Map<string, { all?: Common; toxic?: true }>()
+const GENERA = new Map<string, { all?: Common; who?: Species; toxic?: true }>()
 for (const [name, c] of Object.entries(COMMON) as [string, Common][]) {
   const genus = name.split(" ")[0]!, g = GENERA.get(genus) ?? {}
-  if (c.all || genus === name) g.all = c
+  if (c.all || genus === name) { g.all = c; g.who = name as Species }
   if (c.pets === "toxic") g.toxic = true
   GENERA.set(genus, g)
 }
@@ -96,7 +99,7 @@ export function careOf(plant: Pick<Plant, "type" | "species" | "wild">): Care {
   const shelter = own || climate === undefined ? usual : tender ? Math.max(usual, climate) : near && climate > 0 ? Math.max(usual, 0) : near ? Math.min(usual, climate) : climate
   const [food, often] = FOOD[type ?? "tropical"]
   return {
-    level: own ? "species" : near ? "genus" : type ? "type" : "family", ...(near && !own && { genus: genus! }), type,
+    level: own ? "species" : near ? "genus" : type ? "type" : "family", ...(near && { who: own ? (species as Species) : g!.who! }), ...(near && !own && { genus: genus! }), type,
     kind, days: kind === base.kind ? base.days : (base.days * WAIT[kind]) / WAIT[base.kind], from: base.from, shelter,
     light: near ? near.light : seen.light ?? (type ? LIGHT[type] : null), feed: near ? near.feed : (type && FEED[type]) ?? null, food: near?.food ?? food, often: near?.often ?? often,
     // what is toxic passes on to the whole genus, what is safe never does
@@ -108,4 +111,12 @@ export function careOf(plant: Pick<Plant, "type" | "species" | "wild">): Care {
 export const monthsAt = ([from, to]: readonly [number, number], lat: number | null): [number, number] => {
   const turn = (m: number) => (lat !== null && lat < 0 ? ((m + 5) % 12) + 1 : m)
   return [turn(from), turn(to)]
+}
+/** The day since which something can be done that is done in these months, or the day it will be: never before `from`. */
+export function season(months: readonly [number, number], lat: number | null, from: number, today: number): number {
+  const [a, b] = monthsAt(months, lat), open = Math.max(from, today), first = (year: number, month: number) => dayNumber(`${year}-${String(month).padStart(2, "0")}-01`)
+  for (let year = Number(isoDay(open).slice(0, 4)) - 1; ; year++) {
+    const over = b < a ? year + 1 : year
+    if ((b === 12 ? first(over + 1, 1) : first(over, b + 1)) > open) return Math.max(first(year, a), from)
+  }
 }

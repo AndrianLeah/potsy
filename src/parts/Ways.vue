@@ -19,6 +19,7 @@ import Fact from "./Fact.vue"
 import Link from "./Link.vue"
 import Row from "./Row.vue"
 import Sheet from "./Sheet.vue"
+import Term from "./Term.vue"
 
 const { plant } = defineProps<{ plant: Plant }>(), asked = ref<"water" | "feed">()
 const way = computed(() => waterWay(plant, home.value?.hardness ?? null))
@@ -61,7 +62,7 @@ function undo(): void { if (early.value) return; buzz(6); void change(...unfed(g
     <Link v-else-if="due" :aria-disabled="early || undefined" @click.stop="feed">{{ t.done }}</Link>
   </Row>
   <Sheet v-if="asked === 'water'" :title="t.watering.water" @close="asked = undefined">
-    <p v-for="[label, text] in water" :key="label"><b>{{ label }}</b>{{ text }}</p>
+    <Term v-for="[label, text] in water" :key="label" :title="label" :text="text" />
   </Sheet>
   <Sheet v-if="asked === 'feed'" :title="t.feed" @close="asked = undefined">
     <div v-if="facts.length" class="facts"><Fact v-for="[label, value] in facts" :key="label" :label="label" :value="value" /></div>
@@ -69,7 +70,3 @@ function undo(): void { if (early.value) return; buzz(6); void change(...unfed(g
     <Button v-if="facts.length && !given" second @click="feed">{{ t.feeding.today }}</Button>
   </Sheet>
 </template>
-
-<style scoped>
-p b { display: block; font: var(--strong); color: var(--ink); }
-</style>

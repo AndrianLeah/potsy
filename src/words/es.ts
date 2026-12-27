@@ -448,6 +448,21 @@ export default {
   isBetter: (name: string) => `¿Está mejor ${name}?`,
   better: "Está mejor",
   same: "Como antes",
+  // a pot that is too small
+  repot: { look: "Mira su maceta", about: "Es la buena época para ver si le basta", ask: "¿Le basta la maceta?", check: "Sácala con cuidado de la maceta. Si las raíces salen por los agujeros o dan vueltas, necesita una más grande.", how: "Afloja un poco las raíces, ponla en tierra nueva a la misma altura que antes y riégala bien.", size: "Maceta nueva, una talla más", fits: "Todavía cabe" },
+  mixes: { house: "Sustrato para plantas verdes", plain: "Sustrato universal", cactus: "Sustrato para cactus y suculentas", bark: "Corteza para orquídeas", acid: "Sustrato para acidófilas", bog: "Sustrato para plantas carnívoras" },
+  // where it is well
+  spots: { title: "Dónde estaría bien", best: "El mejor sitio", good: "Está bien", fair: "Puede valer", unknown: "No sé cuánta luz hay", warm: "solo con noches cálidas", here: "ahora está aquí", better: (place: string) => `El sitio adecuado: ${place}`, wants: (light: string) => `La luz adecuada: ${light}`, moved: "Cambiada de sitio", group: "Estarían mejor en otro sitio" },
+  // through the year
+  month: { title: "Este mes", nothing: "Todo hecho por este mes", repot: "Trasplante", prune: "Poda", photos: "Foto del mes", grow: "Plantas nuevas", take: "Hacer foto" },
+  year: { title: "A lo largo del año", pruned: "Podada hoy", cleaned: "Limpiadas hoy" },
+  cuts: { tips: "Corta las puntas: se hace más tupida.", trim: "Recórtala poco, nunca hasta la madera vieja.", back: "Acorta los tallos demasiado largos, justo encima de una hoja.", base: "Corta por la base los tallos secos.", spent: "Quita a menudo las flores marchitas: echa otras.", thin: "Quita las ramas secas, enfermas o que se cruzan.", spurs: "Acorta los tallos demasiado largos, pero deja los cabitos de las flores: vuelve a florecer ahí." },
+  gloves: "Ponte guantes: esta planta es tóxica.",
+  grows: { stem: "Corta una punta de 5 a 10 cm, quita las hojas de abajo y clávala en tierra húmeda.", leaf: "Quita una hoja sana y mete su base en tierra apenas húmeda.", divide: "Sácala de la maceta y divide la mata: cada parte con sus raíces, en su propia maceta.", pups: "Separa las plantitas de la base, con sus raíces, y ponlas en una maceta.", runners: "Apoya una plantita de uno de sus tallos largos en la tierra de una macetita. Cuando tenga raíces, córtala.", wood: "Corta una rama de este año de 15 a 30 cm y mete dos tercios en la tierra." },
+  clean: { title: "Limpia las hojas", how: "Con un paño húmedo, por los dos lados: el polvo les quita luz." },
+  round: { title: "Mira debajo de las hojas", about: "Los insectos se quitan mejor cuando son pocos", found: "Encontrados", which: "¿En qué planta?", done: "Plantas revisadas" },
+  growth: { title: "Cómo ha crecido", count: (n: number) => `${n} ${f(n, "foto", "fotos")}`, play: "Mírala crecer", add: "Foto nueva", remove: "Quitar esta foto", ask: "¿Quitar esta foto?", about: "Desaparece para siempre, también de la copia de seguridad." },
+  shopping: { title: "Qué comprar", about: "Abono y tierra para vuestras plantas", nothing: "Lo tenéis todo", soils: "Tierra para trasplantar", have: "Lo tengo", got: "Ya tenéis", over: "Se ha acabado", send: "Enviar la lista" },
   errors: {
     offline: "No hay conexión. Inténtalo cuando vuelva.",
     other: "Algo no va bien. Inténtalo dentro de un rato.",

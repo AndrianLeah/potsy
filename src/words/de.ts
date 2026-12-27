@@ -449,6 +449,21 @@ export default {
   isBetter: (name: string) => `Geht es ${name} besser?`,
   better: "Geht besser",
   same: "Wie vorher",
+  // a pot that is too small
+  repot: { look: "Sieh dir den Topf an", about: "Jetzt ist die richtige Zeit, um zu sehen, ob er reicht", ask: "Reicht ihr der Topf?", check: "Zieh sie vorsichtig aus dem Topf. Wachsen Wurzeln aus den Löchern oder im Kreis, braucht sie einen größeren.", how: "Lockere die Wurzeln etwas, setz sie so tief wie vorher in neue Erde und gieß sie gut.", size: "Neuer Topf, eine Nummer größer", fits: "Er reicht noch" },
+  mixes: { house: "Grünpflanzenerde", plain: "Universalerde", cactus: "Kakteenerde", bark: "Orchideenrinde", acid: "Rhododendronerde", bog: "Erde für fleischfressende Pflanzen" },
+  // where it is well
+  spots: { title: "Wo es ihr gut ginge", best: "Der beste Ort", good: "Passt gut", fair: "Geht auch", unknown: "Ich weiß nicht, wie hell es dort ist", warm: "nur bei warmen Nächten", here: "da steht sie jetzt", better: (place: string) => `Der richtige Ort: ${place}`, wants: (light: string) => `Das richtige Licht: ${light}`, moved: "Umgestellt", group: "Anderswo ginge es ihnen besser" },
+  // through the year
+  month: { title: "Diesen Monat", nothing: "Für diesen Monat ist alles erledigt", repot: "Umtopfen", prune: "Schneiden", photos: "Foto des Monats", grow: "Neue Pflanzen", take: "Aufnehmen" },
+  year: { title: "Durch das Jahr", pruned: "Heute geschnitten", cleaned: "Heute geputzt" },
+  cuts: { tips: "Schneide die Spitzen ab: Sie wächst dann buschiger.", trim: "Schneide sie nur leicht, nie bis ins alte Holz.", back: "Kürze zu lange Triebe knapp über einem Blatt.", base: "Schneide trockene Stängel am Boden ab.", spent: "Entferne oft die verblühten Blüten: Dann kommen neue.", thin: "Entferne Äste, die tot oder krank sind oder sich kreuzen.", spurs: "Kürze zu lange Triebe, aber lass die kurzen Blütenstiele stehen: Dort blüht sie wieder." },
+  gloves: "Trag Handschuhe: Diese Pflanze ist giftig.",
+  grows: { stem: "Schneide eine 5 bis 10 cm lange Spitze ab, entferne die unteren Blätter und steck sie in feuchte Erde.", leaf: "Nimm ein gesundes Blatt ab und steck es unten in kaum feuchte Erde.", divide: "Nimm sie aus dem Topf und teile den Ballen: jedes Stück mit eigenen Wurzeln in einen eigenen Topf.", pups: "Trenne die kleinen Pflanzen am Fuß mit ihren Wurzeln ab und topf sie ein.", runners: "Leg eine kleine Pflanze von einem langen Trieb auf die Erde eines Töpfchens. Hat sie Wurzeln, schneide sie ab.", wood: "Schneide einen diesjährigen Zweig von 15 bis 30 cm ab und steck ihn zu zwei Dritteln in die Erde." },
+  clean: { title: "Putz die Blätter", how: "Mit einem feuchten Tuch, oben und unten: Staub nimmt ihnen Licht." },
+  round: { title: "Sieh unter die Blätter", about: "Insekten wird man leichter los, solange es wenige sind", found: "Gefunden", which: "Auf welcher Pflanze?", done: "Pflanzen geprüft" },
+  growth: { title: "Wie sie gewachsen ist", count: (n: number) => `${n} ${f(n, "Foto", "Fotos")}`, play: "Sieh sie wachsen", add: "Neues Foto", remove: "Dieses Foto entfernen", ask: "Dieses Foto entfernen?", about: "Es ist dann für immer weg, auch aus dem Backup." },
+  shopping: { title: "Was ihr braucht", about: "Dünger und Erde für eure Pflanzen", nothing: "Ihr habt alles", soils: "Erde zum Umtopfen", have: "Habe ich", got: "Ihr habt schon", over: "Ist leer", send: "Liste senden" },
   errors: {
     offline: "Kein Netz. Versuch es, sobald das Netz wieder da ist.",
     other: "Etwas stimmt nicht. Versuch es gleich noch einmal.",

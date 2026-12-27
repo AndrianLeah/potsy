@@ -449,6 +449,21 @@ const it = {
   isBetter: (name: string) => `${name} sta meglio?`,
   better: "Sta meglio",
   same: "Come prima",
+  // a pot that is too small
+  repot: { look: "Guarda il vaso", about: "È la stagione giusta per vedere se le basta", ask: "Le basta il vaso?", check: "Sfilala piano dal vaso. Se le radici escono dai fori o girano in tondo, gliene serve uno più grande.", how: "Allarga un po' le radici, mettila in terra nuova alla stessa altezza di prima e bagnala bene.", size: "Vaso nuovo, una misura più grande", fits: "Ci sta ancora" },
+  mixes: { house: "Terriccio per piante verdi", plain: "Terriccio universale", cactus: "Terriccio per piante grasse", bark: "Corteccia per orchidee", acid: "Terriccio per acidofile", bog: "Terriccio per piante carnivore" },
+  // where it is well
+  spots: { title: "Dove starebbe bene", best: "Il posto migliore", good: "Va bene", fair: "Può andare", unknown: "Non so quanta luce c'è", warm: "solo con le notti calde", here: "adesso è qui", better: (place: string) => `Il posto giusto: ${place}`, wants: (light: string) => `Luce giusta: ${light}`, moved: "Spostata", group: "Starebbero meglio altrove" },
+  // through the year
+  month: { title: "Questo mese", nothing: "Per questo mese è tutto fatto", repot: "Rinvaso", prune: "Potatura", photos: "Foto del mese", grow: "Nuove piante", take: "Scatta" },
+  year: { title: "Durante l'anno", pruned: "Potata oggi", cleaned: "Pulite oggi" },
+  cuts: { tips: "Taglia via le punte: si infoltisce.", trim: "Accorciala poco, mai fino al legno vecchio.", back: "Accorcia i rami troppo lunghi, appena sopra una foglia.", base: "Taglia alla base gli steli secchi.", spent: "Togli spesso i fiori appassiti: ne fa altri.", thin: "Togli i rami secchi, malati o che si incrociano.", spurs: "Accorcia i rami troppo lunghi, ma lascia i gambetti dei fiori: rifioriscono lì." },
+  gloves: "Usa i guanti: è una pianta tossica.",
+  grows: { stem: "Taglia una punta lunga da 5 a 10 cm, togli le foglie in basso e infilala nella terra umida.", leaf: "Stacca una foglia sana e infila la base nella terra appena umida.", divide: "Toglila dal vaso e dividi il cespo: ogni parte con le sue radici, in un vaso suo.", pups: "Stacca le piantine nate alla base, con le loro radici, e mettile in un vaso.", runners: "Posa una piantina dei suoi steli sulla terra di un vasetto. Quando ha le radici, staccala.", wood: "Taglia un ramo dell'anno lungo da 15 a 30 cm e infilalo nella terra per due terzi." },
+  clean: { title: "Pulisci le foglie", how: "Con un panno umido, sopra e sotto: la polvere toglie luce." },
+  round: { title: "Guarda sotto le foglie", about: "Gli insetti si mandano via meglio quando sono pochi", found: "Trovati", which: "Su quale pianta?", done: "Piante controllate" },
+  growth: { title: "Com'è cresciuta", count: (n: number) => `${n} foto`, play: "Guardala crescere", add: "Nuova foto", remove: "Togli questa foto", ask: "Togliere questa foto?", about: "Sparisce per sempre, anche dal backup." },
+  shopping: { title: "Cosa comprare", about: "Concimi e terra per le vostre piante", nothing: "Avete già tutto", soils: "Terra per i rinvasi", have: "Ce l'ho", got: "Avete già", over: "È finito", send: "Manda la lista" },
   errors: {
     offline: "Non c'è rete. Riprova quando torna.",
     other: "Qualcosa non va. Riprova tra poco.",

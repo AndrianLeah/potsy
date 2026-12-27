@@ -3,6 +3,7 @@ import { baseOf, spotOf } from "./base.ts"
 import type { Kind } from "./care.ts"
 import { thirst } from "./crops.ts"
 import { caution, chance, type Belief, type Level, repot, speed, start, water, when } from "./predict.ts"
+import { potBefore, potThen } from "./repot.ts"
 import { type Sky, type Spot, type Wear, wear } from "./sky.ts"
 import { leans } from "./trouble.ts"
 import type { Answer, Place, Plant } from "./types.ts"
@@ -36,8 +37,8 @@ export interface Soil {
   past: number[]
 }
 
-/** Typical days to dry by the common base: those of a crop in the ground as old as it is at that moment. */
-export const baseThen = (plant: Plant, answers: readonly Answer[], place: Place | undefined, sky: Sky, at: number): number => baseOf(plant, place, thirst(plant, answers, place, sky)?.(at)).days
+/** Typical days to dry by the common base, in the pot it stood in at that moment: those of a crop in the ground, as old as it was. */
+export const baseThen = (plant: Plant, answers: readonly Answer[], place: Place | undefined, sky: Sky, at: number): number => baseOf({ ...plant, pot: potThen(plant, answers, at) }, place, thirst(plant, answers, place, sky)?.(at)).days
 
 /** `near`: what the other pots of the same place have taught. */
 export function replay(answers: readonly Answer[], plant: Plant, place: Place | undefined, sky: Sky, near = 0): Soil {
@@ -49,10 +50,13 @@ export function replay(answers: readonly Answer[], plant: Plant, place: Place | 
   for (let n = 0; from > 0 && n <= BACK; from--) if (all[from - 1]!.kind === "watered" || all[from - 1]!.kind === "all") n++
   let base = aged && answers.length ? baseOf(plant, place, aged(Math.max(...answers.map((a) => a.at)))).days : usually
   let belief = start(level, near), since: number | null = null, last: Wear | null = null, learnt = 0, past: number[] = [], sure = true
+  const moves = all.some((a) => potBefore(a))
   for (const a of all.slice(from)) {
-    // a crop drinks more as it grows
+    // a crop drinks more as it grows, and what a smaller pot taught was taught by the smaller one
     if (aged) base = baseOf(plant, place, aged(a.at)).days
-    if (a.kind === "repotted") { belief = repot(belief); past = []; continue }
+    else if (moves) base = baseOf({ ...plant, pot: potThen(plant, all, a.at) }, place).days
+    // the days spent half in one pot and half in the other teach nothing
+    if (a.kind === "repotted") { belief = repot(belief); past = []; if (potBefore(a)) sure = false; continue }
     const now: Wear = last ? wear(last, a.at, spot, sky) : { at: a.at, x: 0, lo: 0 }
     if (a.kind === "moist") { last = since === null ? { at: a.at, x: 0, lo: 0 } : { ...now, lo: now.x }; continue }
     const planned = a.note === PLANNED
