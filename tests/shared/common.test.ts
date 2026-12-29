@@ -3,7 +3,7 @@ import { gunzipSync } from "node:zlib"
 import { expect, test } from "vitest"
 import { degrees, join, step, trusted } from "../../catalogue/join.ts"
 import { BASE } from "../../shared/care.ts"
-import { COMMON, type Common } from "../../shared/common.ts"
+import { COMMON, type Common, FAMILIES, KINDRED } from "../../shared/common.ts"
 import { JOBS } from "../../shared/jobs.ts"
 import { LANGS } from "../../shared/langs.ts"
 import { parse, resolve } from "../../shared/species.ts"
@@ -17,7 +17,7 @@ const NAMES = import.meta.glob<{ default: Record<string, string> }>("../../src/n
 test("the common plants are plants of Kew's list, or whole genera of it", () => {
   // Kew calls these two otherwise, but nobody looks for them under those names
   const otherwise: Record<string, string> = { "Dracaena marginata": "Dracaena reflexa", "Raphanus sativus": "Raphanus raphanistrum" }
-  expect(all.length).toBeGreaterThan(190)
+  expect(all.length).toBeGreaterThan(260)
   for (const [name] of all) {
     if (!name.includes(" ")) { expect(genera.some((g) => g.name === name), name).toBe(true); continue }
     let is = resolve(genera, name)
@@ -51,12 +51,13 @@ test("every line names one source we trust, and the day it was read", () => {
 test("every value follows from its sources, and says so where they do not agree", () => {
   const written = new Map<string, string[]>()
   for (const [plant, value, says] of sources) { const key = `${plant} ${value}`; written.set(key, [...(written.get(key) ?? []), says]) }
-  for (const [name, c] of all) for (const k of ["kind", "light", "shelter", "feed", "food", "often", "pets", "lime", "salt", "fluor"] as const) {
+  // what holds for a family or a type is written like the rest
+  for (const [name, c] of [...all, ...Object.entries<Partial<Common>>({ ...FAMILIES, ...KINDRED })]) for (const k of ["kind", "light", "shelter", "feed", "food", "often", "pets", "lime", "salt", "fluor"] as const) {
     const says = written.get(`${name} ${k}`), is = says && join(k, says), at = `${name}, ${k}: ${c[k]}, from ${says?.join(" and ") ?? "nobody"}`
     expect(c.apart?.includes(k) ?? false, `${at}: do they agree?`).toBe(is?.apart ?? false)
     written.delete(`${name} ${k}`)
-    // that a plant bears something is written down, but the app has nothing to say of it
-    if (k === "lime" || k === "salt" || k === "fluor") { expect(c[k] ?? false, at).toBe(is?.is === "minds"); continue }
+    // that a plant bears something counts against what its family or its type says
+    if (k === "lime" || k === "salt" || k === "fluor") { expect(c[k], at).toBe(is ? is.is === "minds" : undefined); continue }
     expect(is !== undefined, at).toBe(c[k] !== undefined && c[k] !== null)
     if (is) expect(k === "shelter" ? degrees(is.is) : k === "often" ? step(is.is) : is.is, at).toBe(k === "shelter" || k === "often" ? c[k] : Array.isArray(c[k]) ? c[k].join("-") : String(c[k]))
   }

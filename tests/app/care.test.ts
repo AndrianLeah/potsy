@@ -10,7 +10,7 @@ const plant = (name: string, more: Partial<Plant> = {}) => add("plant", { name, 
 beforeAll(async () => {
   house = await openHouse(); elena = (await house.person("Elena")).page
   await tell(elena, plant("Monstera", { species: "Monstera deliciosa", type: "climber" }), plant("Lavanda", { species: "Lavandula angustifolia", type: "mediterranean" }),
-    plant("Cuore", { species: "Hoya kerrii", type: "climber", wild: "w" }), plant("Leccio", { species: "Quercus ilex", type: "tree", wild: "t246" }), plant("Zia Bartola", { type: "fern" }), plant("Pianta 1"), plant("Pianta 2"))
+    plant("Cuore", { species: "Hoya kerrii", type: "climber", wild: "w" }), plant("Leccio", { species: "Quercus ilex", type: "tree", wild: "t246" }), plant("Taro", { species: "Colocasia esculenta", type: "tropical" }), plant("Zia Bartola", { type: "fern" }), plant("Pianta 1"), plant("Pianta 2"))
   await tell(elena, add("answer", { plant: ids.Monstera, kind: "watered", at: Date.now() - 20 * 86_400_000 }))
   await look(elena)
 }, 60_000)
@@ -42,6 +42,24 @@ test("a rare plant says from which others it starts, and never that it is safe",
   await open(elena, "Leccio")
   await elena.getByText("Per Quercus ilex non ho valori sicuri. Parto da quelli del suo tipo: albero o da frutto.").waitFor()
   expect(await care(elena)).toMatchObject({ "Freddo": "Al riparo sotto -5 °C" })
+})
+
+test("whose word each value is, one tap away; of another plant of the family it says so", async () => {
+  await open(elena, "Monstera")
+  await button(elena, "Da dove vengono i dati").click()
+  const sheet = elena.getByRole("dialog", { name: "Da dove vengono i dati" })
+  await sheet.getByRole("link", { name: "RHS" }).first().waitFor()
+  const links = await sheet.getByRole("link").evaluateAll((list) => list.map((a) => [a.textContent, (a as HTMLAnchorElement).href]))
+  for (const [name, href] of links) expect(href, name!).toMatch(/^https:\/\//)
+  expect(links.find(([name]) => name === "NC State")![1]).toContain("plants.ces.ncsu.edu")
+  expect((await sheet.locator("a").first().boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await open(elena, "Taro")
+  await elena.getByText("Per Colocasia esculenta non ho valori sicuri. Parto da quelli della famiglia Araceae.").waitFor()
+  // without a network the page is whole, and only the sheet says that it cannot
+  await elena.context().route("**/species/**", (r) => r.abort())
+  await open(elena, "Zia Bartola"); await button(elena, "Da dove vengono i dati").click()
+  await sheet.getByRole("alert").waitFor()
+  await elena.context().unroute("**/species/**")
 })
 
 test("a plant that nobody told what it is asks for it, and a tap is enough", async () => {

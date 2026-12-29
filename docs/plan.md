@@ -81,7 +81,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 |---|---|
 | `home` (one row) | town, lat, lon, tz, hardness, frost_last, frost_late, frost_first (days of the year, 0 where it hardly ever freezes), away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths), looked (the day someone last looked for insects), have (what there is for the plants, `feed.green soil.cactus`) |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
-| `place` | name, kind, faces, sun, rain, soil, position, removed |
+| `place` | name, kind, faces, sun, winter, rain, soil, position, removed |
 | `plant` | name (the family's own), species (the scientific name; only a genus, "Hoya", or a family, "Asteraceae", where no more is known), wild (where it grows wild), type, place, pot, amount, photo, ask, still, ended (the moment a crop was over), removed (the moment it went to the bin; 1 with no name is gone for good) |
 | `answer` | plant, member, kind, at, note (what a trouble was taken for; of a new pot, the size before and after), undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |

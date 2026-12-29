@@ -31,15 +31,15 @@ A value worked out from another (lime from the soil's pH) is marked `ours:` with
 
 - [x] **1. No advice without a source.** "Tap water is fine" is gone. Where the water is known to be hard, every pot hears that lime stays in it and how to rinse it out.
 - [x] **2. The database.** `catalogue/sources.tsv` holds several sources for one value and the day each was read; `catalogue/join.ts` makes one value of them. The tests refuse a value with no source, two that disagree without saying so (`apart`), and any site that is not a university, public research, a botanic garden, the RHS or, for pets, a poison centre.
-- [ ] **3. Water, for the 200 common plants.** Lime, salts and fluoride, each on its own, and which water helps against each: a filter jug may not take out all three, to be looked up. First the plants whose own page contradicts us (spider plant, dracaenas), then the 86 of indoor kinds.
-- [ ] **4. A second source** for watering, light, cold and feeding of the common plants. Where it disagrees with the first, both stay.
-- [ ] **5. More plants.** First those of the home that have no values of their own, such as *Felicia amelloides*, then the most kept ones that two sources describe.
-- [ ] **6. The other 370,000.** Lime from EIVE for plants wild in Europe; cold, shade and lime from USDA PLANTS; temperatures from EcoCrop, if its terms allow. Shown as where the plant grows, not as care someone wrote.
-- [ ] **7. On the page of a plant:** where its advice comes from, one tap away, and "sources do not agree" where it is so.
+- [x] **3. Water, for the common plants.** Lime, salts and fluoride, each on its own, and which water helps against each: a filter jug takes out lime, hardly fluoride. 47 of 114 plants of indoor kinds have a word on it, of their own or of their genus; of the others the family or the type speaks, and where none does, only what holds for every pot is said.
+- [ ] **4. A second source.** Done for the light of 108 plants, the watering of 40, the cold of 24. Where it disagrees with the first both stay, and the careful one stands: twelve plants. Open: feeding, which has one source for each plant that has any, and the other plants.
+- [x] **5. More plants.** 65, so 265 in all: *Felicia amelloides* and the ones most kept that were missing. Their light, cold and pets are from NC State, 19 of them with a second voice from Florida. Watering is there only for the 13 whose page says how; the others take that of their family or type.
+- [ ] **6. The other 370,000.** Not built. Their genus, their family and their type speak for them, as today. EIVE says lime only of plants wild in Europe, which mostly grow in the ground; the archive of USDA PLANTS has 15 of our 200; the terms of EcoCrop are not confirmed.
+- [x] **7. On the page of a plant:** where its advice comes from, one tap away (`shared/basis.ts`, from `catalogue/brief.ts`), and "the sources do not agree" where it is so. What nobody wrote is called our own estimate.
 
-- [ ] **8. Light in a room, by plant.** Hours of direct sun are the wrong question in a room: nobody can tell them, and 0 made a bright room dark. A room keeps the side its window faces; each plant says whether it stands at the window, near it or further in.
-- [ ] **9. A little rain.** Between "it rains on it" and "it does not", a balcony where some rain is blown in.
-- [ ] **10. Sun by the season.** The hours of sun of a balcony are those of the summer; the other months follow from the side it faces and the latitude, and can be corrected.
+- [x] **8. Light in a room, by plant.** Hours of direct sun are the wrong question in a room: nobody can tell them, and 0 made a bright room dark. A room keeps the side its window faces; each plant says whether it stands at the window, near it or further in. Until it does, it counts as at the window.
+- [x] **9. A little rain.** Between "it rains on it" and "it does not", a balcony where some rain is blown in: three tenths of it count.
+- [x] **10. Sun by the season.** The hours of sun of a balcony are not asked any more: they are worked out from the side it faces and the latitude of the town, for every day of the year (`shared/sun.ts`). Who sees that a house or a tree stands in front corrects them, for summer and for winter.
 
 ## Review focus
 

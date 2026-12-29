@@ -115,7 +115,7 @@ test("where no species is sure, the genus or the family is said", async () => {
   await button(elena, "Famiglia Asteraceae").click()
   const sheet = elena.getByRole("dialog", { name: "Che pianta è?" })
   // the family first, then the plants of it that it may be
-  await expect.poll(() => sheet.locator("section button b").allTextContents()).toEqual(["Asteraceae", "Felicia amelloides", expect.any(String), expect.any(String)])
+  await expect.poll(() => sheet.locator("section button b").allTextContents()).toEqual(["Asteraceae", "Felicia", expect.any(String), expect.any(String)])
   await sheet.getByText("Famiglia Asteraceae, da fiore").waitFor()
   await button(elena, "Chiudi").click()
   await button(elena, "Togli Pianta 1").click()
@@ -278,17 +278,17 @@ test("a mistake made by hand is put right on the plant's page, by looking at its
   await expect.poll(() => which.textContent()).toBe("Solanum lycopersicum, famiglia Solanaceae")
   await which.click()
   const go = hold()
-  house.names.push({ "Felicia amelloides": 0.8 })
+  house.names.push({ "Aster amellus": 0.8 })
   await button(page, "Riconosci dalla foto").click()
   await sheet.locator(".photo.large .looking").waitFor(); go()
-  await sheet.getByRole("button", { name: /Felicia amelloides/ }).click()
-  await expect.poll(() => which.textContent()).toBe("Felicia amelloides, famiglia Asteraceae"); await sent(page)
+  await sheet.getByRole("button", { name: /Aster amellus/ }).click()
+  await expect.poll(() => which.textContent()).toBe("Aster amellus, famiglia Asteraceae"); await sent(page)
   // called as before: the name is the family's own
-  expect(await plant("Patata")).toMatchObject({ species: "Felicia amelloides", type: "flowers", photo })
-  await page.getByText("Per Felicia amelloides non ho valori sicuri. Parto da quelli del suo tipo: da fiore.").waitFor()
+  expect(await plant("Patata")).toMatchObject({ species: "Aster amellus", type: "flowers", photo })
+  await page.getByText("Per Aster amellus non ho valori sicuri. Parto da quelli del suo tipo: da fiore.").waitFor()
   // the family is there also without a network
   await page.evaluate(async () => { await navigator.serviceWorker.ready }); await context.setOffline(true); await page.reload()
-  await expect.poll(() => which.textContent()).toBe("Felicia amelloides, famiglia Asteraceae")
+  await expect.poll(() => which.textContent()).toBe("Aster amellus, famiglia Asteraceae")
   await context.close()
 }, 40_000)
 

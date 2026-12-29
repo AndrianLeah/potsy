@@ -14,7 +14,7 @@ import Row from "../parts/Row.vue"
 import { type Done, useDone } from "../store/done.ts"
 import { shot } from "../store/growth.ts"
 import { when } from "../store/home.ts"
-import { misplaced } from "../store/light.ts"
+import { called, misplaced } from "../store/light.ts"
 import { cleaned, due, monthName, names, pruned, unseen } from "../store/month.ts"
 import { toLook } from "../store/round.ts"
 import { useSend } from "../store/send.ts"
@@ -66,7 +66,7 @@ const { wrong, busy, send: keep } = useSend(async () => { const plant = of!, is 
           <Camera ref="camera" from="camera" @photos="files = $event; keep()" />
         </Group>
         <Group v-if="misplaced.length" class="cards" :style="{ '--n': lights.rows.length }" :title="t.spots.group" :action="lights.more" @action="lights.open">
-          <Row v-for="u in lights.rows" :key="u.plant.id" :title="u.plant.name" :detail="t.spots.better(u.better!.name)" :to="`/plant/${u.plant.id}`"><template #picture><Photo :id="u.plant.photo" /></template></Row>
+          <Row v-for="u in lights.rows" :key="u.plant.id" :title="u.plant.name" :detail="t.spots.better(called(u.better!))" :to="`/plant/${u.plant.id}`"><template #picture><Photo :id="u.plant.photo" /></template></Row>
         </Group>
         <Group v-if="due.grow.value.length" class="cards" :style="{ '--n': grow.rows.length }" :title="t.month.grow" :action="grow.more" @action="grow.open">
           <Row v-for="j in grow.rows" :key="j.plant.id" :title="j.plant.name" :detail="when.months(j.months!)" :to="`/plant/${j.plant.id}/year`"><template #picture><Photo :id="j.plant.photo" /></template></Row>

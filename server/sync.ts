@@ -1,6 +1,6 @@
 import { dayNumber, isoDay } from "../shared/day.ts"
 import { isSpecies, isWild } from "../shared/species.ts"
-import { ANSWERS, AT_ONCE, type Exchange, FACES, KINDS, POTS, SOILS, type Table, type Tables, TYPES } from "../shared/types.ts"
+import { ANSWERS, AT_ONCE, type Exchange, FACES, KINDS, POTS, NEARS, RAINS, SOILS, type Table, type Tables, TYPES } from "../shared/types.ts"
 import { type Handler, type Me, read, Refused, signedIn } from "./http.ts"
 
 type Check = (v: unknown) => boolean
@@ -22,8 +22,8 @@ const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string,
   home: { may: {}, edit: { away_from: day, away_to: day, looked: (v) => day(v) && (v === null || dayNumber(v as string) <= Math.floor(Date.now() / 86_400_000) + 1), have: orNone((v) => typeof v === "string" && /^[a-z]{1,8}\.[a-z]{1,8}( [a-z]{1,8}\.[a-z]{1,8}){0,39}$/.test(v)) } },
   // people come in by invitation, and each decides on their own reminders
   member: { may: {}, edit: { remind: flag, remind_at: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[03]0$/.test(v), cold: flag } },
-  place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: flag, soil: orNone(oneOf(SOILS)) }, { removed: flag }),
-  plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), species: orNone(isSpecies), wild: orNone(isWild), place: orNone(isId), photo: orNone(isId), amount: orNone((v) => text(v, 20)) }, { ask: days, still: days, ended: moment, removed: (v) => Number.isSafeInteger(v) && (v as number) >= 0 }),
+  place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), winter: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: (v) => RAINS.includes(v as 0), soil: orNone(oneOf(SOILS)) }, { removed: flag }),
+  plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), species: orNone(isSpecies), wild: orNone(isWild), place: orNone(isId), near: orNone(oneOf(NEARS)), photo: orNone(isId), amount: orNone((v) => text(v, 20)) }, { ask: days, still: days, ended: moment, removed: (v) => Number.isSafeInteger(v) && (v as number) >= 0 }),
   answer: { must: { plant: isId, kind: oneOf(ANSWERS), at: (v) => Number.isSafeInteger(v) && (v as number) > 0 }, may: { note: orNone((v) => typeof v === "string" && /^[a-z]{1,12}(\.[a-z]{1,12}){0,3}$/.test(v)) }, edit: { undone: flag } },
 }
 function table(must: Record<string, Check>, may: Record<string, Check>, later: Record<string, Check>) { return { must, may, edit: { ...must, ...may, ...later } } }
@@ -82,7 +82,7 @@ const COUNT = "UPDATE counter SET rev = rev + 1"
 /** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
 const COLUMNS: Record<Table, string> = {
   home: "town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have, newest", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
-  place: "name, kind, faces, sun, rain, soil, position, removed", plant: "name, type, species, wild, place, pot, photo, ask, still, amount, ended, removed", answer: "plant, member, kind, at, undone, note",
+  place: "name, kind, faces, sun, winter, rain, soil, position, removed", plant: "name, type, species, wild, place, near, pot, photo, ask, still, amount, ended, removed", answer: "plant, member, kind, at, undone, note",
 }
 const NAMES = Object.keys(COLUMNS) as Table[]
 

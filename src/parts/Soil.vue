@@ -22,8 +22,8 @@ const now = computed(() => look.due <= today.value)
 const sentence = computed(() => (!look.soil.last ? t.neverWatered : !now.value ? t.checkOn(...when.on(look.due, today.value)) : look.chance >= LIKELY ? t.likelyToday : t.maybeToday))
 /** The plants those days are counted for: this one, or the closest there are. */
 const usual = computed(() => {
-  const { level, genus } = careOf(look.plant), { species, type, pot } = look.plant
-  return t.pair(genus ?? (level === "species" ? nameOf(species!) : type ? t.types[type][0]! : t.noType), t.potIs[pot])
+  const { level, genus, family } = careOf(look.plant), { species, type, pot } = look.plant
+  return t.pair(genus ?? family ?? (level === "species" ? nameOf(species!) : type ? t.types[type][0]! : t.noType), t.potIs[pot])
 })
 /** Weekday above, number below. "Today" where the word is short enough for its narrow place; where it is not, the weekday in bold. */
 const name = (day: number): [string, string] => { const word = when.on(day, today.value)[0], [weekday, number] = when.short(day); return [first(day === today.value && word.length < 7 ? word : weekday), number] }

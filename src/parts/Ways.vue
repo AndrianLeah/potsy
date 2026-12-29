@@ -24,8 +24,8 @@ import Term from "./Term.vue"
 const { plant } = defineProps<{ plant: Plant }>(), asked = ref<"water" | "feed">()
 const way = computed(() => waterWay(plant, home.value?.hardness ?? null))
 const water = computed(() => {
-  const { when, how, which, much } = way.value, cool = (how === "pot" || how === "succulent") && outside(placeOf(plant))
-  return [[t.watering.when, t.waterWhen[when]], [t.watering.how, said(t.waterHow[how], ...(much ? [t.waterMuch] : []), ...(cool ? [t.waterCool] : []))], ...(which ? [[t.watering.which, t.waterWhich[which]] as const] : [])] as const
+  const { when, how, which, much, fluor } = way.value, cool = (how === "pot" || how === "succulent") && outside(placeOf(plant))
+  return [[t.watering.when, t.waterWhen[when]], [t.watering.how, said(t.waterHow[how], ...(much ? [t.waterMuch] : []), ...(cool ? [t.waterCool] : []))], ...(which || fluor ? [[t.watering.which, said(...(which ? [t.waterWhich[which]] : []), ...(fluor && which !== "rain" ? [t.waterFluor] : []))] as const] : [])] as const
 })
 
 const feeding = computed(() => feedingOf(plant)), next = computed(() => feedOn(plant)), due = computed(() => next.value === today.value)

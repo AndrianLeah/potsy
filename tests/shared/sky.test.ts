@@ -54,6 +54,14 @@ test("days add up, with their parts, and rain wets only what it reaches", () => 
   expect(wear(from, end("2027-04-14"), { ...open, ground: true }, s)).toMatchObject({ x: 0, lo: 0 })
   // rain does not come into a room, whatever its switch says
   expect(wear(from, end("2027-04-15"), place({ kind: "room", rain: 1 }), s).x).toBeGreaterThan(5)
+  // a balcony where only a little is blown in: a third of it, and a shower does nothing
+  expect(wear(from, end("2027-04-13"), place({ rain: 2 }), s).x).toBeCloseTo(4)
+  expect(wear(from, end("2027-04-14"), place({ rain: 2 }), s).x).toBeCloseTo(5 * (1 - 4.5 / 12))
+  // the sun of winter is shorter there, and the same day dries less
+  const side = place({ faces: "E" }), over = (day: string) => { const w = sky(days(day, 1), HOME); return wear({ at: w.clock.start(d(day)), x: 0, lo: 0 }, w.clock.start(d(day) + 1), side, w).x }
+  expect(over("2027-06-21")).toBeCloseTo(1)
+  expect(over("2027-12-21")).toBeLessThan(0.9)
+  expect(over("2027-12-21")).toBeGreaterThan(0.7)
   // backwards or nowhere: nothing happens
   expect(wear(from, from.at - 1000, dry, s).x).toBe(0)
 })

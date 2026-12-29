@@ -14,7 +14,7 @@ beforeAll(async () => {
 afterAll(async () => { await house?.close() })
 
 const field = (p: Page) => p.getByRole("textbox", { name: "Durezza" }), unit = (p: Page, name: string) => p.getByRole("radio", { name, exact: true })
-const minds = (p: Page) => p.locator(".row").filter({ hasText: "Meglio acqua piovana o filtrata" }).locator("b").allTextContents()
+const minds = (p: Page) => p.locator(".row").filter({ hasText: "Meglio acqua piovana" }).locator("b").allTextContents()
 const known = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { home: Home[] } }).rows.home[0]!.hardness
 
 test("hard water: it says so, and which plants of the home mind it", async () => {
@@ -24,6 +24,8 @@ test("hard water: it says so, and which plants of the home mind it", async () =>
   await field(elena).fill("32"); await button(elena, "Salva").click()
   await elena.getByText("È acqua dura. Il numero è sul sito dell'acquedotto o in bolletta.").waitFor()
   expect(await minds(elena)).toEqual(["Calatea", "Orchidea"])
+  // of the fluoride one of them minds a filter jug takes out little
+  await elena.locator(".row").filter({ hasText: "Calatea" }).getByText("Meglio acqua piovana o distillata").waitFor()
   expect(await known()).toBe(32)
   // the other phone knows, and a young person cannot change it
   const { page } = await house.person("Paolo", { role: "young" })

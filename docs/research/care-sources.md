@@ -72,8 +72,25 @@ Nobody we trust says that hard water harms it, nor that it does not. What can be
 - Trouble begins above 150 mg/L of alkalinity ([Penn State](https://extension.psu.edu/interpreting-irrigation-water-tests)). That is our `LIMY`, 15 French degrees.
 - Hard water leaves salts that harm the plant: rinse every 4 to 6 months with three times the volume of the pot ([Maryland](https://extension.umd.edu/resource/mineral-and-fertilizer-salt-deposits-indoor-plants)).
 
+## What was joined
+
+Of the 265 common plants, on 2026-12-29: 1,835 lines from 586 pages.
+
+| | With a source | With two or more | That do not agree |
+|---|---|---|---|
+| Light | 265 | 108 | 3 |
+| Cold | 257 | 24 | 4 |
+| Watering | 213 | 40 | 6 |
+| Cats and dogs | 178 | 1 | 0 |
+| Feeding, the months | 155 | 0 | 0 |
+| Lime, salts or fluoride | 47 of the 114 of indoor kinds | | 0 |
+
+- Missouri Botanical Garden is a source we would trust, but its `robots.txt` keeps programs out of the Plant Finder: nothing of it was used.
+- The first pages of Florida on foliage plants are read from the Internet Archive: the station that wrote them has closed its site.
+- Filter jugs take out much of the calcium and hardly any fluoride: [a study of 2024](https://pubmed.ncbi.nlm.nih.gov/39505386/).
+
 ## Not confirmed
 
 - That a soil's pH says how a plant bears hard water in a pot: lime in the water does make the pot less sour (Penn State), but the step to one plant is ours, and each value that rests on it must say so.
 - The terms of EcoCrop. How many plants NC State has in all.
-- Fluoride in Italian tap water: not looked up.
+- Fluoride: Italy adds none to its tap water ([ISS](https://www.epicentro.iss.it/cavo_orale/nota)); but many of its springs hold some by nature, those of volcanic ground a lot.

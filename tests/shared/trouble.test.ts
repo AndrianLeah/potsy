@@ -69,6 +69,9 @@ test("the signs come from the answers, the weather, the place and the water", ()
   expect(signs([], plant(), place(), cold).cold).toBeUndefined()
   expect(signs([], plant({ species: "Goeppertia makoyana", type: "tropical" })).lime).toBe(true)
   expect(signs([], plant({ species: "Epipremnum aureum" })).lime).toBe(false)
+  // of the fluoride little lime says nothing
+  const soft = (species: string) => signsOf(plant({ species }), place(), [], replay([], plant({ species }), place(), weather()), weather(), { hardness: 8 }, NOON).lime
+  expect([soft("Monstera deliciosa"), soft("Dracaena marginata")]).toEqual([false, undefined])
   expect(signs([], plant(), place(), weather(() => ({ radiation: 4, tmax: 7 }))).winter).toBe(true)
 })
 

@@ -1,5 +1,6 @@
 // Which plant it is. The common ones are in the app, with their names in this phone's language; almost every other is in files fetched while searching.
 import { reactive } from "vue"
+import { inLines } from "../../shared/basis.ts"
 import { COMMON, type Species } from "../../shared/common.ts"
 import { familyIn, type Found, type Genus, isSpecies, parse, plain, rankOf, resolve, starting, twoOf, typeOf, whole } from "../../shared/species.ts"
 import { among, enough, exactly as exact, fold, inNames, type Match, type Names } from "../search.ts"
@@ -58,6 +59,9 @@ async function lead(is: Found | string | undefined, turns = 3): Promise<Found | 
   const words = twoOf(is)
   return words && turns ? lead(resolve(await parts(words[0]), is), turns - 1) : undefined
 }
+
+/** Which pages speak of each value of a plant, a family or a type. */
+export const sources = (): Promise<Map<string, string[]>> => once("sources", inLines)
 
 /** The families, by their name in small letters. */
 const families = (): Promise<Map<string, Match>> => once("families", (text) => new Map(text.split("\n").map((line) => { const [name = "", letter = "-"] = line.split("\t"); return [plain(name), { species: name, type: typeOf(letter), wild: "", name }] })))

@@ -28,9 +28,11 @@ Ours:
 | Window to the north | Little: 25 to 100 foot-candles | [Maryland](https://extension.umd.edu/resource/lighting-indoor-plants), [Florida](https://gardeningsolutions.ifas.ufl.edu/plants/houseplants/light-for-houseplants/) |
 | To the east or the west | Medium to bright: 100 to 500 | Maryland, [Illinois](https://extension.illinois.edu/houseplants/lighting) |
 | To the south | Bright, 500 to 1000; close to it 4 to 6 hours of sun | Maryland |
+| Near the window, not at it | One step less, within 3 metres of it | ours, after [Illinois](https://extension.illinois.edu/houseplants/lighting), whose bands fall with the distance |
+| Further into the room | Little behind a south window, too dark for any plant behind the others | the same |
 | Outside | Full sun from 6 hours, part shade from 3, less is shade | the measure that places already use |
 
-Ours: the verdict for each pair of plant and place (`FIT` in `shared/light.ts`); a window to the south-east or the south-west counts as one to the south; hours written for a room weigh more than its side. In the southern half of the world north and south change places. Plants that live outside are never sent into a room, unless they stand in one. The others may go outside from May to September, when no night of the week ahead is colder than they bear; what stands in a room goes out only then, however hardy it is.
+Ours: the verdict for each pair of plant and place (`FIT` in `shared/light.ts`); a window to the south-east or the south-west counts as one to the south; hours once written for a room count only where its side is not known. The hours of a balcony are worked out from its side and the latitude, by the height and the direction of the sun every ten minutes; under 10° above the horizon, or along the wall, it does not count (`shared/sun.ts`). In the southern half of the world north and south change places. Plants that live outside are never sent into a room, unless they stand in one. The others may go outside from May to September, when no night of the week ahead is colder than they bear; what stands in a room goes out only then, however hardy it is.
 
 From indoors to the sun, a little more each day for two weeks: [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/moving-indoor-plants-outside-summer) says 10 to 14 days, the [RHS](https://www.rhs.org.uk/plants/types/houseplants/moving-houseplants-outdoors) that even cacti can burn.
 

@@ -38,23 +38,23 @@ export interface Soil {
 }
 
 /** Typical days to dry by the common base, in the pot it stood in at that moment: those of a crop in the ground, as old as it was. */
-export const baseThen = (plant: Plant, answers: readonly Answer[], place: Place | undefined, sky: Sky, at: number): number => baseOf({ ...plant, pot: potThen(plant, answers, at) }, place, thirst(plant, answers, place, sky)?.(at)).days
+export const baseThen = (plant: Plant, answers: readonly Answer[], place: Place | undefined, sky: Sky, at: number): number => baseOf({ ...plant, pot: potThen(plant, answers, at) }, place, sky.lat, thirst(plant, answers, place, sky)?.(at)).days
 
 /** `near`: what the other pots of the same place have taught. */
 export function replay(answers: readonly Answer[], plant: Plant, place: Place | undefined, sky: Sky, near = 0): Soil {
-  const { days: usually, kind: usual, level } = baseOf(plant, place), spot = spotOf(plant, place), aged = thirst(plant, answers, place, sky)
+  const { days: usually, kind: usual, level } = baseOf(plant, place, sky.lat), spot = spotOf(plant, place), aged = thirst(plant, answers, place, sky)
   // a pot that got too much water waits as those that want to dry out do, one that got too little as the thirsty ones
   const kind = WAITS[Math.max(0, Math.min(2, WAITS.indexOf(usual) + leans(answers)))]!
   const all = answers.filter((a) => !a.undone && (a.kind === "watered" || a.kind === "all" || a.kind === "moist" || a.kind === "repotted")).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
   let from = all.length
   for (let n = 0; from > 0 && n <= BACK; from--) if (all[from - 1]!.kind === "watered" || all[from - 1]!.kind === "all") n++
-  let base = aged && answers.length ? baseOf(plant, place, aged(Math.max(...answers.map((a) => a.at)))).days : usually
+  let base = aged && answers.length ? baseOf(plant, place, sky.lat, aged(Math.max(...answers.map((a) => a.at)))).days : usually
   let belief = start(level, near), since: number | null = null, last: Wear | null = null, learnt = 0, past: number[] = [], sure = true
   const moves = all.some((a) => potBefore(a))
   for (const a of all.slice(from)) {
     // a crop drinks more as it grows, and what a smaller pot taught was taught by the smaller one
-    if (aged) base = baseOf(plant, place, aged(a.at)).days
-    else if (moves) base = baseOf({ ...plant, pot: potThen(plant, all, a.at) }, place).days
+    if (aged) base = baseOf(plant, place, sky.lat, aged(a.at)).days
+    else if (moves) base = baseOf({ ...plant, pot: potThen(plant, all, a.at) }, place, sky.lat).days
     // the days spent half in one pot and half in the other teach nothing
     if (a.kind === "repotted") { belief = repot(belief); past = []; if (potBefore(a)) sure = false; continue }
     const now: Wear = last ? wear(last, a.at, spot, sky) : { at: a.at, x: 0, lo: 0 }

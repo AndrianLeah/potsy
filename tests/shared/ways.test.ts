@@ -10,7 +10,8 @@ const plant = (p: Partial<Plant> = {}): Plant => ({ id: "a", rev: 1, name: "Pian
 const how = (p: Partial<Plant>, hardness: number | null = null) => waterWay(plant(p), hardness)
 
 test("each plant is watered its own way", () => {
-  expect(how({ species: "Monstera deliciosa", type: "climber" })).toEqual({ when: "normal", how: "pot" })
+  expect(how({ species: "Epipremnum aureum", type: "climber" })).toEqual({ when: "dry", how: "pot" })
+  expect(how({ species: "Monstera deliciosa", type: "climber" })).toEqual({ when: "normal", how: "pot", which: "lime" })
   expect(how({ species: "Nephrolepis exaltata", type: "fern" })).toMatchObject({ when: "thirsty", how: "pot" })
   expect(how({ species: "Echeveria elegans", type: "succulent" })).toMatchObject({ when: "dry", how: "succulent" })
   // also the ones the app has no values for
@@ -56,8 +57,15 @@ test("which water: what the tap of this home leaves in a pot, and never that it 
   const fern = { species: "Asplenium nidus", type: "fern" } as const
   expect(careOf(plant(fern)).lime).toBe(true)
   expect([null, 8, 15, 26].map((f) => how(fern, f).which)).toEqual(["lime", "soft", "soft", "hard"])
-  // sources do not agree on the bird of paradise and hard water, and of most others none says a word: what is known of every pot is said
-  for (const of of [{ species: "Strelitzia reginae", type: "tropical" }, { species: "Monstera deliciosa", type: "climber" }, { species: "Felicia amelloides", type: "flowers" }, {}] as const) expect([null, 8, 15, 16, 32].map((f) => how(of, f).which)).toEqual([undefined, "soft", "soft", "rinse", "rinse"])
+  // of most others nobody says a word: what is known of every pot is said
+  for (const of of [{ species: "Felicia amelloides", type: "flowers" }, {}] as const) expect([null, 8, 15, 16, 32].map((f) => how(of, f).which)).toEqual([undefined, "soft", "soft", "rinse", "rinse"])
+  // what minds the salts is rinsed also where nobody knows how hard the water is
+  for (const of of [{ species: "Strelitzia reginae", type: "tropical" }, { species: "Echeveria elegans", type: "succulent" }] as const) expect([null, 8, 15, 16, 32].map((f) => how(of, f).which), of.species).toEqual(["salt", "soft", "soft", "salt", "salt"])
+  // that there is little lime says nothing of the fluoride
+  expect([null, 8, 32].map((f) => how({ species: "Dracaena marginata", type: "palm" }, f))).toMatchObject([{ which: "salt", fluor: true }, { fluor: true }, { which: "salt", fluor: true }])
+  expect(how({ species: "Dracaena marginata", type: "palm" }, 8).which).toBeUndefined()
+  expect(how({ species: "Dracaena marginata", type: "palm", pot: "ground" }, 32)).not.toHaveProperty("fluor")
+  expect(how({ species: "Echeveria elegans", type: "succulent", pot: "bed" }, 32).which).toBeUndefined()
   // in the ground nothing stays in a pot
   for (const pot of ["ground", "bed"] as const) expect([null, 8, 32].map((f) => how({ species: "Solanum lycopersicum", type: "fruitveg", pot }, f).which)).toEqual([undefined, "soft", undefined])
   // orchids and the cups of bromeliads mind it, also those of which nobody wrote

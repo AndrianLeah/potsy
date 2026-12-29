@@ -41,7 +41,7 @@ const { wrong, busy, send } = useSend(async () => {
   text.value = shown.value
 })
 const about = computed(() => (known.value === null ? "" : t.waterIs[known.value >= HARD ? "hard" : known.value > LIMY ? "medium" : "soft"]))
-const minds = computed(() => (known.value !== null && known.value > LIMY ? plants.value.filter((p) => careOf(p).lime) : []))
+const minds = computed(() => (known.value !== null && known.value > LIMY ? plants.value.flatMap((plant) => { const { lime, fluor } = careOf(plant); return lime || fluor ? [{ plant, detail: fluor ? t.distilledBetter : t.rainBetter }] : [] }) : []))
 </script>
 
 <template>
@@ -53,7 +53,7 @@ const minds = computed(() => (known.value !== null && known.value > LIMY ? plant
     </form>
     <div v-else class="facts"><Fact :label="t.hardness" :value="`${shown} ${units.find(([u]) => u === unit)![1]}`" /></div>
     <p>{{ about ? said(about, t.waterWhere) : t.waterWhere }}</p>
-    <PlantRow v-for="p in minds" :key="p.id" :plant="p" :detail="t.rainBetter" />
+    <PlantRow v-for="m in minds" :key="m.plant.id" :plant="m.plant" :detail="m.detail" />
   </Group>
 </template>
 

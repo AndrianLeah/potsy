@@ -29,7 +29,7 @@ test("from the home page to the month: each job with the plants it is for", asyn
   await elena.locator(".lead", { hasText: "Aprile" }).waitFor()
   expect(await titles("Potatura")).toEqual(["Monstera | Accorcia i rami troppo lunghi, appena sopra una foglia o una gemma", "Salvia | Accorciala poco, mai fino al legno vecchio"])
   expect(await titles("Pulisci le foglie")).toEqual(["Calatea, Ficus e Monstera | Con un panno umido, sopra e sotto: la polvere toglie luce"])
-  expect(await titles("Starebbero meglio altrove")).toEqual(["Calatea | Il posto giusto: Cucina"])
+  expect(await titles("Starebbero meglio altrove")).toEqual(["Calatea | Il posto giusto: Cucina, alla finestra"])
   expect(await group("Rinvaso").count()).toBe(0)
 })
 

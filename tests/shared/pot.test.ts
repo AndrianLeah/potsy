@@ -23,7 +23,7 @@ test("every type has a base, each with a doubt, and an unknown one the widest", 
     expect(b.days).toBeLessThan(90)
     expect(b.level).toBe("type")
   }
-  expect(baseOf(plant({ type: null }), undefined)).toMatchObject({ level: "family", kind: "normal" })
+  expect(baseOf(plant({ type: null }), undefined)).toMatchObject({ level: "none", kind: "normal" })
   const days = (p: Partial<Plant>, where = balcony) => baseOf(plant(p), where).days
   expect(days({ pot: "small" })).toBeLessThan(days({ pot: "large" }))
   expect(days({}, { ...balcony, sun: 0 })).toBeGreaterThan(days({}, { ...balcony, sun: 8 }))

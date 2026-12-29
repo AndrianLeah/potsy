@@ -4,8 +4,9 @@ import { gunzipSync } from "node:zlib"
 import { expect, test } from "vitest"
 import { baseOf } from "../../shared/base.ts"
 import { BASE, careOf, monthsAt } from "../../shared/care.ts"
-import { COMMON, type Common } from "../../shared/common.ts"
+import { COMMON, type Common, FAMILIES } from "../../shared/common.ts"
 import { dayNumber, isoDay } from "../../shared/day.ts"
+import { kinOf } from "../../shared/kin.ts"
 import { cold, sky } from "../../shared/sky.ts"
 import { isSpecies, isWild, parse, starting } from "../../shared/species.ts"
 import { type Place, type Plant, TYPES } from "../../shared/types.ts"
@@ -26,6 +27,44 @@ test("a plant of a genus we know starts from it, and says so", () => {
   // a whole genus written as such: every rose is a rose
   expect(careOf(plant({ species: "Rosa canina", type: "shrub", wild: "t465" }))).toMatchObject({ level: "genus", genus: "Rosa" })
   expect(careOf(plant({ species: "Phalaenopsis", type: "orchid" }))).toMatchObject({ level: "species" })
+})
+
+test("where nobody wrote of a plant nor of its genus, what holds for its family comes before its type", () => {
+  const of = (species: string, type: Plant["type"], wild = "w") => careOf(plant({ species, type, wild }))
+  expect(of("Homalomena rubescens", "tropical")).toMatchObject({ level: "family", family: "Araceae", light: "bright", shelter: 15, pets: "toxic", salt: true })
+  expect(of("Ctenanthe oppenheimiana", "tropical")).toMatchObject({ level: "family", family: "Marantaceae", kind: "thirsty", fluor: true })
+  expect(of("Vriesea splendens", "tropical")).toMatchObject({ level: "family", family: "Bromeliaceae", lime: true })
+  expect(of("Gaultheria procumbens", "shrub", "t")).toMatchObject({ level: "family", family: "Ericaceae", lime: true, food: "acid" })
+  expect(of("Gaultheria procumbens", "shrub", "t").shelter).toBeLessThan(0)
+  // only the whole family is known, as when a photo cannot tell more
+  expect(careOf(plant({ species: "Araceae", type: "tropical" }))).toMatchObject({ level: "family", family: "Araceae", pets: "toxic" })
+  // the genus comes first
+  expect(of("Philodendron gloriosum", "climber")).toMatchObject({ level: "genus", genus: "Philodendron" })
+  // the strawberry tree is a cousin of the heathers that lives on limestone
+  expect(of("Arbutus unedo", "tree", "s")).toMatchObject({ level: "type", lime: false })
+  // a plant with values of its own takes from its family the ones that nobody wrote of it
+  expect(of("Pieris japonica", "shrub", "t")).toMatchObject({ level: "species", food: "acid", lime: true })
+  // plants of another type live otherwise, but what is toxic in the whole family is so in them too
+  expect(of("Arisaema triphyllum", "flowers", "t")).toMatchObject({ level: "type", pets: "toxic" })
+})
+
+test("the families the app carries are those of Kew's list, with all their genera", () => {
+  const kew = new Map<string, string>()
+  for (const line of gunzipSync(readFileSync("catalogue/species.txt.gz")).toString().split("\n")) { const c = line.split("\t"); if (c[4]) kew.set(c[0]!, c[4]) }
+  const alone = ["Arbutus"]
+  for (const [genus, family] of kew) expect(kinOf(genus), genus).toBe(family in FAMILIES && !alone.includes(genus) ? family : undefined)
+})
+
+test("what is said of water comes from the plant, else its genus, its family, its type; that it bears something counts too", () => {
+  const of = (species: string | null, type: Plant["type"] = null) => careOf(plant({ species, type }))
+  // cacti and succulents mind the salts, the prickly pear and the ice plant do not
+  expect([of("Echeveria elegans").salt, of(null, "succulent").salt, of("Opuntia ficus-indica").salt, of("Delosperma cooperi").salt]).toEqual([true, true, false, false])
+  expect(of("Vanda coerulea", "orchid").lime).toBe(true)
+  // the whole family minds them, the pothos bears more than the others
+  expect([of("Zamioculcas zamiifolia").salt, of("Epipremnum aureum").salt]).toEqual([true, false])
+  // prayer plants mind the fluoride of tap water and not its lime
+  expect(of("Goeppertia makoyana")).toMatchObject({ lime: false, fluor: true })
+  expect(of("Pilea peperomioides").lime).toBe(false)
 })
 
 test("a genus passes on what is toxic, never what is safe", () => {
@@ -85,12 +124,12 @@ test("without a species everything is as its type says, and without a type a mid
     const lights = (Object.values(COMMON) as Common[]).filter((x) => x.type === type).map((x) => x.light), count = (l: unknown) => lights.filter((x) => x === l).length
     expect(count(c.light), `${type}: ${c.light}`).toBe(Math.max(...lights.map(count)))
     const feeds = (Object.values(COMMON) as Common[]).filter((x) => x.type === type).map((x) => JSON.stringify(x.feed)), told = feeds.filter((f) => f !== "null"), often = (f: string) => told.filter((x) => x === f).length
-    const best = Math.max(...told.map(often)), agreed = best * 3 >= feeds.length ? best : 0
+    const best = Math.max(...told.map(often)), agreed = best > 1 && best * 3 > told.length ? best : 0
     expect(c.feed ? often(JSON.stringify(c.feed)) : 0, `${type}: ${JSON.stringify(c.feed)}`).toBe(agreed)
   }
-  expect(careOf(plant())).toMatchObject({ level: "family", kind: "normal", light: null, feed: null, pets: null })
+  expect(careOf(plant())).toMatchObject({ level: "none", kind: "normal", light: null, feed: null, pets: null })
   // even then, where it grows says something
-  expect(careOf(plant({ species: "Nymphaea alba", wild: "t975" }))).toMatchObject({ level: "family", kind: "thirsty" })
+  expect(careOf(plant({ species: "Nymphaea alba", wild: "t975" }))).toMatchObject({ level: "none", kind: "thirsty" })
 })
 
 test("the prediction and the warning of frost use the plant's own values", () => {

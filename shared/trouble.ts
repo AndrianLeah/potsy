@@ -5,6 +5,7 @@ import { DAY } from "./day.ts"
 import { asksOf, PLANNED, type Soil } from "./pot.ts"
 import { sooner } from "./predict.ts"
 import { type Sky, wear } from "./sky.ts"
+import { sunAt } from "./sun.ts"
 import type { Answer, Home, Place, Plant } from "./types.ts"
 
 /** After so many days nobody remembers whether it helped. */
@@ -30,7 +31,7 @@ export interface Signs {
   /** Of the last waterings, how many came long after it was dry. */ waters: number; late: number
   /** The coldest night of late, if it was too cold for this plant. */ cold?: number
   /** The hottest of these days, if it was hot. */ hot?: number
-  /** It minds lime, and the water is hard; false when one of the two is not so. */ lime?: boolean
+  /** It minds lime or fluoride, and the water is hard; false when it is not so. */ lime?: boolean
   faster?: boolean
   /** Days since it got a new pot. */ repotted?: number
   /** The season in which little grows. */ winter?: boolean
@@ -133,11 +134,12 @@ export function signsOf(plant: Plant, place: Place | undefined, answers: readonl
   const last = (days: number) => Array.from({ length: days }, (_, i) => sky.at(today - i)).filter((w) => w !== undefined)
   const cold = Math.min(...last(10).map((w) => w.tmin)), hot = Math.max(...last(3).map((w) => w.tmax)), repotted = list.findLast((a) => a.kind === "repotted")
   // the light of these two weeks, against that of the whole year
-  const light = Array.from({ length: 14 }, (_, i) => sky.typical(today - i, false)).reduce((a, b) => a + b) / 14, sun = out ? place!.sun : null
+  const light = Array.from({ length: 14 }, (_, i) => sky.typical(today - i, false)).reduce((a, b) => a + b) / 14, sun = (out ? sunAt(place!, sky.lat, today) : undefined) ?? null
   return {
     looks: looked.length, moist: looked.filter((a) => a.kind === "moist").length, waters, late, out, ground: spot?.ground ?? false, winter: light < 0.9,
     ...(out && cold < shelterOf(plant) && { cold }), ...(out && hot >= WARM && { hot }),
-    ...(home && home.hardness !== null && { lime: care.lime && home.hardness > LIMY }),
+    // little lime says nothing of the fluoride
+    ...(home && home.hardness !== null && (home.hardness > LIMY || !care.fluor) && { lime: (care.lime || care.fluor) && home.hardness > LIMY }),
     ...(sooner(soil.past) && { faster: true }),
     ...(repotted && now - repotted.at < SOME_WEEKS && { repotted: today - sky.clock.day(repotted.at) }),
     ...(sun !== null && care.light === "sun" && sun < 3 && { dim: sun }), ...(sun !== null && (care.light === "half" || care.light === "bright") && sun >= 5 && { bright: sun }),

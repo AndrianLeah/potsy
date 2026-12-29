@@ -14,7 +14,7 @@ beforeAll(async () => {
   house = await openHouse()
   elena = (await house.person("Elena")).page
   await tell(elena, add("place", { name: "Balcone", kind: "balcony", position: 1 }, (ids.Balcone = crypto.randomUUID())))
-  await tell(elena, plant("Filodendro", { species: "Philodendron hederaceum", type: "climber" }), plant("Vanda", { species: "Phalaenopsis", type: "orchid" }), plant("Felce", { species: "Asplenium nidus", type: "fern" }),
+  await tell(elena, plant("Filodendro", { species: "Philodendron hederaceum", type: "climber" }), plant("Potos", { species: "Epipremnum aureum", type: "climber" }), plant("Calatea", { species: "Goeppertia makoyana", type: "tropical" }), plant("Vanda", { species: "Phalaenopsis", type: "orchid" }), plant("Felce", { species: "Asplenium nidus", type: "fern" }),
     plant("Lavanda", { species: "Lavandula angustifolia", type: "mediterranean", place: ids.Balcone }), plant("Pomodoro", { species: "Solanum lycopersicum", type: "fruitveg", pot: "ground" }), plant("Aglaonema", { species: "Aglaonema commutatum", type: "tropical" }), plant("Pianta 1"))
   await look(elena)
 }, 60_000)
@@ -32,7 +32,9 @@ test("how to water: when in the row, how and with which water in its sheet", asy
   await row(elena, "Come annaffiarla").click()
   const sheet = elena.getByRole("dialog", { name: "Come annaffiarla" })
   await sheet.getByText(/^Come\s*Piano, su tutta la terra/).waitFor()
-  // how hard the water is here nobody has said yet, nor anyone we trust whether this plant minds it
+  await close(elena)
+  // how hard the water is here nobody has said yet, nor anyone we trust whether this one minds it
+  await open(elena, "Potos"); await row(elena, "Come annaffiarla").click(); await sheet.getByText("Quando", { exact: true }).waitFor()
   expect(await sheet.getByText("Che acqua").count()).toBe(0)
   await close(elena)
   await open(elena, "Lavanda"); await row(elena, "Come annaffiarla").click()
@@ -51,11 +53,16 @@ test("a plant that minds lime hears what the water of this home does to it", asy
   }
 })
 
+test("a plant that minds fluoride hears of it, whatever the lime", async () => {
+  await open(elena, "Calatea"); await row(elena, "Come annaffiarla").click()
+  await elena.getByRole("dialog", { name: "Come annaffiarla" }).getByText("Il fluoro, dove l'acqua del rubinetto ne ha, le secca le punte delle foglie: meglio acqua piovana o distillata.").waitFor()
+})
+
 test("in any other pot hard water leaves lime, and the app says how to rinse it out, never that it is fine", async () => {
   expect((await elena.request.put("/api/water", { data: { hardness: 32 } })).ok()).toBe(true)
   await look(elena)
   const sheet = elena.getByRole("dialog", { name: "Come annaffiarla" }), rinse = sheet.getByText("La vostra lascia calcare nel vaso: ogni 4-6 mesi sciacqua la terra con tanta acqua")
-  await open(elena, "Filodendro"); await row(elena, "Come annaffiarla").click(); await rinse.waitFor()
+  await open(elena, "Potos"); await row(elena, "Come annaffiarla").click(); await rinse.waitFor()
   // in the ground there is no pot to rinse
   await open(elena, "Pomodoro"); await row(elena, "Come annaffiarla").click(); await sheet.getByText("Come", { exact: true }).waitFor(); expect(await sheet.getByText("Che acqua").count()).toBe(0)
 })

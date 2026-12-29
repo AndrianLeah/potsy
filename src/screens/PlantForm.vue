@@ -55,7 +55,9 @@ onBeforeUnmount(() => { unused(photo.value) })
 async function save(): Promise<void> {
   if (busy.value) return
   const now: Partial<Plant> = { name: name.value.trim() || old!.name, type: type.value, species: species.value, wild: wild.value, place: place.value || null, pot: pot.value, photo: photo.value, amount: amount.value.trim() || null }
-  const set = changed({ ...old!, place: placeOf(old!)?.id ?? null }, now)
+  const before = placeOf(old!)?.id ?? null, set = changed({ ...old!, place: before }, now)
+  // how far from the window it stood says nothing of another room
+  if (old!.near && (place.value || null) !== before) set.near = null
   // the one before stays among its photos
   if (set.photo) kept = set.photo
   if (Object.keys(set).length) await change({ table: "plant", id, set }, ...give(set.photo ? [{ id: set.photo, plant: id }] : []))
