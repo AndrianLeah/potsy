@@ -90,7 +90,9 @@ export async function openHouse(): Promise<House> {
       return made
     },
     async device(kind, more = {}) {
-      const context = await browser.newContext({ baseURL: url, locale: "it-IT", ...DEVICES[kind], ...more })
+      const context = await browser.newContext({ baseURL: url, locale: "it-IT", ...DEVICES[kind], ...more }), shut = context.close.bind(context)
+      // an answer that a test pretends may still be on its way: closing is no error of it
+      context.close = async (how) => { await Promise.all(context.pages().map((p) => p.unrouteAll({ behavior: "ignoreErrors" }))); await shut(how) }
       const page = await context.newPage(), errors: string[] = []
       page.setDefaultTimeout(5000)
       page.on("pageerror", (e) => errors.push(String(e)))
@@ -98,6 +100,7 @@ export async function openHouse(): Promise<House> {
       return { page, context, errors }
     },
     async close() {
+      await Promise.all(browser.contexts().map((c) => c.close()))
       await browser.close()
       await worker.dispose()
       rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })

@@ -69,7 +69,7 @@ npm run restore -- <folder>
 
 ## The website
 
-It is made of plain files and published by GitHub Pages from `main`. Its `version.json` tells every Potsy which version is the newest: it comes from `package.json`.
+It is made of plain files and published by GitHub Pages from `main`. Its `version.json` tells every Potsy which version is the newest: it comes from `package.json`. A new version is that number and an entry in [CHANGELOG.md](../CHANGELOG.md); the page itself names no version but the newest.
 
 | Command | Does |
 |---|---|

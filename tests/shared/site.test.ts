@@ -20,14 +20,17 @@ test("version.json says the version of this repository, as the app reads it", ()
   expect(isVersion(latest)).toBe(true)
 })
 
-test("the app's notice leads to how to update, and what is new in this version is told", () => {
+test("the app's notice leads to how to update, and to what is new, told in the repository and not on the page", () => {
   for (const [lang, html] of all) {
     expect([lang, html.match(/id="update"/g)?.length]).toEqual([lang, 1])
-    const part = html.slice(html.indexOf('id="update"'))
+    const part = html.slice(html.indexOf('id="update"')).split("</section>")[0]!
+    // the notice it shows is the one the app gives now, and no other version is named: the page stays as long as it is
+    expect([...new Set(part.match(/\d+\.\d+\.\d+/g))]).toEqual([version])
+    expect(part).toContain('/blob/main/CHANGELOG.md"')
     expect(part).toContain("Sync fork")
     expect(part).toContain("Update branch")
-    expect(part).toContain(`<b>${version}</b>`)
   }
+  expect(/^## (\S+)/m.exec(readFileSync("CHANGELOG.md", "utf8"))?.[1]).toBe(version)
 })
 
 test("each language says what it is, and where the other one is", () => {
