@@ -24,12 +24,12 @@ const OWN: Record<string, How> = {
 }
 
 export function waterWay(plant: Pick<Plant, "type" | "species" | "wild" | "pot">, hardness: number | null): Way {
-  const { kind, soft, type, often } = careOf(plant), names = [plant.species ?? "", plant.species?.split(" ")[0] ?? ""], open = plant.pot === "ground"
+  const { kind, lime, type, often } = careOf(plant), names = [plant.species ?? "", plant.species?.split(" ")[0] ?? ""], open = plant.pot === "ground"
   const own = names.filter((n) => Object.hasOwn(OWN, n)).map((n) => OWN[n]!)[0], planted = open || plant.pot === "bed"
   const how = own && !(own === "below" && planted) ? own : planted ? "ground" : type === "orchid" || type === "succulent" ? type : "pot"
   // with roots deep in the ground
   const deep = kind === "dry" || (kind === "normal" && (type === "tree" || type === "shrub" || (type === "bulb" && often === 365)))
-  const limy = soft || type === "orchid" || how === "cup" || how === "air", little = hardness !== null && hardness <= LIMY
+  const limy = lime || type === "orchid" || how === "cup" || how === "air", little = hardness !== null && hardness <= LIMY
   const which = carnivore(plant.species) ? "rain" : limy ? (hardness === null ? "lime" : little ? "soft" : "hard") : little ? "soft" : hardness !== null && !planted ? "rinse" : undefined
   return {
     when: how === "bog" || how === "air" ? how : how !== "ground" ? kind : open && deep ? "rare" : kind === "dry" ? "dry" : "ground", how,

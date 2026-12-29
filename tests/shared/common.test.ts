@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 import { expect, test } from "vitest"
+import { degrees, join, step, trusted } from "../../catalogue/join.ts"
 import { BASE } from "../../shared/care.ts"
 import { COMMON, type Common } from "../../shared/common.ts"
 import { JOBS } from "../../shared/jobs.ts"
@@ -9,8 +10,8 @@ import { parse, resolve } from "../../shared/species.ts"
 
 const genera = parse(gunzipSync(readFileSync("catalogue/species.txt.gz")).toString())
 const all = Object.entries(COMMON) as [string, Common][]
-/** Plant, value, what the source says, its address or "ours: why". */
-const sources = readFileSync("catalogue/sources.tsv", "utf8").trimEnd().split("\n").slice(1).map((l) => l.split("\t") as [string, string, string, string])
+/** Plant, value, what the source says, its address or "ours: why", the day it was read. A value may have several. */
+const sources = readFileSync("catalogue/sources.tsv", "utf8").trimEnd().split("\n").slice(1).map((l) => l.split("\t") as [string, string, string, string, string])
 const NAMES = import.meta.glob<{ default: Record<string, string> }>("../../src/names/*.ts", { eager: true })
 
 test("the common plants are plants of Kew's list, or whole genera of it", () => {
@@ -32,42 +33,46 @@ test("only one plant speaks for its whole genus", () => {
   expect(all.filter(([n, c]) => c.all && !n.includes(" ")).map(([n]) => n)).toEqual([])
 })
 
-test("every value has its source, and every source its value", () => {
-  const written = new Map(sources.map((s) => [`${s[0]} ${s[1]}`, s]))
-  expect(written.size, "one line a value").toBe(sources.length)
-  for (const [name, c] of all) for (const k of ["kind", "light", "shelter", "feed", "food", "often", "pets", "soft"] as const) {
-    const line = written.get(`${name} ${k}`)
-    expect(line !== undefined, `${name}, ${k}: ${c[k]}`).toBe(c[k] !== undefined && c[k] !== null)
-    if (!line) continue
-    written.delete(`${name} ${k}`)
-    // the limit of the cold and the days between two feeds are worked out from what the source says: below
-    if (k !== "shelter" && k !== "often") expect(line[2], `${name}, ${k}`).toBe(k === "soft" ? "lime" : Array.isArray(c[k]) ? c[k].join("-") : String(c[k]))
+test("every line names one source we trust, and the day it was read", () => {
+  const seen = new Set<string>()
+  for (const [plant, value, says, source, read, ...more] of sources) {
+    const line = `${plant}, ${value}: ${source}`
+    expect(more, line).toEqual([])
     // about pets nothing is ours: a source says it, or it is unknown
-    expect(line[3], name).toMatch(k === "pets" ? /^https:\/\/\S+$/ : /^(https:\/\/\S+|ours: .+)$/)
-    expect(line[3]).not.toMatch(/aspca|growli|wikipedia/i)
+    expect(trusted(source) || (value !== "pets" && /^ours: \S.+$/.test(source)), line).toBe(true)
+    expect(source, line).not.toMatch(/aspca|growli|wikipedia/i)
+    expect(read, line).toMatch(/^202\d-[01]\d-[0-3]\d$/)
+    expect(seen.has(line), `twice the same: ${line}`).toBe(false)
+    seen.add(line)
+    expect(says === "" && value !== "wipe" && value !== "gloves", line).toBe(false)
+  }
+})
+
+test("every value follows from its sources, and says so where they do not agree", () => {
+  const written = new Map<string, string[]>()
+  for (const [plant, value, says] of sources) { const key = `${plant} ${value}`; written.set(key, [...(written.get(key) ?? []), says]) }
+  for (const [name, c] of all) for (const k of ["kind", "light", "shelter", "feed", "food", "often", "pets", "lime", "salt", "fluor"] as const) {
+    const says = written.get(`${name} ${k}`), is = says && join(k, says), at = `${name}, ${k}: ${c[k]}, from ${says?.join(" and ") ?? "nobody"}`
+    expect(c.apart?.includes(k) ?? false, `${at}: do they agree?`).toBe(is?.apart ?? false)
+    written.delete(`${name} ${k}`)
+    // that a plant bears something is written down, but the app has nothing to say of it
+    if (k === "lime" || k === "salt" || k === "fluor") { expect(c[k] ?? false, at).toBe(is?.is === "minds"); continue }
+    expect(is !== undefined, at).toBe(c[k] !== undefined && c[k] !== null)
+    if (is) expect(k === "shelter" ? degrees(is.is) : k === "often" ? step(is.is) : is.is, at).toBe(k === "shelter" || k === "often" ? c[k] : Array.isArray(c[k]) ? c[k].join("-") : String(c[k]))
   }
   // what there is to do through the year, in the same words
   const span = ([from, to, how]: readonly [number, number, string]) => `${from}-${to} ${how}`
   for (const [name, j] of Object.entries(JOBS)) {
     const lines: [string, string][] = [...(j.repot ? [["repot", String(j.repot)] as [string, string]] : []), ...(j.mix ? [["mix", j.mix.join(" ")] as [string, string]] : []), ...(j.prune ?? []).map((p, i): [string, string] => [i ? `prune${i + 1}` : "prune", span(p)]), ...(j.grow ? [["grow", span(j.grow)] as [string, string]] : []), ...(j.wipe ? [["wipe", ""] as [string, string]] : []), ...(j.gloves ? [["gloves", ""] as [string, string]] : [])]
     for (const [k, says] of lines) {
-      const line = written.get(`${name} ${k}`)
-      expect(line?.[2], `${name}, ${k}`).toBe(says)
-      expect(line![3], name).toMatch(/^(https:\/\/\S+|ours: .+)$/)
+      expect(join(k, written.get(`${name} ${k}`) ?? []), `${name}, ${k}`).toMatchObject({ is: says })
       written.delete(`${name} ${k}`)
     }
   }
   expect([...written.keys()]).toEqual([])
 })
 
-test("the days between two feeds are the closest to what the source says", () => {
-  const STEPS = [7, 14, 30, 60, 90, 365]
-  for (const [name, value, says, where] of sources.filter((s) => s[1] === "often")) {
-    const [from, to = from] = says.split("-").map(Number), middle = (from! + to!) / 2, far = (step: number) => Math.abs(Math.log(step / middle))
-    expect(says, name).toMatch(/^\d+(-\d+)?$/)
-    expect((COMMON as Record<string, Common>)[name]!.often, `${name}, ${value}: ${says}, ${where}`).toBe(STEPS.reduce((a, b) => (far(b) < far(a) ? b : a)))
-  }
-  // only what is fed has a feed, and nothing is given to a plant that takes none
+test("only what is fed has a feed, and nothing is given to a plant that takes none", () => {
   for (const [name, c] of all) if (c.food || c.often) expect(Array.isArray(c.feed), name).toBe(true)
 })
 
@@ -87,18 +92,6 @@ test("each of the two Chinese scripts has only its own letters", () => {
   }
   const list = people.filter((l) => l[0] === "zh-Hant").map((l) => l[3]).join("|")
   for (const name of ["大葉落地生根", "洋吊鐘", "黃蓉花"]) expect(list).toContain(name)
-})
-
-test("the cold limit follows from what its source says", () => {
-  // the pot leaves the roots two zones less protected, 11 degrees; British ratings give a range, and the pot takes its warm end
-  const RHS: Record<string, number> = { H1a: 15, H1b: 15, H1c: 10, H2: 5, H3: 1, H4: -5, H5: -10, H6: -15, H7: -20, "killed by frost": 5, "light frost": 0 }
-  for (const [name, value, says] of sources) {
-    if (value !== "shelter") continue
-    const zone = /^zone (\d+)([ab])$/.exec(says), degrees = /^(-?[\d.]+) °C$/.exec(says), at = (COMMON as Record<string, Common>)[name]!.shelter
-    const is = zone ? (((Number(zone[1]) - 1) * 10 + (zone[2] === "b" ? 5 : 0) - 60 - 32) * 5) / 9 + 11 : degrees ? Number(degrees[1]) : RHS[says]
-    expect(is, `${name}: ${says}`).toBeTypeOf("number")
-    expect(at, `${name}: ${says}`).toBe(Math.max(-20, Math.round(is!)) + 0)
-  }
 })
 
 test("months are months, and types are types", () => {

@@ -48,8 +48,10 @@ export interface Care {
   often: Often
   /** null: nobody we trust has written it. */
   pets: Common["pets"]
-  /** It minds lime in the water. */
-  soft: boolean
+  /** It minds lime in the water, the salts that stay in the soil, or fluoride. */
+  lime: boolean
+  salt: boolean
+  fluor: boolean
 }
 
 /** A plant of which nobody said what it is: a middle value, and out of the frost. */
@@ -103,7 +105,7 @@ export function careOf(plant: Pick<Plant, "type" | "species" | "wild">): Care {
     kind, days: kind === base.kind ? base.days : (base.days * WAIT[kind]) / WAIT[base.kind], from: base.from, shelter,
     light: near ? near.light : seen.light ?? (type ? LIGHT[type] : null), feed: near ? near.feed : (type && FEED[type]) ?? null, food: near?.food ?? food, often: near?.often ?? often,
     // what is toxic passes on to the whole genus, what is safe never does
-    pets: own?.pets ?? (g?.toxic ? "toxic" : null), soft: near?.soft ?? false,
+    pets: own?.pets ?? (g?.toxic ? "toxic" : null), lime: near?.lime ?? false, salt: near?.salt ?? false, fluor: near?.fluor ?? false,
   }
 }
 

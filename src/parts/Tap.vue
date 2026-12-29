@@ -41,7 +41,7 @@ const { wrong, busy, send } = useSend(async () => {
   text.value = shown.value
 })
 const about = computed(() => (known.value === null ? "" : t.waterIs[known.value >= HARD ? "hard" : known.value > LIMY ? "medium" : "soft"]))
-const minds = computed(() => (known.value !== null && known.value > LIMY ? plants.value.filter((p) => careOf(p).soft) : []))
+const minds = computed(() => (known.value !== null && known.value > LIMY ? plants.value.filter((p) => careOf(p).lime) : []))
 </script>
 
 <template>

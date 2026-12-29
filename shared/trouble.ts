@@ -137,7 +137,7 @@ export function signsOf(plant: Plant, place: Place | undefined, answers: readonl
   return {
     looks: looked.length, moist: looked.filter((a) => a.kind === "moist").length, waters, late, out, ground: spot?.ground ?? false, winter: light < 0.9,
     ...(out && cold < shelterOf(plant) && { cold }), ...(out && hot >= WARM && { hot }),
-    ...(home && home.hardness !== null && { lime: care.soft && home.hardness > LIMY }),
+    ...(home && home.hardness !== null && { lime: care.lime && home.hardness > LIMY }),
     ...(sooner(soil.past) && { faster: true }),
     ...(repotted && now - repotted.at < SOME_WEEKS && { repotted: today - sky.clock.day(repotted.at) }),
     ...(sun !== null && care.light === "sun" && sun < 3 && { dim: sun }), ...(sun !== null && (care.light === "half" || care.light === "bright") && sun >= 5 && { bright: sun }),

@@ -54,7 +54,7 @@ test("in the ground vegetables drink much, and what bears the dry drinks by itse
 
 test("which water: what the tap of this home leaves in a pot, and never that it is fine for a plant of which nobody wrote it", () => {
   const fern = { species: "Asplenium nidus", type: "fern" } as const
-  expect(careOf(plant(fern)).soft).toBe(true)
+  expect(careOf(plant(fern)).lime).toBe(true)
   expect([null, 8, 15, 26].map((f) => how(fern, f).which)).toEqual(["lime", "soft", "soft", "hard"])
   // sources do not agree on the bird of paradise and hard water, and of most others none says a word: what is known of every pot is said
   for (const of of [{ species: "Strelitzia reginae", type: "tropical" }, { species: "Monstera deliciosa", type: "climber" }, { species: "Felicia amelloides", type: "flowers" }, {}] as const) expect([null, 8, 15, 16, 32].map((f) => how(of, f).which)).toEqual([undefined, "soft", "soft", "rinse", "rinse"])

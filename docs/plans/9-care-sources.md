@@ -10,7 +10,7 @@
 
 **Spec:** [../research/care-sources.md](../research/care-sources.md)
 
-**Status:** task 1 done; the others wait for the owner's yes.
+**Status:** approved by the owner on 2026-12-29, who also asked for published studies and official guidelines, and for advice that steps down from the species to something more general where nobody studied it.
 
 ## Global constraints
 
@@ -23,19 +23,23 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Above all: 
 | Agree, two or more | The value |
 | Are only one | The value; the line in the database says that it stands alone |
 | Do not agree | The more careful value, and that sources do not agree |
-| Are none | What holds for its genus or its type, and that it does; else nothing. Never that it is fine |
+| Are none | What holds for its genus, else its family, else its type, and which of these it is; else nothing. Never that it is fine |
 
 A value worked out from another (lime from the soil's pH) is marked `ours:` with the reason, and never overrules one that was written.
 
 ## Tasks
 
 - [x] **1. No advice without a source.** "Tap water is fine" is gone. Where the water is known to be hard, every pot hears that lime stays in it and how to rinse it out.
-- [ ] **2. The database.** Several sources for one value, the date each was read, and a test that refuses a value with none, or two that disagree without saying so.
+- [x] **2. The database.** `catalogue/sources.tsv` holds several sources for one value and the day each was read; `catalogue/join.ts` makes one value of them. The tests refuse a value with no source, two that disagree without saying so (`apart`), and any site that is not a university, public research, a botanic garden, the RHS or, for pets, a poison centre.
 - [ ] **3. Water, for the 200 common plants.** Lime, salts and fluoride, each on its own, and which water helps against each: a filter jug may not take out all three, to be looked up. First the plants whose own page contradicts us (spider plant, dracaenas), then the 86 of indoor kinds.
 - [ ] **4. A second source** for watering, light, cold and feeding of the common plants. Where it disagrees with the first, both stay.
 - [ ] **5. More plants.** First those of the home that have no values of their own, such as *Felicia amelloides*, then the most kept ones that two sources describe.
 - [ ] **6. The other 370,000.** Lime from EIVE for plants wild in Europe; cold, shade and lime from USDA PLANTS; temperatures from EcoCrop, if its terms allow. Shown as where the plant grows, not as care someone wrote.
 - [ ] **7. On the page of a plant:** where its advice comes from, one tap away, and "sources do not agree" where it is so.
+
+- [ ] **8. Light in a room, by plant.** Hours of direct sun are the wrong question in a room: nobody can tell them, and 0 made a bright room dark. A room keeps the side its window faces; each plant says whether it stands at the window, near it or further in.
+- [ ] **9. A little rain.** Between "it rains on it" and "it does not", a balcony where some rain is blown in.
+- [ ] **10. Sun by the season.** The hours of sun of a balcony are those of the summer; the other months follow from the side it faces and the latitude, and can be corrected.
 
 ## Review focus
 

@@ -9,7 +9,8 @@ What the app knows of plants before anyone has cared for one.
 | `make.py` | Makes both from the raw lists. The format is written there and in `shared/species.ts` |
 | `chinese.txt` | The letters the two Chinese scripts write differently, first towards the traditional one, then towards the simplified: `make.py` turns every Chinese name into both |
 | `parts.ts` | Cuts them into the small files the app fetches while searching, and lists the families; those of the common plants go into the app itself |
-| `sources.tsv` | Where each value of `shared/common.ts` comes from: plant, value, address |
+| `sources.tsv` | Where each value of `shared/common.ts` comes from: plant, value, what the source says, its address, the day it was read. A value may have several lines |
+| `join.ts` | Makes one value of them, and says which sites count |
 
 ## Making them again
 
