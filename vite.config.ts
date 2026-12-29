@@ -4,21 +4,23 @@ import { join, relative, resolve } from "node:path"
 import { gunzipSync } from "node:zlib"
 import vue from "@vitejs/plugin-vue"
 import { defineConfig, type Plugin } from "vite"
-import { cut, words } from "./catalogue/parts.ts"
+import { cut, families, familyOfEach, words } from "./catalogue/parts.ts"
+import { COMMON } from "./shared/common.ts"
 import { version } from "./package.json"
 
 /** Almost every plant, in small files that the app fetches while searching. They are not kept on the phone with the app. */
 function species(): Plugin {
   const [list, names] = ["species", "names"].map((f) => readFileSync(`catalogue/${f}.txt.gz`)) as [Buffer, Buffer]
-  const parts = cut(gunzipSync(list).toString()), spoken = [...words(gunzipSync(names).toString())], mark = createHash("sha256")
+  const kew = gunzipSync(list).toString(), parts = cut(kew), kin = families(kew), spoken = [...words(gunzipSync(names).toString())], mark = createHash("sha256")
   // of the finished files, so that another way to cut them has another address too
-  for (const text of [...parts.map((p) => p.text), ...spoken.flat()]) mark.update(text).update("\0")
+  for (const text of [...parts.map((p) => p.text), kin, ...spoken.flat()]) mark.update(text).update("\0")
   const at = `species/${mark.digest("hex").slice(0, 12)}`
   return {
     name: "species",
-    config: () => ({ define: { __SPECIES__: JSON.stringify({ at: `/${at}`, first: parts.map((p) => p.first) }) } }),
+    config: () => ({ define: { __SPECIES__: JSON.stringify({ at: `/${at}`, first: parts.map((p) => p.first), kin: familyOfEach(kew, Object.keys(COMMON)) }) } }),
     generateBundle() {
       parts.forEach((p, i) => { this.emitFile({ type: "asset", fileName: `${at}/${i}.txt`, source: p.text }) })
+      this.emitFile({ type: "asset", fileName: `${at}/families.txt`, source: kin })
       for (const [lang, text] of spoken) this.emitFile({ type: "asset", fileName: `${at}/names-${lang}.txt`, source: text })
     },
   }

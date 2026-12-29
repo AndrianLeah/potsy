@@ -81,14 +81,14 @@ No open source checked covers Italian well. Ship the merged names and let the fa
 
 **Pl@ntNet**
 - Recognises **84,710 species** ([homepage counter](https://plantnet.org/en/)).
-- Answer: ranked species with score, `bestMatch`, `gbif.id` (not on every result), common names in the `lang` asked ([docs](https://my.plantnet.org/doc/api/identify)).
+- Answer: ranked species with score, genus and family, `bestMatch`, `gbif.id` (not on every result), common names in the `lang` asked ([docs](https://my.plantnet.org/doc/api/identify)).
 - So it can return far more species than any care list: store all of WCVP, match by scientific name and synonyms. GBIF IDs may be old backbone keys (inference).
 
 ## Not confirmed
 
 - WCVP: exact share of accepted species with life form and climate filled; Kew's own page (refused the request).
 - Italian name counts in Wikidata (timeouts, then rate limit).
-- Which species Pl@ntNet can return (no list checked; the list endpoints need a key or were not looked up); family field in its answer; which languages `/v2/languages` offers (needs a key).
+- Which species Pl@ntNet can return (no list checked; the list endpoints need a key or were not looked up); which languages `/v2/languages` offers (needs a key).
 - EIVE taxa counts seen only in a search summary; Tichý and Pignatti counts; Pignatti licence; any newer Italian indicator values.
 - USDA PLANTS licence and fields (site timed out); PFAF current licence (site unavailable); TPPT, RHS, FAO Ecocrop terms; CliniTox terms.
 - Size of the Useful Plants PDF.

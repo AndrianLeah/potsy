@@ -210,7 +210,8 @@ def main():
         usual = most(collections.Counter(c[:2] for c in code.values())) or "--"
         epithets = [("*" if famous[k] >= 6 else "") + species[k][1] + ("" if code[k] == usual else ":" + code[k]) for k in mine]
         olds = [f"{s}>{species[k][1] if species[k][0] == first.get(g) else species[k][0] + ' ' + species[k][1]}" for s, k in sorted(gone.get(g, []))]
-        lines.append("\t".join([first.get(g) or g[0].upper() + g[1:], usual, " ".join(epithets), ",".join(olds)]).rstrip("\t"))
+        family = most(collections.Counter(species[k][2] for k in mine)) or ""
+        lines.append("\t".join([first.get(g) or g[0].upper() + g[1:], usual, " ".join(epithets), ",".join(olds), family]).rstrip("\t"))
     write("species.txt.gz", lines)
 
     out = []

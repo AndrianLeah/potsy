@@ -17,7 +17,7 @@ import Remove from "../parts/Remove.vue"
 import TypeSheet from "../parts/TypeSheet.vue"
 import What from "../parts/What.vue"
 import { goBack } from "../back.ts"
-import { become, isCommon, type Match } from "../store/catalogue.ts"
+import { become, isCommon, type Match, rename, scientific } from "../store/catalogue.ts"
 import { placeOf, places, plants } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { changed } from "../store/merge.ts"
@@ -37,10 +37,12 @@ const where = computed((): [string, string][] => [...places.value.map((p): [stri
 const open = computed(() => outside(places.value.find((p) => p.id === place.value))), crop = computed(() => open.value && cropOf({ species: species.value, type: type.value }) !== undefined)
 const pots = computed(() => (["small", "medium", "large", ...(open.value || pot.value === "bed" ? ["bed" as const] : []), "ground"] as const).map((k) => [k as Plant["pot"], k === "bed" ? t.bedPot : t.pots[k]] as const))
 
-function is(m: Match): void {
-  const now = become(m, name.value, plants.value.map((p) => p.name))
-  if (now.name) name.value = now.name
+async function is(m: Match): Promise<void> {
+  const was = { name: name.value, species: species.value }, now = become(m)
   species.value = now.species; type.value = now.type; wild.value = now.wild; choosing.value = undefined
+  const is = await rename(m, was, plants.value.map((p) => p.name))
+  // unless it was written meanwhile
+  if (name.value === was.name) name.value = is
 }
 function onlyType(is: Plant["type"]): void { species.value = wild.value = null; type.value = is; choosing.value = undefined }
 
@@ -75,7 +77,7 @@ async function remove(): Promise<void> {
       <p v-if="wrong" role="alert">{{ wrong }}</p>
       <Field v-model="name" :label="t.plantName" above icon="plants" autocomplete="off" maxlength="40" />
       <div class="facts">
-        <Fact go :label="t.whatAsk" :value="species ?? t.notSure" :open="!species" @click="choosing = 'what'" />
+        <Fact go :label="t.scientific" :value="species ? scientific(species) : t.notSure" :open="!species" @click="choosing = 'what'" />
         <Fact v-if="!isCommon(species)" go :label="t.type" :value="type ? t.types[type][0]! : t.notSure" :open="!type" @click="choosing = 'type'" />
       </div>
     </div>

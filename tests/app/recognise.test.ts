@@ -25,7 +25,7 @@ const plant = async (name: string) => (await plants()).find((p) => p.name === na
 function hold(): () => void { let go = () => {}; house.slow = new Promise((r) => { go = r }); return go }
 
 test("six photos, six plants: each with the name of its own, and of the unsure one it says so", async () => {
-  house.names.push({ "Ocimum basilicum": 0.91, "Mentha spicata": 0.03 }, { "Monstera deliciosa": 0.8 }, { "Hoya kerrii": 0.7 }, { "Sansevieria trifasciata": 0.6 }, { "Ocimum basilicum": 0.5 }, { "Rosa canina": 0.12, "Rosa rubiginosa": 0.1 })
+  house.names.push({ "Ocimum basilicum": 0.91, "Mentha spicata": 0.03 }, { "Monstera deliciosa": 0.8 }, { "Hoya kerrii": 0.7 }, { "Sansevieria trifasciata": 0.6 }, { "Ocimum basilicum": 0.5 }, { "Rosa canina": 0.12, "Hoya kerrii": 0.1 })
   await choose(elena, 6)
   await elena.getByText("5 riconosciute su 6, controlla i nomi").waitFor()
   await expect.poll(() => values(elena)).toEqual(["Basilico", "Monstera", "Hoya kerrii", "Sansevieria", "Basilico 2", ""])
@@ -53,11 +53,13 @@ test("a name written or chosen while it looks is not replaced", async () => {
   await choose(elena, 3)
   expect(await names(elena).nth(0).getAttribute("placeholder")).toBe("Cerco il nome")
   await names(elena).nth(0).fill("Salvia"); await names(elena).nth(0).press("Tab")
+  // until the photo says more, the name is a hint
+  await button(elena, "Salvia officinalis").waitFor()
   await names(elena).nth(1).fill("La verde di Ugo"); await names(elena).nth(1).press("Tab")
   go()
   await expect.poll(() => values(elena)).toEqual(["Salvia", "La verde di Ugo", "Menta"])
   await finish(elena)
-  expect(await plant("Salvia")).toMatchObject({ species: "Salvia officinalis" })
+  expect(await plant("Salvia")).toMatchObject({ species: "Mentha spicata", type: "herb" })
   expect(await plant("La verde di Ugo")).toMatchObject({ species: "Mentha spicata", type: "herb" })
 })
 
@@ -69,12 +71,75 @@ test("a plant that is not in the list is shown by its scientific name all the sa
   await drop(elena)
 })
 
-test("a name corrected by hand is another plant, also of the same genus; the genus alone changes nothing", async () => {
-  house.names.push({ "Solanum lycopersicum": 0.9 }, { "Salvia rosmarinus": 0.9 }, { "Ficus benjamina": 0.9 }, { "Hoya kerrii": 0.9 }, { "Rosa canina": 0.9 }, { "Dracaena reflexa": 0.9 })
-  await choose(elena, 6)
-  await elena.getByText("6 riconosciute su 6, controlla i nomi").waitFor()
-  for (const [i, name] of ["Patata", "Salvia", "Fico", "Hoya", "Rosa", "Sansevieria"].entries()) { await names(elena).nth(i).fill(name); await names(elena).nth(i).press("Tab") }
-  for (const [i, species] of ["Solanum tuberosum", "Salvia officinalis", "Ficus carica", "Hoya kerrii", "Rosa canina", "Dracaena trifasciata"].entries()) expect(await elena.locator(".what").nth(i).textContent()).toBe(species)
+test("a name is only a name: whatever the plant is called, it stays the one its photo showed", async () => {
+  house.names.push({ "Solanum lycopersicum": 0.9 }, { "Salvia rosmarinus": 0.9, "Salvia officinalis": 0.05 }, { "Felicia amelloides": 0.9 })
+  await choose(elena, 3)
+  await elena.getByText("3 riconosciute su 3, controlla i nomi").waitFor()
+  for (const [i, name] of ["Patata", "Salvia", "Fiore azzurro"].entries()) { await names(elena).nth(i).fill(name); await names(elena).nth(i).press("Tab") }
+  expect(await elena.locator(".what").allTextContents()).toEqual(["Solanum lycopersicum", "Salvia rosmarinus", "Felicia amelloides"])
+  // what is wrong is corrected where it stands, and the name that someone wrote stays
+  await button(elena, "Salvia rosmarinus").click()
+  await elena.getByRole("dialog").getByRole("button", { name: /Salvia officinalis/ }).click()
+  expect(await values(elena)).toEqual(["Patata", "Salvia", "Fiore azzurro"])
+  await finish(elena)
+  expect(await plant("Patata")).toMatchObject({ species: "Solanum lycopersicum", type: "fruitveg" })
+  expect(await plant("Salvia")).toMatchObject({ species: "Mentha spicata" })
+  expect((await plants()).find((p) => p.species === "Salvia officinalis")?.name).toBe("Salvia")
+  expect(await plant("Fiore azzurro")).toMatchObject({ species: "Felicia amelloides", type: "flowers" })
+})
+
+test("a name that is a hint follows the name, and goes to the photo when there is a network", async () => {
+  const { page, context } = await house.person("Lia")
+  await page.goto("/add"); await context.setOffline(true)
+  await page.locator("input[type=file][multiple]").setInputFiles([await picture(page, "#3a3"), await picture(page, "#a33")])
+  await expect.poll(() => names(page).count()).toBe(2)
+  await names(page).nth(0).fill("Aloe"); await names(page).nth(0).press("Tab"); await button(page, "Aloe vera").waitFor()
+  await names(page).nth(0).fill("Basilico"); await names(page).nth(0).press("Tab"); await button(page, "Ocimum basilicum").waitFor()
+  await names(page).nth(1).fill("Rosmarino"); await names(page).nth(1).press("Tab"); await button(page, "Salvia rosmarinus").waitFor()
+  await button(page, "Avanti").click(); await page.getByRole("button", { name: "Aggiungi 2 piante" }).click(); await page.waitForURL("**/plants")
+  // the first photo shows something else, the second may well be what was written
+  house.names.push({ "Crassula ovata": 0.9 }, { "Lavandula angustifolia": 0.5, "Salvia rosmarinus": 0.3 })
+  await context.setOffline(false)
+  await expect.poll(async () => (await plants()).find((p) => p.name.startsWith("Basilico") && p.species === "Crassula ovata")?.type, { timeout: 15_000 }).toBe("succulent")
+  await sent(page)
+  expect((await plants()).filter((p) => p.name.startsWith("Rosmarino")).map((p) => p.species)).toEqual(["Salvia rosmarinus"])
+  await context.close()
+}, 40_000)
+
+test("where no species is sure, the genus or the family is said", async () => {
+  house.names.push({ "Rosa canina": 0.12, "Rosa rubiginosa": 0.1 }, { "Felicia amelloides": 0.1, "Bellis perennis": 0.09, "Aster amellus": 0.08 }, { "Hoya kerrii": 0.1, "Ocimum basilicum": 0.09 })
+  await choose(elena, 3)
+  // a family is not a plant that was recognised
+  await elena.getByText("1 riconosciuta su 3, controlla i nomi").waitFor()
+  await expect.poll(() => elena.locator(".what").allTextContents()).toEqual(["Genere Rosa", "Famiglia Asteraceae", "Non la riconosco. Cerca il nome"])
+  await button(elena, "Famiglia Asteraceae").click()
+  const sheet = elena.getByRole("dialog", { name: "Che pianta è?" })
+  // the family first, then the plants of it that it may be
+  await expect.poll(() => sheet.locator("section button b").allTextContents()).toEqual(["Asteraceae", "Felicia amelloides", expect.any(String), expect.any(String)])
+  await sheet.getByText("Famiglia Asteraceae, da fiore").waitFor()
+  await button(elena, "Chiudi").click()
+  await button(elena, "Togli Pianta 1").click()
+  await names(elena).nth(1).fill("Margheritina"); await finish(elena)
+  expect(await plant("Margheritina")).toMatchObject({ species: "Asteraceae", type: "flowers", wild: null })
+  await elena.goto("/plants"); await look(elena); await row(elena, "Margheritina").click()
+  await button(elena, "Famiglia Asteraceae").waitFor()
+  await elena.getByText("Dimmi che pianta è: avrò valori più precisi. Parto da quelli del suo tipo: da fiore.").waitFor()
+})
+
+test("while a photo is looked at, that is seen on it", async () => {
+  const go = hold()
+  house.names.push({ "Mentha spicata": 0.9 }, { "Ocimum basilicum": 0.9 })
+  await choose(elena, 2)
+  // one at a time, the first first
+  const glass = elena.locator(".looking")
+  await elena.locator(".plant").nth(0).locator(".looking").waitFor(); expect(await glass.count()).toBe(1)
+  expect(await glass.getAttribute("aria-label")).toBe("Cerco il nome")
+  expect(await glass.locator("svg").evaluate((e) => e.getAnimations().length)).toBe(1)
+  await elena.locator(".what").nth(0).click()
+  await elena.getByRole("dialog").locator(".photo.large .looking").waitFor(); await elena.getByRole("dialog").getByText("Cerco il nome").waitFor()
+  await button(elena, "Chiudi").click()
+  go()
+  await elena.getByText("2 riconosciute su 2, controlla i nomi").waitFor(); expect(await glass.count()).toBe(0)
   await drop(elena)
 })
 
@@ -93,6 +158,10 @@ test("no more names for today, no key, nobody answers: it says why, and one goes
   await elena.unroute("**/api/recognise")
   await names(elena).fill("Aloe"); await names(elena).press("Tab")
   await finish(elena)
+  expect(await plant("Aloe")).toMatchObject({ species: "Aloe vera", type: "succulent" })
+  // that was read in its name: the photo is still asked, and when it does not know either the hint stays
+  const before = house.photos.length
+  await elena.goto("/add/names"); await expect.poll(() => house.photos.length).toBe(before + 1); await elena.waitForURL("**/add")
   expect(await plant("Aloe")).toMatchObject({ species: "Aloe vera", type: "succulent" })
 })
 
@@ -201,12 +270,34 @@ test("photos of plants that were told or removed are not sent, and without names
   expect(house.photos.length).toBe(1)
 })
 
+test("a mistake made by hand is put right on the plant's page, by looking at its photo again", async () => {
+  const { page, context } = await house.person("Rita")
+  const { id, photo } = (await plant("Patata")) as unknown as { id: string; photo: string }
+  await page.goto(`/plant/${id}`)
+  const which = page.locator(".which"), sheet = page.getByRole("dialog", { name: "Che pianta è?" })
+  await expect.poll(() => which.textContent()).toBe("Solanum lycopersicum, famiglia Solanaceae")
+  await which.click()
+  const go = hold()
+  house.names.push({ "Felicia amelloides": 0.8 })
+  await button(page, "Riconosci dalla foto").click()
+  await sheet.locator(".photo.large .looking").waitFor(); go()
+  await sheet.getByRole("button", { name: /Felicia amelloides/ }).click()
+  await expect.poll(() => which.textContent()).toBe("Felicia amelloides, famiglia Asteraceae"); await sent(page)
+  // called as before: the name is the family's own
+  expect(await plant("Patata")).toMatchObject({ species: "Felicia amelloides", type: "flowers", photo })
+  await page.getByText("Per Felicia amelloides non ho valori sicuri. Parto da quelli del suo tipo: da fiore.").waitFor()
+  // the family is there also without a network
+  await page.evaluate(async () => { await navigator.serviceWorker.ready }); await context.setOffline(true); await page.reload()
+  await expect.poll(() => which.textContent()).toBe("Felicia amelloides, famiglia Asteraceae")
+  await context.close()
+}, 40_000)
+
 test("a plant already in the home is recognised from its photo", async () => {
   const { page } = await house.person("Sara")
   // its photo was taken on another phone
   const { id, photo } = (await plant("Quella grassa")) as unknown as { id: string; photo: string }
   await page.goto(`/plant/${id}/edit`)
-  await page.getByRole("button", { name: /^Che pianta è\?/ }).click()
+  await page.getByRole("button", { name: /^Nome scientifico/ }).click()
   const sheet = page.getByRole("dialog", { name: "Che pianta è?" })
   house.names.push(500, { "Aloe arborescens": 0.8 })
   await button(page, "Riconosci dalla foto").click()
@@ -218,6 +309,6 @@ test("a plant already in the home is recognised from its photo", async () => {
   // without a photo there is nothing to ask
   const bare = crypto.randomUUID()
   await tell(page, add("plant", { name: "Senza foto", pot: "small" }, bare)); await look(page)
-  await page.goto(`/plant/${bare}/edit`); await page.getByRole("button", { name: /^Che pianta è\?/ }).click(); await sheet.waitFor()
+  await page.goto(`/plant/${bare}/edit`); await page.getByRole("button", { name: /^Nome scientifico/ }).click(); await sheet.waitFor()
   expect(await button(page, "Riconosci dalla foto").count()).toBe(0)
 })

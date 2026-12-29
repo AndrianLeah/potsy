@@ -57,7 +57,7 @@ export async function openHouse(): Promise<House> {
       const is = names.shift() ?? 404
       await house.slow
       if (typeof is === "number") return Response.json({ message: is === 404 ? "Species not found" : "no" }, { status: is })
-      return Response.json({ results: Object.entries(is).map(([scientificNameWithoutAuthor, score]) => ({ score, species: { scientificNameWithoutAuthor } })) })
+      return Response.json({ results: Object.entries(is).map(([scientificNameWithoutAuthor, score]) => ({ score, species: { scientificNameWithoutAuthor, genus: { scientificNameWithoutAuthor: scientificNameWithoutAuthor.split(" ")[0] }, family: { scientificNameWithoutAuthor: FAMILY[scientificNameWithoutAuthor.split(" ")[0]!] } } })) })
     }
     // until the 20th of March and from the 23rd of November it freezes
     if (url.hostname === "archive-api.open-meteo.com") { const from = dayNumber(url.searchParams.get("start_date")!), time = Array.from({ length: dayNumber(url.searchParams.get("end_date")!) - from + 1 }, (_, i) => isoDay(from + i)); return Response.json({ daily: { time, temperature_2m_min: time.map((d) => (d.slice(5) <= "03-20" || d.slice(5) >= "11-23" ? -1 : 8)) } }) }
@@ -94,7 +94,7 @@ export async function openHouse(): Promise<House> {
       const page = await context.newPage(), errors: string[] = []
       page.setDefaultTimeout(5000)
       page.on("pageerror", (e) => errors.push(String(e)))
-      page.on("console", (m) => { if (m.type() === "error" && !/status of 4\d\d|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(m.text()) })
+      page.on("console", (m) => { if (m.type() === "error" && !/status of 4\d\d|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(`${m.text()} ${m.location().url}`) })
       return { page, context, errors }
     },
     async close() {
@@ -106,6 +106,8 @@ export async function openHouse(): Promise<House> {
   return house
 }
 
+/** Of the genera that the tests ask for together. */
+const FAMILY: Record<string, string> = { Rosa: "Rosaceae", Rubus: "Rosaceae", Malus: "Rosaceae", Felicia: "Asteraceae", Bellis: "Asteraceae", Aster: "Asteraceae" }
 const MILANO = { name: "Milano", lat: 45.46, lon: 9.19, tz: "Europe/Rome" }
 const TOWNS = (name: string) => (name.startsWith("Mila") ? { results: [{ id: 1, name: "Milano", latitude: 45.46427, longitude: 9.18951, admin1: "Lombardia", country: "Italia", timezone: "Europe/Rome" }, { id: 2, name: "Milano Marittima", latitude: 44.27, longitude: 12.35, admin1: "Emilia-Romagna", country: "Italia", timezone: "Europe/Rome" }] } : {})
 /** The home is in Milano, and the server asks for its weather now. */

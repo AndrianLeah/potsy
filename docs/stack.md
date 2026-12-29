@@ -37,6 +37,7 @@ No free source has ready care advice for every plant, so the app builds it in la
 | This pot | yours | your answers |
 
 - **Which layer it uses:** the species, else other plants of the genus, else the type, else the family. In a small sample about 3 species in 4 have their own type; the others take the commonest of their genus.
+- **When a photo is not enough** for the species, the genus or the family is said, if its plants together reach the same 20%. The type comes with it when at least 7 in 10 of its species share it.
 - **Common names** are patchy in every free source. The 200 plants have theirs in all 15 languages; of the others Wikidata names 1,066 in Italian, 9,356 in English, 35,207 in Chinese. The search takes these and the scientific names, also the old ones, and each plant can be renamed.
 - **Cats and dogs:** no free and reliable list exists. We write our own for common plants, with a source each; for all others the app says "unknown, keep it away", never "safe".
 - **Medicinal plants:** identity, care and safety warnings. No doses or remedies.
