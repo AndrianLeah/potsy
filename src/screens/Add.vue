@@ -10,7 +10,7 @@ import Group from "../parts/Group.vue"
 import Icon from "../parts/Icon.vue"
 import Search from "../parts/Search.vue"
 import { adding, addPhotos, draft, is, making, photoWrong } from "../store/adding.ts"
-import { exactly, type Match } from "../store/catalogue.ts"
+import { become, exactly, type Match } from "../store/catalogue.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), album = ref<InstanceType<typeof Camera>>(), name = ref("")
@@ -28,7 +28,7 @@ function found(m: Match): void { is(draft(), m); void go() }
 function byName(type: Plant["type"] = null): void {
   const written = name.value.trim(), m = exactly(written)
   if (!written) return
-  draft({ name: written, type, ...(m && { species: m.species, type: m.type }) })
+  draft({ name: written, type, ...(m && { ...become(m), hint: true }) })
   void go()
 }
 </script>

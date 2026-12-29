@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { button, type House, look, openHouse, sent, tab } from "./house.ts"
+import { add as make, button, type House, look, openHouse, sent, tab, tell } from "./house.ts"
 
 let house: House, elena: Page
 beforeAll(async () => { house = await openHouse(); elena = (await house.person("Elena")).page }, 60_000)
@@ -103,12 +103,12 @@ test("in the sheet the same key neither goes on nor saves; the whole name of a c
   expect(await sheet.locator("[aria-checked=true]").count()).toBe(0)
   await button(elena, "Chiudi").click(); await button(elena, "Avanti").click(); await add(elena)
   await row(elena, "Quella di Pia").click(); await button(elena, "Modifica").click()
-  await elena.getByRole("button", { name: /^Che pianta è\?/ }).click()
+  await elena.getByRole("button", { name: /^Nome scientifico/ }).click()
   await sheet.getByRole("searchbox").fill("hoya ker"); await sheet.getByRole("searchbox").press("Enter")
   await plant(elena, "Hoya kerrii").waitFor(); await elena.waitForTimeout(200)
   expect(new URL(elena.url()).pathname).toMatch(/\/edit$/)
   await plant(elena, "Hoya kerrii").click()
-  await elena.getByRole("button", { name: /^Che pianta è\?/ }).getByText("Hoya kerrii").waitFor()
+  await elena.getByRole("button", { name: /^Nome scientifico/ }).getByText("Hoya kerrii").waitFor()
 })
 
 test("how many plants were found is said to whoever does not see them", async () => {
@@ -153,7 +153,7 @@ test("without a network the common plants are still found, and the app says that
   await page.evaluate(() => { const w = window as unknown as { how: string[] }, ask = window.fetch; w.how = []; window.fetch = (url, init) => { if (String(url).includes("/species/")) w.how.push(init?.cache ?? "usual"); return ask(url, init) } })
   await field(page).fill("rosma"); await page.getByText("Senza rete cerco solo tra le più comuni.").waitFor()
   // the phone would keep that page for a year in the place of the list: it is asked again, past what is kept
-  await expect.poll(async () => (await page.evaluate(() => (window as unknown as { how: string[] }).how)).sort()).toEqual(["reload", "reload", "usual", "usual"])
+  await expect.poll(async () => (await page.evaluate(() => (window as unknown as { how: string[] }).how)).sort()).toEqual(["reload", "reload", "reload", "usual", "usual", "usual"])
   await plant(page, "Salvia rosmarinus").waitFor()
 })
 
@@ -161,16 +161,39 @@ test("a plant already in the home is told what it is, and keeps the name it was 
   await row(elena, "La zia Bartola").or(tab(elena, "Piante")).first().click()
   if (elena.url().endsWith("/plants")) await row(elena, "La zia Bartola").click()
   await button(elena, "Modifica").click()
-  await elena.getByRole("button", { name: /^Che pianta è\?/ }).click()
+  await elena.getByRole("button", { name: /^Nome scientifico/ }).click()
   const sheet = elena.getByRole("dialog", { name: "Che pianta è?" })
   await sheet.getByRole("searchbox").fill("lingua")
   await plant(elena, "Dracaena trifasciata").click()
-  await elena.getByRole("button", { name: /^Che pianta è\?/ }).getByText("Dracaena trifasciata").waitFor()
+  await elena.getByRole("button", { name: /^Nome scientifico/ }).getByText("Dracaena trifasciata").waitFor()
   // the type comes with it, and there is nothing to choose
   expect(await elena.getByRole("button", { name: /^Tipo/ }).count()).toBe(0)
   await button(elena, "Salva").click()
   await elena.getByRole("heading", { name: "La zia Bartola" }).waitFor(); await sent(elena)
   expect(await known(elena, "La zia Bartola")).toMatchObject({ species: "Dracaena trifasciata", type: "succulent" })
+})
+
+test("renaming a plant changes its name and nothing else, and a name the app gave goes with the plant it was of", async () => {
+  await tell(elena, make("plant", { name: "Felicia amelloides", species: "Felicia amelloides", type: "flowers", wild: "s", pot: "small" })); await look(elena)
+  await tab(elena, "Piante").click(); await row(elena, "Felicia amelloides").click(); await button(elena, "Modifica").click()
+  // the name of quite another plant, one with values of its own
+  await elena.getByLabel("Nome della pianta").fill("Basilico viola"); await button(elena, "Salva").click(); await elena.getByRole("heading", { name: "Basilico viola" }).waitFor(); await sent(elena)
+  expect(await known(elena, "Basilico viola")).toMatchObject({ species: "Felicia amelloides", type: "flowers", wild: "s" })
+  await button(elena, "Felicia amelloides, famiglia Asteraceae").click()
+  await field(elena).fill("aglaonema"); await plant(elena, "Aglaonema commutatum").click(); await elena.locator(".which").getByText("Aglaonema commutatum").waitFor(); await sent(elena)
+  expect(await known(elena, "Basilico viola")).toMatchObject({ species: "Aglaonema commutatum", type: "tropical", wild: null })
+  // nobody chose this name
+  await tell(elena, make("plant", { name: "Crassula lactea 2", species: "Crassula lactea", type: "succulent", pot: "small" })); await look(elena)
+  await tab(elena, "Piante").click(); await row(elena, "Crassula lactea 2").click(); await elena.locator(".which").click()
+  await field(elena).fill("crassula ovata"); await plant(elena, "Crassula ovata").click(); await elena.getByRole("heading", { name: "Albero di giada" }).waitFor(); await sent(elena)
+  expect(await known(elena, "Albero di giada")).toMatchObject({ species: "Crassula ovata" })
+})
+
+test("a whole genus or a family can be chosen by who knows no more", async () => {
+  await tab(elena, "Aggiungi").click()
+  await field(elena).fill("felicia"); await found(elena).getByText("Genere Felicia, da fiore").waitFor()
+  await field(elena).fill("rosacea"); await found(elena).getByText("Famiglia Rosaceae").click(); await add(elena)
+  expect(await known(elena, "Rosaceae")).toMatchObject({ species: "Rosaceae", type: null, wild: null })
 })
 
 test("the type can be corrected for a plant without values of its own, and without a species", async () => {
@@ -181,7 +204,7 @@ test("the type can be corrected for a plant without values of its own, and witho
   expect(await known(elena, "Hoya kerrii")).toMatchObject({ species: "Hoya kerrii", type: "succulent" })
   // only the type is known: the species goes
   await button(elena, "Modifica").click()
-  await elena.getByRole("button", { name: /^Che pianta è\?/ }).click()
+  await elena.getByRole("button", { name: /^Nome scientifico/ }).click()
   await elena.getByRole("dialog", { name: "Che pianta è?" }).getByText("Felce", { exact: true }).click()
   await button(elena, "Salva").click(); await elena.getByRole("heading", { name: "Hoya kerrii" }).waitFor(); await sent(elena)
   expect(await known(elena, "Hoya kerrii")).toMatchObject({ species: null, wild: null, type: "fern" })

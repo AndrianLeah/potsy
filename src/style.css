@@ -110,8 +110,8 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 @media (min-width: 640px) and (height < 500px) {
   main.tabs { max-width: var(--broad); padding-left: calc(var(--rail) + var(--space-24) + env(safe-area-inset-left)); padding-right: max(var(--space-16), env(safe-area-inset-right)); padding-bottom: calc(var(--space-24) + env(safe-area-inset-bottom)); }
   /* low enough to leave room for the name and what is asked */
-  .half .photo.large { height: 160px; aspect-ratio: auto; }
-  .half .photo.large:not(:has(img)) { height: 96px; }
+  .half .photo.large { height: 128px; aspect-ratio: auto; }
+  .half .photo.large:not(:has(img)) { height: 80px; }
 }
 @media (min-width: 720px) and (height < 500px) {
   main { max-width: var(--broad); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
@@ -159,6 +159,7 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
   .rows.many { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
   .cards > :is(:not(.row), .plain), .rows > :not(.row), .rows.many > .row:has(.tile), .groups > :not(section) { grid-column: 1 / -1; }
   .full :is(.half, section) > .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12) var(--space-16); }
+  .full section > p + .facts { margin-top: var(--space-12); }
 }
 /* two jobs of the day side by side, each with its two buttons */
 @media (min-width: 800px) and (min-height: 500px) { .rows.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

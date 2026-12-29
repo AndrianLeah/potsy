@@ -4,11 +4,11 @@ What the app knows of plants before anyone has cared for one.
 
 | File | What it is |
 |---|---|
-| `species.txt.gz` | Every species of vascular plant that Kew accepts, and those it has not decided on that people keep, one line a genus, with its type, its climate, its old names and, for wild European plants, how wet, light and warm it lives |
+| `species.txt.gz` | Every species of vascular plant that Kew accepts, and those it has not decided on that people keep, one line a genus, with its family, its type, its climate, its old names and, for wild European plants, how wet, light and warm it lives |
 | `names.txt.gz` | Common names in the 15 languages, from Wikidata |
 | `make.py` | Makes both from the raw lists. The format is written there and in `shared/species.ts` |
 | `chinese.txt` | The letters the two Chinese scripts write differently, first towards the traditional one, then towards the simplified: `make.py` turns every Chinese name into both |
-| `parts.ts` | Cuts them into the small files the app fetches while searching |
+| `parts.ts` | Cuts them into the small files the app fetches while searching, and lists the families; those of the common plants go into the app itself |
 | `sources.tsv` | Where each value of `shared/common.ts` comes from: plant, value, address |
 
 ## Making them again

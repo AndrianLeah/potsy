@@ -2,18 +2,20 @@
 import { reactive, ref, watch } from "vue"
 import type { Change, Plant } from "../../shared/types.ts"
 import { errorText, t } from "../words/index.ts"
-import { exactly, isGeneral, type Match } from "./catalogue.ts"
+import { become, exactly, type Match } from "./catalogue.ts"
 import { freeName, plants } from "./home.ts"
 import { give, keepPhoto } from "./photos.ts"
 
 export interface Draft extends Pick<Plant, "id" | "name" | "type" | "species" | "wild" | "photo"> { 
   /** The name the app gave it, until a person writes another. */
   given: string
+  /** What it is was only read in the name someone wrote: whoever looks at the plant knows better. */
+  hint?: boolean
   /** Its photo was looked at, and these are the plants it may be. */
   asked: boolean
   guesses: Match[]
 }
-interface Adding { plants: Draft[]; /** Added to the home before their photo was looked at. */ later: { id: string; photo: string }[]; /** Until then an opening of the app does not look at photos by itself: nobody could tell the names. */ rest: number; /** What was chosen the last time. */ place: string; pot: Plant["pot"] }
+interface Adding { plants: Draft[]; /** Added to the home before their photo was looked at. */ later: { id: string; photo: string; /** What its name hinted at. */ hint?: string | null }[]; /** Until then an opening of the app does not look at photos by itself: nobody could tell the names. */ rest: number; /** What was chosen the last time. */ place: string; pot: Plant["pot"] }
 const KEPT = "adding", blank = (): Adding => ({ plants: [], later: [], rest: 0, place: "", pot: "medium" })
 export const adding = reactive<Adding>({ ...blank(), ...(JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Partial<Adding>) })
 watch(adding, () => { localStorage.setItem(KEPT, JSON.stringify(adding)) }, { flush: "sync" })
@@ -26,17 +28,17 @@ export function draft(more: Partial<Draft> = {}): Draft {
 /** This plant is that one. It takes its name too, if nobody gave it another. */
 export function is(p: Draft, m: Match): void {
   if (!p.name.trim() || p.name === p.given) p.name = p.given = freeName(m.name, [...plants.value, ...adding.plants.filter((x) => x !== p)].map((x) => x.name))
-  Object.assign(p, { species: m.species, type: m.type, wild: m.wild || null })
+  Object.assign(p, become(m), { hint: false })
 }
 /** Only the type is known: what the app believed before was wrong. */
 export function onlyType(p: Draft, type: Plant["type"]): void {
   if (p.name === p.given) p.name = p.given = ""
-  Object.assign(p, { species: null, wild: null, type })
+  Object.assign(p, { species: null, wild: null, type, hint: false })
 }
-/** The name of a common plant, written by hand, says what it is; unless it only says the genus, and something more precise is known. */
+/** A name is what the family calls the plant, and says nothing against what a photo or a person said it is. Only while nobody said it, the name of a common plant is a hint. */
 export function typed(p: Draft): void {
-  const m = exactly(p.name)
-  if (m && !(p.species && isGeneral(p.name, m, p.species))) Object.assign(p, { species: m.species, type: m.type, wild: null })
+  const m = p.hint || (!p.species && !p.type) ? exactly(p.name) : undefined
+  if (m) Object.assign(p, become(m), { hint: true })
 }
 /** What went wrong with the last photos, and how many are still being made small. */
 export const photoWrong = ref(""), making = ref(0)
@@ -63,7 +65,7 @@ export function named(taken: string[]): string[] {
   })
 }
 /** Nobody said yet what it is, and its photo may tell. */
-export const unasked = (p: Draft): p is Draft & { photo: string } => p.photo !== null && !p.asked && !p.species && !p.type
+export const unasked = (p: Draft): p is Draft & { photo: string } => p.photo !== null && !p.asked && (p.hint || (!p.species && !p.type))
 /** They are in the home now. */
 export function added(): void { adding.plants = [] }
 /** The changes that bring them into the home; `watered` is when they last had water, if anyone knows. */
@@ -74,6 +76,6 @@ export function finish(taken: string[], watered?: number): Change[] {
   ])
   out.push(...give(adding.plants.flatMap((p) => (p.photo ? [{ id: p.photo, plant: p.id }] : []))))
   // from here on what their photos say goes to the home, also while these changes are still being written
-  adding.later = [...adding.later.filter((l) => !adding.plants.some((p) => p.id === l.id)), ...adding.plants.filter(unasked).map(({ id, photo }) => ({ id, photo }))]
+  adding.later = [...adding.later.filter((l) => !adding.plants.some((p) => p.id === l.id)), ...adding.plants.filter(unasked).map(({ id, photo, species }) => ({ id, photo, hint: species }))]
   return out
 }

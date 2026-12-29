@@ -11,6 +11,7 @@ import Crop from "../parts/Crop.vue"
 import Fact from "../parts/Fact.vue"
 import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
+import Looking from "../parts/Looking.vue"
 import Mark from "../parts/Mark.vue"
 import Photo from "../parts/Photo.vue"
 import Repot from "../parts/Repot.vue"
@@ -18,6 +19,7 @@ import Row from "../parts/Row.vue"
 import Soil from "../parts/Soil.vue"
 import Spots from "../parts/Spots.vue"
 import Ways from "../parts/Ways.vue"
+import Which from "../parts/Which.vue"
 import { isCrop, overText } from "../store/garden.ts"
 import { type Done, useDone } from "../store/done.ts"
 import { checksOf, FRESH, lastWater, markOf, now, type Check, type Mark as Kind, photosOf, placeOf, when } from "../store/home.ts"
@@ -27,6 +29,7 @@ import { movable, unhappy } from "../store/light.ts"
 import { nextJob } from "../store/month.ts"
 import { useSend } from "../store/send.ts"
 import { change, sure } from "../store/sync.ts"
+import { lookingAt } from "../store/recognise.ts"
 import { repotOf } from "../store/repot.ts"
 import { looks, today } from "../store/today.ts"
 import { openOf, triedText } from "../store/trouble.ts"
@@ -100,7 +103,7 @@ const { wrong, send: add } = useSend(async () => {
     <div class="half stay">
       <Bar :to="parent" :action="t.edit" @action="router.push(`/plant/${id}/edit`)" />
       <div class="through picture">
-        <Photo :id="plant.photo" large :of="id"><Mark v-if="markOf(id)" :kind="markOf(id)!" /></Photo>
+        <Photo :id="plant.photo" large :of="id"><Mark v-if="markOf(id)" :kind="markOf(id)!" /><Looking v-if="lookingAt === id" /></Photo>
         <template v-if="!plant.photo">
           <Camera ref="camera" from="either" @photos="files = $event; add()" />
           <Link class="add" @click="camera!.open()">{{ t.addPhoto }}</Link>
@@ -109,6 +112,7 @@ const { wrong, send: add } = useSend(async () => {
       </div>
       <div class="through what">
         <h1>{{ plant.name }}</h1>
+        <Which :plant="plant" />
         <p class="lead">{{ place ? t.pair(place, lastWater(id)) : first(lastWater(id)) }}</p>
         <div class="answers part" aria-live="polite">
           <template v-if="plant.ended"><b class="said">{{ overText(plant) }}</b><Link @click="goOn">{{ t.putBack }}</Link></template>

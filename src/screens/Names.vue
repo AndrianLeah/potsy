@@ -7,14 +7,17 @@ import Camera from "../parts/Camera.vue"
 import Icon from "../parts/Icon.vue"
 import Link from "../parts/Link.vue"
 import Photo from "../parts/Photo.vue"
+import Looking from "../parts/Looking.vue"
 import What from "../parts/What.vue"
 import Small from "../parts/Small.vue"
 import Tool from "../parts/Tool.vue"
+import { rankOf } from "../../shared/species.ts"
 import { useDrop } from "../drop.ts"
 import { adding, addPhotos, allMade, type Draft, is, making, named, onlyType, photoWrong, typed, unasked } from "../store/adding.ts"
 import { plants } from "../store/home.ts"
 import { discard } from "../store/photos.ts"
-import { looking, recognise, trouble } from "../store/recognise.ts"
+import { scientific } from "../store/catalogue.ts"
+import { looking, lookingAt, recognise, trouble } from "../store/recognise.ts"
 import { t } from "../words/index.ts"
 
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), asked = ref("")
@@ -27,9 +30,9 @@ const names = computed(() => named(plants.value.map((p) => p.name))), typing = c
 function drop(p: Draft): void { adding.plants = adding.plants.filter((x) => x.id !== p.id); if (p.photo) void discard(p.photo) }
 // the last time it did not work: perhaps now
 void recognise()
-/** Those that a photo told: a name written by hand is not one of them. */
-const known = computed(() => adding.plants.filter((p) => p.guesses.some((m) => m.species === p.species)).length)
-const what = (p: Draft) => p.species ?? (p.type ? t.types[p.type][0]! : p.asked ? t.dontKnow : t.whatAsk)
+/** Those that a photo told: a name written by hand is not one of them, nor is a family, which says little. */
+const known = computed(() => adding.plants.filter((p) => p.species && rankOf(p.species) !== "family" && p.guesses.some((m) => m.species === p.species)).length)
+const what = (p: Draft) => p.species ? scientific(p.species) : (p.type ? t.types[p.type][0]! : p.asked ? t.dontKnow : t.whatAsk)
 const going = ref(false)
 async function next(): Promise<void> {
   if (going.value) return
@@ -50,7 +53,7 @@ async function next(): Promise<void> {
     <div class="half far">
       <div>
         <div v-for="(p, i) in adding.plants" :key="p.id" class="plant">
-          <Photo :id="p.photo" />
+          <Photo :id="p.photo"><Looking v-if="lookingAt === p.id" /></Photo>
           <div>
             <input v-model="p.name" :aria-label="t.plantName" :placeholder="looking && unasked(p) ? t.lookingFor : names[i]" autocomplete="off" maxlength="40" @change="typed(p)" />
             <Link type="button" class="what" :class="{ known: p.species }" @click="asked = p.id">{{ what(p) }}<Icon name="go" class="end" /></Link>
@@ -68,7 +71,7 @@ async function next(): Promise<void> {
       <Link type="button" @click="camera!.open()">{{ t.anotherPhoto }}</Link>
       <Button :busy="going">{{ t.next }}</Button>
       <Small v-if="known">{{ t.namesBy }}</Small>
-      <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked || looking ? null : typing.photo" :type="typing.species ? undefined : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
+      <What v-if="typing" :guesses="typing.guesses" :photo="typing.asked ? null : typing.photo" :looking="looking && unasked(typing)" :type="typing.species ? undefined : typing.type" @close="asked = ''" @match="is(typing, $event); asked = ''" @type="onlyType(typing, $event); asked = ''" />
     </div>
   </form>
 </template>

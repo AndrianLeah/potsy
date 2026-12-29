@@ -10,6 +10,8 @@ defineProps<{ label: string; value: string; /** Still to do or to say: the value
 
 <style scoped>
 .fact { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); width: 100%; min-height: 36px; padding: var(--space-8) 0; font: var(--body); color: var(--ink2); text-align: left; }
+/* a long word breaks sooner than it pushes the value out */
+span { min-width: 0; overflow-wrap: anywhere; }
 b { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); max-width: 62%; font: var(--body); color: var(--ink); text-align: right; overflow-wrap: anywhere; }
 button.fact { min-height: 52px; }
 .open { color: var(--ink2); }

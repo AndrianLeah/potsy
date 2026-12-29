@@ -29,12 +29,18 @@ test("a common plant: light, cold, cats and dogs, without a word on where they c
   expect(await care(elena)).toEqual({ "Luce": "Sole pieno", "Freddo": "Resiste al gelo", "Cani e gatti": "Tossica, tienila lontana" })
 })
 
+test("what a common plant is, with its family, is said also without a network", async () => {
+  await elena.context().route("**/species/**", (r) => r.abort())
+  await open(elena, "Lavanda"); await elena.getByText("Lavandula angustifolia, famiglia Lamiaceae").waitFor()
+  await elena.context().unroute("**/species/**")
+})
+
 test("a rare plant says from which others it starts, and never that it is safe", async () => {
   await open(elena, "Cuore")
-  await elena.getByText("Per questa pianta non ho valori sicuri. Parto da quelli del genere Hoya.").waitFor()
+  await elena.getByText("Per Hoya kerrii non ho valori sicuri. Parto da quelli del genere Hoya.").waitFor()
   expect(await care(elena)).toMatchObject({ "Luce": "Molta, senza sole", "Cani e gatti": "Non lo so, tienila lontana" })
   await open(elena, "Leccio")
-  await elena.getByText("Per questa pianta non ho valori sicuri. Parto da quelli del suo tipo: albero o da frutto.").waitFor()
+  await elena.getByText("Per Quercus ilex non ho valori sicuri. Parto da quelli del suo tipo: albero o da frutto.").waitFor()
   expect(await care(elena)).toMatchObject({ "Freddo": "Al riparo sotto -5 °C" })
 })
 

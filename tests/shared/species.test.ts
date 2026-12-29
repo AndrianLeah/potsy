@@ -2,8 +2,9 @@
 import { readFileSync } from "node:fs"
 import { gunzipSync } from "node:zlib"
 import { describe, expect, test } from "vitest"
-import { called, type Found, type Genus, parse, plain, resolve, starting } from "../../shared/species.ts"
-import { cut, words } from "../../catalogue/parts.ts"
+import { COMMON } from "../../shared/common.ts"
+import { called, familyIn, type Found, type Genus, isSpecies, parse, plain, rankOf, resolve, starting, whole } from "../../shared/species.ts"
+import { cut, families, familyOfEach, words } from "../../catalogue/parts.ts"
 
 const text = gunzipSync(readFileSync("catalogue/species.txt.gz")).toString()
 const all = parse(text), small = all.map((g) => plain(g.name))
@@ -51,6 +52,35 @@ describe("names", () => {
     expect(names("sansevieria trif")).toEqual(["Dracaena trifasciata"])
     expect(names("zzzz")).toEqual([])
   })
+})
+
+describe("a plant of which only the genus or the family is known", () => {
+  test("what a name stands for", () => {
+    for (const [name, rank] of [["Felicia amelloides", "species"], ["Citrus × limon", "species"], ["Hoya", "genus"], ["× Fatshedera", "genus"], ["×Fatshedera lizei", "species"], ["Asteraceae", "family"]] as const) { expect(rankOf(name), name).toBe(rank); expect(isSpecies(name), name).toBe(true) }
+  })
+  test("the family of every plant, by its genus", () => {
+    for (const [genus, family] of [["Felicia", "Asteraceae"], ["hoya", "Apocynaceae"], ["Strelitzia", "Strelitziaceae"], ["Monstera", "Araceae"]] as const) expect(familyIn(near(genus), genus), genus).toBe(family)
+    expect(all.filter((g) => g.line.split("\t")[2] && rankOf(g.line.split("\t")[4] ?? "") !== "family")).toEqual([])
+    // only an old name today: its plants are elsewhere
+    expect(familyIn(near("Sansevieria"), "Sansevieria")).toBeUndefined()
+  })
+  test("its type is said only when nearly all of them have it", () => {
+    expect(whole(near("hoya"), "hoya")).toEqual({ species: "Hoya", type: "climber", wild: "" })
+    expect(whole(near("Felicia"), "Felicia")?.type).toBe("flowers")
+    // some dracaenas are kept like palms, others like succulents
+    expect(whole(near("Dracaena"), "Dracaena")).toMatchObject({ species: "Dracaena", type: null })
+    expect(whole(near("Sansevieria"), "Sansevieria")).toBeUndefined(); expect(whole(near("qwerty"), "qwerty")).toBeUndefined()
+    const kin = new Map(families(text).split("\n").map((l) => l.split("\t") as [string, string]))
+    expect(kin.size).toBeGreaterThan(400)
+    for (const [family, letter] of [["Cactaceae", "a"], ["Orchidaceae", "f"], ["Asteraceae", "g"], ["Rosaceae", "-"], ["Poaceae", "-"]] as const) expect(kin.get(family), family).toBe(letter)
+  })
+})
+
+test("the app carries the family of every common plant", () => {
+  const kin = familyOfEach(text, Object.keys(COMMON))
+  for (const [genus, family] of [["ocimum", "Lamiaceae"], ["solanum", "Solanaceae"], ["monstera", "Araceae"]] as const) expect(kin[genus], genus).toBe(family)
+  for (const species of Object.keys(COMMON)) expect(kin[plain(species).split(" ")[0]!], species).toMatch(/aceae$/)
+  expect(() => familyOfEach(text, ["Qwerty uiop"])).toThrow("qwerty")
 })
 
 test("the names people use say the same of each plant as Kew's list", () => {
