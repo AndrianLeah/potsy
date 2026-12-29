@@ -13,7 +13,7 @@ export interface Words {
   more: Two[]
   yours: { head: Two; text: string; field: string; what: string; causes: Two[]; next: (name: string) => string; it: string }
   install: { head: Two; with: string; tag: string; text: string; go: string; need: string; steps: Two[]; open: string; copy: string; copied: string; guide: string }
-  update: { head: Two; text: string; card: Two; steps: string[]; news: string; versions: Record<string, string> }
+  update: { head: Two; text: string; card: Two; steps: string[]; news: string }
   last: { head: Two; text: string }
   foot: { by: string; star: string; licence: string; language: string }
 }
@@ -45,7 +45,7 @@ export const WORDS: Record<"en" | "it", Words> = {
       head: ["Start again", "with one pot."], with: "with {name}.", text: "Free, with no card to give. It runs on your own accounts, so your family's data stays yours.", go: "Fork it on GitHub", need: "You need a GitHub account and a Cloudflare account. Both are free.",
       steps: [["Fork it on GitHub", "One button makes your own copy."], ["Connect it to Cloudflare", "Choose your copy, and give it this deploy command. It builds Potsy and gives you an address."], ["Open it and invite", "A link for each one in the family."]], open: "Open Cloudflare", copy: "Copy", copied: "Copied", guide: "Every step in detail",
     },
-    update: { head: ["New version?", "Two clicks."], text: "Potsy tells you when one is out. Your plants stay as they are.", card: ["Potsy {next} is out", "What is new, and how to update"], steps: ["Open your copy on GitHub.", "Press Sync fork, then Update branch.", "Cloudflare does the rest, in a few minutes."], news: "What's new", versions: { "0.1.0": "The first version for everybody." } },
+    update: { head: ["New version?", "Two clicks."], text: "Potsy tells you when one is out. Your plants stay as they are.", card: ["Potsy {version} is out", "What is new, and how to update"], steps: ["Open your copy on GitHub.", "Press Sync fork, then Update branch.", "Cloudflare does the rest, in a few minutes."], news: "What's new" },
     last: { head: ["Keep this", "one empty."], text: "Potsy tells your family when each plant needs water." },
     foot: { by: "Created by", star: "Give it a star, if it saved a plant", licence: "MIT licence", language: "Italiano" },
   },
@@ -74,7 +74,7 @@ export const WORDS: Record<"en" | "it", Words> = {
       head: ["Ricomincia", "da un vaso."], with: "con {name}.", text: "Gratis, senza dare una carta. Gira sui tuoi account, quindi i dati della famiglia restano tuoi.", go: "Fai il fork su GitHub", need: "Servono un account GitHub e un account Cloudflare. Sono gratis tutti e due.",
       steps: [["Fai il fork su GitHub", "Un pulsante crea la tua copia."], ["Collegala a Cloudflare", "Scegli la tua copia, e dai questo comando di deploy. Costruisce Potsy e ti dà un indirizzo."], ["Aprila e invita", "Un link per ognuno della famiglia."]], open: "Apri Cloudflare", copy: "Copia", copied: "Copiato", guide: "Tutti i passi nel dettaglio",
     },
-    update: { head: ["Nuova versione?", "Due clic."], text: "Te lo dice Potsy quando esce. Le tue piante restano come sono.", card: ["È uscito Potsy {next}", "Cosa c'è di nuovo e come aggiornare"], steps: ["Apri la tua copia su GitHub.", "Premi Sync fork, poi Update branch.", "Al resto pensa Cloudflare, in pochi minuti."], news: "Novità", versions: { "0.1.0": "La prima versione per tutti." } },
+    update: { head: ["Nuova versione?", "Due clic."], text: "Te lo dice Potsy quando esce. Le tue piante restano come sono.", card: ["È uscito Potsy {version}", "Cosa c'è di nuovo e come aggiornare"], steps: ["Apri la tua copia su GitHub.", "Premi Sync fork, poi Update branch.", "Al resto pensa Cloudflare, in pochi minuti."], news: "Novità" },
     last: { head: ["Questa", "lasciala vuota."], text: "Potsy dice alla famiglia quando ogni pianta ha sete." },
     foot: { by: "Creata da", star: "Metti una stella, se ti ha salvato una pianta", licence: "Licenza MIT", language: "English" },
   },

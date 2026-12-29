@@ -72,7 +72,7 @@ When a new version is out, the adults see a line in the app. Your plants stay as
 1. Open your copy on GitHub.
 2. Press **Sync fork**, then **Update branch**.
 
-Cloudflare does the rest in a few minutes. [What's new](https://andrianleah.github.io/potsy/#update) is on the website.
+Cloudflare does the rest in a few minutes. [What's new](CHANGELOG.md) is told version by version.
 
 ## Your data
 

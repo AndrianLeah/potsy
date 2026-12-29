@@ -267,8 +267,6 @@ code { padding: 0 4px 0 18px; font: 500 16px ui-monospace, Consolas, monospace; 
 #update .words li { counter-increment: step; display: flex; gap: 12px; }
 #update .words li::before { content: counter(step) "."; font-weight: 700; }
 .news { justify-self: center; display: grid; gap: 12px; width: 400px; max-width: 100%; }
-.news h3 { margin-top: 20px; }
-.news dl { font-size: 17px; }
 .js .empty .hole.root { transition: transform .9s cubic-bezier(.3, 0, .3, 1); }
 .js .empty.back .hole.root { transform: translate(calc(var(--w) * -.786), 0); animation: jump .9s cubic-bezier(.3, 0, .3, 1); }
 .js .empty .root .plant { transform: none !important; }
