@@ -6,9 +6,11 @@ import { BASE } from "../../shared/care.ts"
 import { COMMON, type Common, FAMILIES, KINDRED } from "../../shared/common.ts"
 import { JOBS } from "../../shared/jobs.ts"
 import { LANGS } from "../../shared/langs.ts"
-import { parse, resolve } from "../../shared/species.ts"
+import { parse, plain, resolve, twoOf } from "../../shared/species.ts"
 
-const genera = parse(gunzipSync(readFileSync("catalogue/species.txt.gz")).toString())
+const genera = parse(gunzipSync(readFileSync("catalogue/species.txt.gz")).toString()), byName = new Map(genera.map((g) => [plain(g.name), g]))
+/** Looked up in its own genus only: through all of them, for each plant, it takes seconds on a busy computer. */
+const known = (name: string) => { const genus = byName.get(twoOf(name)?.[0] ?? ""); return genus && resolve([genus], name) }
 const all = Object.entries(COMMON) as [string, Common][]
 /** Plant, value, what the source says, its address or "ours: why", the day it was read. A value may have several. */
 const sources = readFileSync("catalogue/sources.tsv", "utf8").trimEnd().split("\n").slice(1).map((l) => l.split("\t") as [string, string, string, string, string])
@@ -20,8 +22,8 @@ test("the common plants are plants of Kew's list, or whole genera of it", () => 
   expect(all.length).toBeGreaterThan(260)
   for (const [name] of all) {
     if (!name.includes(" ")) { expect(genera.some((g) => g.name === name), name).toBe(true); continue }
-    let is = resolve(genera, name)
-    if (typeof is === "string") is = resolve(genera, is)
+    let is = known(name)
+    if (typeof is === "string") is = known(is)
     // of a variety Kew has the species, and so have we: a photo tells no more than that
     const species = name.split(" var. ")[0]!
     expect(is, name).toMatchObject({ species: otherwise[name] ?? species }); expect(Object.hasOwn(COMMON, species), name).toBe(true)
