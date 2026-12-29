@@ -74,18 +74,19 @@ Nobody we trust says that hard water harms it, nor that it does not. What can be
 
 ## What was joined
 
-Of the 265 common plants, on 2026-12-29: 1,853 lines, from 567 pages and some of our own notes.
+Of the 265 common plants, on 2026-12-29: 1,910 lines, from 624 pages and some of our own notes.
 
 | | With a source | With two or more | That do not agree |
 |---|---|---|---|
 | Light | 265 | 108 | 3 |
-| Cold | 258 | 41 | 18 |
+| Cold | 258 | 95 | 35 |
 | Watering | 213 | 40 | 6 |
 | Cats and dogs | 178 | 1 | 0 |
 | Feeding, the months | 156 | 0 | 0 |
 | Lime, salts or fluoride | 47 of the 114 of indoor kinds | | 0 |
 
-- An American zone alone promises too much: of 18 plants that had nothing else, the British rating asks for shelter sooner for 14. The careful one stands. The 57 hardy ones that still rest on a zone alone are to be compared next.
+- An American zone alone promises too much: of 75 plants that had nothing else, the British rating asks for shelter sooner for 30. The careful one stands. No plant is left out below −5 °C on a zone alone any more, and a test keeps it so; the 60 that still have only a zone all come in before that.
+- Where the page of the species gives no rating, the one of a common garden form stands for it, and the address says which. *Brassica oleracea* is the kale here, as in its watering: the RHS gives less to cauliflower (H3) and to calabrese (H2), which the app does not tell apart.
 - Missouri Botanical Garden is a source we would trust, but its `robots.txt` keeps programs out of the Plant Finder: nothing of it was used.
 - The first pages of Florida on foliage plants are read from the Internet Archive: the station that wrote them has closed its site.
 - Filter jugs take out much of the calcium and hardly any fluoride: [a study of 2024](https://pubmed.ncbi.nlm.nih.gov/39505386/).

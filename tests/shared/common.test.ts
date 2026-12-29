@@ -73,6 +73,15 @@ test("every value follows from its sources, and says so where they do not agree"
   expect([...written.keys()]).toEqual([])
 })
 
+test("no plant is left out in a hard frost on the word of an American zone alone", () => {
+  // of the plants that had nothing else, the British rating asked for shelter sooner for 30 out of 75
+  const alone = all.filter(([name, c]) => {
+    const says = sources.filter(([plant, value]) => plant === name && value === "shelter").map(([, , s]) => s)
+    return says.length > 0 && c.shelter! < -5 && says.every((s) => s.startsWith("zone "))
+  })
+  expect(alone.map(([name]) => name)).toEqual([])
+})
+
 test("only what is fed has a feed, and nothing is given to a plant that takes none", () => {
   for (const [name, c] of all) if (c.food || c.often) expect(Array.isArray(c.feed), name).toBe(true)
 })
