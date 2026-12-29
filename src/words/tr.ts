@@ -120,7 +120,7 @@ export default {
   },
   waterCool: "Dışarıda en iyisi sabah erken ya da akşam.",
   waterMuch: "Yazın metrekareye haftada yaklaşık 25 litre yeter, yağmur dahil.",
-  waterWhich: { fine: "Musluk suyu olur, buz gibi olmasın.", soft: "Musluk suyunuz uygun: kireci az.", lime: "Kireci sevmez: yağmur suyu ya da arıtılmış su daha iyi.", hard: "Sizin suyunuzun kireci ona fazla: yağmur suyu ya da arıtılmış su kullan.", rain: "Yalnızca yağmur suyu ya da saf su." },
+  waterWhich: { soft: "Musluk suyunuz uygun: kireci az.", rinse: "Sizin suyunuz saksıda kireç bırakır: 4-6 ayda bir toprağı bol suyla, saksının hacminin üç katıyla yıka ve süzülmesini bekle.", lime: "Kireci sevmez: yağmur suyu ya da arıtılmış su daha iyi.", hard: "Sizin suyunuzun kireci ona fazla: yağmur suyu ya da arıtılmış su kullan.", rain: "Yalnızca yağmur suyu ya da saf su." },
   feed: "Gübre",
   little: "Az ya da hiç",
   foods: { green: "Yeşil bitki gübresi", bloom: "Çiçek ya da domates gübresi", cactus: "Kaktüs ve sukulent gübresi", orchid: "Orkide gübresi", citrus: "Narenciye gübresi", acid: "Asit seven bitki gübresi", grains: "Granül gübre" },

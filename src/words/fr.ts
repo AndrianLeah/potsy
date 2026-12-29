@@ -122,7 +122,7 @@ export default {
   },
   waterCool: "Dehors, plutôt tôt le matin ou le soir.",
   waterMuch: "En été, environ 25 litres par semaine et par mètre carré suffisent, pluie comprise.",
-  waterWhich: { fine: "Celle du robinet convient, pas glacée.", soft: "Celle du robinet convient : elle a peu de calcaire.", lime: "Elle craint le calcaire : mieux vaut l'eau de pluie ou filtrée.", hard: "La vôtre a trop de calcaire pour elle : utilise de l'eau de pluie ou filtrée.", rain: "Seulement de l'eau de pluie ou distillée." },
+  waterWhich: { soft: "Celle du robinet convient : elle a peu de calcaire.", rinse: "La vôtre laisse du calcaire dans le pot : tous les 4 à 6 mois, rince la terre avec beaucoup d'eau, trois fois le volume du pot, et laisse égoutter.", lime: "Elle craint le calcaire : mieux vaut l'eau de pluie ou filtrée.", hard: "La vôtre a trop de calcaire pour elle : utilise de l'eau de pluie ou filtrée.", rain: "Seulement de l'eau de pluie ou distillée." },
   feed: "Engrais",
   little: "Peu ou pas",
   foods: { green: "Engrais pour plantes vertes", bloom: "Engrais pour fleurs ou tomates", cactus: "Engrais pour cactus et succulentes", orchid: "Engrais pour orchidées", citrus: "Engrais pour agrumes", acid: "Engrais pour plantes de terre de bruyère", grains: "Engrais en granulés" },

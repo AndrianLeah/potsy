@@ -123,7 +123,7 @@ const it = {
   },
   waterCool: "Fuori, meglio la mattina presto o la sera.",
   waterMuch: "D'estate bastano circa 25 litri a settimana per metro quadro, pioggia compresa.",
-  waterWhich: { fine: "Quella del rubinetto va bene, non gelata.", soft: "Quella del rubinetto va bene: ha poco calcare.", lime: "Teme il calcare: meglio acqua piovana o filtrata.", hard: "La vostra ha troppo calcare per lei: usa acqua piovana o filtrata.", rain: "Solo acqua piovana o distillata." },
+  waterWhich: { soft: "Quella del rubinetto va bene: ha poco calcare.", rinse: "La vostra lascia calcare nel vaso: ogni 4-6 mesi sciacqua la terra con tanta acqua, tre volte il volume del vaso, e lascia scolare.", lime: "Teme il calcare: meglio acqua piovana o filtrata.", hard: "La vostra ha troppo calcare per lei: usa acqua piovana o filtrata.", rain: "Solo acqua piovana o distillata." },
   feed: "Concime",
   little: "Poco o niente",
   foods: { green: "Concime per piante verdi", bloom: "Concime per piante fiorite o pomodori", cactus: "Concime per piante grasse", orchid: "Concime per orchidee", citrus: "Concime per agrumi", acid: "Concime per piante acidofile", grains: "Concime in granuli" },

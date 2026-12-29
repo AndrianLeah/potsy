@@ -122,7 +122,7 @@ export default {
   },
   waterCool: "Fuera, mejor a primera hora de la mañana o al anochecer.",
   waterMuch: "En verano bastan unos 25 litros por semana y metro cuadrado, contando la lluvia.",
-  waterWhich: { fine: "La del grifo va bien, no helada.", soft: "La del grifo va bien: tiene poca cal.", lime: "No le gusta la cal: mejor agua de lluvia o filtrada.", hard: "La vuestra tiene demasiada cal para ella: usa agua de lluvia o filtrada.", rain: "Solo agua de lluvia o destilada." },
+  waterWhich: { soft: "La del grifo va bien: tiene poca cal.", rinse: "La vuestra deja cal en la maceta: cada 4-6 meses enjuaga la tierra con mucha agua, tres veces el volumen de la maceta, y deja que escurra.", lime: "No le gusta la cal: mejor agua de lluvia o filtrada.", hard: "La vuestra tiene demasiada cal para ella: usa agua de lluvia o filtrada.", rain: "Solo agua de lluvia o destilada." },
   feed: "Abono",
   little: "Poco o nada",
   foods: { green: "Abono para plantas verdes", bloom: "Abono para plantas con flor o tomates", cactus: "Abono para cactus y suculentas", orchid: "Abono para orquídeas", citrus: "Abono para cítricos", acid: "Abono para plantas acidófilas", grains: "Abono en gránulos" },

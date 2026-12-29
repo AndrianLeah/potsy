@@ -32,7 +32,8 @@ test("how to water: when in the row, how and with which water in its sheet", asy
   await row(elena, "Come annaffiarla").click()
   const sheet = elena.getByRole("dialog", { name: "Come annaffiarla" })
   await sheet.getByText(/^Come\s*Piano, su tutta la terra/).waitFor()
-  await sheet.getByText(/^Che acqua\s*Quella del rubinetto va bene, non gelata\.$/).waitFor()
+  // how hard the water is here nobody has said yet, nor anyone we trust whether this plant minds it
+  expect(await sheet.getByText("Che acqua").count()).toBe(0)
   await close(elena)
   await open(elena, "Lavanda"); await row(elena, "Come annaffiarla").click()
   // on a balcony also the time of the day
@@ -48,6 +49,15 @@ test("a plant that minds lime hears what the water of this home does to it", asy
     await look(elena)
     await sheet.getByText(says).waitFor()
   }
+})
+
+test("in any other pot hard water leaves lime, and the app says how to rinse it out, never that it is fine", async () => {
+  expect((await elena.request.put("/api/water", { data: { hardness: 32 } })).ok()).toBe(true)
+  await look(elena)
+  const sheet = elena.getByRole("dialog", { name: "Come annaffiarla" }), rinse = sheet.getByText("La vostra lascia calcare nel vaso: ogni 4-6 mesi sciacqua la terra con tanta acqua")
+  await open(elena, "Filodendro"); await row(elena, "Come annaffiarla").click(); await rinse.waitFor()
+  // in the ground there is no pot to rinse
+  await open(elena, "Pomodoro"); await row(elena, "Come annaffiarla").click(); await sheet.getByText("Come", { exact: true }).waitFor(); expect(await sheet.getByText("Che acqua").count()).toBe(0)
 })
 
 test("what to feed it with, how often and in which months; little, in the ground and unknown say so", async () => {

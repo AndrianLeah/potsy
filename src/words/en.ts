@@ -122,7 +122,7 @@ export default {
   },
   waterCool: "Outdoors, early morning or evening is best.",
   waterMuch: "In summer about 25 litres a week for each square metre are enough, rain included.",
-  waterWhich: { fine: "Tap water is fine, not ice cold.", soft: "Your tap water is fine: it has little lime.", lime: "It minds lime: rain or filtered water is better.", hard: "Yours has too much lime for it: use rain or filtered water.", rain: "Only rain or distilled water." },
+  waterWhich: { soft: "Your tap water is fine: it has little lime.", rinse: "Yours leaves lime in the pot: every 4 to 6 months rinse the soil with plenty of water, three times the volume of the pot, and let it drain.", lime: "It minds lime: rain or filtered water is better.", hard: "Yours has too much lime for it: use rain or filtered water.", rain: "Only rain or distilled water." },
   feed: "Feed",
   little: "Little or none",
   foods: { green: "Feed for leafy houseplants", bloom: "Feed for flowers or tomatoes", cactus: "Feed for cacti and succulents", orchid: "Orchid feed", citrus: "Citrus feed", acid: "Feed for acid-loving plants", grains: "Feed in granules" },

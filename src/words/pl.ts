@@ -122,7 +122,7 @@ export default {
   },
   waterCool: "Na zewnątrz najlepiej wcześnie rano albo wieczorem.",
   waterMuch: "Latem wystarczy około 25 litrów tygodniowo na metr kwadratowy, razem z deszczem.",
-  waterWhich: { fine: "Kranówka jest dobra, byle nie lodowata.", soft: "Wasza kranówka jest dobra: ma mało wapnia.", lime: "Nie lubi wapnia: lepsza deszczówka lub filtrowana.", hard: "Wasza ma dla niej za dużo wapnia: używaj deszczówki lub filtrowanej.", rain: "Tylko deszczówka lub woda destylowana." },
+  waterWhich: { soft: "Wasza kranówka jest dobra: ma mało wapnia.", rinse: "Wasza zostawia wapń w doniczce: co 4–6 miesięcy przepłucz ziemię dużą ilością wody, trzy razy tyle, ile mieści doniczka, i pozwól jej odcieknąć.", lime: "Nie lubi wapnia: lepsza deszczówka lub filtrowana.", hard: "Wasza ma dla niej za dużo wapnia: używaj deszczówki lub filtrowanej.", rain: "Tylko deszczówka lub woda destylowana." },
   feed: "Nawóz",
   little: "Mało lub wcale",
   foods: { green: "Nawóz do roślin zielonych", bloom: "Nawóz do kwiatów lub pomidorów", cactus: "Nawóz do kaktusów i sukulentów", orchid: "Nawóz do storczyków", citrus: "Nawóz do cytrusów", acid: "Nawóz do roślin kwasolubnych", grains: "Nawóz w granulkach" },

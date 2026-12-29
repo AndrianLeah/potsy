@@ -122,7 +122,7 @@ export default {
   },
   waterCool: "Ao ar livre, melhor de manhã cedo ou no fim da tarde.",
   waterMuch: "No verão bastam cerca de 25 litros por semana por metro quadrado, contando a chuva.",
-  waterWhich: { fine: "A da torneira serve, só não gelada.", soft: "A da torneira serve: tem pouco calcário.", lime: "Ela não gosta de calcário: melhor água da chuva ou filtrada.", hard: "A de vocês tem calcário demais para ela: use água da chuva ou filtrada.", rain: "Só água da chuva ou destilada." },
+  waterWhich: { soft: "A da torneira serve: tem pouco calcário.", rinse: "A de vocês deixa calcário no vaso: a cada 4 a 6 meses, lave a terra com bastante água, três vezes o volume do vaso, e deixe escorrer.", lime: "Ela não gosta de calcário: melhor água da chuva ou filtrada.", hard: "A de vocês tem calcário demais para ela: use água da chuva ou filtrada.", rain: "Só água da chuva ou destilada." },
   feed: "Adubo",
   little: "Pouco ou nada",
   foods: { green: "Adubo para folhagens", bloom: "Adubo para flores ou tomates", cactus: "Adubo para cactos e suculentas", orchid: "Adubo para orquídeas", citrus: "Adubo para cítricos", acid: "Adubo para plantas de solo ácido", grains: "Adubo em grânulos" },

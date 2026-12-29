@@ -123,7 +123,7 @@ export default {
   },
   waterCool: "Buiten het liefst vroeg in de ochtend of 's avonds.",
   waterMuch: "In de zomer is ongeveer 25 liter per week per vierkante meter genoeg, regen meegeteld.",
-  waterWhich: { fine: "Kraanwater is prima, niet ijskoud.", soft: "Jullie kraanwater is prima: er zit weinig kalk in.", lime: "Hij houdt niet van kalk: liever regenwater of gefilterd water.", hard: "In dat van jullie zit te veel kalk voor hem: neem regenwater of gefilterd water.", rain: "Alleen regenwater of gedestilleerd water." },
+  waterWhich: { soft: "Jullie kraanwater is prima: er zit weinig kalk in.", rinse: "Dat van jullie laat kalk achter in de pot: spoel de aarde elke 4 tot 6 maanden door met veel water, drie keer de inhoud van de pot, en laat uitlekken.", lime: "Hij houdt niet van kalk: liever regenwater of gefilterd water.", hard: "In dat van jullie zit te veel kalk voor hem: neem regenwater of gefilterd water.", rain: "Alleen regenwater of gedestilleerd water." },
   feed: "Voeding",
   little: "Weinig of niets",
   foods: { green: "Voeding voor groene planten", bloom: "Voeding voor bloemen of tomaten", cactus: "Voeding voor cactussen en vetplanten", orchid: "Orchideeënvoeding", citrus: "Citrusvoeding", acid: "Voeding voor zuurminnende planten", grains: "Voeding in korrels" },

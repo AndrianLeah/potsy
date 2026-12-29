@@ -123,7 +123,7 @@ export default {
   },
   waterCool: "Draußen am besten früh am Morgen oder am Abend.",
   waterMuch: "Im Sommer reichen etwa 25 Liter pro Woche und Quadratmeter, Regen mitgezählt.",
-  waterWhich: { fine: "Leitungswasser ist gut, nur nicht eiskalt.", soft: "Euer Leitungswasser ist gut: Es hat wenig Kalk.", lime: "Sie mag keinen Kalk: besser Regenwasser oder gefiltertes.", hard: "Eures hat zu viel Kalk für sie: Nimm Regenwasser oder gefiltertes.", rain: "Nur Regenwasser oder destilliertes." },
+  waterWhich: { soft: "Euer Leitungswasser ist gut: Es hat wenig Kalk.", rinse: "Eures lässt Kalk im Topf zurück: Spül die Erde alle 4 bis 6 Monate mit viel Wasser durch, dreimal so viel, wie in den Topf passt, und lass sie abtropfen.", lime: "Sie mag keinen Kalk: besser Regenwasser oder gefiltertes.", hard: "Eures hat zu viel Kalk für sie: Nimm Regenwasser oder gefiltertes.", rain: "Nur Regenwasser oder destilliertes." },
   feed: "Dünger",
   little: "Wenig oder keiner",
   foods: { green: "Dünger für Grünpflanzen", bloom: "Dünger für Blumen oder Tomaten", cactus: "Dünger für Kakteen und Sukkulenten", orchid: "Orchideendünger", citrus: "Zitrusdünger", acid: "Dünger für Rhododendren und Moorbeetpflanzen", grains: "Dünger als Granulat" },
