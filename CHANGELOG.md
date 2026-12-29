@@ -2,6 +2,13 @@
 
 How to update is in the [README](README.md#update-it). Your plants stay as they are.
 
+## 0.2.1
+
+29 December 2026
+
+- **Broccoli, cauliflower and kohlrabi are plants of their own.** They bear far less cold than the cabbage they were taken for: broccoli now comes in below 5 °C, the other two below 1 °C. They have their own watering and sowing dates too. One you added as a cabbage stays a cabbage until you choose it again on its page.
+- **Radicchio and chicory** come in below 1 °C, as the tenderest kinds ask.
+
 ## 0.2.0
 
 29 December 2026
