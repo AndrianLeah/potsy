@@ -74,19 +74,20 @@ Nobody we trust says that hard water harms it, nor that it does not. What can be
 
 ## What was joined
 
-Of the 265 common plants, on 2026-12-29: 1,910 lines, from 624 pages and some of our own notes.
+Of the 268 common plants, on 2026-12-29: 1,926 lines, from 636 pages and some of our own notes.
 
 | | With a source | With two or more | That do not agree |
 |---|---|---|---|
-| Light | 265 | 108 | 3 |
-| Cold | 258 | 95 | 35 |
-| Watering | 213 | 40 | 6 |
+| Light | 268 | 110 | 3 |
+| Cold | 261 | 99 | 36 |
+| Watering | 216 | 40 | 6 |
 | Cats and dogs | 178 | 1 | 0 |
 | Feeding, the months | 156 | 0 | 0 |
 | Lime, salts or fluoride | 47 of the 114 of indoor kinds | | 0 |
 
 - An American zone alone promises too much: of 75 plants that had nothing else, the British rating asks for shelter sooner for 30. The careful one stands. No plant is left out below −5 °C on a zone alone any more, and a test keeps it so; the 60 that still have only a zone all come in before that.
-- Where the page of the species gives no rating, the one of a common garden form stands for it, and the address says which. *Brassica oleracea* is the kale here, as in its watering: the RHS gives less to cauliflower (H3) and to calabrese (H2), which the app does not tell apart.
+- Where the page of the species gives no rating, the one of a common garden form stands for it, and the address says which. *Brassica oleracea* is the kale here (H5), as in its watering; the cabbage (H6) and the Brussels sprout (H5) bear as much.
+- Where one species holds crops that bear cold differently, each has a line of its own: broccoli (H2; a purple sprouting one H4, so they do not agree and the careful one stands), cauliflower (H3) and kohlrabi (H3) are varieties of *Brassica oleracea* here, though Kew has only the species. Pl@ntNet does not tell them apart: after a photo of a cabbage the app offers all of them. Radicchio is not one kind: 'Rossa di Treviso' is H3, 'Palla Rossa' and 'Pan di Zucchero' are H5, so the careful one stands for *Cichorium intybus*.
 - Missouri Botanical Garden is a source we would trust, but its `robots.txt` keeps programs out of the Plant Finder: nothing of it was used.
 - The first pages of Florida on foliage plants are read from the Internet Archive: the station that wrote them has closed its site.
 - Filter jugs take out much of the calcium and hardly any fluoride: [a study of 2024](https://pubmed.ncbi.nlm.nih.gov/39505386/).

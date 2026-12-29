@@ -71,6 +71,24 @@ test("a plant that is not in the list is shown by its scientific name all the sa
   await drop(elena)
 })
 
+test("a photo tells a cabbage, not which: broccoli, cauliflower and kohlrabi are there to be chosen, and a broccoli stays one", async () => {
+  const go = hold()
+  house.names.push({ "Brassica oleracea": 0.9 }, { "Brassica oleracea": 0.9 })
+  await choose(elena, 2)
+  await names(elena).nth(0).fill("Broccolo"); await names(elena).nth(0).press("Tab")
+  await button(elena, "Brassica oleracea var. italica").waitFor()
+  go()
+  await expect.poll(() => values(elena)).toEqual(["Broccolo", "Cavolo"])
+  await button(elena, "Brassica oleracea").last().click()
+  const sheet = elena.getByRole("dialog", { name: "Che pianta è?" })
+  expect(await sheet.getByRole("button", { name: /Brassica oleracea/ }).allInnerTexts()).toEqual([expect.stringContaining("Cavolo"), expect.stringContaining("Broccolo"), expect.stringContaining("Cavolfiore"), expect.stringContaining("Cavolo rapa")])
+  await sheet.getByRole("button", { name: /^Cavolfiore/ }).click()
+  await expect.poll(() => values(elena)).toEqual(["Broccolo", "Cavolfiore"])
+  await finish(elena)
+  expect(await plant("Broccolo")).toMatchObject({ species: "Brassica oleracea var. italica", type: "leafveg" })
+  expect(await plant("Cavolfiore")).toMatchObject({ species: "Brassica oleracea var. botrytis", type: "leafveg" })
+})
+
 test("a name is only a name: whatever the plant is called, it stays the one its photo showed", async () => {
   house.names.push({ "Solanum lycopersicum": 0.9 }, { "Salvia rosmarinus": 0.9, "Salvia officinalis": 0.05 }, { "Felicia amelloides": 0.9 })
   await choose(elena, 3)

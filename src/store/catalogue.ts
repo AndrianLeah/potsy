@@ -48,6 +48,8 @@ async function parts(genus: string): Promise<Genus[]> {
 const own = new Map(Object.keys(COMMON).map((s) => [plain(s), s as Species]))
 /** A common plant as it is shown. */
 const ours = (species: Species): Match => ({ species, type: COMMON[species].type, wild: "", name: usual[species].split("|")[0]! })
+/** The plants people keep apart from the rest of this species, which no photo tells: broccoli, cauliflower and kohlrabi among the cabbages. */
+export const apartOf = (species: string): Match[] => (Object.keys(COMMON) as Species[]).filter((s) => s.startsWith(`${species} var. `)).map(ours)
 /** With the name people use for it, else that of its genus where one is enough ("Rose"), else the scientific one. */
 function withName(found: Found, names?: Names): Match {
   const common = own.get(plain(found.species)), genus = own.get(plain(found.species.split(" ")[0]!))

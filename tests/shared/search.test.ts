@@ -26,6 +26,17 @@ test("a name that belongs to another plant does not lead to this one", () => {
   expect(exactly(names("tr"), "mercanköşk")?.species).toBe("Origanum majorana")
 })
 
+test.each([
+  ["it", "broccoli", "cavolfiore", "cavolo rapa"], ["en", "broccoli", "cauliflower", "kohlrabi"], ["de", "Brokkoli", "Blumenkohl", "Kohlrabi"], ["fr", "brocoli", "chou-fleur", "chou-rave"], ["es", "brócoli", "coliflor", "colirrábano"], ["nl", "broccoli", "bloemkool", "koolrabi"],
+  ["pl", "brokuł", "kalafior", "kalarepa"], ["pt-BR", "brócolis", "couve-flor", "couve-rábano"],
+  ["ru", "брокколи", "цветная капуста", "кольраби"], ["tr", "brokoli", "karnabahar", "alabaş"], ["uk", "броколі", "цвітна капуста", "кольрабі"], ["ja", "ブロッコリー", "カリフラワー", "コールラビ"], ["ko", "브로콜리", "콜리플라워", "콜라비"], ["zh-Hans", "西兰花", "花椰菜", "苤蓝"], ["zh-Hant", "青花菜", "花椰菜", "結頭菜"],
+])("%s: broccoli, cauliflower and kohlrabi are not the cabbage, which bears far more cold", (lang, ...three) => {
+  const are = ["italica", "botrytis", "gongylodes"].map((v) => `Brassica oleracea var. ${v}`)
+  expect(LANGS).toContain(lang)
+  expect(three.map((name) => exactly(names(lang), name)?.species)).toEqual(are)
+  expect(found(lang, "Brassica oleracea")).toEqual(["Brassica oleracea", ...are])
+})
+
 test("what begins like the text comes first, and a word in the middle counts", () => {
   expect(found("it", "limone")[0]).toBe("Citrus × limon")
   expect(among(names("it"), "sansevi")[0]).toMatchObject({ species: "Dracaena trifasciata", type: "succulent", wild: "" })
