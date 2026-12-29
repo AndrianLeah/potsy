@@ -58,6 +58,10 @@ describe("a plant of which only the genus or the family is known", () => {
   test("what a name stands for", () => {
     for (const [name, rank] of [["Felicia amelloides", "species"], ["Citrus × limon", "species"], ["Hoya", "genus"], ["× Fatshedera", "genus"], ["×Fatshedera lizei", "species"], ["Asteraceae", "family"]] as const) { expect(rankOf(name), name).toBe(rank); expect(isSpecies(name), name).toBe(true) }
   })
+  test("a variety is a species too, where people keep it for itself; nothing else follows a species", () => {
+    expect(isSpecies("Brassica oleracea var. italica")).toBe(true); expect(rankOf("Brassica oleracea var. italica")).toBe("species"); expect(known("Brassica oleracea var. italica")?.species).toBe("Brassica oleracea")
+    for (const no of ["Brassica var. italica", "Brassica oleracea italica", "Brassica oleracea var.", "Brassica oleracea var. Italica", "Brassica oleracea var. italica var. alba", "Brassica oleracea var. <b>"]) expect(isSpecies(no), no).toBe(false)
+  })
   test("the family of every plant, by its genus", () => {
     for (const [genus, family] of [["Felicia", "Asteraceae"], ["hoya", "Apocynaceae"], ["Strelitzia", "Strelitziaceae"], ["Monstera", "Araceae"]] as const) expect(familyIn(near(genus), genus), genus).toBe(family)
     expect(all.filter((g) => g.line.split("\t")[2] && rankOf(g.line.split("\t")[4] ?? "") !== "family")).toEqual([])

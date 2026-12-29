@@ -5,8 +5,8 @@ import { type Plant, TYPES } from "./types.ts"
 export interface Found { species: string; type: Plant["type"]; wild: string }
 export interface Genus { name: string; line: string }
 
-/** Whether it can be the name of a plant: "Hoya kerrii", "Citrus × limon", or a whole genus or family. */
-export const isSpecies = (v: unknown): v is string => typeof v === "string" && v.length <= 80 && /^(× ?)?\p{Lu}[\p{Ll}-]+( (× ?)?\p{Ll}[\p{Ll}\d.-]*)?$/u.test(v)
+/** Whether it can be the name of a plant: "Hoya kerrii", "Citrus × limon", "Brassica oleracea var. italica", or a whole genus or family. */
+export const isSpecies = (v: unknown): v is string => typeof v === "string" && v.length <= 80 && /^(× ?)?\p{Lu}[\p{Ll}-]+( (× ?)?\p{Ll}[\p{Ll}\d.-]*( var\. \p{Ll}[\p{Ll}-]*)?)?$/u.test(v)
 /** How precisely a name says which plant it is: its species, or only the genus ("Hoya") or the family ("Apocynaceae"). */
 export const rankOf = (name: string): "species" | "genus" | "family" => (/\p{L} (× ?)?\p{Ll}/u.test(name) ? "species" : name.endsWith("aceae") ? "family" : "genus")
 export const isWild = (v: unknown): v is string => typeof v === "string" && /^(?=.)[wdmstcxa]?(\d{3})?$/.test(v)

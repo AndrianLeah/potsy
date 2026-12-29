@@ -25,6 +25,8 @@ What a page says is written in the words of the app, and only when it fits one o
 | `light` | `sun`, `part`, `bright`, `half`, `low` | Full sun; some hours of it; much light without sun; middling; little |
 | `shelter` | degrees, a British rating or an American zone | A zone says where a plant lives through the winter in the ground, and for flowers of one summer only where they grow: of a common plant that has a zone alone look for its British rating too. Below −5 °C a test asks for it |
 
+A species may hold several crops that do not bear the same cold, as *Brassica oleracea* does: broccoli stops at 5 °C, kale at −12 °C. Before a name is given to a common plant, read the rating of what that name means. Where it differs by more than 5 °C the variety gets a line of its own, "Brassica oleracea var. italica", with its names in every language, and those names leave the species.
+
 "Moist, well-drained soil" fits both `thirsty` and `normal`: it is not written. The least light a plant lasts with does not contradict a page that wishes it more.
 
 Of a plant that has no values of its own its genus speaks, then its family (`FAMILIES` in `shared/common.ts`; `shared/kin.ts` holds the genera of those families, by Kew), then its type (`KINDRED`), and the app says which.

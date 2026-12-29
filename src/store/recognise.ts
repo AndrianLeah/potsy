@@ -4,7 +4,7 @@ import { isSpecies } from "../../shared/species.ts"
 import type { Plant } from "../../shared/types.ts"
 import { errorText, t } from "../words/index.ts"
 import { adding, type Draft, is, unasked } from "./adding.ts"
-import { become, group, type Match, named, rename } from "./catalogue.ts"
+import { apartOf, become, group, type Match, named, rename } from "./catalogue.ts"
 import { plants } from "./home.ts"
 import { photoOf } from "./photos.ts"
 import { api, session } from "./session.ts"
@@ -25,7 +25,7 @@ export async function lookAt(photo: string): Promise<Seen> {
   // two old names may be the same plant today
   const known = all.flatMap((g) => (g.is ? [{ score: g.score, is: g.is }] : [])), first = known.findIndex((g) => g.score >= SURE)
   // without them the species still say what they can
-  const wide = (await Promise.all(groups.filter((g) => g.score >= SURE).map((g) => group(g.species).catch(() => undefined)))).filter((m) => m !== undefined), species = known.map((g) => g.is)
+  const wide = (await Promise.all(groups.filter((g) => g.score >= SURE).map((g) => group(g.species).catch(() => undefined)))).filter((m) => m !== undefined), species = known.flatMap((g) => [g.is, ...apartOf(g.is.species)])
   const list = first === 0 ? [...species, ...wide] : [...wide.slice(0, 1), ...species, ...wide.slice(1)]
   return { guesses: list.filter((m, i) => list.findIndex((x) => x.species === m.species) === i), sure: first === 0 || wide.length > 0 }
 }

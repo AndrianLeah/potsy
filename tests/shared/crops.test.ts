@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
 import { COMMON } from "../../shared/common.ts"
+import { shelterOf } from "../../shared/base.ts"
 import { CROPS, clashes, cropOf, outFrom, paceOf, stageOf, took, windows } from "../../shared/crops.ts"
 import { dayNumber as d, isoDay } from "../../shared/day.ts"
 import { baseThen, replay } from "../../shared/pot.ts"
@@ -148,4 +149,13 @@ test("every crop is a plant the app knows, and has its source written down", () 
   // another plant of the same genus and type grows the same way; one of another type does not
   expect(cropOf(plant({ species: "Brassica rapa", type: "leafveg" }))).toBe(CROPS["Brassica oleracea"]); expect(cropOf(plant({ species: "Allium giganteum", type: "bulb" }))).toBeUndefined()
   expect(cropOf(plant({ species: null }))).toBeUndefined()
+})
+
+test("broccoli, cauliflower and kohlrabi have a calendar and a cold limit of their own", () => {
+  const all = ["Brassica oleracea", ...["italica", "botrytis", "gongylodes"].map((v) => `Brassica oleracea var. ${v}`)].map((species) => plant({ species, type: "leafveg", pot: "large" }))
+  expect(all.map(shelterOf)).toEqual([-12, 5, 1, 1])
+  // the ground keeps the roots of what bears frost a little warmer; it does nothing for what bears none
+  expect(all.map((p) => shelterOf({ ...p, pot: "ground" }))).toEqual([-17, 5, 1, 1])
+  for (const p of all) { expect(cropOf(p)).toBe(CROPS[p.species!]); expect(cropOf(p)).toMatchObject({ family: "cabbage" }) }
+  expect(new Set(all.map((p) => JSON.stringify(cropOf(p)))).size).toBe(4)
 })

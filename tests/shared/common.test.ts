@@ -22,7 +22,9 @@ test("the common plants are plants of Kew's list, or whole genera of it", () => 
     if (!name.includes(" ")) { expect(genera.some((g) => g.name === name), name).toBe(true); continue }
     let is = resolve(genera, name)
     if (typeof is === "string") is = resolve(genera, is)
-    expect(is, name).toMatchObject({ species: otherwise[name] ?? name })
+    // of a variety Kew has the species, and so have we: a photo tells no more than that
+    const species = name.split(" var. ")[0]!
+    expect(is, name).toMatchObject({ species: otherwise[name] ?? species }); expect(Object.hasOwn(COMMON, species), name).toBe(true)
   }
 })
 

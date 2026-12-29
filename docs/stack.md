@@ -33,7 +33,7 @@ No free source has ready care advice for every plant, so the app builds it in la
 |---|---|---|
 | Name, family, how it grows, climate it comes from | almost every plant: 370,169 species | Kew's World Checklist of Vascular Plants, free to reuse with credit |
 | Starting values by type: succulent, tropical climber, bulb, Mediterranean shrub, leaf vegetable… | all of them | 15 types written by us, each value with its source |
-| Closer values | the plants people really keep: 265, more over time | written by us, each value with its source (`catalogue/sources.tsv`); EIVE for 9,849 wild European plants |
+| Closer values | the plants people really keep: 268, more over time | written by us, each value with its source (`catalogue/sources.tsv`); EIVE for 9,849 wild European plants |
 | This pot | yours | your answers |
 
 - **Which layer it uses:** the species, else other plants of the genus, else the family where its plants are cared for alike (five families), else the type. Each value on its own: what nobody wrote of a plant is taken from the next. In a small sample about 3 species in 4 have their own type; the others take the commonest of their genus.
