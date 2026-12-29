@@ -27,7 +27,7 @@ const ids: Record<string, string> = {}
 async function furnish(page: Page, now: number): Promise<void> {
   const all: object[] = [], shots: { id: string; plant: string; at: number }[] = [], ago = (days: number) => now - Math.round(days * DAY)
   await town(page); await page.request.put("/api/water", { data: { hardness: 32 } })
-  all.push(add("place", { name: "Balcone sud", kind: "balcony", faces: "S", sun: 7, rain: 0, position: 1 }, place.sud), add("place", { name: "Balcone nord", kind: "balcony", faces: "N", sun: 2, rain: 1, position: 2 }, place.nord), add("place", { name: "Sala", kind: "room", faces: "E", position: 3 }, place.sala), add("place", { name: "Bagno", kind: "room", faces: "N", position: 4 }, place.bagno), add("place", { name: "Orto", kind: "garden", sun: 8, rain: 1, soil: "loam", position: 5 }, place.orto))
+  all.push(add("place", { name: "Balcone sud", kind: "balcony", faces: "S", rain: 0, position: 1 }, place.sud), add("place", { name: "Balcone nord", kind: "balcony", faces: "N", rain: 2, position: 2 }, place.nord), add("place", { name: "Sala", kind: "room", faces: "E", position: 3 }, place.sala), add("place", { name: "Bagno", kind: "room", faces: "N", position: 4 }, place.bagno), add("place", { name: "Orto", kind: "garden", sun: 8, rain: 1, soil: "loam", position: 5 }, place.orto))
   for (const [name, , at, set, last, every] of PLANTS) {
     const plant = (ids[name] = id()), photos = name === "Monstera" ? [160, 120, 75, 40, 8] : at === "orto" ? [] : [name === "Timo" ? 45 : 6]
     all.push(add("plant", { name, place: place[at], ...set }, plant), ...Array.from({ length: 14 }, (_, i) => add("answer", { plant, kind: "watered", at: ago(last + i * every) - i * 7_000_000 })))
@@ -122,7 +122,8 @@ boards.push({ page: "Phone", rows })
 // what opens over a screen, and what is not there every day
 const over = await device("phone"), more = []
 await over.open(p("Calatea"))
-await over.sheet("Better spot", ".care .fact")
+await over.sheet("Better spot", ".care .fact"); await over.sheet("Where in the room", ".care .fact", 1); await over.sheet("Where the data comes from", ".care > button")
+await over.open(`/place/${place.sud}`); await over.sheet("Sun, summer and winter", ".fact", 1); await over.sheet("Rain", ".fact", 3)
 await over.open(p("Monstera", "/year")); await over.sheet("Is the pot large enough", "section header button")
 await over.open(p("Orchidea")); await over.sheet("Water", ".rows > .row >> nth=0"); await over.sheet("Feed", ".rows > .row >> nth=1")
 await over.open(`/today/${ids.Basilico}`); await over.sheet("Why today", ".soil .when button")

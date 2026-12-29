@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { outside } from "../../shared/base.ts"
 import { asksOf, dueDay, likely, replay, type Soil } from "../../shared/pot.ts"
 import { placeOf as leaning, speed } from "../../shared/predict.ts"
-import { cold, HOT, night as nightAt, type Sky } from "../../shared/sky.ts"
+import { cold, HOT, night as nightAt, reaches, type Sky } from "../../shared/sky.ts"
 import type { Answer, Change, Place, Plant } from "../../shared/types.ts"
 import { answers, home, now, placeOf, places, plants, sky } from "./home.ts"
 import { seen } from "./house.ts"
@@ -87,7 +87,7 @@ export function spared(day: number): Plant[] {
   const s = sky.value, rain = s.at(day)?.rain ?? 0
   if (rain < 3) return []
   const dry: Sky = { ...s, at: (d) => { const w = s.at(d); return d === day && w ? { ...w, rain: 0 } : w } }
-  return [...looks.value.values()].filter((l) => !l.said && l.due > day && l.place?.rain === 1 && outside(l.place) && dueDay(l.soil, l.soil.spot, dry, today.value) <= day).map((l) => l.plant)
+  return [...looks.value.values()].filter((l) => !l.said && l.due > day && reaches(l.place) && dueDay(l.soil, l.soil.spot, dry, today.value) <= day).map((l) => l.plant)
 }
 
 /** The night to come, or the one that is still going on. */

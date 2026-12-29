@@ -49,7 +49,7 @@ test("after a week nothing of it is left but that it is gone, and the other plan
   const [id, other] = await two(), { rev } = await sync(elena)
   await run(NOW + 7 * DAY)
   const news = await sync(elena, rev)
-  expect(news.rows.plant).toEqual([{ id, rev: expect.any(Number), name: "", type: null, species: null, wild: null, place: null, pot: expect.any(String), photo: null, ask: null, still: null, amount: null, ended: null, removed: 1 }])
+  expect(news.rows.plant).toEqual([{ id, rev: expect.any(Number), name: "", type: null, species: null, wild: null, place: null, near: null, pot: expect.any(String), photo: null, ask: null, still: null, amount: null, ended: null, removed: 1 }])
   expect((await sync(elena)).rows.answer.map((a) => a.plant)).toEqual([other, other, other])
   expect(await photos()).toEqual([other])
   // once is enough

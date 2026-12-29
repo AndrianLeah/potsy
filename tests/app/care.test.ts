@@ -9,8 +9,8 @@ const ids: Record<string, string> = {}
 const plant = (name: string, more: Partial<Plant> = {}) => add("plant", { name, pot: "medium", ...more }, (ids[name] = crypto.randomUUID()))
 beforeAll(async () => {
   house = await openHouse(); elena = (await house.person("Elena")).page
-  await tell(elena, plant("Monstera", { species: "Monstera deliciosa", type: "climber" }), plant("Lavanda", { species: "Lavandula angustifolia", type: "mediterranean" }),
-    plant("Cuore", { species: "Hoya kerrii", type: "climber", wild: "w" }), plant("Leccio", { species: "Quercus ilex", type: "tree", wild: "t246" }), plant("Zia Bartola", { type: "fern" }), plant("Pianta 1"), plant("Pianta 2"))
+  await tell(elena, plant("Monstera", { species: "Monstera deliciosa", type: "climber" }), plant("Lavanda", { species: "Lavandula angustifolia", type: "mediterranean" }), plant("Passiflora", { species: "Passiflora caerulea", type: "climber", pot: "ground" }),
+    plant("Cuore", { species: "Hoya kerrii", type: "climber", wild: "w" }), plant("Leccio", { species: "Quercus ilex", type: "tree", wild: "t246" }), plant("Taro", { species: "Colocasia esculenta", type: "tropical" }), plant("Zia Bartola", { type: "fern" }), plant("Pianta 1"), plant("Pianta 2"))
   await tell(elena, add("answer", { plant: ids.Monstera, kind: "watered", at: Date.now() - 20 * 86_400_000 }))
   await look(elena)
 }, 60_000)
@@ -26,7 +26,10 @@ test("a common plant: light, cold, cats and dogs, without a word on where they c
   expect(await care(elena)).toEqual({ "Luce": "Molta, senza sole", "Freddo": "Al riparo sotto 10 °C", "Cani e gatti": "Tossica, tienila lontana" })
   expect(await elena.locator(".care p").count()).toBe(0)
   await open(elena, "Lavanda")
-  expect(await care(elena)).toEqual({ "Luce": "Sole pieno", "Freddo": "Resiste al gelo", "Cani e gatti": "Tossica, tienila lontana" })
+  expect(await care(elena)).toEqual({ "Luce": "Sole pieno", "Freddo": "Al riparo sotto -10 °C", "Cani e gatti": "Tossica, tienila lontana" })
+  // in the ground it bears more than in a pot, and the page says the degrees at which the alarm comes
+  await open(elena, "Passiflora")
+  expect((await care(elena)).Freddo).toBe("Al riparo sotto -10 °C")
 })
 
 test("what a common plant is, with its family, is said also without a network", async () => {
@@ -42,6 +45,25 @@ test("a rare plant says from which others it starts, and never that it is safe",
   await open(elena, "Leccio")
   await elena.getByText("Per Quercus ilex non ho valori sicuri. Parto da quelli del suo tipo: albero o da frutto.").waitFor()
   expect(await care(elena)).toMatchObject({ "Freddo": "Al riparo sotto -5 °C" })
+})
+
+test("whose word each value is, one tap away; of another plant of the family it says so", async () => {
+  await open(elena, "Monstera")
+  await button(elena, "Da dove vengono i dati").click()
+  const sheet = elena.getByRole("dialog", { name: "Da dove vengono i dati" })
+  await sheet.getByRole("link", { name: "RHS" }).first().waitFor()
+  expect(await sheet.locator("h3").allTextContents()).toEqual(["Come annaffiarla", "Che acqua", "Concime", "Luce", "Freddo", "Cani e gatti"])
+  const links = await sheet.getByRole("link").evaluateAll((list) => list.map((a) => [a.textContent, (a as HTMLAnchorElement).href]))
+  for (const [name, href] of links) expect(href, name!).toMatch(/^https:\/\//)
+  expect(links.find(([name]) => name === "NC State")![1]).toContain("plants.ces.ncsu.edu")
+  expect((await sheet.locator("a").first().boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await open(elena, "Taro")
+  await elena.getByText("Per Colocasia esculenta non ho valori sicuri. Parto da quelli della famiglia Araceae.").waitFor()
+  // without a network the page is whole, and only the sheet says that it cannot
+  await elena.context().route("**/species/**", (r) => r.abort())
+  await open(elena, "Zia Bartola"); await button(elena, "Da dove vengono i dati").click()
+  await sheet.getByRole("alert").waitFor()
+  await elena.context().unroute("**/species/**")
 })
 
 test("a plant that nobody told what it is asks for it, and a tap is enough", async () => {

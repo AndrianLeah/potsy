@@ -4,8 +4,8 @@
 export const KEPT = {
   home: ["id", "town", "lat", "lon", "tz", "hardness", "away_from", "away_to", "looked", "have"],
   member: ["id", "name", "role", "lang", "remind", "remind_at", "cold", "removed"],
-  place: ["id", "name", "kind", "faces", "sun", "rain", "soil", "position", "removed"],
-  plant: ["id", "name", "type", "species", "wild", "place", "pot", "photo", "ask", "still", "amount", "ended", "removed"],
+  place: ["id", "name", "kind", "faces", "sun", "winter", "rain", "soil", "position", "removed"],
+  plant: ["id", "name", "type", "species", "wild", "place", "near", "pot", "photo", "ask", "still", "amount", "ended", "removed"],
   answer: ["id", "plant", "member", "kind", "at", "undone", "note"],
   weather: ["id", "et0", "rain", "radiation", "tmin", "tmax"],
   photo: ["id", "plant", "at", "member"],

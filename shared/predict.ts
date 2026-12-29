@@ -8,8 +8,8 @@ const SLIP = .06;     // answers given by habit
 const BULK_SLIP = .5; // "all watered": nobody felt each pot
 const DRIFT = .07;    // plants grow and rooms change
 const REPOT = .35, PLACE = .25;
-/** Where the common base comes from, and how far off it may be: every plant has a family, so one of these always exists. */
-export const LEVEL = { species: .4, genus: .5, type: .6, family: .75 };
+/** Where the common base comes from, and how far off it may be. `none`: nobody said what it is. */
+export const LEVEL = { species: .4, genus: .5, family: .55, type: .6, none: .75 };
 export type Level = keyof typeof LEVEL;
 
 const phi = (z: number) => { // normal cumulative, Abramowitz and Stegun 26.2.17

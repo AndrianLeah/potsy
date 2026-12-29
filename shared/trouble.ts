@@ -5,6 +5,7 @@ import { DAY } from "./day.ts"
 import { asksOf, PLANNED, type Soil } from "./pot.ts"
 import { sooner } from "./predict.ts"
 import { type Sky, wear } from "./sky.ts"
+import { sunAt } from "./sun.ts"
 import type { Answer, Home, Place, Plant } from "./types.ts"
 
 /** After so many days nobody remembers whether it helped. */
@@ -20,9 +21,9 @@ export const ASKED = {
   slow: ["moved", "dim", "none"],
 } as const
 export type Symptom = keyof typeof ASKED
-export const CAUSES = ["age", "wet", "dry", "light", "sun", "cold", "heat", "air", "lime", "feed", "salt", "pot", "moved", "rest", "splash", "fungus", "mildew", "gnats", "whitefly", "mealybugs", "mites", "aphids"] as const
+export const CAUSES = ["age", "wet", "dry", "light", "sun", "cold", "heat", "air", "lime", "fluor", "feed", "salt", "pot", "moved", "rest", "splash", "fungus", "mildew", "gnats", "whitefly", "mealybugs", "mites", "aphids"] as const
 export type Cause = (typeof CAUSES)[number]
-export type Sign = "moist" | "late" | "cold" | "hard" | "faster" | "hot" | "repotted" | "winter" | "dim" | "bright"
+export type Sign = "moist" | "late" | "cold" | "hard" | "fluor" | "faster" | "hot" | "repotted" | "winter" | "dim" | "bright"
 
 /** What the app knows of a pot. What is missing is not known. */
 export interface Signs {
@@ -30,7 +31,8 @@ export interface Signs {
   /** Of the last waterings, how many came long after it was dry. */ waters: number; late: number
   /** The coldest night of late, if it was too cold for this plant. */ cold?: number
   /** The hottest of these days, if it was hot. */ hot?: number
-  /** It minds lime, and the water is hard; false when one of the two is not so. */ lime?: boolean
+  /** It minds lime, and the water is hard; false when it is not so. */ lime?: boolean
+  /** It minds fluoride. Whether the water has any the app does not know. */ fluor?: true
   faster?: boolean
   /** Days since it got a new pot. */ repotted?: number
   /** The season in which little grows. */ winter?: boolean
@@ -51,7 +53,7 @@ const LIKELY: { [S in Symptom]: Record<(typeof ASKED)[S][number], Partial<Record
     heater: { air: 5, dry: 2.5, salt: 1 },
     sun: { sun: 5, dry: 2.5 },
     crust: { salt: 6, lime: 2 },
-    none: { dry: 3, air: 2.5, lime: 2, salt: 1.5, wet: 1.2, pot: 1 },
+    none: { dry: 3, air: 2.5, lime: 2, fluor: 2, salt: 1.5, wet: 1.2, pot: 1 },
   },
   limp: {
     dry: { dry: 10, pot: 3 },
@@ -87,6 +89,8 @@ function heard(cause: Cause, s: Signs): [number, Sign?] {
     case "cold": return s.cold === undefined ? [0] : [5, "cold"]
     case "heat": return s.hot === undefined ? [s.winter ? -Infinity : 0] : [5, "hot"]
     case "lime": return s.lime ? [4, "hard"] : [s.lime === false ? -1.5 : 0]
+    // of a plant of which nobody wrote it, it is not said
+    case "fluor": return s.fluor ? [1.5, "fluor"] : [-Infinity]
     case "pot": return s.ground ? [-Infinity] : s.faster ? [5, "faster"] : [0]
     case "moved": return s.repotted === undefined ? [0] : [4, "repotted"]
     case "rest": return s.winter ? [5, "winter"] : [s.winter === false ? -Infinity : 0]
@@ -133,11 +137,13 @@ export function signsOf(plant: Plant, place: Place | undefined, answers: readonl
   const last = (days: number) => Array.from({ length: days }, (_, i) => sky.at(today - i)).filter((w) => w !== undefined)
   const cold = Math.min(...last(10).map((w) => w.tmin)), hot = Math.max(...last(3).map((w) => w.tmax)), repotted = list.findLast((a) => a.kind === "repotted")
   // the light of these two weeks, against that of the whole year
-  const light = Array.from({ length: 14 }, (_, i) => sky.typical(today - i, false)).reduce((a, b) => a + b) / 14, sun = out ? place!.sun : null
+  const light = Array.from({ length: 14 }, (_, i) => sky.typical(today - i, false)).reduce((a, b) => a + b) / 14, sun = (out ? sunAt(place!, sky.lat, today) : undefined) ?? null
   return {
     looks: looked.length, moist: looked.filter((a) => a.kind === "moist").length, waters, late, out, ground: spot?.ground ?? false, winter: light < 0.9,
     ...(out && cold < shelterOf(plant) && { cold }), ...(out && hot >= WARM && { hot }),
-    ...(home && home.hardness !== null && { lime: care.soft && home.hardness > LIMY }),
+    ...(home && home.hardness !== null && { lime: care.lime && home.hardness > LIMY }),
+    // in the ground it does not gather
+    ...(care.fluor && plant.pot !== "ground" && plant.pot !== "bed" && { fluor: true as const }),
     ...(sooner(soil.past) && { faster: true }),
     ...(repotted && now - repotted.at < SOME_WEEKS && { repotted: today - sky.clock.day(repotted.at) }),
     ...(sun !== null && care.light === "sun" && sun < 3 && { dim: sun }), ...(sun !== null && (care.light === "half" || care.light === "bright") && sun >= 5 && { bright: sun }),

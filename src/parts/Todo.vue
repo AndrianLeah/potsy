@@ -24,8 +24,8 @@ function tapped(k: Task): void {
 }
 function moveTo(plant: Plant, place: Place | undefined): void {
   asked.value = undefined
-  const [is, back] = say(plant.id, "planted"), pot = place ? potIn(place) : "large"
-  tell({ key: plant.id, icon: "plants", plant, text: t.planted, is: [is, { table: "plant", id: plant.id, set: { pot, place: place?.id ?? plant.place } }], back: [back, { table: "plant", id: plant.id, set: { pot: plant.pot, place: plant.place } }] })
+  const [is, back] = say(plant.id, "planted"), pot = place ? potIn(place) : "large", to = place?.id ?? plant.place
+  tell({ key: plant.id, icon: "plants", plant, text: t.planted, is: [is, { table: "plant", id: plant.id, set: { pot, place: to, ...(plant.near && to !== plant.place && { near: null }) } }], back: [back, { table: "plant", id: plant.id, set: { pot: plant.pot, place: plant.place, ...(plant.near && to !== plant.place && { near: plant.near }) } }] })
 }
 const what = (k: Task) => (k.what === "pick" ? first(t.stages.ready) : k.cold === undefined ? t.moveOut : t.waitCold(when.degrees(k.cold)))
 /** "To be moved out, 12 plants". */

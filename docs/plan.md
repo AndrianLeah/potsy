@@ -23,7 +23,7 @@ Why this order: the iPhone facts nobody could confirm come first, because remind
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
-A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md), [7-more-help.md](plans/7-more-help.md) and [8-everyone.md](plans/8-everyone.md), which the owner asked for after step 6.
+A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md), [7-more-help.md](plans/7-more-help.md), [8-everyone.md](plans/8-everyone.md) and [9-care-sources.md](plans/9-care-sources.md), which the owner asked for after step 6.
 
 ### Which screens belong to which step
 
@@ -51,7 +51,7 @@ A step's detailed plan is written when the step starts, since each one teaches s
 - Animations: under 0.7 s, once, only after a tap; only what is being waited for moves until it is there (`Looking`, on a photo in which the app looks for the plant). None with reduced motion or when turned off in the settings.
 - What a plant is called and which plant it is are two things. Care, water, feed and all other advice follow `species` and `type`, never `name`; renaming changes only the name. The name of a common plant may hint at the species while nobody has said it, and its photo is asked all the same.
 - Every sentence exists in all 15 languages in the same change: it, en, es, pt-BR, fr, de, nl, pl, tr, ru, uk, ja, ko, zh-Hans, zh-Hant, the same as the owner's TV apps. The device's language by default, English if it is none of them, and one choice per device in Settings. The build stops if one is missing.
-- Every care value has a source and our own words. No source for pets means "unknown", never "safe". No doses, no remedies, never "edible".
+- Every care value has a source and our own words. What nobody has written is never shown as fine: no source for pets means "unknown", never "safe", and the same goes for water. No doses, no remedies, never "edible".
 - Tests run with at most 2 workers, one heavy job at a time.
 
 ## Decisions the code depends on
@@ -81,8 +81,8 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 |---|---|
 | `home` (one row) | town, lat, lon, tz, hardness, frost_last, frost_late, frost_first (days of the year, 0 where it hardly ever freezes), away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths), looked (the day someone last looked for insects), have (what there is for the plants, `feed.green soil.cactus`) |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
-| `place` | name, kind, faces, sun, rain, soil, position, removed |
-| `plant` | name (the family's own), species (the scientific name; only a genus, "Hoya", or a family, "Asteraceae", where no more is known), wild (where it grows wild), type, place, pot, amount, photo, ask, still, ended (the moment a crop was over), removed (the moment it went to the bin; 1 with no name is gone for good) |
+| `place` | name, kind, faces, sun, winter, rain, soil, position, removed |
+| `plant` | name (the family's own), species (the scientific name; only a genus, "Hoya", or a family, "Asteraceae", where no more is known), wild (where it grows wild), type, place, near (how far from the window of its room), pot, amount, photo, ask, still, ended (the moment a crop was over), removed (the moment it went to the bin; 1 with no name is gone for good) |
 | `answer` | plant, member, kind, at, note (what a trouble was taken for; of a new pot, the size before and after), undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |
 

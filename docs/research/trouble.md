@@ -50,6 +50,7 @@ One row for each cause the app knows (`CAUSES` in [trouble.ts](../../shared/trou
 | `heat` | Hangs in a hot afternoon on moist soil, and is up again in the evening | Shade at midday; if limp in the morning, look at soil and roots | UMD-veg |
 | `air` | Dry tips and edges in winter, near a radiator | Away from it, near other plants, on damp pebbles with the pot above the water | ISU-env, RHS-leaf, RHS-grow |
 | `lime` | Plants that do not bear lime: new leaves yellow between green veins; tips of the sensitive ones | Rainwater; lime-free soil | RHS-leaf, RHS-nutr, ISU-env |
+| `fluor` | Tips of the plants that `sources.tsv` says mind fluoride; the app does not know whether the water has any, and says so | Rain or distilled water | The pages of each plant in `catalogue/sources.tsv` |
 | `feed` | Pale old leaves, weak growth, long in the same soil | Feed while it grows, as the label says, on moist soil; or fresh soil | RHS-nutr, RHS-poorly |
 | `salt` | White crust; tips and edges first | Take off the crust, run plenty of water through or renew the soil, feed less | UMD-salt, CU |
 | `pot` | Roots out of the holes or in circles, dries fast | One size larger | UMD-pot, IL-repot |

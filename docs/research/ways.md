@@ -16,6 +16,8 @@ Facts behind "How to water it" and "Feed" on a plant's page, the row on Today an
 | Bromeliads with a cup | The cup always full, of rainwater if possible | [RHS](https://www.rhs.org.uk/plants/bromeliads/growing-guide) |
 | Air plants | Under water a couple of times a week | the same page |
 | Carnivorous plants | Rainwater, 2.5 cm in the saucer while they grow; in winter nothing left standing | [RHS](https://www.rhs.org.uk/plants/types/carnivorous/growing-guide) |
+| Hard water, in a pot | It leaves salts that take water from the roots and change how sour the soil is: rinse with clear water every 4 to 6 months, at least three times the volume of the pot, and let it drain | [Maryland](https://extension.umd.edu/resource/mineral-and-fertilizer-salt-deposits-indoor-plants) |
+| From where on water is hard | Trouble above 150 mg/L of alkalinity or of hardness: the soil of the pot turns less sour, and iron and manganese go missing. It is the 15 French degrees of `LIMY` | [Penn State](https://extension.psu.edu/interpreting-irrigation-water-tests) |
 | Vegetables in the ground | About an inch a week with the rain (25 litres a square metre), deep, in the morning | [Iowa State](https://yardandgarden.extension.iastate.edu/how-to/watering-home-vegetable-garden), [Clemson](https://hgic.clemson.edu/watering-the-vegetable-garden/) |
 
 Ours:
@@ -23,7 +25,7 @@ Ours:
 - Half an hour from below also for cyclamens in a pot; a pot that feels light as the sign for those that want to dry out.
 - In the ground: the 25 litres are for vegetables only. What bears the dry, trees and spring bulbs get water only after weeks without rain, once they have grown.
 - *Cyperus* stands in water like the carnivorous plants, but takes tap water: its source wants the roots always wet.
-- Which water: orchids, bromeliads with a cup and air plants all mind lime, like those of them that have a source. Of a plant with neither a value of its own nor one of its genus the app says nothing, unless the tap water has little lime.
+- Which water: orchids, bromeliads with a cup and air plants all mind lime, like those of them that have a source. Of every other plant in a pot it says what hard water leaves there, once the hardness is known. What minds salts is rinsed also where the water is soft: the feed leaves them too. It never says that hard water is fine: until 2026-12-29 it did, for 180 plants, only because nobody had written that they mind it.
 
 ## Feeding
 

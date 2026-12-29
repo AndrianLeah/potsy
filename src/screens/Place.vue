@@ -2,19 +2,19 @@
 import { computed, ref, watchEffect } from "vue"
 import { useRouter } from "vue-router"
 import { outside } from "../../shared/base.ts"
-import { FACES, type Place, type Plant, SOILS } from "../../shared/types.ts"
+import { summerOf, sunAt, winterOf } from "../../shared/sun.ts"
+import { FACES, type Place, type Plant, RAINS, SOILS } from "../../shared/types.ts"
 import Bar from "../parts/Bar.vue"
 import Choice from "../parts/Choice.vue"
 import Fact from "../parts/Fact.vue"
 import Group from "../parts/Group.vue"
 import PlantRow from "../parts/PlantRow.vue"
 import Sheet from "../parts/Sheet.vue"
-import Switch from "../parts/Switch.vue"
 import Row from "../parts/Row.vue"
 import Todo from "../parts/Todo.vue"
 import { again, isCrop, overText, pastIn, resting, sowings, stageText, tasks } from "../store/garden.ts"
 import { misplaced } from "../store/light.ts"
-import { describe, placeOf, plantsIn, when } from "../store/home.ts"
+import { describe, home, placeOf, plantsIn, when } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { change, sure } from "../store/sync.ts"
 import { leaningOf } from "../store/today.ts"
@@ -43,9 +43,19 @@ const about = (p: Plant) => { const parts = [p.amount, stageText(p)].filter((x) 
 const canSow = computed(() => (sowings.value.now.length ? listed(lang, sowings.value.now.map((s) => s.name), t.count.more) : t.nothingToSow))
 const before = computed(() => pastIn(id)), rests = computed(() => (place.value ? resting(place.value).map((p) => p.name) : [])), whole = ref(false)
 
-const asked = ref<"faces" | "sun" | "soil">()
+/** The hours of sun in the middle of the summer and of the winter: written by someone, or worked out. Of a room nobody counts them. */
+const suns = computed(() => {
+  const p = place.value, lat = home.value?.lat ?? null
+  if (!p || p.kind === "room") return []
+  return ([["sun", t.summerSun, summerOf(lat)], ["winter", t.winterSun, winterOf(lat)]] as const).flatMap(([key, label, day]) => {
+    const own = p[key] ?? null, is = sunAt(p, lat, day)
+    return is === undefined && key === "winter" ? [] : [{ key, label, own, value: own !== null ? when.hours(own) : is === undefined ? t.notSure : t.sunAbout(when.hours(Math.round(is))), open: is === undefined }]
+  })
+})
+const asked = ref<"faces" | "sun" | "winter" | "soil" | "rain">(), sunny = computed(() => suns.value.find((s) => s.key === asked.value))
+const rains = RAINS.map((n) => [String(n), t.rains[n]!] as const)
 const none = ["", t.notSure] as const
-const faces = [...FACES.map((f) => [f, t.faces[f]] as const), none], soils = [...SOILS.map((s) => [s, t.soils[s]] as const), none], suns = [...["0", "2", "4", "6", "8"].map((n) => [n, when.hours(Number(n))] as const), none]
+const faces = [...FACES.map((f) => [f, t.faces[f]] as const), none], soils = [...SOILS.map((s) => [s, t.soils[s]] as const), none], hours = computed(() => [...["0", "2", "4", "6", "8"].map((n) => [n, when.hours(Number(n))] as const), ["", place.value?.faces ? t.sunWorked : t.notSure] as const])
 function save(set: Partial<Place>): void { asked.value = undefined; void change({ table: "place", id, set }) }
 </script>
 
@@ -57,8 +67,8 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
       <p class="lead">{{ describe(place) }}</p>
       <div class="facts">
         <Fact go :label="t.facing" :value="place.faces ? t.faces[place.faces] : t.notSure" :open="!place.faces" @click="asked = 'faces'" />
-        <Fact go :label="t.sun" :value="place.sun === null ? t.notSure : when.hours(place.sun)" :open="place.sun === null" @click="asked = 'sun'" />
-        <Switch v-if="place.kind !== 'room'" :label="t.rain" :on="place.rain === 1" @click="save({ rain: place.rain ? 0 : 1 })" />
+        <Fact v-for="s in suns" :key="s.key" go :label="s.label" :value="s.value" :open="s.open" @click="asked = s.key" />
+        <Fact v-if="place.kind !== 'room'" go :label="t.rain" :value="t.rains[place.rain] ?? ''" @click="asked = 'rain'" />
         <Fact v-if="place.kind === 'garden'" go :label="t.soil" :value="place.soil ? t.soils[place.soil] : t.notSure" :open="!place.soil" @click="asked = 'soil'" />
       </div>
     </div>
@@ -85,8 +95,12 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
       <Sheet v-if="asked === 'soil'" :title="t.soil" @close="asked = undefined">
         <Choice :label="t.soil" :options="soils" :model-value="place.soil ?? ''" @update:model-value="save({ soil: $event || null })" />
       </Sheet>
-      <Sheet v-if="asked === 'sun'" :title="t.sun" @close="asked = undefined">
-        <Choice :label="t.sun" :options="suns" :model-value="place.sun === null ? '' : String(place.sun)" @update:model-value="save({ sun: $event ? Number($event) : null })" />
+      <Sheet v-if="sunny" :title="sunny.label" @close="asked = undefined">
+        <p v-if="place.faces">{{ t.sunHow }}</p>
+        <Choice :label="sunny.label" :options="hours" :model-value="sunny.own === null ? '' : String(sunny.own)" @update:model-value="save({ [sunny.key]: $event ? Number($event) : null })" />
+      </Sheet>
+      <Sheet v-if="asked === 'rain'" :title="t.rain" @close="asked = undefined">
+        <Choice :label="t.rain" :options="rains" :model-value="String(place.rain)" @update:model-value="save({ rain: Number($event) as Place['rain'] })" />
       </Sheet>
     </div>
   </div>

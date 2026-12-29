@@ -23,8 +23,8 @@ test("what one phone adds, another receives, and then only what is new", async (
   const his = await sync(bruno)
   expect(his).toMatchObject({ rev: mine.rev, fresh: true, more: false })
   expect(his.rows.member.map((m) => [m.name, m.role, m.removed])).toEqual([["Elena", "adult", 0], ["Bruno", "adult", 0]])
-  expect(his.rows.place).toEqual([{ id: south, rev: mine.rev, name: "Balcone sud", kind: "balcony", faces: "S", sun: 6, rain: 0, soil: null, position: 1, removed: 0 }])
-  expect(his.rows.plant).toEqual([{ id: basil, rev: mine.rev, name: "Basilico", type: "herb", species: "Ocimum basilicum", wild: "d476", place: south, pot: "medium", photo: null, ask: null, still: null, amount: null, ended: null, removed: 0 }])
+  expect(his.rows.place).toEqual([{ id: south, rev: mine.rev, name: "Balcone sud", kind: "balcony", faces: "S", sun: 6, winter: null, rain: 0, soil: null, position: 1, removed: 0 }])
+  expect(his.rows.plant).toEqual([{ id: basil, rev: mine.rev, name: "Basilico", type: "herb", species: "Ocimum basilicum", wild: "d476", place: south, near: null, pot: "medium", photo: null, ask: null, still: null, amount: null, ended: null, removed: 0 }])
   expect(his.rows.answer).toEqual([{ id: watered, rev: mine.rev, plant: basil, member: (await me(elena) as { id: string }).id, kind: "watered", at: NOW - DAY, undone: 0, note: null }])
 
   expect(await sync(bruno, his.rev)).toEqual({ rev: his.rev, rows: { home: [], weather: [], member: [], place: [], plant: [], answer: [] }, fresh: false, more: false, refused: [] })
@@ -82,8 +82,8 @@ test("one bad change is left out and named, the others go in", async () => {
   const elena = await home(), good = uuid(), id = uuid(), who = (await me(elena) as { id: string }).id
   const bad: unknown[] = [
     { table: "member", id: who, set: { role: "young" } }, { table: "home", id, set: { town: "Milano" } }, { table: "session", id, set: {} }, { table: "__proto__", id, set: {} },
-    place(id, { name: "" }), place(id, { name: "x".repeat(41) }), place(id, { name: " spazi " }), place(id, { kind: "roof" }), place(id, { faces: "sud" }), place(id, { sun: 25 }), place(id, { sun: "6" }), place(id, { rain: true }), place(id, { position: null }), place(id, { rev: 9 }),
-    plant(id, { type: "cactus" }), plant(id, { pot: null }), plant(id, { place: "balcone" }), plant(id, { photo: "../x" }), plant(id, { species: "basilico" }), plant(id, { species: "Ocimum <b>" }), plant(id, { species: 7 }), plant(id, { wild: "z999" }), plant(id, { wild: "" }), plant(id, { "name = 'x' --": 1 }), { table: "plant", id, add: true, set: { name: "Senza vaso" } },
+    place(id, { name: "" }), place(id, { name: "x".repeat(41) }), place(id, { name: " spazi " }), place(id, { kind: "roof" }), place(id, { faces: "sud" }), place(id, { sun: 25 }), place(id, { sun: "6" }), place(id, { rain: true }), place(id, { rain: 3 }), place(id, { winter: 25 }), place(id, { position: null }), place(id, { rev: 9 }),
+    plant(id, { type: "cactus" }), plant(id, { pot: null }), plant(id, { place: "balcone" }), plant(id, { near: "door" }), plant(id, { photo: "../x" }), plant(id, { species: "basilico" }), plant(id, { species: "Ocimum <b>" }), plant(id, { species: 7 }), plant(id, { wild: "z999" }), plant(id, { wild: "" }), plant(id, { "name = 'x' --": 1 }), { table: "plant", id, add: true, set: { name: "Senza vaso" } },
     answer(id, "basilico"), answer(id, good, { kind: "drunk" }), answer(id, good, { at: "ieri" }), answer(id, good, { at: 1.5 }), answer(id, good, { at: -1 }),
     { table: "plant", id, set: {} }, { table: "plant", id, set: null }, { table: "plant", id, set: [] }, { table: "plant", id: "1", set: { name: "x" } }, { table: "plant", set: { name: "x" } }, null, 7,
   ]

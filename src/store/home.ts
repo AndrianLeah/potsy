@@ -1,5 +1,6 @@
 // The home as the screens show it: what is there, where, and when it last had water.
 import { computed, ref } from "vue"
+import { brightest } from "../../shared/light.ts"
 import { sky as skyOf } from "../../shared/sky.ts"
 import type { Answer, Place, Plant } from "../../shared/types.ts"
 import { dates } from "../when.ts"
@@ -57,7 +58,7 @@ export function lastWater(plant: string): string { const last = checksOf(plant).
 
 /** "6 plants, full sun". */
 export function describe(p: Place): string {
-  const n = t.count.plants(plantsIn.value.get(p.id)?.length ?? 0), light = p.sun === null ? "" : p.sun >= 6 ? t.fullSun : p.sun >= 3 ? t.partSun : t.shade
+  const n = t.count.plants(plantsIn.value.get(p.id)?.length ?? 0), lat = home.value?.lat ?? null, shine = p.kind === "balcony" ? brightest(p, lat) : undefined, light = shine ? (shine === "full" ? t.fullSun : shine === "part" ? t.partSun : t.shade) : ""
   const more = p.kind === "garden" ? t.inGround : p.kind === "room" && p.faces ? t.windowTo(t.faces[p.faces]) : light
   return more ? t.pair(n, more) : n
 }

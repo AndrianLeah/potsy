@@ -54,6 +54,14 @@ test("days add up, with their parts, and rain wets only what it reaches", () => 
   expect(wear(from, end("2027-04-14"), { ...open, ground: true }, s)).toMatchObject({ x: 0, lo: 0 })
   // rain does not come into a room, whatever its switch says
   expect(wear(from, end("2027-04-15"), place({ kind: "room", rain: 1 }), s).x).toBeGreaterThan(5)
+  // a balcony where only a little is blown in: a third of it, and a shower does nothing
+  expect(wear(from, end("2027-04-13"), place({ rain: 2 }), s).x).toBeCloseTo(4)
+  expect(wear(from, end("2027-04-14"), place({ rain: 2 }), s).x).toBeCloseTo(5 * (1 - 4.5 / 12))
+  // the sun of winter is shorter there, and the same day dries less
+  const side = place({ faces: "E" }), over = (day: string) => { const w = sky(days(day, 1), HOME); return wear({ at: w.clock.start(d(day)), x: 0, lo: 0 }, w.clock.start(d(day) + 1), side, w).x }
+  expect(over("2027-06-21")).toBeCloseTo(1)
+  expect(over("2027-12-21")).toBeLessThan(0.9)
+  expect(over("2027-12-21")).toBeGreaterThan(0.7)
   // backwards or nowhere: nothing happens
   expect(wear(from, from.at - 1000, dry, s).x).toBe(0)
 })
@@ -62,6 +70,14 @@ test("the coming night is tomorrow's, but after midnight it is the one going on"
   const s = sky([], HOME)
   expect(isoDay(night(s, Date.parse("2027-04-13T13:00:00Z")))).toBe("2027-04-14")
   expect(isoDay(night(s, Date.parse("2027-04-13T00:30:00Z")))).toBe("2027-04-13")
+})
+
+test("a hardy plant stands more cold in the ground than in a pot; one that no frost may touch does not", () => {
+  const all = (["medium", "ground"] as const).flatMap((pot) => [["Pesco", "Prunus persica"], ["Basilico", "Ocimum basilicum"]].map(([name, species]) => plant(`${name} ${pot}`, "tree", { species, pot })))
+  const at = (tmin: number) => cold(all, new Map([["p", place()]]), new Map(), sky(days("2027-04-14", 1, { tmin }), HOME), d("2027-04-14")).map((p) => p.name)
+  expect(at(-6)).toEqual(["Pesco medium", "Basilico medium", "Basilico ground"])
+  expect(at(-11)).toEqual(["Pesco medium", "Basilico medium", "Pesco ground", "Basilico ground"])
+  expect(at(4)).toEqual(["Basilico medium", "Basilico ground"])
 })
 
 test("the cold names the plants outside that cannot stand it", () => {

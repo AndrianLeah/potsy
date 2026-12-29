@@ -1,6 +1,7 @@
 // What a plant needs before it has taught us anything: from the plant itself, else from its genus, else from its type and from where it grows wild.
-import { COMMON, type Common, type Food, type Light, type Often, type Species } from "./common.ts"
+import { COMMON, type Common, FAMILIES, type Food, KINDRED, type Light, type Often, type Species } from "./common.ts"
 import { dayNumber, isoDay } from "./day.ts"
+import { kinOf } from "./kin.ts"
 import type { Level } from "./predict.ts"
 import type { Plant } from "./types.ts"
 
@@ -36,6 +37,8 @@ export interface Care {
   /** Where the values come from; with the genus, its name. */
   level: Level
   genus?: string
+  /** The family it starts from, where nobody wrote of its genus. */
+  family?: string
   type: Type | null
   kind: Kind
   /** Days between two waterings in a medium pot, counted in a room or on a balcony in summer. */
@@ -48,8 +51,10 @@ export interface Care {
   often: Often
   /** null: nobody we trust has written it. */
   pets: Common["pets"]
-  /** It minds lime in the water. */
-  soft: boolean
+  /** It minds lime in the water, the salts that stay in the soil, or fluoride. */
+  lime: boolean
+  salt: boolean
+  fluor: boolean
 }
 
 /** A plant of which nobody said what it is: a middle value, and out of the frost. */
@@ -58,9 +63,9 @@ const UNKNOWN: Base = { days: 7, from: "in", kind: "normal", shelter: 2 }
 const WAIT: Record<Kind, number> = { thirsty: 0.7, normal: 1, dry: 1.6 }
 /** Where it grows wild, by Kew: below these degrees the pot comes inside. Ours. Annuals of warm summers ("a") are not here: they bear what their type does. */
 const CLIMATE: Record<string, number> = { w: 10, d: 10, m: 8, s: 5, x: 5, t: -5, c: -10 }
-/** The usual of each type: the most frequent light among its common plants, and the months of feeding when a third of them agree. */
+/** The usual of each type: the most frequent light among its common plants, and the months of feeding when more than a third of those agree of which somebody wrote them. */
 const LIGHT: Record<Type, Light> = {
-  succulent: "sun", tropical: "bright", climber: "bright", palm: "bright", fern: "bright", orchid: "bright", flowers: "sun", bulb: "part", herb: "sun", mediterranean: "sun", shrub: "sun", tree: "sun", leafveg: "sun", fruitveg: "sun", rootveg: "sun",
+  succulent: "sun", tropical: "bright", climber: "bright", palm: "bright", fern: "bright", orchid: "bright", flowers: "sun", bulb: "sun", herb: "sun", mediterranean: "sun", shrub: "sun", tree: "sun", leafveg: "sun", fruitveg: "sun", rootveg: "sun",
 }
 const FEED: Partial<Record<Type, Common["feed"]>> = { succulent: [3, 9], tropical: [3, 8], palm: [3, 8], fern: [4, 9], orchid: [3, 10], bulb: [3, 5], herb: "little", mediterranean: [5, 6], tree: [3, 10], leafveg: [6, 8], fruitveg: [6, 9] }
 
@@ -87,23 +92,41 @@ function measured(wild: string | null): { kind?: Kind; light?: Light } {
   return { ...(kind && { kind }), light: light >= 7 ? "sun" : light >= 5 ? "part" : "half" }
 }
 
-export function careOf(plant: Pick<Plant, "type" | "species" | "wild">): Care {
-  const { species, wild } = plant, genus = species?.split(" ")[0], g = genus ? GENERA.get(genus) : undefined
+/** Who speaks for a plant: itself, the one of its genus, its family. */
+function voices(plant: Pick<Plant, "type" | "species">) {
+  const { species } = plant, genus = species?.split(" ")[0], g = genus ? GENERA.get(genus) : undefined
   const own = species && Object.hasOwn(COMMON, species) ? (COMMON as Record<string, Common>)[species] : undefined
   // a genus speaks for its plants of the same type: an onion says nothing of the ornamental ones
   const near = own ?? (g?.all?.type === plant.type ? g?.all : undefined)
-  const type = own?.type ?? plant.type, base = type ? BASE[type] : UNKNOWN, seen = near ? {} : measured(wild)
-  const kind = near ? near.kind ?? base.kind : seen.kind ?? base.kind
-  const climate = CLIMATE[wild?.[0] ?? ""], usual = near?.shelter ?? base.shelter, tender = climate !== undefined && climate > 5
+  const type = own?.type ?? plant.type, who = own ? (species as Species) : near && g!.who!
+  // then its family speaks, for its plants that live alike
+  const family = genus ? kinOf(genus) : undefined, whole = family ? FAMILIES[family] : undefined, kin = type && whole?.types.includes(type) ? whole : undefined
+  return { genus, g, own, near, who, type, family, whole, kin }
+}
+/** In whose name a value stands in sources.tsv, the first that has it; and whether it comes from where the plant grows wild. */
+export function speakers(plant: Pick<Plant, "type" | "species" | "wild">, value: string): { names: string[]; wild?: "measured" | "climate" } {
+  const { genus, own, near, who, type, family, whole, kin } = voices(plant), seen = near ? {} : measured(plant.wild), names = [...(who ? [who] : []), ...(kin ? [family!] : []), ...(type ? [type] : [])]
+  if (value === "pets") return { names: own?.pets ? [who!] : [...Object.entries(COMMON as Record<string, Common>).filter(([n, c]) => n.split(" ")[0] === genus && c.pets === "toxic").map(([n]) => n), ...(whole ? [family!] : [])] }
+  if (value === "shelter" && !own && CLIMATE[plant.wild?.[0] ?? ""] !== undefined) return { names, wild: "climate" }
+  return (value === "kind" && seen.kind) || (value === "light" && seen.light) ? { names: [], wild: "measured" } : { names }
+}
+
+export function careOf(plant: Pick<Plant, "type" | "species" | "wild">): Care {
+  const { wild } = plant, { genus, g, own, near, who, type, family, whole, kin } = voices(plant), base = type ? BASE[type] : UNKNOWN, seen = near ? {} : measured(wild)
+  // what nobody wrote of the plant or its genus, its family says, and then its type
+  const kind = near?.kind ?? seen.kind ?? kin?.kind ?? base.kind
+  const climate = CLIMATE[wild?.[0] ?? ""], usual = near?.shelter ?? kin?.shelter ?? base.shelter, tender = climate !== undefined && climate > 5
   // what comes from cold places bears more than the others of its genus, what comes from the tropics less; what comes from mild ones is not left to freeze
   const shelter = own || climate === undefined ? usual : tender ? Math.max(usual, climate) : near && climate > 0 ? Math.max(usual, 0) : near ? Math.min(usual, climate) : climate
   const [food, often] = FOOD[type ?? "tropical"]
+  const minds = (what: "lime" | "salt" | "fluor") => near?.[what] ?? kin?.[what] ?? (type && KINDRED[type]?.[what]) ?? false
   return {
-    level: own ? "species" : near ? "genus" : type ? "type" : "family", ...(near && { who: own ? (species as Species) : g!.who! }), ...(near && !own && { genus: genus! }), type,
+    level: own ? "species" : near ? "genus" : kin ? "family" : type ? "type" : "none", ...(who && { who }), ...(near && !own && { genus: genus! }), ...(!near && kin && { family: family! }), type,
     kind, days: kind === base.kind ? base.days : (base.days * WAIT[kind]) / WAIT[base.kind], from: base.from, shelter,
-    light: near ? near.light : seen.light ?? (type ? LIGHT[type] : null), feed: near ? near.feed : (type && FEED[type]) ?? null, food: near?.food ?? food, often: near?.often ?? often,
-    // what is toxic passes on to the whole genus, what is safe never does
-    pets: own?.pets ?? (g?.toxic ? "toxic" : null), soft: near?.soft ?? false,
+    light: near ? near.light : seen.light ?? kin?.light ?? (type ? LIGHT[type] : null), feed: near ? near.feed : (type && FEED[type]) ?? null,
+    food: near?.food ?? kin?.food ?? food, often: near?.often ?? kin?.often ?? often,
+    // what is toxic passes on to the whole genus or family, what is safe never does
+    pets: own?.pets ?? (g?.toxic || whole?.pets === "toxic" ? "toxic" : null), lime: minds("lime"), salt: minds("salt"), fluor: minds("fluor"),
   }
 }
 

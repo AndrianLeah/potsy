@@ -15,8 +15,9 @@ test("a place written on one phone is on another, with where it looks, the sun a
   await chip(elena, "Balcone").click()
   await elena.getByLabel("Nome").fill("Balcone sud")
   await chip(elena, "Sud").click()
-  await chip(elena, "6 ore").click()
-  await elena.getByRole("switch", { name: "Ci piove sopra" }).click()
+  // of the sun nobody is asked: it is worked out from the side
+  expect(await elena.getByRole("heading", { name: "Sole" }).count()).toBe(0)
+  await chip(elena, "Solo un po'").click()
   await button(elena, "Aggiungi").click()
   await row(elena, "Balcone sud").getByText("0 piante, sole pieno").waitFor()
 
@@ -25,8 +26,18 @@ test("a place written on one phone is on another, with where it looks, the sun a
   await row(bruno.page, "Balcone sud").click()
   await bruno.page.getByRole("heading", { name: "Balcone sud" }).waitFor()
   await bruno.page.getByRole("button", { name: "Guarda a Sud" }).waitFor()
-  await bruno.page.getByRole("button", { name: "Sole diretto 6 ore" }).waitFor()
-  expect(await bruno.page.getByRole("switch", { name: "Ci piove sopra" }).getAttribute("aria-checked")).toBe("true")
+  await bruno.page.getByRole("button", { name: "Ci piove sopra Solo un po'" }).waitFor()
+  // the sun is lower in winter, but the days are shorter
+  await bruno.page.getByRole("button", { name: "Sole d'estate circa 7 ore" }).waitFor()
+  await bruno.page.getByRole("button", { name: "Sole d'inverno circa 6 ore" }).click()
+  // a house in front takes the low sun of winter away
+  await bruno.page.getByText("Lo calcolo dal lato e dalla città, come se davanti non ci fosse niente.").waitFor()
+  await chip(bruno.page, "2 ore").click()
+  await bruno.page.getByRole("button", { name: "Sole d'inverno 2 ore" }).click()
+  await chip(bruno.page, "Usa il calcolo").click()
+  await bruno.page.getByRole("button", { name: "Sole d'inverno circa 6 ore" }).waitFor()
+  await bruno.page.getByRole("button", { name: "Ci piove sopra Solo un po'" }).click(); await chip(bruno.page, "Sì").click()
+  await bruno.page.getByRole("button", { name: "Ci piove sopra Sì" }).waitFor()
 
   // changed in one tap there, seen here
   await bruno.page.getByRole("button", { name: "Guarda a Sud" }).click()
@@ -45,7 +56,8 @@ test("a place without a name takes the name of what it is, and two of them stay 
   for (const name of ["Stanza", "Stanza 2"]) {
     await elena.goto("/place/new")
     await chip(elena, "Stanza").click()
-    expect(await elena.getByRole("switch", { name: "Ci piove sopra" }).count()).toBe(0)
+    // in a room it does not rain, and how long the sun comes in nobody can say of a whole room
+    for (const title of ["Ci piove sopra", "Sole d'estate"]) expect(await elena.getByRole("heading", { name: title }).count()).toBe(0)
     await button(elena, "Aggiungi").click()
     await row(elena, name).waitFor()
   }

@@ -29,7 +29,7 @@ export function isDue({ sky, today, places, last }: House, plant: Plant, by = to
   const place = plant.place ? places.get(plant.place) : undefined, spot = spotOf(plant, place), l = last.get(plant.id) ?? {}
   const watered = Math.max(l.watered ?? 0, l.all ?? 0), moist = l.moist ?? 0
   if (!watered && !moist) return true
-  const ask = plant.ask ?? baseOf(plant, place).days, limit = by + 1
+  const ask = plant.ask ?? baseOf(plant, place, sky.lat).days, limit = by + 1
   // also answered from a message, when no phone has worked it out again
   if (watered >= moist) return firstDay({ at: watered, x: 0, lo: 0 }, ask, spot, sky, limit) <= by
   const then = wear({ at: watered || moist, x: 0, lo: 0 }, moist, spot, sky), still = plant.still ?? ask

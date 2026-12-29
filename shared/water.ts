@@ -8,8 +8,10 @@ export interface Way {
   /** What the soil must be like first. */
   when: Kind | "bog" | "air" | "ground" | "rare"
   how: How
-  /** From the tap; from the tap, which has little lime; better not, as it minds lime; not from this tap; only rain. Without it nobody knows. */
-  which?: "fine" | "soft" | "lime" | "hard" | "rain"
+  /** From the tap, which has little lime; from this tap, but it leaves lime in the pot, to be rinsed out; the same for a plant that minds what stays there; better not, as the plant minds lime; not from this tap; only rain. Without it there is nothing to say: that nobody wrote it down does not make it fine. */
+  which?: "soft" | "rinse" | "salt" | "lime" | "hard" | "rain"
+  /** It minds fluoride, which hardness says nothing of, and a filter jug hardly takes out. */
+  fluor?: true
   /** In summer it needs a lot. */
   much?: true
 }
@@ -24,15 +26,15 @@ const OWN: Record<string, How> = {
 }
 
 export function waterWay(plant: Pick<Plant, "type" | "species" | "wild" | "pot">, hardness: number | null): Way {
-  const { kind, soft, type, level, often } = careOf(plant), names = [plant.species ?? "", plant.species?.split(" ")[0] ?? ""], open = plant.pot === "ground"
+  const { kind, lime, salt, fluor, type, often } = careOf(plant), names = [plant.species ?? "", plant.species?.split(" ")[0] ?? ""], open = plant.pot === "ground"
   const own = names.filter((n) => Object.hasOwn(OWN, n)).map((n) => OWN[n]!)[0], planted = open || plant.pot === "bed"
   const how = own && !(own === "below" && planted) ? own : planted ? "ground" : type === "orchid" || type === "succulent" ? type : "pot"
   // with roots deep in the ground
   const deep = kind === "dry" || (kind === "normal" && (type === "tree" || type === "shrub" || (type === "bulb" && often === 365)))
-  const limy = soft || type === "orchid" || how === "cup" || how === "air", little = hardness !== null && hardness <= LIMY
-  const which = carnivore(plant.species) ? "rain" : limy ? (hardness === null ? "lime" : little ? "soft" : "hard") : level === "species" || level === "genus" ? "fine" : little ? "soft" : undefined
+  const limy = lime || how === "cup" || how === "air", burns = fluor && !planted, little = hardness !== null && hardness <= LIMY
+  const which = carnivore(plant.species) ? "rain" : little ? (salt && !planted ? "salt" : burns ? undefined : "soft") : limy ? (hardness === null ? "lime" : "hard") : planted ? undefined : salt ? "salt" : hardness !== null ? "rinse" : undefined
   return {
     when: how === "bog" || how === "air" ? how : how !== "ground" ? kind : open && deep ? "rare" : kind === "dry" ? "dry" : "ground", how,
-    ...(which && { which }), ...(how === "ground" && (type === "leafveg" || type === "fruitveg" || type === "rootveg") && { much: true }),
+    ...(which && { which }), ...(burns && { fluor: true }), ...(how === "ground" && (type === "leafveg" || type === "fruitveg" || type === "rootveg") && { much: true }),
   }
 }
