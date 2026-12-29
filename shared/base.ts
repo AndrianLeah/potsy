@@ -12,8 +12,10 @@ const SUMMER = 1.4
 export const outside = (place: Pick<Place, "kind"> | undefined): boolean => place !== undefined && place.kind !== "room"
 /** Where this plant stands. */
 export const spotOf = (plant: Pick<Plant, "pot">, place: Place | undefined): Spot | undefined => (place && plant.pot === "ground" && outside(place) ? { ...place, ground: true } : place)
+/** Where frost may touch a plant, the ground keeps its roots warmer than a pot, by one step of the British ratings: ours. */
+const DEEP = 5
 /** Below these degrees it comes inside, or is covered. */
-export const shelterOf = (p: Plant): number => careOf(p).shelter
+export function shelterOf(p: Plant): number { const { shelter } = careOf(p); return p.pot === "ground" && shelter < 0 ? shelter - DEEP : shelter }
 
 /** Where the prediction starts: typical days until a check, with the sun it has in summer, and how much to doubt them. `lat`: where the home is; `thirst`: those of a crop in the ground, at its age. */
 export function baseOf(plant: Plant, place: Place | undefined, lat: number | null = null, thirst?: number): { days: number; kind: Kind; level: Level } {

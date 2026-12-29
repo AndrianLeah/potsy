@@ -46,7 +46,7 @@ test("a plant that minds lime hears what the water of this home does to it", asy
   await open(elena, "Felce"); await row(elena, "Come annaffiarla").click()
   const sheet = elena.getByRole("dialog", { name: "Come annaffiarla" })
   await sheet.getByText("Teme il calcare: meglio acqua piovana o filtrata.").waitFor()
-  for (const [hardness, says] of [[26, "La vostra ha troppo calcare per lei: usa acqua piovana o filtrata."], [8, "Quella del rubinetto va bene: ha poco calcare."]] as const) {
+  for (const [hardness, says] of [[26, "La vostra ha troppo calcare per lei: usa acqua piovana o filtrata."], [8, "Teme i sali che acqua e concime lasciano nella terra: ogni 4-6 mesi sciacquala con tanta acqua, tre volte il volume del vaso, e lascia scolare."]] as const) {
     expect((await elena.request.put("/api/water", { data: { hardness } })).ok()).toBe(true)
     await look(elena)
     await sheet.getByText(says).waitFor()

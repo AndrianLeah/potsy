@@ -82,3 +82,17 @@ test("in winter nothing tender is sent outside, nor what has been indoors", asyn
   await open("Rosmarino"); await row("Troppo poca luce").click()
   expect(Object.keys(await list()).sort()).toEqual(["Bagno", "Cucina", "Ingresso", "Salotto"])
 })
+
+test("near the tropics a wall to the south has more sun in spring than in June: it is said then, in whole hours", async () => {
+  const r = await elena.request.put("/api/town", { data: { name: "Tokyo", lat: 35.68, lon: 139.69, tz: "Asia/Tokyo" } }); expect(r.ok()).toBe(true)
+  await tell(elena, add("place", { name: "Loggia", kind: "balcony", faces: "S", position: 7 }, id("Loggia")), add("plant", { name: "Felce due", place: ids.Loggia, pot: "medium", type: "fern" }, id("Felce due")))
+  // the first days of April
+  await elena.clock.setSystemTime(NOW - 68 * 86_400_000); await look(elena)
+  await elena.goto("/home"); await elena.getByText("1 pianta, sole pieno", { exact: true }).waitFor()
+  await open("Felce due"); await row("Troppo sole").waitFor()
+  // the leaves dry out, on the side of the sun
+  await elena.getByRole("link").filter({ hasText: "Qualcosa non va?" }).click()
+  await elena.getByRole("button", { name: "Punte secche", exact: true }).click()
+  await elena.getByRole("button", { name: "Sole forte", exact: true }).click()
+  await elena.getByText("Non ama il sole forte, e lì ne ha circa 9 ore.").waitFor()
+})

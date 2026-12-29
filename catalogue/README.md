@@ -23,7 +23,7 @@ What a page says is written in the words of the app, and only when it fits one o
 | | `normal` | Let the top 2 or 3 cm dry |
 | | `dry` | Let the whole pot dry |
 | `light` | `sun`, `part`, `bright`, `half`, `low` | Full sun; some hours of it; much light without sun; middling; little |
-| `shelter` | degrees, a British rating or an American zone | A second line only for degrees beside degrees or a rating, and for a zone beside a zone: a zone says where a plant lives through the winter in the ground |
+| `shelter` | degrees, a British rating or an American zone | A zone says where a plant lives through the winter in the ground, and for flowers of one summer only where they grow: of a common plant that has a zone alone look for its British rating too |
 
 "Moist, well-drained soil" fits both `thirsty` and `normal`: it is not written. The least light a plant lasts with does not contradict a page that wishes it more.
 

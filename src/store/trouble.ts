@@ -13,6 +13,8 @@ export const triedText = (is: Told): string => t.pair(t.causes[is.cause][0]!, t.
 export const signs = (plant: Plant): Signs => signsOf(plant, placeOf(plant), answers.value.get(plant.id) ?? [], looks.value.get(plant.id)!.soil, sky.value, home.value, now.value)
 /** The likeliest first, without those that did not help and those that someone has just said it is not. */
 export const guesses = (plant: Plant, symptom: Symptom, detail: string, not: readonly string[] = []): Guess[] => causes(symptom, detail, signs(plant), [...ruled(answers.value.get(plant.id) ?? [], symptom), ...not])
+/** What is worked out for these days is "about 3 hours". */
+const sunny = (hours: number): string => { const is = when.hours(Math.round(hours)); return Number.isInteger(hours) ? is : t.sunAbout(is) }
 /** What speaks for it, in words. */
 export function signText({ sign }: Guess, s: Signs): string {
   switch (sign) {
@@ -21,8 +23,8 @@ export function signText({ sign }: Guess, s: Signs): string {
     case "cold": return t.signs.cold(when.degrees(s.cold!))
     case "hot": return t.signs.hot(when.degrees(s.hot!))
     case "repotted": return t.signs.repotted(when.ago(now.value - s.repotted! * DAY, now.value))
-    case "dim": return t.signs.dim(when.hours(s.dim!))
-    case "bright": return t.signs.bright(when.hours(s.bright!))
+    case "dim": return t.signs.dim(sunny(s.dim!))
+    case "bright": return t.signs.bright(sunny(s.bright!))
     case undefined: return ""
     default: return t.signs[sign]
   }

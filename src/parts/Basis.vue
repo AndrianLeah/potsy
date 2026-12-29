@@ -9,7 +9,7 @@ import Sheet from "./Sheet.vue"
 
 const { plant } = defineProps<{ plant: Plant }>()
 defineEmits<{ close: [] }>()
-const LABELS: Record<What, string> = { kind: t.watering.when, which: t.watering.which, feed: t.feed, light: t.light, shelter: t.cold, pets: t.pets }
+const LABELS: Record<What, string> = { kind: t.watering.water, which: t.watering.which, feed: t.feed, light: t.light, shelter: t.cold, pets: t.pets }
 /** As each of them calls itself. */
 const NAMES: [string, string][] = [["rhs.org.uk", "RHS"], ["ncsu.edu", "NC State"], ["clemson.edu", "Clemson"], ["iastate.edu", "Iowa State"], ["ufl.edu", "University of Florida"], ["umd.edu", "University of Maryland"], ["usu.edu", "Utah State"], ["oregonstate.edu", "Oregon State"], ["ucdavis.edu", "UC Davis"], ["psu.edu", "Penn State"], ["pnwhandbooks.org", "PNW Handbooks"], ["petpoisonhelpline.com", "Pet Poison Helpline"], ["merckvetmanual.com", "Merck Veterinary Manual"], ["kew.org", "Kew"], ["10.3897/VCS.98324", "Ecological Indicator Values for Europe"]]
 /** Each of them once: also what is kept in the archive is its own. */

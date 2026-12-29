@@ -40,12 +40,12 @@ export function spotsOf(plant: Plant): Spot[] {
 /** One of them is outside, and it is not used to the sun: it stands in a room, or nobody said where. */
 export const slowly = (plant: Plant, spots: readonly Spot[]): boolean => (indoors(plant) || !placeOf(plant)) && spots.some((s) => outside(s.place))
 export interface Unhappy { plant: Plant; light: Light; much: boolean; /** Where it would be well. */ better?: Spot }
-/** Where it stands there is clearly too little light for it, or too much: today, and not only because it is winter. */
+/** Where it stands there is clearly too little light for it today, and not only because it is winter, or too much. */
 export function unhappy(plant: Plant): Unhappy | undefined {
   const { light } = careOf(plant), place = placeOf(plant)
   if (!light || !place || !movable(plant)) return
   const [is, summer] = [today.value, summerOf(home.value?.lat ?? null)].map((day) => fitOf(light, place, day, plant.near).fit)
-  if (!is || is.score || summer?.score) return
+  if (!is || is.score || (!is.much && summer?.score)) return
   const better = spotsOf(plant).find((s) => !s.here && (s.fit?.score ?? 0) >= 2)
   return { plant, light, much: !!is.much, ...(better && { better }) }
 }

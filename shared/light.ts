@@ -2,16 +2,16 @@
 import { outside } from "./base.ts"
 import { careOf, monthsAt } from "./care.ts"
 import type { Light } from "./common.ts"
-import { sunAt } from "./sun.ts"
+import { summerOf, sunAt } from "./sun.ts"
 import { type Near, NEARS, type Place, type Plant } from "./types.ts"
 
-/** A room: too far from any window, a window without sun, with some hours of it, or with sun most of the day. Outside: shade, half shade, full sun. */
-export type Shine = "dark" | "dim" | "side" | "sunny" | "shade" | "part" | "full"
+/** A room: too far from any window, a window without sun, some steps from one with some hours of it, right at that one, or with sun most of the day. Outside: shade, half shade, full sun. */
+export type Shine = "dark" | "dim" | "soft" | "side" | "sunny" | "shade" | "part" | "full"
 const DARK = ["N", "NE", "NW"], SUNNY = ["S", "SE", "SW"]
 
 /** What a window gives right at it, up to 3 metres from it, and further in. */
 const AWAY: Record<"dim" | "side" | "sunny", Record<Near, Shine>> = {
-  sunny: { window: "sunny", near: "side", far: "dim" }, side: { window: "side", near: "dim", far: "dark" }, dim: { window: "dim", near: "dim", far: "dark" },
+  sunny: { window: "sunny", near: "side", far: "dim" }, side: { window: "side", near: "soft", far: "dark" }, dim: { window: "dim", near: "dim", far: "dark" },
 }
 
 /** Of that day. Nothing when nobody has written enough of it. `near`: where in a room; without it, right at the window. */
@@ -24,14 +24,22 @@ export function shineOf(place: Pick<Place, "kind" | "sun" | "faces" | "winter">,
   return AWAY[dark.includes(faces) ? "dim" : sunny.includes(faces) ? "sunny" : "side"][near]
 }
 
+/** Half a year, from the longest day to the shortest: the other half is the same. */
+const HALF = [0, 1, 2, 3, 4, 5, 6].map((n) => n * 30.5)
+/** What a place outside is called: by its sunniest season, which near the tropics is not the summer. */
+export function brightest(place: Parameters<typeof shineOf>[0], lat: number | null): Shine | undefined {
+  const all = HALF.map((d) => shineOf(place, lat, summerOf(lat) + d))
+  return (["full", "part", "shade"] as const).find((shine) => all.includes(shine))
+}
+
 export interface Fit { /** 0 it is wrong, 1 it will do, 2 good, 3 the best. */ score: 0 | 1 | 2 | 3; /** There is too much of it, not too little. */ much?: true }
 /** Ours. */
 const FIT: Record<Light, Record<Shine, Fit["score"]>> = {
-  sun: { dark: 0, dim: 0, side: 1, sunny: 2, shade: 0, part: 1, full: 3 },
-  part: { dark: 0, dim: 0, side: 1, sunny: 3, shade: 0, part: 3, full: 2 },
-  bright: { dark: 0, dim: 0, side: 3, sunny: 2, shade: 2, part: 1, full: 0 },
-  half: { dark: 0, dim: 1, side: 3, sunny: 1, shade: 3, part: 2, full: 0 },
-  low: { dark: 1, dim: 3, side: 2, sunny: 1, shade: 3, part: 1, full: 0 },
+  sun: { dark: 0, dim: 0, soft: 0, side: 1, sunny: 2, shade: 0, part: 1, full: 3 },
+  part: { dark: 0, dim: 0, soft: 0, side: 1, sunny: 3, shade: 0, part: 3, full: 2 },
+  bright: { dark: 0, dim: 0, soft: 1, side: 3, sunny: 2, shade: 2, part: 1, full: 0 },
+  half: { dark: 0, dim: 1, soft: 2, side: 3, sunny: 1, shade: 3, part: 2, full: 0 },
+  low: { dark: 1, dim: 3, soft: 3, side: 2, sunny: 1, shade: 3, part: 1, full: 0 },
 }
 export function fit(light: Light, shine: Shine): Fit {
   const score = FIT[light][shine]

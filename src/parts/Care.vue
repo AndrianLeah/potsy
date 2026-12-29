@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Where this plant is well, and who must stay away from it; how to water and feed it is in Ways. A value is there only if someone wrote it: for the plant, or for the ones closest to it, and then it says so.
 import { computed, ref } from "vue"
+import { shelterOf } from "../../shared/base.ts"
 import { careOf } from "../../shared/care.ts"
 import { rankOf } from "../../shared/species.ts"
 import { type Near, NEARS, type Plant } from "../../shared/types.ts"
@@ -24,7 +25,7 @@ const HARDY = -15
 const care = computed(() => careOf(plant))
 const wants = computed(() => { const { light } = care.value; return light && (plant.species || plant.type) ? t.lights[light] : undefined })
 const rows = computed((): [string, string][] => {
-  const { shelter, pets } = care.value, cats: [string, string] = [t.pets, t.petsIs[pets ?? "unknown"]]
+  const { pets } = care.value, shelter = shelterOf(plant), cats: [string, string] = [t.pets, t.petsIs[pets ?? "unknown"]]
   if (!plant.species && !plant.type) return [cats]
   return [
     [t.cold, shelter <= HARDY ? t.hardy : t.shelterAt(when.degrees(shelter))], cats,

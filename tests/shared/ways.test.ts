@@ -56,14 +56,14 @@ test("in the ground vegetables drink much, and what bears the dry drinks by itse
 test("which water: what the tap of this home leaves in a pot, and never that it is fine for a plant of which nobody wrote it", () => {
   const fern = { species: "Asplenium nidus", type: "fern" } as const
   expect(careOf(plant(fern)).lime).toBe(true)
-  expect([null, 8, 15, 26].map((f) => how(fern, f).which)).toEqual(["lime", "soft", "soft", "hard"])
+  expect([null, 8, 15, 26].map((f) => how(fern, f).which)).toEqual(["lime", "salt", "salt", "hard"])
   // of most others nobody says a word: what is known of every pot is said
   for (const of of [{ species: "Felicia amelloides", type: "flowers" }, {}] as const) expect([null, 8, 15, 16, 32].map((f) => how(of, f).which)).toEqual([undefined, "soft", "soft", "rinse", "rinse"])
-  // what minds the salts is rinsed also where nobody knows how hard the water is
-  for (const of of [{ species: "Strelitzia reginae", type: "tropical" }, { species: "Echeveria elegans", type: "succulent" }] as const) expect([null, 8, 15, 16, 32].map((f) => how(of, f).which), of.species).toEqual(["salt", "soft", "soft", "salt", "salt"])
+  // what minds the salts is rinsed whatever the water: the feed leaves them too
+  for (const of of [{ species: "Strelitzia reginae", type: "tropical" }, { species: "Echeveria elegans", type: "succulent" }] as const) expect([null, 8, 15, 16, 32].map((f) => how(of, f).which), of.species).toEqual(["salt", "salt", "salt", "salt", "salt"])
   // that there is little lime says nothing of the fluoride
-  expect([null, 8, 32].map((f) => how({ species: "Dracaena marginata", type: "palm" }, f))).toMatchObject([{ which: "salt", fluor: true }, { fluor: true }, { which: "salt", fluor: true }])
-  expect(how({ species: "Dracaena marginata", type: "palm" }, 8).which).toBeUndefined()
+  expect([null, 8, 32].map((f) => how({ species: "Dracaena marginata", type: "palm" }, f))).toMatchObject([{ which: "salt", fluor: true }, { which: "salt", fluor: true }, { which: "salt", fluor: true }])
+  expect(how({ species: "Chlorophytum comosum", type: "tropical" }, 8).which).not.toBe("soft")
   expect(how({ species: "Dracaena marginata", type: "palm", pot: "ground" }, 32)).not.toHaveProperty("fluor")
   expect(how({ species: "Echeveria elegans", type: "succulent", pot: "bed" }, 32).which).toBeUndefined()
   // in the ground nothing stays in a pot

@@ -72,6 +72,14 @@ test("the coming night is tomorrow's, but after midnight it is the one going on"
   expect(isoDay(night(s, Date.parse("2027-04-13T00:30:00Z")))).toBe("2027-04-13")
 })
 
+test("a hardy plant stands more cold in the ground than in a pot; one that no frost may touch does not", () => {
+  const all = (["medium", "ground"] as const).flatMap((pot) => [["Pesco", "Prunus persica"], ["Basilico", "Ocimum basilicum"]].map(([name, species]) => plant(`${name} ${pot}`, "tree", { species, pot })))
+  const at = (tmin: number) => cold(all, new Map([["p", place()]]), new Map(), sky(days("2027-04-14", 1, { tmin }), HOME), d("2027-04-14")).map((p) => p.name)
+  expect(at(-6)).toEqual(["Pesco medium", "Basilico medium", "Basilico ground"])
+  expect(at(-11)).toEqual(["Pesco medium", "Basilico medium", "Pesco ground", "Basilico ground"])
+  expect(at(4)).toEqual(["Basilico medium", "Basilico ground"])
+})
+
 test("the cold names the plants outside that cannot stand it", () => {
   const all = [plant("Basilico", "herb"), plant("Rosmarino", "mediterranean"), plant("Potos", "climber", { place: "in" }), plant("Senza tipo", null), plant("Menta", "herb", { removed: 1 })]
   const places = new Map([["p", place()], ["in", place({ id: "in", kind: "room" })]]), at = (tmin: number) => cold(all, places, new Map(), sky(days("2027-04-14", 1, { tmin }), HOME), d("2027-04-14")).map((p) => p.name)

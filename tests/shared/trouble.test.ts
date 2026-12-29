@@ -27,6 +27,10 @@ test("what the app knows moves the causes, and says why", () => {
   expect(first("yellow", "old", { looks: 4, moist: 4 })).toEqual({ cause: "wet", sign: "moist" })
   expect(first("yellow", "all", { cold: 3 })).toEqual({ cause: "cold", sign: "cold" })
   expect(first("yellow", "new", { lime: true })).toEqual({ cause: "lime", sign: "hard" })
+  // fluoride burns the tips and turns no leaf yellow; of a plant that bears it nobody blames it
+  expect(first("tips", "none", { lime: false, fluor: true })).toEqual({ cause: "fluor", sign: "fluor" })
+  expect(first("yellow", "new", { lime: false, fluor: true })!.cause).toBe("feed")
+  expect(causes("tips", "none", { ...NONE, lime: true }).map((c) => c.cause)).not.toContain("fluor")
   expect(first("tips", "none", { faster: true })).toEqual({ cause: "pot", sign: "faster" })
   expect(first("limp", "moist", { out: true, hot: 33 })).toEqual({ cause: "heat", sign: "hot" })
   expect(first("limp", "moist", { repotted: 9 })).toEqual({ cause: "moved", sign: "repotted" })
@@ -67,11 +71,14 @@ test("the signs come from the answers, the weather, the place and the water", ()
   const cold = weather((day) => (day === "2027-04-25" ? { tmin: 3 } : {}))
   expect(signs([], plant(), place({ kind: "balcony" }), cold).cold).toBe(3)
   expect(signs([], plant(), place(), cold).cold).toBeUndefined()
-  expect(signs([], plant({ species: "Goeppertia makoyana", type: "tropical" })).lime).toBe(true)
+  expect(signs([], plant({ species: "Asplenium nidus", type: "fern" })).lime).toBe(true)
   expect(signs([], plant({ species: "Epipremnum aureum" })).lime).toBe(false)
-  // of the fluoride little lime says nothing
-  const soft = (species: string) => signsOf(plant({ species }), place(), [], replay([], plant({ species }), place(), weather()), weather(), { hardness: 8 }, NOON).lime
-  expect([soft("Monstera deliciosa"), soft("Dracaena marginata")]).toEqual([false, undefined])
+  // hard water says nothing of the fluoride, nor does soft water; in the ground it does not gather
+  for (const species of ["Chlorophytum comosum", "Goeppertia makoyana"]) expect(signs([], plant({ species })), species).toMatchObject({ lime: false, fluor: true })
+  expect(signs([], plant({ species: "Epipremnum aureum" }))).not.toHaveProperty("fluor")
+  expect(signs([], plant({ species: "Dracaena marginata", pot: "ground" }))).not.toHaveProperty("fluor")
+  const soft = (species: string) => signsOf(plant({ species }), place(), [], replay([], plant({ species }), place(), weather()), weather(), { hardness: 8 }, NOON)
+  expect([soft("Monstera deliciosa"), soft("Dracaena marginata")]).toMatchObject([{ lime: false }, { lime: false, fluor: true }])
   expect(signs([], plant(), place(), weather(() => ({ radiation: 4, tmax: 7 }))).winter).toBe(true)
 })
 

@@ -32,7 +32,7 @@ export function waterWay(plant: Pick<Plant, "type" | "species" | "wild" | "pot">
   // with roots deep in the ground
   const deep = kind === "dry" || (kind === "normal" && (type === "tree" || type === "shrub" || (type === "bulb" && often === 365)))
   const limy = lime || how === "cup" || how === "air", burns = fluor && !planted, little = hardness !== null && hardness <= LIMY
-  const which = carnivore(plant.species) ? "rain" : little ? (burns ? undefined : "soft") : limy ? (hardness === null ? "lime" : "hard") : planted ? undefined : salt ? "salt" : hardness !== null ? "rinse" : undefined
+  const which = carnivore(plant.species) ? "rain" : little ? (salt && !planted ? "salt" : burns ? undefined : "soft") : limy ? (hardness === null ? "lime" : "hard") : planted ? undefined : salt ? "salt" : hardness !== null ? "rinse" : undefined
   return {
     when: how === "bog" || how === "air" ? how : how !== "ground" ? kind : open && deep ? "rare" : kind === "dry" ? "dry" : "ground", how,
     ...(which && { which }), ...(burns && { fluor: true }), ...(how === "ground" && (type === "leafveg" || type === "fruitveg" || type === "rootveg") && { much: true }),

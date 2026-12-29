@@ -28,7 +28,7 @@ Ours:
 | Window to the north | Little: 25 to 100 foot-candles | [Maryland](https://extension.umd.edu/resource/lighting-indoor-plants), [Florida](https://gardeningsolutions.ifas.ufl.edu/plants/houseplants/light-for-houseplants/) |
 | To the east or the west | Medium to bright: 100 to 500 | Maryland, [Illinois](https://extension.illinois.edu/houseplants/lighting) |
 | To the south | Bright, 500 to 1000; close to it 4 to 6 hours of sun | Maryland |
-| Near the window, not at it | One step less, within 3 metres of it | ours, after [Illinois](https://extension.illinois.edu/houseplants/lighting), whose bands fall with the distance |
+| Near the window, not at it | One step less, within 3 metres of it; to the east or the west between the two, enough for plants of bright rooms and no more | ours, after [Illinois](https://extension.illinois.edu/houseplants/lighting), whose bands fall with the distance |
 | Further into the room | Little behind a south window, too dark for any plant behind the others | the same |
 | Outside | Full sun from 6 hours, part shade from 3, less is shade | the measure that places already use |
 

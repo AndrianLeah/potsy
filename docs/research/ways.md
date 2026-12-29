@@ -25,7 +25,7 @@ Ours:
 - Half an hour from below also for cyclamens in a pot; a pot that feels light as the sign for those that want to dry out.
 - In the ground: the 25 litres are for vegetables only. What bears the dry, trees and spring bulbs get water only after weeks without rain, once they have grown.
 - *Cyperus* stands in water like the carnivorous plants, but takes tap water: its source wants the roots always wet.
-- Which water: orchids, bromeliads with a cup and air plants all mind lime, like those of them that have a source. Of every other plant in a pot it says what hard water leaves there, once the hardness is known. It never says that hard water is fine: until 2026-12-29 it did, for 180 plants, only because nobody had written that they mind it.
+- Which water: orchids, bromeliads with a cup and air plants all mind lime, like those of them that have a source. Of every other plant in a pot it says what hard water leaves there, once the hardness is known. What minds salts is rinsed also where the water is soft: the feed leaves them too. It never says that hard water is fine: until 2026-12-29 it did, for 180 plants, only because nobody had written that they mind it.
 
 ## Feeding
 

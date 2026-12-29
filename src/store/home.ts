@@ -1,8 +1,7 @@
 // The home as the screens show it: what is there, where, and when it last had water.
 import { computed, ref } from "vue"
-import { shineOf } from "../../shared/light.ts"
+import { brightest } from "../../shared/light.ts"
 import { sky as skyOf } from "../../shared/sky.ts"
-import { summerOf } from "../../shared/sun.ts"
 import type { Answer, Place, Plant } from "../../shared/types.ts"
 import { dates } from "../when.ts"
 import { lang, t } from "../words/index.ts"
@@ -57,9 +56,9 @@ export const markOf = (plant: string): Mark | undefined => { const last = checks
 /** "watered 4 days ago". */
 export function lastWater(plant: string): string { const last = checksOf(plant).find((a) => a.did === "watered"); return last ? t.wateredWhen(when.ago(last.at, now.value)) : t.notYet }
 
-/** "6 plants, full sun": in summer. */
+/** "6 plants, full sun". */
 export function describe(p: Place): string {
-  const n = t.count.plants(plantsIn.value.get(p.id)?.length ?? 0), lat = home.value?.lat ?? null, shine = p.kind === "balcony" ? shineOf(p, lat, summerOf(lat)) : undefined, light = shine ? (shine === "full" ? t.fullSun : shine === "part" ? t.partSun : t.shade) : ""
+  const n = t.count.plants(plantsIn.value.get(p.id)?.length ?? 0), lat = home.value?.lat ?? null, shine = p.kind === "balcony" ? brightest(p, lat) : undefined, light = shine ? (shine === "full" ? t.fullSun : shine === "part" ? t.partSun : t.shade) : ""
   const more = p.kind === "garden" ? t.inGround : p.kind === "room" && p.faces ? t.windowTo(t.faces[p.faces]) : light
   return more ? t.pair(n, more) : n
 }

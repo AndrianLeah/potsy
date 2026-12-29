@@ -625,7 +625,7 @@ Zamioculcas zamiifolia	pets	toxic	https://plants.ces.ncsu.edu/plants/zamioculcas
 Zamioculcas zamiifolia	wipe		ours: smooth leaves, like the rubber plant	2026-12-27
 Cycas revoluta	kind	normal	https://plants.ces.ncsu.edu/plants/cycas-revoluta/	2026-12-26
 Cycas revoluta	light	bright	https://plants.ces.ncsu.edu/plants/cycas-revoluta/	2026-12-26
-Cycas revoluta	shelter	zone 8b	https://plants.ces.ncsu.edu/plants/cycas-revoluta/	2026-12-26
+Cycas revoluta	shelter	zone 9a	https://plants.ces.ncsu.edu/plants/cycas-revoluta/	2026-12-29
 Cycas revoluta	pets	toxic	https://plants.ces.ncsu.edu/plants/cycas-revoluta/	2026-12-26
 Beaucarnea recurvata	kind	dry	https://plants.ces.ncsu.edu/plants/beaucarnea-recurvata/	2026-12-26
 Beaucarnea recurvata	light	sun	https://plants.ces.ncsu.edu/plants/beaucarnea-recurvata/	2026-12-26
@@ -1834,3 +1834,21 @@ succulent	salt	minds	https://www.rhs.org.uk/plants/types/cacti-succulents/housep
 orchid	lime	minds	ours: its three common ones all do	2026-12-29
 Camellia japonica	lime	minds	https://plants.ces.ncsu.edu/plants/camellia-japonica/	2026-12-29
 Vaccinium corymbosum	lime	minds	https://plants.ces.ncsu.edu/plants/vaccinium-corymbosum/	2026-12-29
+Lobularia maritima	shelter	H3	https://www.rhs.org.uk/plants/176791/lobularia-maritima-golf-series/details	2026-12-29
+Oenothera lindheimeri	shelter	H4	https://www.rhs.org.uk/plants/386413/oenothera-lindheimeri-g/details	2026-12-29
+Salvia officinalis	shelter	H5	https://www.rhs.org.uk/plants/16356/salvia-officinalis/details	2026-12-29
+Hyacinthus orientalis	shelter	H4	https://www.rhs.org.uk/plants/52593/hyacinthus-orientalis-delft-blue/details	2026-12-29
+Lavandula angustifolia	shelter	H5	https://www.rhs.org.uk/plants/91398/lavandula-angustifolia/details	2026-12-29
+Thymus vulgaris	shelter	H5	https://www.rhs.org.uk/plants/18213/thymus-vulgaris/details	2026-12-29
+Antirrhinum majus	shelter	H2	https://www.rhs.org.uk/plants/69565/antirrhinum-majus/details	2026-12-29
+Passiflora caerulea	shelter	H4	https://www.rhs.org.uk/plants/12356/passiflora-caerulea/details	2026-12-29
+Prunus persica	shelter	H4	https://www.rhs.org.uk/plants/156648/prunus-persica/details	2026-12-29
+Prunus armeniaca	shelter	H4	https://www.rhs.org.uk/plants/13949/prunus-armeniaca/details	2026-12-29
+Cyrtomium falcatum	shelter	H3	https://www.rhs.org.uk/plants/5235/cyrtomium-falcatum/details	2026-12-29
+Anemone coronaria	shelter	H5	https://www.rhs.org.uk/plants/210962/anemone-coronaria-de-caen-group-bicolor/details	2026-12-29
+Diospyros kaki	shelter	H4	https://www.rhs.org.uk/plants/5919/diospyros-kaki-f/details	2026-12-29
+Artemisia dracunculus	shelter	H4	https://www.rhs.org.uk/plants/1632/artemisia-dracunculus/details	2026-12-29
+Viola × wittrockiana	shelter	H5	https://www.rhs.org.uk/plants/56768/viola-%C3%97-wittrockiana-joker-series-p/details	2026-12-29
+Dianthus caryophyllus	shelter	H4	https://www.rhs.org.uk/plants/5707/dianthus-caryophyllus/details	2026-12-29
+Nandina domestica	shelter	H5	https://www.rhs.org.uk/plants/11327/nandina-domestica/details	2026-12-29
+Gladiolus	shelter	H3	https://www.rhs.org.uk/plants/93826/gladiolus-white-prosperity-l/details	2026-12-29
