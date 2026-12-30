@@ -54,7 +54,12 @@ async function sendChanges(db: IDBDatabase, family: string): Promise<void> {
 /** Whether nothing waits there any more. What was done by someone else never goes: it would go in the name of whoever is in now. */
 async function empty(family: string, me: string): Promise<boolean> {
   const db = await openCopy(family)
-  if (!db) { await drop(family); return true }
+  if (!db) {
+    // a phone that could never open one still has the photos, which are kept apart
+    if (localStorage.getItem(mine("owner", family)) === me) await sendPhotosOf(family, async () => false, async () => false)
+    await drop(family)
+    return true
+  }
   try {
     const owner = await got(db.transaction("about").objectStore("about").get("me") as IDBRequest<string | undefined>) ?? localStorage.getItem(mine("owner", family))
     if (owner !== me) { await drop(family); return true }

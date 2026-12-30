@@ -2,7 +2,7 @@
 import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { breakAt, fragile } from "./fragile.ts"
-import { add, button, cut, type House, look, openHouse, picture, rejoin, tell, tellIn } from "./house.ts"
+import { add, button, cut, DB, type House, look, openHouse, picture, rejoin, tell, tellIn } from "./house.ts"
 
 let house: House, elena: Page, nonni: string
 const id = () => crypto.randomUUID(), at = (family: string) => ({ headers: { "x-home": family } }), own = (family: string) => (family === "home" ? "photos" : `photos-${family.replaceAll("-", "").slice(0, 24)}`)
@@ -99,5 +99,18 @@ test("a family that is not open: its photo stays while the phone has the plant, 
   await expect.poll(() => left(page, lost, own(nonni))).toEqual([false, false])
   await context.unroute(`**/api/photo/${kept}`); await page.goto("/")
   await expect.poll(async () => (await elena.request.get(`/api/photo/${kept}`, at(nonni))).status()).toBe(200)
+  await context.close()
+})
+
+test("a family that is not open, on a phone that has no database for it: its photo leaves all the same", async () => {
+  const { page, context } = await house.person("Carla"), plant = id(), photo = id()
+  await page.request.post("/api/join", { data: { invite: ((await (await elena.request.post("/api/invite", { data: { name: "Carla", role: "adult" }, ...at(nonni) })).json()) as { link: string }).link.split("/").at(-1) } })
+  await tellIn(elena, nonni, add("plant", { name: "Edera", pot: "small" }, plant))
+  await page.goto(`/?family=${nonni}`); await page.getByText("Edera").waitFor()
+  await page.goto("/?family=home"); await page.locator("nav").waitFor()
+  await page.evaluate((name) => new Promise((done) => { indexedDB.deleteDatabase(name).onsuccess = done }), DB(nonni))
+  await ready(page, photo, plant, own(nonni)); await page.goto("/")
+  await expect.poll(async () => (await left(page, photo, own(nonni)))[0]).toBe(false)
+  expect((await elena.request.get(`/api/photo/${photo}`, at(nonni))).status()).toBe(200)
   await context.close()
 })
