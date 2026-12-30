@@ -129,3 +129,62 @@ test("without a network it says so and the photo stays there, as it was moved", 
   await expect.poll(() => large(page)).toBe(RED)
   await context.close()
 })
+
+const sticker = async (p: Page) => Buffer.from(await p.evaluate(async () => {
+  const c = Object.assign(document.createElement("canvas"), { width: 800, height: 800 }), pen = c.getContext("2d")!
+  pen.fillStyle = "#c33"; pen.arc(400, 400, 200, 0, 7); pen.fill()
+  return Array.from(new Uint8Array(await (await new Promise<Blob | null>((r) => c.toBlob(r, "image/png")))!.arrayBuffer()))
+}))
+test("what is transparent in a picture is white, not black", async () => {
+  await elena.goto(await own(elena)); await button(elena, "Cambia immagine").click()
+  await elena.locator("dialog input[type=file]:not([capture])").setInputFiles(file(await sticker(elena), "image/png"))
+  await button(elena, "Usa questa foto").waitFor(); await area(elena).locator("img").waitFor(); await use(elena)
+  await expect.poll(() => large(elena)).toBe(RED)
+  expect(await elena.locator(".page .avatar img").evaluate((e: HTMLImageElement) => { const c = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!; c.drawImage(e, 20, 128, 1, 1, 0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data] })).toEqual([255, 255, 255, 255])
+})
+
+test("on a small computer all of it is on the screen at once", async () => {
+  const { page, context } = await house.person("Elena", { kind: "computer", more: { viewport: { width: 1366, height: 650 } } })
+  await take(page, four)
+  for (const [width, height] of [[1366, 650], [1080, 716], [1536, 730]] as const) {
+    await page.setViewportSize({ width, height })
+    const b = (await button(page, "Usa questa foto").boundingBox())!, a = (await area(page).boundingBox())!
+    expect([width, b.y + b.height <= height, a.height >= 240, await page.evaluate(() => scrollY)]).toEqual([width, true, true, 0])
+  }
+  // whoever uses the keyboard sees that the photo has it, also where the photo is under the edge
+  await bar(page).fill("4"); await area(page).focus(); await page.keyboard.press("ArrowLeft")
+  const a = (await area(page).boundingBox())!, dot = (await page.screenshot({ clip: { x: a.x + 1, y: a.y + a.height / 2, width: 1, height: 1 } })).toString("base64")
+  expect(await page.evaluate(async (png) => {
+    const c = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!, img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode(); c.drawImage(img, 0, 0)
+    const is = [...c.getImageData(0, 0, 1, 1).data]; c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--water"); c.fillRect(0, 0, 1, 1)
+    return JSON.stringify(is) === JSON.stringify([...c.getImageData(0, 0, 1, 1).data])
+  }, dot)).toBe(true)
+  // the browser's own keys stay the browser's
+  await bar(page).fill("1"); await area(page).focus()
+  expect(await area(page).evaluate((e) => [{ key: "+", ctrlKey: true }, { key: "-", metaKey: true }, { key: "ArrowLeft", altKey: true }].map((k) => e.dispatchEvent(new KeyboardEvent("keydown", { ...k, cancelable: true, bubbles: true }))))).toEqual([true, true, true])
+  expect(await zoom(page)).toBe(1)
+  await context.close()
+})
+
+test("a photo that takes long to open: the page comes only while someone waits for it, and shows that it is on its way", async () => {
+  const { page, context } = await house.person("Bruno"), path = () => new URL(page.url()).pathname
+  await page.addInitScript(() => { const open = createImageBitmap; Object.assign(window, { createImageBitmap: async (...a: Parameters<typeof open>) => { await new Promise((r) => setTimeout(r, 1000)); return open(...a) } }) })
+  const mine = await own(page), choose = async () => { await page.goto(mine); await button(page, "Cambia immagine").click(); await page.locator("dialog input[type=file]:not([capture])").setInputFiles(file(four)) }
+  await choose(); await page.getByRole("dialog").getByRole("button", { name: "Chiudi" }).click()
+  await page.waitForTimeout(1600); expect(path()).toBe(mine)
+  await choose(); await page.getByRole("dialog").getByRole("button", { name: "Rana" }).click(); await page.getByRole("dialog").waitFor({ state: "detached" })
+  await page.waitForTimeout(1600); expect([path(), await large(page)]).toEqual([mine, "frog"])
+  await choose(); await page.getByRole("heading", { name: "Sposta e ingrandisci" }).waitFor(); await area(page).locator("img").waitFor()
+  await page.locator("input[type=file]").setInputFiles(file(turned(four)))
+  await page.locator("button[aria-disabled]", { hasText: "Un'altra foto" }).waitFor()
+  await page.locator("button:not([aria-disabled])", { hasText: "Un'altra foto" }).waitFor()
+  await context.close()
+})
+
+test("after the page was loaded again, one step back leads out of one's own page", async () => {
+  await elena.goto("/family"); await elena.getByRole("link").filter({ has: elena.getByText("Elena", { exact: true }) }).click(); await button(elena, "Cambia immagine").click()
+  await elena.locator("dialog input[type=file]:not([capture])").setInputFiles(file(four)); await area(elena).locator("img").waitFor()
+  const path = await own(elena)
+  await elena.reload(); await elena.waitForURL(`**${path}`); await button(elena, "Cambia immagine").waitFor()
+  await elena.goBack(); await elena.getByRole("heading", { name: "Famiglia", exact: true }).waitFor()
+})

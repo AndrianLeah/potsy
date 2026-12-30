@@ -2,7 +2,7 @@
 import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { breakAt, fragile } from "./fragile.ts"
-import { add, button, cut, DB, type House, look, openHouse, picture, rejoin, tell, tellIn } from "./house.ts"
+import { add, button, cut, DB, type House, look, openHouse, picture, rejoin, tab, tell, tellIn } from "./house.ts"
 
 let house: House, elena: Page, nonni: string
 const id = () => crypto.randomUUID(), at = (family: string) => ({ headers: { "x-home": family } }), own = (family: string) => (family === "home" ? "photos" : `photos-${family.replaceAll("-", "").slice(0, 24)}`)
@@ -119,5 +119,18 @@ test("a family that is not open, on a phone that has no database for it: its pho
   await ready(page, photo, plant, own(nonni)); await page.goto("/")
   await expect.poll(async () => (await left(page, photo, own(nonni)))[0]).toBe(false)
   expect((await elena.request.get(`/api/photo/${photo}`, at(nonni))).status()).toBe(200)
+  await context.close()
+})
+
+test("a request that never gets an answer holds back nothing: the next screen asks again", async () => {
+  const { page, context } = await house.person("Olga"), img = page.getByRole("link").filter({ has: page.getByText("Felce", { exact: true }) }).locator("img")
+  let dead = true, asked = 0
+  await context.route("**/api/photo/**", (r) => { asked++; if (!dead) return r.fallback() })
+  // one that this phone has never had
+  await added(elena, "Felce"); await expect.poll(() => photoOf("Felce")).toBe(200)
+  await page.goto("/plants"); await expect.poll(() => asked).toBeGreaterThan(0)
+  dead = false; await page.waitForTimeout(5200)
+  await tab(page, "Casa").click(); await page.getByRole("heading", { name: "Casa", exact: true }).waitFor(); await tab(page, "Piante").click()
+  await img.waitFor()
   await context.close()
 })

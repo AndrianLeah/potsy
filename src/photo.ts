@@ -7,6 +7,8 @@ async function draw(photo: ImageBitmap, { x, y, width, height }: Piece, longest:
     canvas.width = Math.max(1, Math.round(width * scale)); canvas.height = Math.max(1, Math.round(height * scale))
     const pen = canvas.getContext("2d")!
     pen.imageSmoothingQuality = "high"
+    // a JPEG knows nothing transparent: it would be black
+    pen.fillStyle = "#fff"; pen.fillRect(0, 0, canvas.width, canvas.height)
     pen.drawImage(photo, x, y, width, height, 0, 0, canvas.width, canvas.height)
     for (const quality of [0.75, 0.65, 0.55]) {
       const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality))

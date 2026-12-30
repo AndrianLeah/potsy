@@ -36,14 +36,15 @@ export async function fetched(at: string): Promise<Blob | undefined> {
 
 /** The address, for an <img>, of one that was shown before. */
 export const urlNow = (at: string): string | undefined => shown.get(at)
-/** On their way: many places of one screen may want the same. */
+/** On their way: many places of one screen may want the same. One that hangs is asked for anew after a while. */
 const coming = new Map<string, Promise<string | undefined>>()
 /** The address for an <img>, or nothing while it cannot be had. */
 export async function urlOf(at: string): Promise<string | undefined> {
   const known = shown.get(at) ?? coming.get(at)
   if (known) return known
-  const one = fetched(at).then((blob) => { if (blob) shown.set(at, URL.createObjectURL(blob)); return shown.get(at) }, () => undefined).finally(() => coming.delete(at))
-  coming.set(at, one)
+  const over = () => { if (coming.get(at) === one) coming.delete(at) }
+  const one = fetched(at).then((blob) => { if (blob) shown.set(at, URL.createObjectURL(blob)); return shown.get(at) }, () => undefined).finally(over)
+  coming.set(at, one); setTimeout(over, 5000)
   return one
 }
 

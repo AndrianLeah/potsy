@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Choosing one's own picture: a drawing, or the letter again, is one tap and done; a photo goes on to a page of its own.
-import { computed, ref } from "vue"
+import { computed, onBeforeUnmount, ref } from "vue"
 import { useRouter } from "vue-router"
 import { type Drawing as Name, DRAWINGS } from "../../shared/drawings.ts"
-import { choose, ownPicture, take } from "../store/picture.ts"
+import { choose, ownPicture, take, taking } from "../store/picture.ts"
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
 import { t } from "../words/index.ts"
@@ -18,10 +18,12 @@ const { wrong, busy, send } = useSend(async () => { await choose(wanted.value); 
 /** The one that was tapped is marked at once. */
 const marked = computed(() => (busy.value ? wanted.value : ownPicture.value))
 const router = useRouter(), camera = ref<InstanceType<typeof Camera>>(), album = ref<InstanceType<typeof Camera>>()
-let file: File
-const { wrong: closed, busy: opening, send: open } = useSend(async () => { await take(file); await router.push(`/family/${session.me!.id}/photo`) })
-function tap(one: Name | null): void { if (!busy.value) wanted.value = one; closed.value = ""; void send() }
-function chosen(files: File[]): void { file = files[0]!; wrong.value = ""; void open() }
+/** The photo that is wanted, until something else is. */
+let file: File | undefined
+onBeforeUnmount(() => { file = undefined })
+const { wrong: closed, busy: opening, send: open } = useSend(async () => { const one = file!; await take(one); if (file !== one) { taking.value = undefined; return } await router.push(`/family/${session.me!.id}/photo`) })
+function tap(one: Name | null): void { file = undefined; if (!busy.value) wanted.value = one; closed.value = ""; void send() }
+function chosen(files: File[]): void { if (opening.value) return; file = files[0]!; wrong.value = ""; void open() }
 </script>
 
 <template>

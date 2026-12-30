@@ -17,7 +17,7 @@ import { t } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = `/family/${id}`
 // opened by its address there is no photo, and nobody chooses for someone else
-if (!taking.value || id !== session.me?.id) void router.replace(parent)
+if (!taking.value || id !== session.me?.id) goBack(router, parent)
 onUnmounted(() => { taking.value = undefined })
 
 const area = ref<HTMLElement>(), hole = ref<HTMLElement>(), camera = ref<InstanceType<typeof Camera>>()
@@ -39,6 +39,8 @@ function move(x: number, y: number): void { if (size.value) frame.value = moved(
 function enlarge(to: number, x = 0, y = 0): void { if (size.value) frame.value = zoomed(frame.value, to, { x, y }, size.value) }
 const STEP = 0.05, MORE = 1.2, ARROWS: Record<string, [number, number]> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] }
 function key(e: KeyboardEvent): void {
+  // those of the browser
+  if (e.ctrlKey || e.metaKey || e.altKey) return
   const arrow = ARROWS[e.key], by = ({ "+": MORE, "=": MORE, "-": 1 / MORE } as Record<string, number>)[e.key]
   if (arrow) move(...arrow); else if (by) enlarge(frame.value.zoom * by); else return
   e.preventDefault()
@@ -49,7 +51,7 @@ onMounted(() => {
 })
 
 let file: File | undefined
-const { wrong: closed, send: another } = useSend(() => take(file!))
+const { wrong: closed, busy: opening, send: another } = useSend(() => take(file!))
 const { wrong, busy, send } = useSend(async () => { if (!size.value) return; await use(square(frame.value, size.value)); goBack(router, parent) })
 </script>
 
@@ -70,7 +72,7 @@ const { wrong, busy, send } = useSend(async () => { if (!size.value) return; awa
     <p v-if="wrong || closed" role="alert">{{ wrong || closed }}</p>
     <div class="do part">
       <Button :busy="busy" @click="closed = ''; send()">{{ t.picture.use }}</Button>
-      <Button second @click="camera!.open()">{{ t.picture.other }}</Button>
+      <Button second :busy="opening" @click="camera!.open()">{{ t.picture.other }}</Button>
     </div>
     <Camera ref="camera" from="either" @photos="file = $event[0]; wrong = ''; another()" />
   </div>
@@ -80,7 +82,9 @@ const { wrong, busy, send } = useSend(async () => { if (!size.value) return; awa
 /* over the whole width of a phone; the page does not scroll under the finger that moves the photo */
 .area { position: relative; margin-inline: calc(-1 * var(--space-16)); aspect-ratio: 1; contain: paint; touch-action: none; user-select: none; cursor: grab; background: var(--act2); }
 .area:active { cursor: grabbing; }
-.area:focus-visible { outline-offset: -3px; }
+/* drawn over the photo, which would cover an outline */
+.area:focus-visible { outline: none; }
+.area:focus-visible::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--water); pointer-events: none; }
 .window { position: absolute; top: var(--space-24); bottom: var(--space-24); left: 50%; aspect-ratio: 1; transform: translateX(-50%); }
 .window img { position: absolute; top: 50%; left: 50%; max-width: none; will-change: transform; }
 .hole { border-radius: 50%; box-shadow: 0 0 0 2px var(--white), 0 0 0 100vmax var(--shade); }
@@ -89,6 +93,7 @@ const { wrong, busy, send } = useSend(async () => { if (!size.value) return; awa
 .do { display: grid; gap: var(--space-12); }
 /* on its side the photo stands at the left, as high as the screen */
 @media (min-width: 640px) and (height < 500px) {
+  .area:focus-visible::after { border-radius: var(--corner); }
   :global(main:has(> .framing)) { max-width: var(--broad); }
   main > .page.framing { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; column-gap: var(--space-24); max-width: none; }
   .framing > * { grid-column: 2; }
@@ -96,7 +101,9 @@ const { wrong, busy, send } = useSend(async () => { if (!size.value) return; awa
   .window { top: var(--space-16); bottom: var(--space-16); }
 }
 @media (min-width: 720px) and (min-height: 500px) {
-  .area { height: 440px; margin: 0; aspect-ratio: auto; border-radius: var(--corner); }
+  .area:focus-visible::after { border-radius: var(--corner); }
+  /* and all that is under it is on the screen too */
+  .area { height: min(440px, max(240px, 100dvh - 360px)); margin: 0; aspect-ratio: auto; border-radius: var(--corner); }
   .do { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
