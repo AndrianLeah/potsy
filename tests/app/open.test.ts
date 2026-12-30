@@ -73,6 +73,22 @@ test("the same while the phone is still trying to write it; once it is written t
   await context.close()
 }, 40_000)
 
+test("what left while nothing could be written does not go again from the other family", async () => {
+  const { page, context } = await fragile(house, "Rita"), baia = await made("Baia", "Mirto", "Rita"), plant = id()
+  await tell(elena, add("plant", { name: "Lentisco", pot: "small" }, plant))
+  const called = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { plant: { id: string; name: string }[] } }).rows.plant.find((p) => p.id === plant)!.name
+  await both(page, baia, "Mirto")
+  await page.goto(`/plant/${plant}/edit`); await page.getByLabel("Nome della pianta").waitFor(); await cut(context)
+  await page.getByLabel("Nome della pianta").fill("Lentisco uno"); await button(page, "Salva").click(); await page.getByRole("heading", { name: "Lentisco uno" }).waitFor()
+  await expect.poll(async () => (await kept(page)).waiting).toBe(1)
+  await breakNow(page, "write"); await rejoin(context); await expect.poll(called).toBe("Lentisco uno")
+  await tell(elena, { table: "plant", id: plant, set: { name: "Lentisco due" } })
+  await tab(page, "Oggi").click(); await above(page, "Casa nostra").click(); await choose(page, "Baia"); await title(page, "Mirto").waitFor()
+  await expect.poll(async () => (await kept(page)).waiting).toBe(0)
+  expect([await called(), await page.evaluate(() => localStorage.getItem("left"))]).toEqual(["Lentisco due", null])
+  await context.close()
+}, 40_000)
+
 test("nor while a photo is only in memory", async () => {
   const { page, context } = await house.person("Anna"), mare = await made("Mare", "Timo", "Anna")
   await context.addInitScript(() => { Cache.prototype.put = () => Promise.reject(new DOMException("full", "QuotaExceededError")) })
@@ -162,4 +178,22 @@ test("with a used link of a family joined on another phone, that family opens al
   await page.goto(link)
   await above(page, "Costa").waitFor()
   await other.context.close(); await context.close()
+})
+
+test("a message of a family that was never open on this phone, tapped without a network: the one that is here stays", async () => {
+  const { page, context } = await house.person("Pina"), golfo = await made("Golfo", "Cappero", "Pina")
+  await page.goto("/"); await title(page, "Basilico").waitFor()
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await expect.poll(() => page.evaluate((id) => localStorage.getItem("me")!.includes(id), golfo)).toBe(true)
+  await cut(context)
+  // the app is closed
+  await page.goto(`/?family=${golfo}`); await title(page, "Basilico").waitFor()
+  expect(await remembered(page)).toEqual(["home", "home"])
+  // and open
+  await page.evaluate((family) => { Object.assign(window, { still: true }); navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { family } })) }, golfo)
+  await inside(page)
+  expect([await page.evaluate(() => "still" in window), await remembered(page)]).toEqual([true, ["home", "home"]])
+  // with a network it opens
+  await rejoin(context); await page.goto(`/?family=${golfo}`); await title(page, "Cappero").waitFor()
+  await context.close()
 })

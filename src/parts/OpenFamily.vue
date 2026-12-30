@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Which family is open, for whoever is in more than one: above the title on a phone, in the bar where there is one at the top. A tap opens the list.
+// Which family is open, for whoever is in more than one: above the title, or in the bar at the top where it has room. A tap opens the list.
 import { ref } from "vue"
 import { many, openName } from "../store/families.ts"
-import { wide } from "../wide.ts"
+import { roomy } from "../wide.ts"
 import { t } from "../words/index.ts"
 import Families from "./Families.vue"
 import Icon from "./Icon.vue"
@@ -12,7 +12,7 @@ const asked = ref(false)
 </script>
 
 <template>
-  <button v-if="many && bar === wide" type="button" :class="{ bar }" aria-haspopup="dialog" :aria-label="t.inFamily(t.families.yours, openName)" @click="asked = true"><span>{{ openName }}</span><Icon name="go" /></button>
+  <button v-if="many && bar === roomy" type="button" :class="{ bar }" aria-haspopup="dialog" :aria-label="t.inFamily(t.families.yours, openName)" @click="asked = true"><span>{{ openName }}</span><Icon name="go" /></button>
   <Families v-if="asked" @close="asked = false" />
 </template>
 
