@@ -1,5 +1,6 @@
 // The way into a family: a link for one person, once, for 7 days.
-import { closeDoors, COUNT, deviceOf, langOf, signIn } from "./auth.ts"
+import { closeDoors, deviceOf, langOf, signIn } from "./auth.ts"
+import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
 import { adult, type Handler, read, Refused, words } from "./http.ts"
 import { DAY, hash, newToken } from "./token.ts"
@@ -54,7 +55,7 @@ const join: Handler = async (c) => {
     DB.prepare(COUNT),
     ...(known ? [] : [DB.prepare("INSERT INTO person (id, name, lang) SELECT person, ?, ? FROM invite WHERE hash = ? AND home = ? AND person = ?").bind(name, langOf(body.lang), key, home, id)]),
     // someone who was in this family before comes back
-    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT i.home, p.id, (SELECT rev FROM counter), p.name, i.role FROM invite i JOIN person p ON p.id = i.person WHERE i.hash = ? AND i.home = ? AND i.person = ?
+    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT i.home, p.id, ${REV}, p.name, i.role FROM invite i JOIN person p ON p.id = i.person WHERE i.hash = ? AND i.home = ? AND i.person = ?
       ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, name = excluded.name, role = excluded.role, removed = 0 WHERE removed = 1`).bind(key, home, id),
     ...(known ? closeDoors(DB, home, [id], known.session) : []),
   ])

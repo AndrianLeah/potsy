@@ -1,12 +1,12 @@
 // Out of a family: leaving it, putting it in the bin, taking it back, and after its week there nothing of it is left.
 import { BIN } from "../shared/types.ts"
-import { COUNT } from "./auth.ts"
 import { oweFamily } from "./copy.ts"
+import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
 import { alive, every } from "./families.ts"
 import { account, adult, type Handler, read, Refused, signedIn } from "./http.ts"
 
-const REV = "(SELECT rev FROM counter)", DOORS = ["push", "passkey", "pin", "session"] as const
+const DOORS = ["push", "passkey", "pin", "session"] as const
 
 /** After someone was taken out: their devices forget what they were told of this family, and with their last one they are signed out everywhere. */
 export const shutOut = (DB: D1Database, home: string, who: string): D1PreparedStatement[] => [

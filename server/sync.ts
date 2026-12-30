@@ -1,6 +1,7 @@
 import { dayNumber, isoDay } from "../shared/day.ts"
 import { isSpecies, isWild } from "../shared/species.ts"
 import { ANSWERS, AT_ONCE, type Exchange, FACES, KINDS, POTS, NEARS, RAINS, SOILS, type Table, type Tables, TYPES } from "../shared/types.ts"
+import { COUNT, REV } from "./count.ts"
 import { type Handler, type Me, read, Refused, signedIn } from "./http.ts"
 
 type Check = (v: unknown) => boolean
@@ -34,7 +35,6 @@ export const GONE = "removed = 1 AND name = ''"
 const PHOTO = "kind = 'photo'"
 export const TAKEN = `${PHOTO} AND undone = 1`
 
-const REV = "(SELECT rev FROM counter)"
 /** The statement for one change, or nothing when it cannot be accepted. */
 function statement(db: D1Database, me: Me, change: unknown, now: number): D1PreparedStatement | undefined {
   const { table, id, add, set } = (change ?? {}) as Record<string, unknown>
@@ -79,7 +79,6 @@ function sort(db: D1Database, me: Me, changes: unknown): { accepted: D1PreparedS
   }
   return { accepted, refused }
 }
-const COUNT = "UPDATE counter SET rev = rev + 1"
 
 /** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
 const COLUMNS: Record<Table, string> = {

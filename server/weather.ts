@@ -1,6 +1,7 @@
 // The town and its weather, from Open-Meteo. Only this server asks it: it never sees a phone, nor who is asking.
 import { LANGS } from "../shared/langs.ts"
 import type { Weather } from "../shared/types.ts"
+import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
 import { every } from "./families.ts"
 import { adult, type Handler, read, Refused, signedIn, words } from "./http.ts"
@@ -62,8 +63,8 @@ async function learnFrost(env: Env, home: { id: string; lat: number; lon: number
     if (!Array.isArray(daily?.time) || !Array.isArray(daily.temperature_2m_min) || daily.time.length < YEARS * 365 || daily.temperature_2m_min.filter((t) => typeof t === "number").length < YEARS * 330) return
     const { last, late, first } = frosts(daily.time as string[], daily.temperature_2m_min as (number | null)[], home.lat < 0)
     await env.DB.batch([
-      env.DB.prepare("UPDATE counter SET rev = rev + 1"),
-      env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), frost_last = ?, frost_late = ?, frost_first = ? WHERE id = ? AND lat = ? AND lon = ?").bind(last, late, first, home.id, home.lat, home.lon),
+      env.DB.prepare(COUNT),
+      env.DB.prepare(`UPDATE home SET rev = ${REV}, frost_last = ?, frost_late = ?, frost_first = ? WHERE id = ? AND lat = ? AND lon = ?`).bind(last, late, first, home.id, home.lat, home.lon),
     ])
   } catch (e) { console.warn("frost", String(e)) }
 }
@@ -85,10 +86,10 @@ async function bring(env: Env, home: Town, now: number): Promise<void> {
     }))
     const names = VALUES.map(([name]) => name)
     if (days.length) await env.DB.batch([
-      env.DB.prepare("UPDATE counter SET rev = rev + 1"),
+      env.DB.prepare(COUNT),
       // the same value again is not news: it would travel to every phone
       ...days.map((d) => env.DB.prepare(
-        `INSERT INTO weather (home, id, rev, ${names.join(", ")}) VALUES (?, ?, (SELECT rev FROM counter), ?, ?, ?, ?, ?)
+        `INSERT INTO weather (home, id, rev, ${names.join(", ")}) VALUES (?, ?, ${REV}, ?, ?, ?, ?, ?)
          ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, ${names.map((n) => `${n} = excluded.${n}`).join(", ")} WHERE ${names.map((n) => `${n} IS NOT excluded.${n}`).join(" OR ")}`,
       ).bind(home.id, d.id, ...names.map((n) => d[n]))),
       env.DB.prepare("UPDATE home SET weather_at = ? WHERE id = ?").bind(now, home.id),
@@ -113,8 +114,8 @@ const choose: Handler = async (c) => {
   const lat = degrees(body.lat, 90), lon = degrees(body.lon, 180), { tz } = body
   if (!isZone(tz)) throw new Refused(400, "broken")
   await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE counter SET rev = rev + 1"),
-    c.env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), town = ?, lat = ?, lon = ?, tz = ?, weather_at = NULL, frost_last = NULL, frost_late = NULL, frost_first = NULL WHERE id = ?").bind(name, lat, lon, tz, me.home),
+    c.env.DB.prepare(COUNT),
+    c.env.DB.prepare(`UPDATE home SET rev = ${REV}, town = ?, lat = ?, lon = ?, tz = ?, weather_at = NULL, frost_last = NULL, frost_late = NULL, frost_first = NULL WHERE id = ?`).bind(name, lat, lon, tz, me.home),
   ])
   await bring(c.env, (await c.env.DB.prepare(`${TOWN} AND id = ?`).bind(me.home).first<Town>())!, Date.now())
   return Response.json({ ok: true })
@@ -125,8 +126,8 @@ const water: Handler = async (c) => {
   const me = adult(c), { hardness } = await read(c)
   if (hardness !== null && !(typeof hardness === "number" && hardness >= 0 && hardness <= 100)) throw new Refused(400, "hardness")
   await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE counter SET rev = rev + 1"),
-    c.env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), hardness = ? WHERE id = ?").bind(hardness === null ? null : Math.round(hardness * 10) / 10, me.home),
+    c.env.DB.prepare(COUNT),
+    c.env.DB.prepare(`UPDATE home SET rev = ${REV}, hardness = ? WHERE id = ?`).bind(hardness === null ? null : Math.round(hardness * 10) / 10, me.home),
   ])
   return Response.json({ ok: true })
 }

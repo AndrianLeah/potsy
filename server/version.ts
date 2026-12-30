@@ -1,6 +1,7 @@
 // Twice a day: whether a newer Potsy is out. The website is asked for one number, and is told nothing of the home.
 import { version } from "../package.json"
 import { isVersion, newer, SITE } from "../shared/version.ts"
+import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
 import { every } from "./families.ts"
 
@@ -9,7 +10,7 @@ const ALL = every("the version of the server is the same for all")
 const HALF_A_DAY = 12 * 3_600_000
 
 /** What the phones hear: a version newer than this server's, or none. */
-const tell = (env: Env, newest: string | null) => env.DB.batch([env.DB.prepare("UPDATE counter SET rev = rev + 1"), env.DB.prepare(`UPDATE home SET rev = (SELECT rev FROM counter), newest = ? ${ALL}`).bind(newest)])
+const tell = (env: Env, newest: string | null) => env.DB.batch([env.DB.prepare(COUNT), env.DB.prepare(`UPDATE home SET rev = ${REV}, newest = ? ${ALL}`).bind(newest)])
 
 /** Never fails: without an answer what was known stands, until the next time. */
 export async function look(env: Env, now: number): Promise<void> {

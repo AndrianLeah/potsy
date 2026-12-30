@@ -1,6 +1,7 @@
 // Every night: the whole home as text anyone can read, and its photos, into a private repository of the owner's on GitHub.
 import { localTime } from "../shared/day.ts"
 import { sweep } from "./bin.ts"
+import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
 import { every } from "./families.ts"
 import { adult, type Handler, Refused } from "./http.ts"
@@ -37,7 +38,7 @@ const names = async (env: Env, home: string | null) => { const only = home === n
 
 /** The last change the repository has. None, where it is not as we left it: another one, an older version of it, someone wrote there; and none where a plant has to go, which can be in any file. A photo that has to go is noted when it goes: see `sweep`. */
 const SINCE = `(SELECT CASE WHEN copied_head IS ?1 AND NOT EXISTS (SELECT 1 FROM plant WHERE ${GONE} AND rev > copied_rev ${NIGHTLY}) THEN copied_rev ELSE 0 END FROM counter)`
-const owe = (what: string, where: string) => `INSERT OR REPLACE INTO owed (file, rev) SELECT DISTINCT ${what}, (SELECT rev FROM counter) ${where}`
+const owe = (what: string, where: string) => `INSERT OR REPLACE INTO owed (file, rev) SELECT DISTINCT ${what}, ${REV} ${where}`
 /** Before a family is deleted: the files its rows are in are to be written again, its photos to go, and all of it from the older versions too. */
 export const oweFamily = (env: Env, home: string): D1PreparedStatement[] => [
   ...[owe(MONTH, "FROM answer WHERE home = ?"), owe(YEAR, "FROM weather WHERE home = ?")].map((sql) => env.DB.prepare(sql).bind(home)), ...["'all'", "'history'"].map((what) => env.DB.prepare(owe(what, ""))),
@@ -127,7 +128,7 @@ async function measure(env: Env, home: Home): Promise<void> {
   const { size } = (await env.PHOTOS.prepare(`SELECT total(length(small) + length(full)) AS size FROM photo ${every("they share the room there is")}`).first<{ size: number }>())!, full = Math.round((size / SPACE) * 100)
   if (full !== home.photos) await tell(env, "photos", full)
 }
-const tell = (env: Env, column: "photos" | "copied", value: number) => env.DB.batch([env.DB.prepare("UPDATE counter SET rev = rev + 1"), env.DB.prepare(`UPDATE home SET rev = (SELECT rev FROM counter), ${column} = ? ${NIGHTLY}`).bind(value)])
+const tell = (env: Env, column: "photos" | "copied", value: number) => env.DB.batch([env.DB.prepare(COUNT), env.DB.prepare(`UPDATE home SET rev = ${REV}, ${column} = ? ${NIGHTLY}`).bind(value)])
 
 const NIGHT = 3 * 60
 /** The first one at once, then every day from three at night; one that was cut short goes on in the next run. */

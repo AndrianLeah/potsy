@@ -1,6 +1,7 @@
 // Who is asking: the account, its devices, and the first home.
 import { FIRST } from "../shared/families.ts"
 import { LANGS, pickLang } from "../shared/langs.ts"
+import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
 import { alive, every } from "./families.ts"
 import type { Account } from "../shared/types.ts"
@@ -10,8 +11,6 @@ import { DAY, hash, MINUTE, newToken, YEAR } from "./token.ts"
 const cookie = (token: string, seconds = YEAR / 1000) => `s=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${seconds}`
 const tokenOf = (request: Request) => /(?:^|;\s*)s=([\w-]+)/.exec(request.headers.get("cookie") ?? "")?.[1]
 export const deviceOf = (value: unknown) => (typeof value === "string" ? value.slice(0, 40) : "")
-/** Before a new member: the phones already in learn of them at the next exchange. */
-export const COUNT = "UPDATE counter SET rev = rev + 1"
 export const langOf = (value: unknown) => pickLang(typeof value === "string" ? [value] : LANGS)
 
 /** Who is asking, and as whom in the family that `x-home` names; an app of before several families names none. Once a day of use the session starts its year again, and `renewed` is the cookie to send back. */
@@ -78,9 +77,9 @@ const createHome: Handler = async (c) => {
   const id = crypto.randomUUID(), empty = `WHERE NOT EXISTS (SELECT 1 FROM member ${every("the setup code is for a server where nobody is yet")})`, { DB } = c.env
   const made = await DB.batch([
     DB.prepare(COUNT),
-    DB.prepare(`INSERT INTO home (id, rev) SELECT ?, (SELECT rev FROM counter) ${empty} ON CONFLICT DO NOTHING`).bind(FIRST),
+    DB.prepare(`INSERT INTO home (id, rev) SELECT ?, ${REV} ${empty} ON CONFLICT DO NOTHING`).bind(FIRST),
     DB.prepare(`INSERT INTO person (id, name, lang) SELECT ?, ?, ? ${empty}`).bind(id, name, langOf(body.lang)),
-    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT ?, ?, (SELECT rev FROM counter), ?, 'adult' ${empty}`).bind(FIRST, id, name),
+    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT ?, ?, ${REV}, ?, 'adult' ${empty}`).bind(FIRST, id, name),
   ])
   if (!made.at(-1)!.meta.changes) throw new Refused(409, "home-exists")
   return Response.json({ id, home: FIRST }, { headers: { "set-cookie": await signIn(c.env, id, deviceOf(body.device)) } })

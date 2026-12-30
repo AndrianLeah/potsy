@@ -1,6 +1,7 @@
 // The families: making one, its name, who is in, on which phones, and how to take one out. Only the screen that shows it asks: it is nobody else's business.
 import type { Family } from "../shared/types.ts"
-import { closeDoors, COUNT } from "./auth.ts"
+import { closeDoors } from "./auth.ts"
+import { COUNT, REV } from "./count.ts"
 import { everywhere } from "./families.ts"
 import { account, adult, type Call, type Handler, read, Refused, signedIn, words } from "./http.ts"
 import { shutOut } from "./leave.ts"
@@ -15,7 +16,7 @@ const create: Handler = async (c) => {
   const made = await DB.prepare("SELECT EXISTS (SELECT 1 FROM member WHERE home = ?1 AND id = ?2 AND removed = 0) AS mine FROM home WHERE id = ?1").bind(id, me).first<{ mine: number }>()
   if (made?.mine) return Response.json({ id })
   if (made) throw new Refused(400, "broken")
-  const all = [me, ...(people as string[])], REV = "(SELECT rev FROM counter)"
+  const all = [me, ...(people as string[])]
   await DB.batch([
     DB.prepare(COUNT),
     // with two of them, the first needs a name too
@@ -32,7 +33,7 @@ const create: Handler = async (c) => {
 
 const rename: Handler = async (c) => {
   const me = adult(c), name = words((await read(c)).name, "name"), { DB } = c.env
-  await DB.batch([DB.prepare(COUNT), DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), name = ? WHERE id = ?").bind(name, me.home)])
+  await DB.batch([DB.prepare(COUNT), DB.prepare(`UPDATE home SET rev = ${REV}, name = ? WHERE id = ?`).bind(name, me.home)])
   return Response.json({ ok: true })
 }
 
@@ -68,7 +69,7 @@ const remove: Handler = async (c) => {
   const me = adult(c), id = await idOf(c), { DB } = c.env
   const [, gone] = await DB.batch([
     DB.prepare(COUNT),
-    DB.prepare("UPDATE member SET removed = 1, rev = (SELECT rev FROM counter) WHERE home = ?3 AND id = ?1 AND id <> ?2 AND removed = 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?3 AND id = ?2 AND removed = 0)").bind(id, me.id, me.home),
+    DB.prepare(`UPDATE member SET removed = 1, rev = ${REV} WHERE home = ?3 AND id = ?1 AND id <> ?2 AND removed = 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?3 AND id = ?2 AND removed = 0)`).bind(id, me.id, me.home),
     ...shutOut(DB, me.home, id),
   ])
   if (!gone?.meta.changes) throw new Refused(404, "unknown")

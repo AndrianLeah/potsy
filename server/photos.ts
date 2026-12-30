@@ -1,5 +1,6 @@
-import { type Call, type Handler, Refused, signedIn } from "./http.ts"
+import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
+import { type Call, type Handler, Refused, signedIn } from "./http.ts"
 import { GONE, isId } from "./sync.ts"
 
 const LONGEST = { small: 50_000, full: 300_000 }
@@ -20,8 +21,8 @@ export async function photo(part: unknown, size: keyof typeof LONGEST): Promise<
 export async function listed(env: Env, photos: { id: string; home: string; plant: string; at: number; member: string }[]): Promise<void> {
   const missing = `FROM json_each(?) AS j WHERE NOT EXISTS (SELECT 1 FROM answer WHERE home = j.value ->> 'home' AND id = j.value ->> 'id') AND EXISTS (SELECT 1 FROM plant WHERE home = j.value ->> 'home' AND id = j.value ->> 'plant' AND NOT (${GONE}))`, all = JSON.stringify(photos)
   await env.DB.batch([
-    env.DB.prepare(`UPDATE counter SET rev = rev + 1 WHERE EXISTS (SELECT 1 ${missing})`).bind(all),
-    env.DB.prepare(`INSERT INTO answer (id, home, rev, plant, member, kind, at) SELECT j.value ->> 'id', j.value ->> 'home', (SELECT rev FROM counter), j.value ->> 'plant', j.value ->> 'member', 'photo', j.value ->> 'at' ${missing} ON CONFLICT DO NOTHING`).bind(all),
+    env.DB.prepare(`${COUNT} WHERE EXISTS (SELECT 1 ${missing})`).bind(all),
+    env.DB.prepare(`INSERT INTO answer (id, home, rev, plant, member, kind, at) SELECT j.value ->> 'id', j.value ->> 'home', ${REV}, j.value ->> 'plant', j.value ->> 'member', 'photo', j.value ->> 'at' ${missing} ON CONFLICT DO NOTHING`).bind(all),
   ])
 }
 
