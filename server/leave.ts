@@ -1,10 +1,9 @@
 // Out of a family: leaving it, putting it in the bin, taking it back, and after its week there nothing of it is left.
-import { BIN } from "../shared/types.ts"
 import { oweFamily } from "./copy.ts"
 import { COUNT, REV } from "./count.ts"
 import { outEverywhere, wentOut } from "./doors.ts"
 import type { Env } from "./env.ts"
-import { every } from "./families.ts"
+import { binnedAfter, every } from "./families.ts"
 import { account, adult, type Handler, read, Refused, signedIn } from "./http.ts"
 
 /** While another adult remains: also when two leave at the same moment, one of them stays. */
@@ -30,7 +29,7 @@ const back: Handler = async (c) => {
   const me = account(c), { id } = await read(c), { DB } = c.env
   const [, found] = await DB.batch([
     DB.prepare(COUNT),
-    DB.prepare(`UPDATE home SET removed = 0, rev = ${REV} WHERE id = ?1 AND removed > 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?1 AND id = ?2 AND role = 'adult' AND removed = 0)`).bind(String(id ?? ""), me.id),
+    DB.prepare(`UPDATE home SET removed = 0, rev = ${REV} WHERE id = ?1 AND removed > ?3 AND EXISTS (SELECT 1 FROM member WHERE home = ?1 AND id = ?2 AND role = 'adult' AND removed = 0)`).bind(String(id ?? ""), me.id, binnedAfter(Date.now())),
   ])
   if (!found?.meta.changes) throw new Refused(404, "unknown")
   return Response.json({ ok: true })
@@ -50,8 +49,8 @@ async function forget(env: Env, home: string): Promise<void> {
     DB.prepare(`DELETE FROM person WHERE NOT EXISTS (SELECT 1 FROM member WHERE id = person.id ${every("whoever was once in one still has a name there")})`),
   ])
 }
-/** Every half hour: those whose week is over. */
+/** Every half hour: those whose week is over, each by itself. What goes wrong with one is tried again in the next run, and holds up nobody. */
 export async function clear(env: Env, at: number): Promise<void> {
-  const { results: over } = await env.DB.prepare(`SELECT id FROM home WHERE removed > 0 AND removed <= ? ${every("the week in the bin ends in each")}`).bind(at - BIN).all<{ id: string }>()
-  for (const { id } of over) await forget(env, id)
+  const { results: over } = await env.DB.prepare(`SELECT id FROM home WHERE removed > 0 AND removed <= ? ${every("the week in the bin ends in each")}`).bind(binnedAfter(at)).all<{ id: string }>()
+  for (const { id } of over) try { await forget(env, id) } catch (e) { console.warn("clear", String(e)) }
 }

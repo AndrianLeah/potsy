@@ -4,7 +4,7 @@ import { LANGS, pickLang } from "../shared/langs.ts"
 import { COUNT, REV } from "./count.ts"
 import { signedOut } from "./doors.ts"
 import type { Env } from "./env.ts"
-import { alive, every } from "./families.ts"
+import { alive, binnedAfter, every } from "./families.ts"
 import type { Account } from "../shared/types.ts"
 import { type Handler, type Me, type Person, read, Refused, words } from "./http.ts"
 import { DAY, hash, MINUTE, newToken, YEAR } from "./token.ts"
@@ -79,7 +79,7 @@ const showMe: Handler = async (c) => {
   if (!c.person) return Response.json({ error: "signed-out", home: (await DB.prepare(`SELECT 1 FROM home ${every("whether anybody is here yet")}`).first()) !== null }, { status: 401 })
   const [who, found] = await DB.batch([
     DB.prepare("SELECT id, name, lang FROM person WHERE id = ?").bind(c.person.id),
-    DB.prepare(`SELECT h.id, h.name, h.removed, m.role, m.name AS mine, m.remind, m.remind_at FROM member m JOIN home h ON h.id = m.home WHERE m.id = ? AND m.removed = 0 AND (h.removed = 0 OR m.role = 'adult') ${every("the list of those one is in")} ORDER BY h.rowid`).bind(c.person.id),
+    DB.prepare(`SELECT h.id, h.name, h.removed, m.role, m.name AS mine, m.remind, m.remind_at FROM member m JOIN home h ON h.id = m.home WHERE m.id = ? AND m.removed = 0 AND (h.removed = 0 OR (m.role = 'adult' AND h.removed > ?)) ${every("the list of those one is in")} ORDER BY h.rowid`).bind(c.person.id, binnedAfter(Date.now())),
   ])
   const all = found!.results as (Account["families"][number] & { mine: string; remind: number; remind_at: string })[]
   const here = all.find((f) => f.id === c.me?.home) ?? all.find((f) => !f.removed)

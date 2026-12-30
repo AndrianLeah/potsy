@@ -1,4 +1,5 @@
 // Which family. Everything the server asks of its databases names one: tests/server/guard.ts listens. Here is what rightly looks at more than one, and why.
+import { BIN } from "../shared/types.ts"
 import type { Env } from "./env.ts"
 
 /** Written into a statement that is about all families, with the reason. Without it the tests stop. */
@@ -9,6 +10,9 @@ export const alive = (who: string) => `EXISTS (SELECT 1 FROM member WHERE id = $
 /** Whether `me` is an adult in every family that `who` is in, those in the bin too: a PIN opens the whole account, and with it all of them. Both are names or numbers of values, never the values. */
 export const everywhere = (who: string, me: string) =>
   `NOT EXISTS (SELECT 1 FROM member t WHERE t.id = ${who} AND t.removed = 0 ${every("all those the account opens")} AND NOT EXISTS (SELECT 1 FROM member a WHERE a.home = t.home AND a.id = ${me} AND a.role = 'adult' AND a.removed = 0))`
+
+/** A family in the bin comes back only if it went there after this moment. The others are on their way out: nobody hears of them, and nobody can stop halfway what deletes them. */
+export const binnedAfter = (now: number): number => now - BIN
 
 export interface Home { id: string; name: string | null; tz: string; lat: number | null; away_from: string | null; away_to: string | null }
 const HOME = "SELECT id, name, tz, lat, away_from, away_to FROM home WHERE removed = 0"

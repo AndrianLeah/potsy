@@ -114,3 +114,28 @@ test("every table that says of which family a row is gets emptied, also one adde
   await remove(anna, nonni); await run(Date.now() + 8 * DAY)
   expect(await rowsOf(nonni)).toEqual(before.map(([name]) => [name, 0]))
 })
+
+test("once its week is over nobody takes a family back, also before anything of it is deleted", async () => {
+  const start = Date.now(), shown = async () => (await names(elena)).length
+  await remove(bruno, nonni)
+  vi.setSystemTime(start + 7 * DAY - MINUTE)
+  expect(await shown()).toBe(2)
+  // the last moment: from the next one on, the half-hourly run may have begun to delete its photos
+  vi.setSystemTime(start + 7 * DAY)
+  expect(await shown()).toBe(1)
+  expect(await said(back(bruno, nonni))).toEqual([404, "unknown"])
+  expect(await has("home", `id = '${nonni}' AND removed > 0`)).toBe(1)
+})
+
+test("a family that cannot be deleted stops neither the others nor what comes after", async () => {
+  const mare = await family(elena, "Mare"), start = Date.now(), asked: string[] = []
+  vi.stubGlobal("fetch", (to: string) => { asked.push(to); return Promise.resolve(Response.json({})) })
+  await env.DB.batch([
+    env.DB.prepare(`CREATE TRIGGER stuck BEFORE DELETE ON home WHEN old.id = '${nonni}' BEGIN SELECT RAISE(ABORT, 'stuck'); END`),
+    // whether a newer Potsy is out comes last in the run
+    env.DB.prepare("UPDATE home SET newest_at = NULL"),
+  ])
+  await remove(elena, nonni); await remove(elena, mare)
+  await run(start + 8 * DAY)
+  expect([await has("home", `id = '${mare}'`), await has("home", `id = '${nonni}'`), asked.length]).toEqual([0, 1, 1])
+})
