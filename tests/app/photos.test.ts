@@ -41,6 +41,8 @@ test("a plant added without a network, then the storage does not answer: its pho
   const { page, context } = await fragile(house, "Marta")
   await cut(context)
   await added(page, "Menta")
+  // while the page changes Chrome lets a request through now and then: the plant would be known
+  await page.evaluate(() => { window.fetch = () => Promise.reject(new TypeError("Failed to fetch")) })
   await breakAt(page, "open"); await page.goto("/")
   // the photo is on the phone and the plant cannot be read: the server knows nothing of it
   await Promise.all([refused(page), rejoin(context)])
