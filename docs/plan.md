@@ -23,7 +23,7 @@ Why this order: the iPhone facts nobody could confirm come first, because remind
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
-A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md), [7-more-help.md](plans/7-more-help.md), [8-everyone.md](plans/8-everyone.md), [9-care-sources.md](plans/9-care-sources.md) and [10-families.md](plans/10-families.md), which the owner asked for after step 6.
+A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md), [7-more-help.md](plans/7-more-help.md), [8-everyone.md](plans/8-everyone.md), [9-care-sources.md](plans/9-care-sources.md), and [10-families.md](plans/10-families.md) and [11-avatar.md](plans/11-avatar.md), which the owner asked for after step 6.
 
 ### Which screens belong to which step
 
