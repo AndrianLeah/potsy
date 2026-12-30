@@ -3,10 +3,12 @@
 // A door never opens a family in which someone who may hold it is not an adult. Only the device that asks stays, with its finger and its messages: it may be the last one of the last adult.
 // Who may hold it: `by` of a session, a PIN and a finger, as a list of ids besides whose it is, or NULL when there is nobody else. Messages have no list: they go with the device they were asked on.
 import { REV } from "./count.ts"
-import { alive } from "./families.ts"
+import { alive, everywhere } from "./families.ts"
 
 /** The list for what is made on the device `s` for this person: whoever may hold that device, and whoever asks. Themselves it does not say. */
 export const holders = (person: string) => `nullif((SELECT json_group_array(value) FROM (SELECT value FROM json_each(s."by") UNION SELECT s.person) WHERE value <> ${person}), '[]')`
+/** Whether everybody on that list is an adult in each family of this person. Not only whoever asks: on a device that stayed because it asked, someone else may be who is not. */
+export const allAdults = (person: string) => `NOT EXISTS (SELECT 1 FROM json_each(${holders(person)}) h WHERE NOT ${everywhere(person, "h.value")})`
 
 const MEMBERS = "SELECT id FROM member WHERE home = ?1 AND removed = 0"
 /** Whoever came into this family, or went out of it, in the same step: their row has its number. So when nobody did, nothing closes. */

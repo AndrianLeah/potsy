@@ -34,6 +34,19 @@ test("not only the first of them: whoever made the second PIN may have kept the 
   expect((await usePin(open)).status).toBe(403)
 })
 
+test("on a device that stayed because it asked, nobody gets a PIN that lets its holders into a family of theirs", async () => {
+  const carla = await person(elena, "Carla"), c = await idOf(carla), hers = await enter(await pinOf(bruno, e)), said = async (r: Promise<Response>) => { const got = await r; return [got.status, (await got.json<{ error?: string }>()).error] }
+  // Bruno made Elena's PIN, and may have kept the device; from there she makes a family without him, and brings Carla along
+  await family(hers, "Mare", { people: [c] })
+  expect(await isIn(hers)).toBe(true)
+  expect(await said(post("/api/pin", { member: c }, hers))).toEqual([403, "other-family"])
+  // Carla makes it herself, and so does Elena on a device that only she holds
+  expect((await usePin(await pinOf(carla))).status).toBe(200)
+  expect((await usePin(await pinOf(elena, c))).status).toBe(200)
+  // for herself Elena still can: it may be her only device
+  expect((await usePin(await pinOf(hers))).status).toBe(200)
+})
+
 test("each door says who may hold it besides whose it is, or nobody", async () => {
   const paolo = await person(elena, "Paolo", "young"), p = await idOf(paolo), hers = await enter(await pinOf(bruno, e)), his = await enter(await pinOf(hers, p))
   await finger(paolo); await finger(his); await pinOf(his)
