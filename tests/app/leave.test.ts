@@ -194,6 +194,8 @@ test("signing out from another family says it too, with the plants half added, a
   await page.goto("/settings")
   await button(page, "Esci").click()
   await page.getByRole("alert").getByText("Se esci si perde: 1 pianta da finire, quello che hai fatto in una famiglia nel cestino. Tocca ancora per uscire.").waitFor()
+  // to its last line, and not under the bar at the bottom
+  expect(await page.getByRole("alert").evaluate((e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + 4, r.bottom - 4) === e })).toBe(true)
   await button(page, "Esci").click()
   await page.waitForURL("**/enter")
   expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual(["potsy"])
