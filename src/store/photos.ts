@@ -64,6 +64,8 @@ export async function sendPhotos(): Promise<void> {
     if (!sizes) continue
     const [small, full] = sizes
     if ((!small || !full) && (await inOtherWindow(...both(id)))) continue
+    // or that window has sent it meanwhile
+    if (!toSend().some((w) => w.id === id)) continue
     // the phone threw it away to make room: the plant goes back to the one before
     if (!small || !full) await record(without(plant, id))
     else if (!(await send(photo, small, full))) {

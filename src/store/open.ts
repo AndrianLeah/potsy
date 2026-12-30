@@ -16,8 +16,14 @@ const setCopies = (all: string[]) => { localStorage.setItem(COPIES, JSON.stringi
 export const forgetCopy = (family: string): void => { setCopies(copies().filter((f) => f !== family)) }
 
 function choose(family: string): void { sessionStorage.setItem(OPEN, family); localStorage.setItem(OPEN, family) }
-choose(open)
-setCopies([...new Set([...copies(), open])])
+let remembered = false
+/** From now on this one opens, and has a copy here. */
+export function remember(): void {
+  if (remembered) return
+  remembered = true; choose(open); setCopies([...new Set([...copies(), open])])
+}
+// one that a message names and that was never open here has to give something first: until then it would open empty
+if (!asked || copies().includes(asked)) remember()
 if (wanted !== null) history.replaceState(history.state, "", location.pathname)
 
 /** Opens another one, from the start. It never settles: the page is on its way out. */

@@ -1,9 +1,10 @@
 // The whole home, in memory and on the phone. Every screen draws from here, never from the server.
-import { shallowReactive, watch } from "vue"
+import { shallowReactive } from "vue"
 import { type Answer, type Change, type Exchange, type Home, isGone, type Member, type Place, type Plant, type Table, type Tables, type Weather } from "../../shared/types.ts"
-import { type Kept, leftIn, noteLeft, openKeep, packAnswers, readKeep, saved, STORES, type Waiting, writeKeep } from "./keep.ts"
+import { type Kept, openKeep, packAnswers, readKeep, STORES, type Waiting, writeKeep } from "./keep.ts"
+import { forgetLeft, hasLeft, lastLeft, noteLeft, onlyLeft } from "./left.ts"
 import { create, merge } from "./merge.ts"
-import { mine } from "./open.ts"
+import { mine, remember } from "./open.ts"
 
 export const house = {
   home: shallowReactive(new Map<string, Home>()), weather: shallowReactive(new Map<string, Weather>()),
@@ -24,27 +25,26 @@ export const seen = shallowReactive({ rev: 0, me: "" })
 /** Answers lying one by one on the phone: enough of them, and they are put together. */
 let single = 0
 
-/** What has left from here. Where nothing can be written the copy still has it, and once more it would undo what came after. */
-const left = leftIn()
-/** Once all is written, the copy has none of it. */
-const note = () => { if (!saved.value) noteLeft(left); else if (!unread) noteLeft(new Set()) }
-watch(saved, note, { flush: "sync" })
 /** What waits in the copy; what has left goes from there. */
 function waitingIn(kept: Kept): Waiting[] {
-  const gone = kept.waiting.filter((w) => left.has(String(w.key)))
-  if (gone.length) void writeKeep(["waiting"], (of) => { for (const { key } of gone) of("waiting").delete(key) }).then(note)
-  return kept.waiting.filter((w) => !gone.includes(w))
+  const left = hasLeft(), gone = kept.waiting.map((w) => w.key).filter(left)
+  if (gone.length) void writeKeep(["waiting"], (of) => { for (const key of gone) of("waiting").delete(key) }, () => { forgetLeft(gone) })
+  return kept.waiting.filter((w) => !gone.includes(w.key))
 }
 
 /** Also outside the copy, for when it cannot be read: a phone that does not answer must not be taken for someone else's, and emptied. */
 const OWNER = mine("owner")
 export async function openHouse(): Promise<void> {
+  start = Math.max(start, lastLeft() + 1)
   await openKeep()
   const kept = await readKeep()
   seen.me = kept ? kept.me : localStorage.getItem(OWNER) ?? ""
   if (!kept) { unread = true; return }
   for (const t of TABLES) for (const row of kept.rows[t]) rowsOf(t).set(row.id, row)
-  waiting.push(...waitingIn(kept)); seen.rev = kept.rev; single = kept.single
+  onlyLeft(kept.waiting.map((w) => w.key))
+  waiting.push(...waitingIn(kept)); single = kept.single
+  // what the server said of those that had left was not written: it is asked for everything
+  seen.rev = waiting.length < kept.waiting.length ? 0 : kept.rev
   start = Math.max(start, ...kept.waiting.map((w) => w.key[0] + 1))
 }
 /** Takes along what waits on the phone and not here: left by another window, or not read on opening. */
@@ -67,6 +67,7 @@ export async function emptyHouse(me = ""): Promise<void> {
 
 /** Does it here and now: on the screen at once, on the phone when this settles. The server hears of it later. */
 export async function record(changes: Change[]): Promise<void> {
+  remember()
   const items = changes.map((change): Waiting => ({ key: [start, n++], change }))
   for (const c of changes) {
     const rows = rowsOf(c.table), old = rows.get(c.id)
@@ -83,7 +84,10 @@ function put(of: (s: Table) => IDBObjectStore, t: Table, id: string): void { con
 
 /** Takes in what the server answered; `sent` are the changes it has dealt with. */
 export function take(answer: Exchange, sent: Waiting[]): void {
-  for (const item of sent) { waiting.splice(waiting.indexOf(item), 1); left.add(String(item.key)) }
+  remember()
+  const keys = sent.map((item) => item.key)
+  for (const item of sent) waiting.splice(waiting.indexOf(item), 1)
+  noteLeft(keys)
   const mine = waiting.map((w) => w.change)
   if (answer.fresh) {
     for (const t of TABLES) house[t].clear()
@@ -97,7 +101,7 @@ export function take(answer: Exchange, sent: Waiting[]): void {
   // something was refused: the next exchange starts over, so that this phone shows what is really there
   seen.rev = answer.refused.length ? 0 : answer.rev
   void writeKeep(STORES, (of) => {
-    for (const { key } of sent) of("waiting").delete(key)
+    for (const key of keys) of("waiting").delete(key)
     if (answer.fresh) of("pack").clear()
     for (const t of TABLES) {
       if (answer.fresh) { of(t).clear(); for (const id of house[t].keys()) put(of, t, id) }
@@ -106,8 +110,7 @@ export function take(answer: Exchange, sent: Waiting[]): void {
     // they may lie in a pack: what is left makes a new one
     if (lost.length) { of("pack").clear(); of("answer").clear(); of("pack").add([...house.answer.values()]) }
     of("about").put(seen.rev, "rev")
-  }).then(() => {
-    note()
+  }, () => { forgetLeft(keys) }).then(() => {
     single += answer.rows.answer.length
     if (single > 300) { single = 0; void packAnswers() }
   })

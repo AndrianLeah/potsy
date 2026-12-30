@@ -225,6 +225,51 @@ test("nothing could be written and the app was closed: what had left does not go
   await context.close()
 })
 
+/** Someone renames a plant without a network, on a phone that keeps it; then `how` its storage fails, and the change leaves. */
+async function leaves(p: Page, id: string, name: string, how: "write" | "hang"): Promise<void> {
+  await p.goto(`/plant/${id}/edit`); await p.getByLabel("Nome della pianta").waitFor(); await cut(p.context())
+  await p.getByLabel("Nome della pianta").fill(name); await button(p, "Salva").click(); await p.getByRole("heading", { name }).waitFor()
+  await expect.poll(async () => (await kept(p)).waiting).toBe(1)
+  await breakNow(p, how); await rejoin(p.context()); await expect.poll(async () => (await all()).plant.find((x) => x.id === id)!.name).toBe(name)
+}
+const called = async (id: string) => (await all()).plant.find((p) => p.id === id)!.name
+
+test("the same with a second window, whose storage works: it does not forget what the first one noted", async () => {
+  const id = await plant("Issopo"), { page, context } = await fragile(house, "Delia"), other = await context.newPage()
+  await other.goto("/"); await other.getByText("Issopo", { exact: true }).waitFor()
+  await leaves(page, id, "Issopo uno", "write")
+  await look(other); await other.getByText("Issopo uno", { exact: true }).waitFor()
+  await tell(elena, { table: "plant", id, set: { name: "Issopo due" } })
+  await page.close(); await other.goto("/"); await look(other); await other.getByText("Issopo due", { exact: true }).waitFor()
+  await expect.poll(async () => (await kept(other)).waiting).toBe(0)
+  expect([await called(id), await other.evaluate(() => localStorage.getItem("left"))]).toEqual(["Issopo due", null])
+  await context.close()
+}, 40_000)
+
+test("the storage hangs and the app is closed right after a change has left: it does not go again", async () => {
+  const id = await plant("Nepeta"), { page, context } = await fragile(house, "Remo")
+  await leaves(page, id, "Nepeta uno", "hang")
+  await page.waitForTimeout(300); await page.close()
+  await tell(elena, { table: "plant", id, set: { name: "Nepeta due" } })
+  const again = await context.newPage(); await again.goto("/"); await look(again); await again.getByText("Nepeta due", { exact: true }).waitFor()
+  expect(await called(id)).toBe("Nepeta due")
+  await context.close()
+}, 40_000)
+
+test("a phone whose clock went back: something new is not taken for what has left", async () => {
+  const id = await plant("Melissa"), { page, context } = await house.person("Fosca"), then = Date.now() + 3_600_000
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await page.goto("/"); await page.getByText("Melissa", { exact: true }).waitFor(); await cut(context)
+  // the app starts in the same instant as the time before
+  await context.addInitScript((then) => { const now = Date.now; Date.now = () => then; addEventListener("DOMContentLoaded", () => { Date.now = now }) }, then)
+  await page.evaluate((then) => { localStorage.setItem("left", JSON.stringify([`${then},0`])) }, then)
+  await page.goto(`/plant/${id}/edit`); await page.getByLabel("Nome della pianta").fill("Melissa uno"); await button(page, "Salva").click(); await page.getByRole("heading", { name: "Melissa uno" }).waitFor()
+  await expect.poll(async () => (await kept(page)).waiting).toBe(1)
+  await page.goto("/"); await rejoin(context); await page.goto("/")
+  await expect.poll(() => called(id)).toBe("Melissa uno")
+  await context.close()
+}, 40_000)
+
 test("the language does not change while something is only in memory: the app would start again without it", async () => {
   const id = await plant("Ruta"), { page, context } = await fragile(house, "Vito")
   await page.goto("/settings"); await cut(context); await breakNow(page, "write")

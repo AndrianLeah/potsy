@@ -1,5 +1,5 @@
 // A photo and its plant leave the phone one after the other: the photo waits as long as its plant may still arrive, and no longer.
-import type { BrowserContext, Page } from "playwright-core"
+import type { BrowserContext, Page, Route } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { breakAt, fragile } from "./fragile.ts"
 import { add, button, cut, DB, type House, look, openHouse, picture, rejoin, tab, tell, tellIn } from "./house.ts"
@@ -149,5 +149,25 @@ for (const [size, who, name] of [["photos", "Iris", "Ninfea"], ["the small one",
   expect(await photo()).toBe(one)
   await page.close()
   await expect.poll(async () => { await look(other); return photo() }).toBeNull()
+  await context.close()
+}, 40_000)
+
+test("two windows send the same photos: one that the other has just sent is not taken for lost", async () => {
+  const { page, context } = await house.person("Elio"), [first, second] = [id(), id()], photo = async (plant: string) => (await plants()).find((p) => p.id === plant)!.photo
+  await tell(elena, add("plant", { name: "Calla", pot: "small" }, first), add("plant", { name: "Dalia", pot: "small" }, second))
+  const refuse = (r: Route) => (r.request().method() === "PUT" ? r.fulfill({ status: 503, json: { error: "other" } }) : r.fallback()), take = async (plant: string) => { await page.locator("input[type=file]").setInputFiles(await picture(page)); await page.locator(".photo.large img").waitFor(); await expect.poll(() => photo(plant)).not.toBeNull() }
+  await context.route("**/api/photo/**", refuse)
+  await page.goto(`/plant/${first}`); await page.locator("nav, h1").first().waitFor(); await take(first)
+  // there is room for the first one only
+  await page.goto(`/plant/${second}`); await page.evaluate(() => { Cache.prototype.put = () => Promise.reject(new DOMException("full", "QuotaExceededError")) }); await take(second)
+  const one = await photo(second), other = await context.newPage()
+  let go = () => {}, asked = () => {}
+  const free = new Promise<void>((r) => { go = r }), asking = new Promise<void>((r) => { asked = r })
+  await other.route("**/api/photo/**", async (r) => { if (r.request().method() !== "PUT") return r.fallback(); asked(); await free; await r.continue() })
+  await other.goto("/"); await asking
+  await context.unroute("**/api/photo/**", refuse); await page.evaluate(() => dispatchEvent(new Event("online")))
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("photos"))).toBe("[]")
+  go(); await other.waitForTimeout(500); await look(other); await other.waitForTimeout(300)
+  expect([await photo(second), (await elena.request.get(`/api/photo/${one}`)).status()]).toEqual([one, 200])
   await context.close()
 }, 40_000)
