@@ -36,7 +36,7 @@ test("an adult sees the invitations nobody has used and everyone's devices, a yo
     { member: await idOf(bruno), device: "iPhone", seen: now, here: false }, { member: await idOf(paolo), device: "iPhone", seen: now, here: false },
   ]))
   expect(seen.devices).toHaveLength(4)
-  expect(await family(paolo)).toEqual({ invites: [], devices: [{ id: expect.any(String), member: await idOf(paolo), device: "iPhone", seen: now, here: true }] })
+  expect(await family(paolo)).toEqual({ invites: [], accounts: [await idOf(paolo)], devices: [{ id: expect.any(String), member: await idOf(paolo), device: "iPhone", seen: now, here: true }] })
   expect((await call("/api/family")).status).toBe(401)
 })
 

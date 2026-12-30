@@ -11,7 +11,7 @@ interface Home { tz: string; copied: number | null; photos: number }
 
 /** SQLite writes the text itself, one row on each line: put together here, years of answers would take longer than the free 10 ms. */
 const lines = (table: keyof typeof KEPT) => `'[' || char(10) || coalesce(group_concat(json_object(${KEPT[table].map((c) => `'${c}', ${c}`).join(", ")}), ',' || char(10) ORDER BY id), '') || char(10) || ']'`
-const HOUSE = `SELECT 'home.json' AS file, '{' || char(10) || ${(["home", "member", "place", "plant"] as const).map((t) => `'"${t === "home" ? t : `${t}s`}": ' || (SELECT ${lines(t)} FROM ${t}${t === "plant" ? ` WHERE NOT (${GONE})` : ""})`).join(" || ',' || char(10) || ")} || char(10) || '}' || char(10) AS text`
+const HOUSE = `SELECT 'home.json' AS file, '{' || char(10) || ${([["home", "home"], ["people", "person"], ["members", "member"], ["places", "place"], ["plants", "plant"]] as const).map(([name, t]) => `'"${name}": ' || (SELECT ${lines(t)} FROM ${t}${t === "plant" ? ` WHERE NOT (${GONE})` : ""})`).join(" || ',' || char(10) || ")} || char(10) || '}' || char(10) AS text`
 /** Answers have a file for each month, the weather one for each year. */
 const MONTH = "'answers/' || strftime('%Y-%m', at / 1000, 'unixepoch') || '.json'", YEAR = "'weather/' || substr(id, 1, 4) || '.json'"
 const PARTS = ([["answer", MONTH], ["weather", YEAR]] as const).map(([table, file]) => `SELECT ${file} AS file, ${lines(table)} || char(10) AS text FROM ${table} WHERE ${file} IN (SELECT value FROM json_each(?)) GROUP BY 1`)
@@ -26,7 +26,7 @@ async function texts(env: Env, files: string[]): Promise<Record<string, string>>
 const names = async (env: Env) => (await env.DB.prepare(`SELECT DISTINCT ${MONTH} AS file FROM answer UNION SELECT DISTINCT ${YEAR} FROM weather ORDER BY 1`).all<{ file: string }>()).results.map((r) => r.file)
 
 /** The last change the repository has. None, where it is not as we left it: another one, an older version of it, someone wrote there; and none where a plant has to go, which can be in any file. A photo that has to go is noted when it goes: see `sweep`. */
-const SINCE = `(SELECT CASE WHEN copied_head IS ?1 AND NOT EXISTS (SELECT 1 FROM plant WHERE ${GONE} AND rev > copied_rev) THEN copied_rev ELSE 0 END FROM home)`
+const SINCE = `(SELECT CASE WHEN copied_head IS ?1 AND NOT EXISTS (SELECT 1 FROM plant WHERE ${GONE} AND rev > copied_rev) THEN copied_rev ELSE 0 END FROM counter)`
 const owe = (what: string, where: string) => `INSERT OR REPLACE INTO owed (file, rev) SELECT DISTINCT ${what}, (SELECT rev FROM counter) ${where}`
 /** Writes down what the repository misses, with what was left from the last run. All in one step: whatever changes after it is seen by the next one. */
 async function plan(env: Env, head: string): Promise<{ rev: number; owed: string[] }> {
@@ -37,7 +37,7 @@ async function plan(env: Env, head: string): Promise<{ rev: number; owed: string
       // what is gone for good is to be gone from the older versions too
       owe("'history'", `FROM plant WHERE ${GONE} AND ${SINCE} = 0`),
       owe(MONTH, `FROM answer WHERE rev > ${SINCE}`), owe(YEAR, `FROM weather WHERE rev > ${SINCE}`),
-      "UPDATE home SET copied_rev = (SELECT rev FROM counter), copied_head = ?1",
+      "UPDATE counter SET copied_rev = rev, copied_head = ?1",
     ].map((sql) => env.DB.prepare(sql).bind(head)),
     env.DB.prepare("SELECT rev FROM counter"), env.DB.prepare("SELECT file FROM owed ORDER BY file"),
   ])
@@ -45,7 +45,7 @@ async function plan(env: Env, head: string): Promise<{ rev: number; owed: string
 }
 /** These are written, unless they changed again since, and this is the repository as we leave it. */
 const paid = (env: Env, files: string[], rev: number, head: string) => env.DB.batch([
-  env.DB.prepare("DELETE FROM owed WHERE rev <= ? AND file IN (SELECT value FROM json_each(?))").bind(rev, JSON.stringify(files)), env.DB.prepare("UPDATE home SET copied_head = ?").bind(head),
+  env.DB.prepare("DELETE FROM owed WHERE rev <= ? AND file IN (SELECT value FROM json_each(?))").bind(rev, JSON.stringify(files)), env.DB.prepare("UPDATE counter SET copied_head = ?").bind(head),
 ])
 
 const README = `# A copy of Potsy

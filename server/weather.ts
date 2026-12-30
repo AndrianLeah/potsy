@@ -69,7 +69,7 @@ async function learnFrost(env: Env, home: { lat: number; lon: number; tz: string
 
 /** Brings the weather up to date, if a town was chosen and the last one is six hours old. It never fails: without it the phones go on with the season. */
 export async function refresh(env: Env, now: number): Promise<void> {
-  const home = await env.DB.prepare("SELECT lat, lon, tz, weather_at, frost_last FROM home").first<{ lat: number | null; lon: number | null; tz: string; weather_at: number | null; frost_last: number | null }>()
+  const home = await env.DB.prepare("SELECT id, lat, lon, tz, weather_at, frost_last FROM home").first<{ id: string; lat: number | null; lon: number | null; tz: string; weather_at: number | null; frost_last: number | null }>()
   // a scheduled run may come some seconds early
   if (!home || home.lat === null || home.lon === null || (home.weather_at !== null && now - home.weather_at < 6 * HOUR - 60_000)) return
   try {
@@ -82,9 +82,9 @@ export async function refresh(env: Env, now: number): Promise<void> {
       env.DB.prepare("UPDATE counter SET rev = rev + 1"),
       // the same value again is not news: it would travel to every phone
       ...days.map((d) => env.DB.prepare(
-        `INSERT INTO weather (id, rev, ${names.join(", ")}) VALUES (?, (SELECT rev FROM counter), ?, ?, ?, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET rev = excluded.rev, ${names.map((n) => `${n} = excluded.${n}`).join(", ")} WHERE ${names.map((n) => `${n} IS NOT excluded.${n}`).join(" OR ")}`,
-      ).bind(d.id, ...names.map((n) => d[n]))),
+        `INSERT INTO weather (home, id, rev, ${names.join(", ")}) VALUES (?, ?, (SELECT rev FROM counter), ?, ?, ?, ?, ?)
+         ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, ${names.map((n) => `${n} = excluded.${n}`).join(", ")} WHERE ${names.map((n) => `${n} IS NOT excluded.${n}`).join(" OR ")}`,
+      ).bind(home.id, d.id, ...names.map((n) => d[n]))),
       env.DB.prepare("UPDATE home SET weather_at = ?").bind(now),
     ])
   } catch (e) { console.warn("weather", String(e)) }

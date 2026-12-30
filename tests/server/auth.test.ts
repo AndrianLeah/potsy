@@ -52,7 +52,7 @@ test("looking at an invitation does not use it, joining does", async () => {
   for (let i = 0; i < 3; i++) {
     const r = await call(`/api/invite/${token}`)
     expect(r.status).toBe(200)
-    expect(await r.json()).toEqual({ from: "Elena", name: "Bruno" })
+    expect(await r.json()).toEqual({ from: "Elena", name: "Bruno", family: null })
   }
   const joined = await post("/api/join", { invite: token, name: "Bruno B", device: "iPhone" })
   expect(joined.status).toBe(200)

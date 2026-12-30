@@ -3,7 +3,7 @@ import { ref } from "vue"
 import type { Family } from "../../shared/types.ts"
 import { api } from "./session.ts"
 
-export const family = ref<Family>({ invites: [], devices: [] })
+export const family = ref<Family>({ invites: [], accounts: [], devices: [] })
 export async function lookAtFamily(): Promise<void> { family.value = await api<Family>("GET", "family") }
 /** Takes one of them out, and shows who is left. */
 export async function takeOut(what: "invite" | "device" | "member", id: string): Promise<void> {

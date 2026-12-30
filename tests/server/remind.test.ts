@@ -23,7 +23,7 @@ async function plant(name: string, days: number | null, ask: number | null, more
 /** Days counted from the 13th of April: typical ones, where nothing else is said. */
 async function weather(of: (day: number) => { et0?: number; rain?: number; tmin?: number; tmax?: number }): Promise<void> {
   const first = dayNumber("2027-04-13")
-  await env.DB.batch(Array.from({ length: 40 }, (_, i) => i - 30).map((n) => { const w = { et0: 3.5, rain: 0, tmin: 12, tmax: 20, ...of(n) }; return env.DB.prepare("INSERT OR REPLACE INTO weather (id, rev, et0, rain, radiation, tmin, tmax) VALUES (?, 1, ?, ?, 13.3, ?, ?)").bind(isoDay(first + n), w.et0, w.rain, w.tmin, w.tmax) }))
+  await env.DB.batch(Array.from({ length: 40 }, (_, i) => i - 30).map((n) => { const w = { et0: 3.5, rain: 0, tmin: 12, tmax: 20, ...of(n) }; return env.DB.prepare("INSERT OR REPLACE INTO weather (home, id, rev, et0, rain, radiation, tmin, tmax) VALUES ('home', ?, 1, ?, ?, 13.3, ?, ?)").bind(isoDay(first + n), w.et0, w.rain, w.tmin, w.tmax) }))
 }
 async function at(iso: string): Promise<void> {
   const scheduledTime = new Date(iso)
@@ -71,11 +71,11 @@ test("the feed goes with the water: a second line, only for plants of the list w
   expect((await said()).body).toBe("Lavanda, Monstera, Nuova e altre 2\nDa concimare: Orchidea e Potos")
   // a pot that is unwell gets none, unless what it has is hunger
   await change(elena, ...([["Potos", "yellow.all.wet"], ["Orchidea", "yellow.old.feed"]] as const).map(([name, note]) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant: ids[name], kind: "trouble", at: Date.now(), note } })))
-  await env.DB.prepare("UPDATE push SET reminded = NULL").run()
+  await env.DB.prepare("UPDATE told SET reminded = NULL").run()
   await at("2027-04-13T17:00:00Z")
   expect((await said()).body).toMatch(/\nDa concimare: Orchidea$/)
   // in winter it is of no use
-  await env.DB.prepare("UPDATE push SET reminded = NULL").run()
+  await env.DB.prepare("UPDATE told SET reminded = NULL").run()
   await at("2027-12-13T17:30:00Z")
   expect((await said()).body).not.toContain("concimare")
 })

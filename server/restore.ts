@@ -2,17 +2,18 @@
 
 /** The columns of each table that go into the copy. */
 export const KEPT = {
-  home: ["id", "town", "lat", "lon", "tz", "hardness", "away_from", "away_to", "looked", "have"],
-  member: ["id", "name", "role", "lang", "remind", "remind_at", "cold", "removed"],
-  place: ["id", "name", "kind", "faces", "sun", "winter", "rain", "soil", "position", "removed"],
-  plant: ["id", "name", "type", "species", "wild", "place", "near", "pot", "photo", "ask", "still", "amount", "ended", "removed"],
-  answer: ["id", "plant", "member", "kind", "at", "undone", "note"],
-  weather: ["id", "et0", "rain", "radiation", "tmin", "tmax"],
-  photo: ["id", "plant", "at", "member"],
+  home: ["id", "name", "town", "lat", "lon", "tz", "hardness", "away_from", "away_to", "looked", "have", "removed"],
+  person: ["id", "name", "lang"],
+  member: ["home", "id", "name", "role", "remind", "remind_at", "cold", "removed"],
+  place: ["home", "id", "name", "kind", "faces", "sun", "winter", "rain", "soil", "position", "removed"],
+  plant: ["home", "id", "name", "type", "species", "wild", "place", "near", "pot", "photo", "ask", "still", "amount", "ended", "removed"],
+  answer: ["home", "id", "plant", "member", "kind", "at", "undone", "note"],
+  weather: ["home", "id", "et0", "rain", "radiation", "tmin", "tmax"],
+  photo: ["home", "id", "plant", "at", "member"],
 } as const
 /** Those that do not: they are counted anew, or travel as files of their own. A test looks for any other. */
 export const LEFT_OUT: Record<string, string[]> = {
-  home: ["rev", "weather_at", "copied", "copied_rev", "copied_head", "photos", "frost_last", "frost_late", "frost_first", "newest", "newest_at"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied", "listed"],
+  home: ["rev", "weather_at", "weather_tried", "copied", "photos", "frost_last", "frost_late", "frost_first", "newest", "newest_at"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied", "listed"],
 }
 type Kept = keyof typeof KEPT
 type Row = Record<string, unknown> & { id: string }
@@ -31,8 +32,10 @@ function open(files: Record<string, string>, file: string): unknown { try { retu
 
 /** Rows as one statement after the other. The text goes in as hexadecimal: whatever a name has in it, nothing can be mistaken for a command. */
 function* insert(table: Kept, rows: Row[]): Generator<string> {
-  const columns = KEPT[table], text = new TextEncoder(), rev = table !== "photo"
-  const put = (some: string[]) => `INSERT OR REPLACE INTO ${table} (${rev ? "rev, " : "small, full, "}${columns.join(", ")}) SELECT ${rev ? "1, " : "X'', X'', "}${columns.map((c) => `value ->> '${c}'`).join(", ")} FROM json_each(CAST(${hex(text.encode(`[${some.join(",")}]`))} AS TEXT))`
+  const columns: readonly string[] = KEPT[table], text = new TextEncoder(), rev = table !== "photo" && table !== "person", more = table === "photo" ? ["small, full, ", "X'', X'', "] : rev ? ["rev, ", "1, "] : ["", ""]
+  // a row of before there were several families belongs to the first
+  const value = (c: string) => (c === "home" ? "coalesce(value ->> 'home', 'home')" : `value ->> '${c}'`)
+  const put = (some: string[]) => `INSERT OR REPLACE INTO ${table} (${more[0]}${columns.join(", ")}) SELECT ${more[1]}${columns.map(value).join(", ")} FROM json_each(CAST(${hex(text.encode(`[${some.join(",")}]`))} AS TEXT))`
   let some: string[] = [], size = 0
   for (const row of rows.map((r) => JSON.stringify(r))) {
     const n = text.encode(row).length + 1
@@ -46,7 +49,7 @@ function* insert(table: Kept, rows: Row[]): Generator<string> {
 export function* restoreSql(files: Record<string, string>, photo: (path: string) => Uint8Array | undefined): Generator<{ db: "DB" | "PHOTOS"; sql: string }> {
   const house = open(files, "home.json") as Record<string, unknown> | null, of = (key: string) => rowsOf("home.json", house?.[key])
   const parts = (folder: string) => Object.keys(files).filter((f) => f.startsWith(`${folder}/`)).sort().flatMap((f) => rowsOf(f, open(files, f)))
-  const all: [Kept, Row[]][] = [["place", of("places")], ["plant", of("plants")], ["answer", parts("answers")], ["weather", parts("weather")], ["home", of("home")], ["member", of("members")]]
+  const all: [Kept, Row[]][] = [["place", of("places")], ["plant", of("plants")], ["answer", parts("answers")], ["weather", parts("weather")], ["home", of("home")], ["person", of(house && "people" in house ? "people" : "members")], ["member", of("members")]]
   const photos = files["photos.json"] === undefined ? [] : rowsOf("photos.json", open(files, "photos.json"))
 
   for (const row of photos) {

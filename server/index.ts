@@ -1,35 +1,12 @@
-import { authRoutes, who } from "./auth.ts"
-import { clockRoutes, remind, warn } from "./clock.ts"
-import { binRoutes, tidy } from "./bin.ts"
-import { copy, copyRoutes } from "./copy.ts"
+import { who } from "./auth.ts"
+import { tidy } from "./bin.ts"
+import { remind, warn } from "./clock.ts"
+import { copy } from "./copy.ts"
 import type { Env } from "./env.ts"
-import { familyRoutes } from "./family.ts"
-import { type Handler, Refused } from "./http.ts"
-import { passkeyRoutes } from "./passkey.ts"
-import { photoRoutes } from "./photos.ts"
-import { pinRoutes } from "./pin.ts"
-import { pushRoutes } from "./push.ts"
-import { recogniseRoutes } from "./recognise.ts"
-import { syncRoutes } from "./sync.ts"
+import { Refused } from "./http.ts"
+import { routes } from "./routes.ts"
 import { look } from "./version.ts"
-import { refresh, weatherRoutes } from "./weather.ts"
-
-/** A route that ends with "/" takes the rest of the address. */
-const routes: Record<string, Handler> = {
-  "GET /api/health": async () => Response.json({ ok: true }),
-  ...authRoutes,
-  ...familyRoutes,
-  ...pinRoutes,
-  ...passkeyRoutes,
-  ...pushRoutes,
-  ...clockRoutes,
-  ...syncRoutes,
-  ...photoRoutes,
-  ...recogniseRoutes,
-  ...weatherRoutes,
-  ...copyRoutes,
-  ...binRoutes,
-}
+import { refresh } from "./weather.ts"
 
 async function answer(request: Request, env: Env, url: URL): Promise<Response> {
   const line = `${request.method} ${url.pathname}`, cut = line.lastIndexOf("/") + 1
@@ -39,9 +16,9 @@ async function answer(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method !== "GET" && origin && origin !== url.origin) return Response.json({ error: "elsewhere" }, { status: 403 })
 
   try {
-    const me = await who(request, env)
-    const response = await handler({ request, env, url, me }, line.slice(cut))
-    if (me?.renewed && !response.headers.has("set-cookie")) response.headers.append("set-cookie", me.renewed)
+    const { renewed, ...asking } = await who(request, env)
+    const response = await handler({ request, env, url, ...asking }, line.slice(cut))
+    if (renewed && !response.headers.has("set-cookie")) response.headers.append("set-cookie", renewed)
     return response
   } catch (e) {
     if (e instanceof Refused) return Response.json({ error: e.code }, { status: e.status })

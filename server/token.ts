@@ -21,6 +21,6 @@ export function newPin(): string {
 /** For the owner's PC, when every device is lost: gives a PIN to whoever has this name. */
 export async function pinSql(name: string, pin: string, now: number): Promise<string> {
   const key = await hash(pin), member = `(SELECT id FROM member WHERE name = '${name.replaceAll("'", "''")}' COLLATE NOCASE AND removed = 0 ORDER BY role LIMIT 1)`
-  return `DELETE FROM pin WHERE hash = '${key}' OR member = ${member};
-INSERT INTO pin (hash, member, created, expires) SELECT '${key}', id, ${now}, ${now + 15 * MINUTE} FROM member WHERE id = ${member};`
+  return `DELETE FROM pin WHERE hash = '${key}' OR person = ${member};
+INSERT INTO pin (hash, person, created, expires) SELECT '${key}', id, ${now}, ${now + 15 * MINUTE} FROM person WHERE id = ${member};`
 }

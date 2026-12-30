@@ -12,8 +12,17 @@ export function post(path: string, body: unknown, cookie = "", headers: Record<s
 export function cookieOf(r: Response): string {
   return (r.headers.get("set-cookie") ?? "").split(";")[0]!
 }
-export async function me(cookie: string): Promise<unknown> {
-  return (await call("/api/me", { headers: { cookie } })).json()
+/** What the server says of whoever asks, in one of their families: without one, in that of before there were several. */
+export async function me(cookie: string, family?: string): Promise<unknown> {
+  return (await call("/api/me", { headers: { cookie, ...of(family) } })).json()
+}
+/** Says which family a request is about. */
+export const of = (family?: string): Record<string, string> => (family ? { "x-home": family } : {})
+/** One more family, made by someone who has an account. Gives its id. */
+export async function family(cookie: string, name = "Nonni", more: object = {}, from?: string): Promise<string> {
+  const r = await post("/api/family", { name, ...more }, cookie, of(from))
+  expect(r.status).toBe(200)
+  return (await r.json<{ id: string }>()).id
 }
 /** Elena creates the home. Its server does not look for a newer version, unless the test is about that: every other one counts what is asked of the world. */
 export async function home({ looks = false } = {}): Promise<string> {
@@ -22,14 +31,14 @@ export async function home({ looks = false } = {}): Promise<string> {
   if (!looks) await env.DB.prepare("UPDATE home SET newest_at = ?").bind(Date.parse("2100-01-01")).run()
   return cookieOf(r)
 }
-export async function invite(cookie: string, name = "Bruno", role = "adult"): Promise<string> {
-  const r = await post("/api/invite", { name, role }, cookie)
+export async function invite(cookie: string, name = "Bruno", role = "adult", family?: string): Promise<string> {
+  const r = await post("/api/invite", { name, role }, cookie, of(family))
   expect(r.status).toBe(200)
   return ((await r.json()) as { link: string }).link.split("/i/")[1]!
 }
 /** A new person, entered from an invitation. */
-export async function person(by: string, name = "Bruno", role = "adult"): Promise<string> {
-  const r = await post("/api/join", { invite: await invite(by, name, role), name, device: "iPhone" })
+export async function person(by: string, name = "Bruno", role = "adult", family?: string): Promise<string> {
+  const r = await post("/api/join", { invite: await invite(by, name, role, family), name, device: "iPhone" })
   expect(r.status).toBe(200)
   return cookieOf(r)
 }

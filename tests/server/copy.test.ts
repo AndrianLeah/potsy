@@ -40,7 +40,7 @@ async function full(): Promise<{ plants: string[]; photos: string[]; place: stri
   const place = id(), plants = [id(), id(), id()]
   await env.DB.batch([
     env.DB.prepare("UPDATE home SET town = 'Milano', lat = 45.46, lon = 9.19, hardness = 26.5, looked = '2027-04-10', have = 'feed.green'"),
-    env.DB.prepare("INSERT INTO weather (id, rev, et0, rain, radiation, tmin, tmax) VALUES ('2026-12-31', 1, 0.5, 0, 4.25, -3, 5), ('2027-04-12', 1, 3.2, 12.5, 17, 9, 19)"),
+    env.DB.prepare("INSERT INTO weather (home, id, rev, et0, rain, radiation, tmin, tmax) VALUES ('home', '2026-12-31', 1, 0.5, 0, 4.25, -3, 5), ('home', '2027-04-12', 1, 3.2, 12.5, 17, 9, 19)"),
   ])
   await tell(add("place", { name: "Balcone", kind: "balcony", position: 1, faces: "S", sun: 6, rain: 1 }, place),
     ...plants.map((p, i) => add("plant", { name: NAMES[i], pot: "small", place: i ? null : place, species: i ? null : "Mentha spicata", type: "herb" }, p)),
@@ -133,7 +133,7 @@ test("cut off after the commit and before writing it down, the next run finds ev
   await full()
   await at("2027-04-13T16:30:00Z")
   const { head } = github
-  await env.DB.prepare("UPDATE home SET copied = NULL, copied_rev = 0, copied_head = NULL").run()
+  await env.DB.batch(["UPDATE home SET copied = NULL", "UPDATE counter SET copied_rev = 0, copied_head = NULL"].map((s) => env.DB.prepare(s)))
   await env.PHOTOS.prepare("UPDATE photo SET copied = 0").run()
   await at("2027-04-13T17:00:00Z")
   expect(github.head).toBe(head)
@@ -192,15 +192,15 @@ test("every column of the home is in the copy, or left out on purpose", async ()
     expect([table, ...results.map((r) => r.name).filter((n) => !(LEFT_OUT[table] ?? []).includes(n)).sort()]).toEqual([table, ...[...columns].sort()])
   }
   const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()
-  expect(results.map((r) => r.name).filter((n) => !(n in KEPT)).sort()).toEqual(["attempt", "challenge", "counter", "invite", "owed", "passkey", "pin", "push", "session", "warning"])
+  expect(results.map((r) => r.name).filter((n) => !(n in KEPT)).sort()).toEqual(["attempt", "challenge", "counter", "invite", "owed", "passkey", "pin", "push", "session", "told", "warning"])
 })
 
-const TABLES = [["DB", "home"], ["DB", "member"], ["DB", "place"], ["DB", "plant"], ["DB", "answer"], ["DB", "weather"], ["PHOTOS", "photo"]] as const
+const TABLES = [["DB", "home"], ["DB", "person"], ["DB", "member"], ["DB", "place"], ["DB", "plant"], ["DB", "answer"], ["DB", "weather"], ["PHOTOS", "photo"]] as const
 const everything = async () => Object.fromEntries(await Promise.all(TABLES.map(async ([db, t]) => [t, (await env[db].prepare(`SELECT ${KEPT[t].join(", ")}${t === "photo" ? ", hex(small) AS small, hex(full) AS full" : ""} FROM ${t} ORDER BY id`).all()).results] as const)))
 /** Into an empty home, as the command does. */
 async function restore(files: Record<string, string>, bytes: (path: string) => Uint8Array | undefined): Promise<void> {
-  for (const [, t] of TABLES.slice(0, 6)) await env.DB.prepare(`DELETE FROM ${t}`).run().catch(() => {})
-  for (const t of ["session", "invite", "pin", "passkey", "push", "member"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  for (const t of ["session", "invite", "pin", "passkey", "push", "member", "person", "home", "place", "plant", "answer", "weather"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
+  await env.DB.prepare("UPDATE counter SET copied_rev = 0, copied_head = NULL").run()
   await env.PHOTOS.prepare("DELETE FROM photo").run()
   for (const { db, sql } of restoreSql(files, bytes)) {
     expect(sql.length).toBeLessThan(100_000)
@@ -221,8 +221,8 @@ test("from the repository into an empty home: every row and every byte is the sa
   expect(await everything()).toEqual(before)
 
   // who comes in takes the whole home, and the copy goes on from here
-  await env.DB.prepare("INSERT INTO session (hash, member, device, created, seen, expires) SELECT '0', id, 'x', 0, 0, 0 FROM member LIMIT 0").run()
-  expect(await env.DB.prepare("SELECT copied, copied_rev, copied_head, rev FROM home").first()).toEqual({ copied: null, copied_rev: 0, copied_head: null, rev: 1 })
+  await env.DB.prepare("INSERT INTO session (hash, person, device, created, seen, expires) SELECT '0', id, 'x', 0, 0, 0 FROM member LIMIT 0").run()
+  expect(await env.DB.prepare("SELECT h.copied, c.copied_rev, c.copied_head, h.rev FROM home h, counter c").first()).toEqual({ copied: null, copied_rev: 0, copied_head: null, rev: 1 })
   const { head } = github
   for (const when of ["01:00", "01:30", "02:00"]) await at(`2027-04-14T${when}:00Z`)
   expect(github.head).toBe(head)
@@ -232,8 +232,8 @@ test("an adult takes everything along in one go, a young person does not", async
   const { photos } = await full(), before = await everything(), get = (cookie: string) => call("/api/copy", { headers: { cookie } })
   expect((await get(await person(elena, "Paolo", "young"))).status).toBe(403)
   expect((await get("")).status).toBe(401)
-  await env.DB.prepare("DELETE FROM session WHERE member IN (SELECT id FROM member WHERE name = 'Paolo')").run()
-  await env.DB.batch(["DELETE FROM invite", "DELETE FROM member WHERE name = 'Paolo'"].map((s) => env.DB.prepare(s)))
+  await env.DB.prepare("DELETE FROM session WHERE person IN (SELECT id FROM person WHERE name = 'Paolo')").run()
+  await env.DB.batch(["DELETE FROM invite", "DELETE FROM member WHERE name = 'Paolo'", "DELETE FROM person WHERE name = 'Paolo'"].map((s) => env.DB.prepare(s)))
   const all = (await (await get(elena)).json()) as { files: Record<string, string>; parts: string[]; photos: string[] }
   // the answers come month by month: years of them at once would be too much for the server
   expect(all.parts).toEqual(["answers/2027-03.json", "answers/2027-04.json", "weather/2026.json", "weather/2027.json"])
@@ -343,7 +343,7 @@ test("a photo that was already there when the server stopped halfway is taken ou
   await at("2027-04-14T01:00:00Z")
   expect(Object.keys(github.files).some((f) => f.includes(late))).toBe(true)
   // it was written there, and nothing was noted of it any more
-  await env.DB.prepare("UPDATE home SET copied_head = ?, copied = ?").bind(head, Date.parse("2027-04-13T17:00:00Z")).run()
+  await env.DB.batch([env.DB.prepare("UPDATE counter SET copied_head = ?").bind(head), env.DB.prepare("UPDATE home SET copied = ?").bind(Date.parse("2027-04-13T17:00:00Z"))])
   await env.PHOTOS.prepare("UPDATE photo SET copied = 2 WHERE id = ?").bind(late).run()
   await tell({ table: "answer", id: late, set: { undone: 1 } })
   await at("2027-04-14T01:30:00Z"); await at("2027-04-14T02:00:00Z")

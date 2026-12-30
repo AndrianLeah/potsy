@@ -81,7 +81,7 @@ const COUNT = "UPDATE counter SET rev = rev + 1"
 
 /** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
 const COLUMNS: Record<Table, string> = {
-  home: "town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have, newest", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
+  home: "name, town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have, newest", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
   place: "name, kind, faces, sun, winter, rain, soil, position, removed", plant: "name, type, species, wild, place, near, pot, photo, ask, still, amount, ended, removed", answer: "plant, member, kind, at, undone, note",
 }
 const NAMES = Object.keys(COLUMNS) as Table[]
@@ -101,7 +101,7 @@ const sync: Handler = async (c) => {
   const results = (await db.batch<unknown>([
     ...writes,
     db.prepare("SELECT rev FROM counter"),
-    ...NAMES.map((t) => db.prepare(`SELECT id, rev, ${COLUMNS[t]} FROM ${t} WHERE rev > ${from}${t === "answer" ? ` ORDER BY rev LIMIT ${PAGE + 1}` : ""}`).bind(since)),
+    ...NAMES.map((t) => t === "home" ? db.prepare(`SELECT 'home' AS id, rev, ${COLUMNS[t]} FROM ${t} WHERE id = ?2 AND rev > ${from}`).bind(since, me.home) : db.prepare(`SELECT id, rev, ${COLUMNS[t]} FROM ${t} WHERE rev > ${from}${t === "answer" ? ` ORDER BY rev LIMIT ${PAGE + 1}` : ""}`).bind(since)),
   ])).slice(writes.length).map((r) => r.results)
 
   const [[counter], ...found] = results as [[{ rev: number }], ...unknown[][]], { rev } = counter

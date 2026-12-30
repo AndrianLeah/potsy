@@ -1,0 +1,66 @@
+// The way into a family: a link for one person, once, for 7 days.
+import { closeDoors, COUNT, deviceOf, langOf, signIn } from "./auth.ts"
+import type { Env } from "./env.ts"
+import { adult, type Handler, read, Refused, words } from "./http.ts"
+import { DAY, hash, newToken } from "./token.ts"
+
+const createInvite: Handler = async (c) => {
+  const me = adult(c), body = await read(c), token = newToken(), now = Date.now(), expires = now + 7 * DAY, link = `${c.url.origin}/i/${token}`
+  // the old link cannot be shown again, since only its mark is here: a new one takes its place
+  if (body.again !== undefined) {
+    const { meta } = await c.env.DB.prepare('UPDATE invite SET hash = ?, "by" = ?, created = ?, expires = ? WHERE hash = ? AND home = ? AND used IS NULL').bind(await hash(token), me.id, now, expires, String(body.again), me.home).run()
+    if (!meta.changes) throw new Refused(404, "invite-unknown")
+    return Response.json({ link, expires })
+  }
+  const name = words(body.name, "name")
+  if (body.role !== "adult" && body.role !== "young") throw new Refused(400, "role")
+  await c.env.DB.prepare('INSERT INTO invite (hash, home, name, role, "by", created, expires) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(await hash(token), me.home, name, body.role, me.id, now, expires).run()
+  return Response.json({ link, expires })
+}
+
+interface Invite { home: string; family: string | null; name: string; from: string; used: number | null; expires: number }
+
+async function openInvite(env: Env, token: string): Promise<{ key: string; invite: Invite }> {
+  const key = await hash(token)
+  const invite = await env.DB.prepare(
+    'SELECT i.home, h.name AS family, i.name, m.name AS "from", i.used, i.expires FROM invite i JOIN home h ON h.id = i.home AND h.removed = 0 JOIN member m ON m.home = i.home AND m.id = i."by" AND m.removed = 0 WHERE i.hash = ?',
+  ).bind(key).first<Invite>()
+  if (!invite) throw new Refused(404, "invite-unknown")
+  if (invite.used) throw new Refused(410, "invite-used")
+  if (invite.expires <= Date.now()) throw new Refused(410, "invite-expired")
+  return { key, invite }
+}
+
+/** Only looks: chat apps open links by themselves to show a preview. */
+const showInvite: Handler = async (c, token) => {
+  const { invite } = await openInvite(c.env, token)
+  return Response.json({ from: invite.from, name: invite.name, family: invite.family })
+}
+
+/** Whoever is signed in joins with the account they have, the others make one. */
+const join: Handler = async (c) => {
+  const body = await read(c), known = c.person, name = known ? "" : words(body.name, "name"), id = known?.id ?? crypto.randomUUID(), { DB } = c.env
+  const { key, invite: { home } } = await openInvite(c.env, String(body.invite ?? ""))
+  if (known && (await DB.prepare("SELECT 1 FROM member WHERE home = ? AND id = ? AND removed = 0").bind(home, id).first())) throw new Refused(409, "already-in")
+  // The invitation names who took it, and only that person is added: of two at once, one gets in.
+  const [taken] = await DB.batch([
+    DB.prepare("UPDATE invite SET used = ?, person = ? WHERE hash = ? AND used IS NULL").bind(Date.now(), id, key),
+    DB.prepare(COUNT),
+    ...(known ? [] : [DB.prepare("INSERT INTO person (id, name, lang) SELECT person, ?, ? FROM invite WHERE hash = ? AND person = ?").bind(name, langOf(body.lang), key, id)]),
+    // someone who was in this family before comes back
+    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT i.home, p.id, (SELECT rev FROM counter), p.name, i.role FROM invite i JOIN person p ON p.id = i.person WHERE i.hash = ? AND i.person = ?
+      ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, name = excluded.name, role = excluded.role, removed = 0 WHERE removed = 1`).bind(key, id),
+    ...(known ? closeDoors(DB, home, [id], known.session) : []),
+  ])
+  if (!taken?.meta.changes) throw new Refused(410, "invite-used")
+  return Response.json({ id, home }, known ? {} : { headers: { "set-cookie": await signIn(c.env, id, deviceOf(body.device)) } })
+}
+
+const withdraw: Handler = async (c) => {
+  const me = adult(c)
+  await c.env.DB.prepare("DELETE FROM invite WHERE hash = ? AND home = ? AND used IS NULL").bind(String((await read(c)).id ?? ""), me.home).run()
+  return Response.json({ ok: true })
+}
+
+export const inviteRoutes: Record<string, Handler> = { "POST /api/invite": createInvite, "GET /api/invite/": showInvite, "DELETE /api/invite": withdraw, "POST /api/join": join }

@@ -50,7 +50,7 @@ test("cut off halfway, it can be run again: until all the photos are there the h
 })
 
 test("where people are nothing is written", () => {
-  db.DB.exec("INSERT INTO member (id, name, role) VALUES ('x', 'Bruno', 'adult')")
+  db.DB.exec("INSERT INTO home (id) VALUES ('home'); INSERT INTO person (id, name) VALUES ('x', 'Bruno'); INSERT INTO member (home, id, name, role) VALUES ('home', 'x', 'Bruno', 'adult')")
   expect(() => { restore(folder, run, () => {}) }).toThrow("There are people in this home")
   expect(did).toEqual(["DB ask"])
 })
