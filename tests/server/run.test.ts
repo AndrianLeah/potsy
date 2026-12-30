@@ -8,7 +8,7 @@ import type { Account, Change } from "../../shared/types.ts"
 import { browser } from "./browser.ts"
 import { call } from "./call.ts"
 import { listen } from "./guard.ts"
-import { family, home, me, of, person, post } from "./people.ts"
+import { DAY, family, home, me, MINUTE, of, person, post } from "./people.ts"
 
 type Phone = Awaited<ReturnType<typeof browser>>
 let sent: Request[], asked: URL[], down: string[], elena: string, nonni: string, phone: Phone
@@ -131,6 +131,16 @@ test("every run begins with another family", async () => {
   expect([...first].sort()).toEqual(["home", nonni, third].sort())
   expect(await order(1)).toEqual([first[1], first[2], first[0]])
   expect(await order(3)).toEqual(first)
+})
+
+test("at the same time of the day it is another one's turn each day, however many they are", async () => {
+  const evening = Date.parse("2027-04-13T16:30:00Z"), first = async (at: number) => (await families(env, at))[0]!.id
+  for (let n = 2; n <= 12; n++) {
+    if (n > 2) await family(elena, `Famiglia ${n}`)
+    const days = await Promise.all(Array.from({ length: n }, (_, d) => first(evening + d * DAY)))
+    expect([n, new Set(days).size]).toEqual([n, n])
+    expect([n, await first(evening + 30 * MINUTE) === days[0]]).toEqual([n, false])
+  }
 })
 
 test("the forecast is asked for one family a run, the one that has waited longest", async () => {

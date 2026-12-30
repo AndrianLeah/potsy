@@ -1,4 +1,5 @@
 // Which family. Everything the server asks of its databases names one: tests/server/guard.ts listens. Here is what rightly looks at more than one, and why.
+import { DAY } from "../shared/day.ts"
 import { BIN } from "../shared/types.ts"
 import type { Env } from "./env.ts"
 
@@ -19,9 +20,9 @@ const HOME = "SELECT id, name, tz, lat, away_from, away_to FROM home WHERE remov
 export const homeOf = (env: Env, id: string) => env.DB.prepare(`${HOME} AND id = ?`).bind(id).first<Home>()
 
 const HALF_HOUR = 30 * 60_000
-/** Those the scheduled run looks after, one after the other. Each run begins with another: where its time ends early, it is not always the same family that hears nothing. */
+/** Those the scheduled run looks after, one after the other. Each run begins with another: where its time ends early, it is not always the same family that hears nothing. The day counts too: 48 runs a day would bring the same one back at the same time with 2, 3, 4, 6 or 8 of them. */
 export async function families(env: Env, at: number): Promise<Home[]> {
   const { results: all } = await env.DB.prepare(`${HOME} ORDER BY id ${every("the scheduled run looks after each")}`).all<Home>()
-  const first = all.length && Math.floor(at / HALF_HOUR) % all.length
+  const first = all.length && (Math.floor((at % DAY) / HALF_HOUR) + Math.floor(at / DAY)) % all.length
   return [...all.slice(first), ...all.slice(0, first)]
 }
