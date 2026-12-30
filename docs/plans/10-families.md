@@ -8,9 +8,9 @@
 
 **Tech stack:** nothing new.
 
-**Mockup:** [../../design/mockup/families.figcraft](../../design/mockup/families.figcraft)
+**Mockup:** the page "More than one family" of [../../design/mockup/mockup.figcraft](../../design/mockup/mockup.figcraft)
 
-**Status:** approved by the owner on 2026-12-30, being built on the branch `families`. Reviewed once against the code on the same day: what it found is written in below.
+**Status:** approved by the owner on 2026-12-30, built on the branch `families`. Reviewed once against the code on the same day: what it found is written in below.
 
 ## Global constraints
 
@@ -133,13 +133,13 @@ The app already warns at 80%. A second database for photos is a plan of its own,
 
 Each ends with green tests. Nothing goes online before the last.
 
-- [ ] **1. Accounts and families.** The migration, `person`, `x-home`, roles for each family. Tried on a local D1 with a copy of the real data. With one family everything works as before: the tests of today pass, changed only where they name a table.
-- [ ] **2. Nothing gets through.** Every query with its `home`. Two tests stand guard. One builds two full families, asks every route as someone of the first, sends it the ids of the second, and then wants every row of the second as it was, and none of its ids, names or photos in any answer. The other listens to the statements as they reach the databases during all server tests, and refuses one that names a family table without `home`, but for a short list with a reason each.
-- [ ] **3. The half-hourly run and the copy.** Families one by one, messages with a name, `told`, download for one family, restore of old and new copies. Measured with three families of 25 plants.
-- [ ] **4. The phone.** A copy per family, the change, what waits, the service worker. Tests: change family without a network with answers waiting; answer the message of the family that is not open; two windows; sign out with two families.
-- [ ] **5. The screens.** Name and sheet, another family, invitations for who is in already, PINs and devices by the rule above, 15 languages, phone upright and on its side, tablet, computer, dark.
-- [ ] **6. Leave and delete.** With the bin. A family there keeps its people signed in, and `GET /api/me` shows it to its adults, who can bring it back also when they have no other. When it goes for good, its files and their older versions leave GitHub too.
-- [ ] **7. The words around it.** `plan.md` ("One installation is one home", "Left out on purpose"), `stack.md`, `develop.md`, README: other families share the free limits, and whoever runs the server can read their data.
+- [x] **1. Accounts and families.** The migration, `person`, `x-home`, roles for each family. Tried on a local D1 with a copy of the real data. With one family everything works as before: the tests of today pass, changed only where they name a table.
+- [x] **2. Nothing gets through.** Every query with its `home`. Two tests stand guard. One builds two full families, asks every route as someone of the first, sends it the ids of the second, and then wants every row of the second as it was, and none of its ids, names or photos in any answer. The other listens to the statements as they reach the databases during all server tests, and refuses one that names a family table without `home`, but for a short list with a reason each.
+- [x] **3. The half-hourly run and the copy.** Families one by one, messages with a name, `told`, download for one family, restore of old and new copies. Measured with three families of 25 plants.
+- [x] **4. The phone.** A copy per family, the change, what waits, the service worker. Tests: change family without a network with answers waiting; answer the message of the family that is not open; two windows; sign out with two families.
+- [x] **5. The screens.** Name and sheet, another family, invitations for who is in already, PINs and devices by the rule above, 15 languages, phone upright and on its side, tablet, computer, dark.
+- [x] **6. Leave and delete.** With the bin. A family there keeps its people signed in, and `GET /api/me` shows it to its adults, who can bring it back also when they have no other. When it goes for good, its files and their older versions leave GitHub too.
+- [x] **7. The words around it.** `plan.md` ("One installation is one home", "Left out on purpose"), `stack.md`, `develop.md`, README: other families share the free limits, and whoever runs the server can read their data.
 
 ## Left out
 

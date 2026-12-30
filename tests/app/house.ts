@@ -158,7 +158,7 @@ export async function picture(p: Page, colour = "#3a3"): Promise<{ name: string;
 export async function copies(p: Page, set: { copied?: number | null; photos?: number; newest?: string | null }): Promise<void> {
   await p.unroute("**/api/sync")
   await p.route("**/api/sync", async (r) => {
-    const all = (await (await r.fetch()).json()) as Exchange, whole = (await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange
+    const family = r.request().headers()["x-home"], all = (await (await r.fetch()).json()) as Exchange, whole = (await (await p.request.post("/api/sync", { data: { since: 0, changes: [] }, ...(family && { headers: { "x-home": family } }) })).json()) as Exchange
     // a test that has moved on has closed this request already
     await r.fulfill({ json: { ...all, rows: { ...all.rows, home: whole.rows.home.map((h) => ({ ...h, ...set })) } } }).catch(() => {})
   })

@@ -23,7 +23,7 @@ Why this order: the iPhone facts nobody could confirm come first, because remind
 
 Each step is built in one session by one builder; a second pair of eyes reviews the whole branch at the end.
 
-A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md), [7-more-help.md](plans/7-more-help.md), [8-everyone.md](plans/8-everyone.md) and [9-care-sources.md](plans/9-care-sources.md), which the owner asked for after step 6.
+A step's detailed plan is written when the step starts, since each one teaches something. Written so far: [1-phones.md](plans/1-phones.md), [2-plants.md](plans/2-plants.md), [3-today.md](plans/3-today.md), [4-every-plant.md](plans/4-every-plant.md), [5-family.md](plans/5-family.md), [6-garden.md](plans/6-garden.md), [7-more-help.md](plans/7-more-help.md), [8-everyone.md](plans/8-everyone.md), [9-care-sources.md](plans/9-care-sources.md) and [10-families.md](plans/10-families.md), which the owner asked for after step 6.
 
 ### Which screens belong to which step
 
@@ -56,9 +56,14 @@ A step's detailed plan is written when the step starts, since each one teaches s
 
 ## Decisions the code depends on
 
-### One installation is one home
+### One installation, one or more families
 
-The first person creates the home with a setup code that only the owner knows. After that, "Create a new home" disappears and an invitation is the only way in. Otherwise a stranger could use the family's free plan.
+The first person makes the first family with a setup code that only the owner knows. After that an account comes only from an invitation: otherwise a stranger could use the free plan. Whoever has an account can be in several families, sees only those, and can make another one ([10-families.md](plans/10-families.md)).
+
+- **On the server** every row of a family carries its `home`, and every request says which one it is about (`x-home`; without it, the first). `server/auth.ts` decides whether that person is in it. A test listens to every statement and refuses one that names a table with a `home` without saying which; what rightly looks at all of them says why, with `every("…")`.
+- **On the phone** each family has its own copy, and one is open at a time: `src/store/open.ts` knows which. Someone with one family never reads the word.
+- **A new table of a family** needs a `home` column and a line in `forget` of `server/leave.ts`; the tests say so if either is missing.
+- **A deleted family** waits a week in the bin, where its adults can take it back. Then its rows, its photos and whoever was only in it go, and the copy starts again without them.
 
 ### Folders
 
@@ -69,17 +74,17 @@ The first person creates the home with a setup code that only the owner knows. A
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
 | `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `water.ts` (how to water it), `feed.ts` (what to feed it with, and when), `repot.ts` (when its pot is too small), `light.ts` (which place gives it the right light), `jobs.ts` (what there is to do through the year), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
-| `server/` | The Worker: one file per job (`auth`, `sync`, `photos`, `push`, `weather`, `recognise`, `family`, `bin`, `copy`, `restore`, `clock` for what happens every half hour) |
+| `server/` | The Worker: one file per job (`auth`, `families` (which family is meant), `sync`, `photos`, `push`, `weather`, `recognise`, `family`, `invite`, `leave`, `bin`, `copy`, `restore`, `clock` for what happens every half hour) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
 
 ### Data
 
-Ids are made on the phone (`crypto.randomUUID()`), so everything can be created offline. Every shared row carries `rev`, a counter that grows at each change.
+Ids are made on the phone (`crypto.randomUUID()`), so everything can be created offline. Every shared row carries `rev`, a counter that grows at each change, and `home`, the family it belongs to.
 
 | Table | Fields besides `id` and `rev` |
 |---|---|
-| `home` (one row) | town, lat, lon, tz, hardness, frost_last, frost_late, frost_first (days of the year, 0 where it hardly ever freezes), away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths), looked (the day someone last looked for insects), have (what there is for the plants, `feed.green soil.cactus`) |
+| `home` (one row for each family; to the phone its id is always `home`) | name, removed (the moment the family went to the bin), town, lat, lon, tz, hardness, frost_last, frost_late, frost_first (days of the year, 0 where it hardly ever freezes), away_from, away_to, copied (when the last whole copy ended), photos (how full their database is, in hundredths), looked (the day someone last looked for insects), have (what there is for the plants, `feed.green soil.cactus`) |
 | `member` | name, role, lang, remind, remind_at, cold, removed |
 | `place` | name, kind, faces, sun, winter, rain, soil, position, removed |
 | `plant` | name (the family's own), species (the scientific name; only a genus, "Hoya", or a family, "Asteraceae", where no more is known), wild (where it grows wild), type, place, near (how far from the window of its room), pot, amount, photo, ask, still, ended (the moment a crop was over), removed (the moment it went to the bin; 1 with no name is gone for good) |
@@ -96,7 +101,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe. A photo taken away is the one answer that cannot come back: its bytes are deleted, also from the copy.
 
-Not shared with the phones: `session`, `invite`, `pin`, `passkey`, `push`, `warning` (what was already announced), `owed` (what of the copy is still to be written). Photos have their own database, `photo(id, plant, at, member, small, full, copied, listed)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
+Not shared with the phones: `person` (an account: name and language, the same in all their families), `session`, `pin`, `passkey` and `push`, which are a person's; `invite`, `warning` (what was already announced) and `told` (what each device was told), which are a family's; `owed` (what of the copy is still to be written). Photos have their own database, `photo(id, plant, at, member, small, full, copied, listed)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
 
 ### Exchange between phone and server
 
@@ -113,11 +118,11 @@ The phone sends after each answer, when it opens and when the network returns. i
 
 ### Reminders
 
-One scheduled run every 30 minutes, in the home's time zone. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act: once for each spell of cold, for the plants whose own limit is passed. On Android the message has "All watered" and "Later" (2 hours, at most until 23:30, and not at all between midnight and 5); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
+One scheduled run every 30 minutes goes through the families one by one, each in its own time zone and with its own message; one that fails does not stop the others, and every run begins with another one. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act: once for each spell of cold, for the plants whose own limit is passed. On Android the message has "All watered" and "Later" (2 hours, at most until 23:30, and not at all between midnight and 5); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
 
 ### Copies
 
-Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos: 5 months and 3 photos per run until none is left. A plant that is gone for good goes from there too, with the older versions. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
+Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos: 5 months and 3 photos per run until none is left. It is one copy of all families. A plant or a family that is gone for good goes from there too, with the older versions. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
 
 ## Where it is most likely to go wrong
 
@@ -153,4 +158,4 @@ Google Sans Flex is already on this PC and has an open licence (OFL 1.1), so the
 
 ## Left out on purpose
 
-An Android app outside the browser, a domain of our own, recognising diseases from photos, sensors, more than one home. Each can be added later without redoing what is here.
+An Android app outside the browser, a domain of our own, recognising diseases from photos, sensors. Each can be added later without redoing what is here.

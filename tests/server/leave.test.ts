@@ -96,13 +96,21 @@ test("a week later nothing of it is left, nor of who was only there; the others 
   expect(await inside("home")).toEqual(["Bruno", "Elena"])
 })
 
-test("every table that says of which family a row is gets emptied", async () => {
+/** Every table that says of which family a row is, in both databases, and how many it has of this one. */
+async function rowsOf(at: string): Promise<[string, number][]> {
+  const all: [string, number][] = []
+  for (const db of [env.DB, env.PHOTOS]) {
+    const { results } = await db.prepare("SELECT t.name FROM sqlite_master t WHERE t.type = 'table' AND EXISTS (SELECT 1 FROM pragma_table_info(t.name) WHERE name = 'home') ORDER BY 1").all<{ name: string }>()
+    for (const { name } of results) all.push([name, (await db.prepare(`SELECT count(*) AS n FROM ${name} WHERE home = ?`).bind(at).first<{ n: number }>())!.n])
+  }
+  return all
+}
+test("every table that says of which family a row is gets emptied, also one added later", async () => {
   const anna = await person(elena, "Anna", "adult", nonni)
   await fill(anna, nonni, "Theirs", 1)
+  // a new table: put something of it in full.ts
+  const before = await rowsOf(nonni)
+  expect(before.filter(([, n]) => !n)).toEqual([])
   await remove(anna, nonni); await run(Date.now() + 8 * DAY)
-  for (const db of [env.DB, env.PHOTOS]) {
-    const { results } = await db.prepare("SELECT t.name FROM sqlite_master t WHERE t.type = 'table' AND EXISTS (SELECT 1 FROM pragma_table_info(t.name) WHERE name = 'home')").all<{ name: string }>()
-    expect(results.length).toBeGreaterThan(0)
-    for (const { name } of results) expect([name, (await db.prepare(`SELECT count(*) AS n FROM ${name} WHERE home = ?`).bind(nonni).first<{ n: number }>())!.n]).toEqual([name, 0])
-  }
+  expect(await rowsOf(nonni)).toEqual(before.map(([name]) => [name, 0]))
 })
