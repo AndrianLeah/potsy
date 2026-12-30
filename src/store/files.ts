@@ -23,7 +23,8 @@ const hold = (at: string) => new Promise<void>((done) => {
   if (!("locks" in navigator)) { done(); return }
   navigator.locks.request(at, () => new Promise<void>((free) => { held.set(at, free); done() })).catch(() => { done() })
 })
-export const inOtherWindow = async (at: string): Promise<boolean> => "locks" in navigator && ((await navigator.locks.query()).held ?? []).some((l) => l.name === at)
+/** Whether any of these is in another window. */
+export const inOtherWindow = async (...all: string[]): Promise<boolean> => "locks" in navigator && ((await navigator.locks.query()).held ?? []).some((l) => all.includes(l.name!))
 
 /** Whether none of these is only in memory. */
 export async function safe(...all: string[]): Promise<boolean> {

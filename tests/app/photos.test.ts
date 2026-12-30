@@ -135,10 +135,10 @@ test("a request that never gets an answer holds back nothing: the next screen as
   await context.close()
 })
 
-test("no room for photos and two windows: one that only the other window has is not taken for lost, until that window is gone", async () => {
-  const { page, context } = await house.person("Iris"), plant = id(), photo = async () => (await plants()).find((p) => p.id === plant)!.photo
-  await tell(elena, add("plant", { name: "Ninfea", pot: "small" }, plant))
-  await context.addInitScript(() => { Cache.prototype.put = () => Promise.reject(new DOMException("full", "QuotaExceededError")) })
+for (const [size, who, name] of [["photos", "Iris", "Ninfea"], ["the small one", "Olmo", "Loto"]] as const) test(`no room for ${size} and two windows: one that only the other window has is not taken for lost, until that window is gone`, async () => {
+  const { page, context } = await house.person(who), plant = id(), photo = async () => (await plants()).find((p) => p.id === plant)!.photo
+  await tell(elena, add("plant", { name, pot: "small" }, plant))
+  await context.addInitScript((all) => { const put = Cache.prototype.put; Cache.prototype.put = function (at, r) { return all || String(at).endsWith("?small") ? Promise.reject(new DOMException("full", "QuotaExceededError")) : put.call(this, at, r) } }, size === "photos")
   await page.goto(`/plant/${plant}`); const other = await context.newPage(); await other.goto("/"); await other.locator("nav").waitFor()
   // the server cannot keep photos just now
   await context.route("**/api/photo/**", (r) => (r.request().method() === "PUT" ? r.fulfill({ status: 503, json: { error: "other" } }) : r.fallback()))
