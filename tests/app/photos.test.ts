@@ -134,3 +134,20 @@ test("a request that never gets an answer holds back nothing: the next screen as
   await img.waitFor()
   await context.close()
 })
+
+test("no room for photos and two windows: one that only the other window has is not taken for lost, until that window is gone", async () => {
+  const { page, context } = await house.person("Iris"), plant = id(), photo = async () => (await plants()).find((p) => p.id === plant)!.photo
+  await tell(elena, add("plant", { name: "Ninfea", pot: "small" }, plant))
+  await context.addInitScript(() => { Cache.prototype.put = () => Promise.reject(new DOMException("full", "QuotaExceededError")) })
+  await page.goto(`/plant/${plant}`); const other = await context.newPage(); await other.goto("/"); await other.locator("nav").waitFor()
+  // the server cannot keep photos just now
+  await context.route("**/api/photo/**", (r) => (r.request().method() === "PUT" ? r.fulfill({ status: 503, json: { error: "other" } }) : r.fallback()))
+  await page.locator("input[type=file]").setInputFiles(await picture(page)); await page.locator(".photo.large img").waitFor()
+  await expect.poll(photo).not.toBeNull()
+  const one = await photo()
+  await look(other); await other.waitForTimeout(300); await look(other); await other.waitForTimeout(300)
+  expect(await photo()).toBe(one)
+  await page.close()
+  await expect.poll(async () => { await look(other); return photo() }).toBeNull()
+  await context.close()
+}, 40_000)

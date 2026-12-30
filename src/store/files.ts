@@ -7,14 +7,23 @@ const made = new Map<string, Blob>()
 const shown = new Map<string, string>()
 export const cache = (family = open) => caches.open(mine("photos", family)).catch(() => null)
 
-/** What the phone cannot keep it asks for again. */
-export async function keep(at: string, blob: Blob): Promise<void> {
-  await cache().then((c) => c?.put(at, new Response(blob, { headers: { "content-type": "image/jpeg" } }))).catch(() => { /* the phone is full */ })
+/** Whether the phone could keep it: what it cannot, it asks for again. */
+export async function keep(at: string, blob: Blob): Promise<boolean> {
+  const c = await cache()
+  return c ? c.put(at, new Response(blob, { headers: { "content-type": "image/jpeg" } })).then(() => true, () => false) : false
 }
 /** One made here, which the server has not got yet: it stays in memory too, until `release`. */
-export async function make(at: string, blob: Blob): Promise<void> { made.set(at, blob); await keep(at, blob) }
+export async function make(at: string, blob: Blob): Promise<void> { made.set(at, blob); if (!(await keep(at, blob))) await hold(at) }
 /** The server has them: what the cache could not keep is asked for again. */
-export function release(...all: string[]): void { for (const at of all) made.delete(at) }
+export function release(...all: string[]): void { for (const at of all) { made.delete(at); held.get(at)?.(); held.delete(at) } }
+
+/** Those that are only in the memory of this window. Another one that does not find them can tell that they are not lost, for as long as this one is there. */
+const held = new Map<string, () => void>()
+const hold = (at: string) => new Promise<void>((done) => {
+  if (!("locks" in navigator)) { done(); return }
+  navigator.locks.request(at, () => new Promise<void>((free) => { held.set(at, free); done() })).catch(() => { done() })
+})
+export const inOtherWindow = async (at: string): Promise<boolean> => "locks" in navigator && ((await navigator.locks.query()).held ?? []).some((l) => l.name === at)
 
 /** Whether none of these is only in memory. */
 export async function safe(...all: string[]): Promise<boolean> {
@@ -50,12 +59,13 @@ export async function urlOf(at: string): Promise<string | undefined> {
 
 /** One nobody uses any more. */
 export async function drop(...all: string[]): Promise<void> {
-  for (const at of all) { made.delete(at); shown.delete(at) }
+  release(...all)
+  for (const at of all) shown.delete(at)
   const c = await cache()
   for (const at of all) await c?.delete(at).catch(() => {})
 }
 export async function forgetFiles(): Promise<void> {
   for (const url of shown.values()) URL.revokeObjectURL(url)
-  shown.clear(); made.clear()
+  shown.clear(); release(...made.keys())
   await caches.delete(mine("photos")).catch(() => {})
 }

@@ -1,7 +1,7 @@
 // The whole home, in memory and on the phone. Every screen draws from here, never from the server.
-import { shallowReactive } from "vue"
+import { shallowReactive, watch } from "vue"
 import { type Answer, type Change, type Exchange, type Home, isGone, type Member, type Place, type Plant, type Table, type Tables, type Weather } from "../../shared/types.ts"
-import { openKeep, packAnswers, readKeep, STORES, type Waiting, writeKeep } from "./keep.ts"
+import { type Kept, leftIn, noteLeft, openKeep, packAnswers, readKeep, saved, STORES, type Waiting, writeKeep } from "./keep.ts"
 import { create, merge } from "./merge.ts"
 import { mine } from "./open.ts"
 
@@ -24,6 +24,18 @@ export const seen = shallowReactive({ rev: 0, me: "" })
 /** Answers lying one by one on the phone: enough of them, and they are put together. */
 let single = 0
 
+/** What has left from here. Where nothing can be written the copy still has it, and once more it would undo what came after. */
+const left = leftIn()
+/** Once all is written, the copy has none of it. */
+const note = () => { if (!saved.value) noteLeft(left); else if (!unread) noteLeft(new Set()) }
+watch(saved, note, { flush: "sync" })
+/** What waits in the copy; what has left goes from there. */
+function waitingIn(kept: Kept): Waiting[] {
+  const gone = kept.waiting.filter((w) => left.has(String(w.key)))
+  if (gone.length) void writeKeep(["waiting"], (of) => { for (const { key } of gone) of("waiting").delete(key) }).then(note)
+  return kept.waiting.filter((w) => !gone.includes(w))
+}
+
 /** Also outside the copy, for when it cannot be read: a phone that does not answer must not be taken for someone else's, and emptied. */
 const OWNER = mine("owner")
 export async function openHouse(): Promise<void> {
@@ -32,18 +44,16 @@ export async function openHouse(): Promise<void> {
   seen.me = kept ? kept.me : localStorage.getItem(OWNER) ?? ""
   if (!kept) { unread = true; return }
   for (const t of TABLES) for (const row of kept.rows[t]) rowsOf(t).set(row.id, row)
-  waiting.push(...kept.waiting); seen.rev = kept.rev; single = kept.single
+  waiting.push(...waitingIn(kept)); seen.rev = kept.rev; single = kept.single
   start = Math.max(start, ...kept.waiting.map((w) => w.key[0] + 1))
 }
-/** What has left from here. Where nothing can be written the copy still has it, and once more it would undo what came after. */
-const left = new Set<string>()
 /** Takes along what waits on the phone and not here: left by another window, or not read on opening. */
 export async function gather(): Promise<void> {
   if (unread) await openKeep()
   const kept = await readKeep(), here = new Set(waiting.map((w) => String(w.key)))
   unread = !kept
   if (kept?.me !== seen.me) return
-  waiting.push(...kept.waiting.filter(({ key }) => !here.has(String(key)) && !left.has(String(key))))
+  waiting.push(...waitingIn(kept).filter(({ key }) => !here.has(String(key))))
   waiting.sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1])
 }
 
@@ -97,6 +107,7 @@ export function take(answer: Exchange, sent: Waiting[]): void {
     if (lost.length) { of("pack").clear(); of("answer").clear(); of("pack").add([...house.answer.values()]) }
     of("about").put(seen.rev, "rev")
   }).then(() => {
+    note()
     single += answer.rows.answer.length
     if (single > 300) { single = 0; void packAnswers() }
   })
