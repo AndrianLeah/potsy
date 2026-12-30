@@ -3,7 +3,8 @@ import type { Env } from "./env.ts"
 import { type Call, type Handler, Refused, signedIn } from "./http.ts"
 import { GONE, isId } from "./sync.ts"
 
-const LONGEST = { small: 50_000, full: 300_000 }
+/** The last one is of a person: it goes back in from a copy with one statement. */
+const LONGEST = { small: 50_000, full: 300_000, portrait: 40_000 }
 
 /** A form with photos, which is not read when it is too long. */
 export async function photoForm(c: Call): Promise<FormData | null> {

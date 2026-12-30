@@ -35,7 +35,7 @@ test("what was there before there were families becomes the first of them, and n
   await env.PHOTOS.prepare("INSERT INTO photo (id, plant, at, member, small, full, copied, listed) VALUES ('f', 't', 9, 'e', x'ff', x'fe', 1, 1)").run()
   await Promise.all([applyD1Migrations(env.DB, env.MIGRATIONS), applyD1Migrations(env.PHOTOS, env.PHOTO_MIGRATIONS)])
 
-  expect(await rows("SELECT * FROM person ORDER BY id")).toEqual([{ id: "e", name: "Elena", lang: "it" }, { id: "p", name: "Paolo", lang: "de" }])
+  expect(await rows("SELECT * FROM person ORDER BY id")).toEqual([{ id: "e", name: "Elena", lang: "it", picture: null }, { id: "p", name: "Paolo", lang: "de", picture: null }])
   expect(await rows("SELECT * FROM member ORDER BY id")).toEqual([
     { home: "home", id: "e", rev: 2, name: "Elena", role: "adult", remind: 1, remind_at: "08:00", cold: 0, removed: 0 },
     { home: "home", id: "p", rev: 3, name: "Paolo", role: "young", remind: 0, remind_at: "18:30", cold: 1, removed: 1 },

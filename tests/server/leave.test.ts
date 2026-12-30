@@ -105,7 +105,7 @@ test("a week later nothing of it is left, nor of who was only there; the others 
   await env.DB.prepare("UPDATE home SET lat = NULL").run()
   const [before] = await mine()
   await run(start + 7 * DAY + MINUTE)
-  expect(await kept(nonni, theirs.member)).toEqual([...["member", "place", "plant", "answer", "invite", "told", "weather", "warning", "home", "person", "session", "pin", "passkey", "push"].map((t) => [t, []]), []])
+  expect(await kept(nonni, theirs.member)).toEqual([...["member", "place", "plant", "answer", "invite", "told", "weather", "warning", "home", "person", "session", "pin", "passkey", "push", "portrait"].map((t) => [t, []]), []])
   const [after, all] = await mine()
   // but for the plant in the bin, whose own week is over too
   expect(after.filter((row, i) => JSON.stringify(row) !== JSON.stringify(before[i])).map(([t]) => t)).toEqual(["plant"])

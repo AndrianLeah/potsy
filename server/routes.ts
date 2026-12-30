@@ -10,6 +10,7 @@ import { inviteRoutes } from "./invite.ts"
 import { leaveRoutes } from "./leave.ts"
 import { passkeyRoutes } from "./passkey.ts"
 import { photoRoutes } from "./photos.ts"
+import { pictureRoutes } from "./picture.ts"
 import { pinRoutes } from "./pin.ts"
 import { pushRoutes } from "./push.ts"
 import { recogniseRoutes } from "./recognise.ts"
@@ -29,6 +30,7 @@ export const routes: Record<string, Handler> = {
   ...leaveRoutes,
   ...passkeyRoutes,
   ...photoRoutes,
+  ...pictureRoutes,
   ...pinRoutes,
   ...pushRoutes,
   ...recogniseRoutes,

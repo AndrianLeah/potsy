@@ -3,7 +3,7 @@
 /** The columns of each table that go into the copy. */
 export const KEPT = {
   home: ["id", "name", "town", "lat", "lon", "tz", "hardness", "away_from", "away_to", "looked", "have", "removed"],
-  person: ["id", "name", "lang"],
+  person: ["id", "name", "lang", "picture"],
   member: ["home", "id", "name", "role", "remind", "remind_at", "cold", "removed"],
   place: ["home", "id", "name", "kind", "faces", "sun", "winter", "rain", "soil", "position", "removed"],
   plant: ["home", "id", "name", "type", "species", "wild", "place", "near", "pot", "photo", "ask", "still", "amount", "ended", "removed"],

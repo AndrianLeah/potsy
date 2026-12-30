@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers"
 import { beforeEach, expect, test, vi } from "vitest"
 import { routes } from "../../server/routes.ts"
 import { call } from "./call.ts"
-import { fill, form, type Has, id, idOf, kept } from "./full.ts"
+import { face, fill, form, type Has, id, idOf, kept } from "./full.ts"
 import { family, home, of, person, post } from "./people.ts"
 
 let elena: string, nonni: string, ours: Has, theirs: Has, invited: string, device: string
@@ -32,6 +32,7 @@ const tries = (): Record<string, [rest: string, body?: unknown][]> => ({
   "GET /api/me": [[""]], "GET /api/family": [[""]], "GET /api/copy": [[""]], "GET /api/due": [[""]], "GET /api/copy/": [["2027-04"], ["2027"]], "GET /api/push": [[""]],
   "GET /api/photo/": [[theirs.photo], [`${theirs.photo}?small`]],
   "PUT /api/photo/": [[id(), form(theirs.plant, 0x22)], [theirs.photo, form(ours.plant, 0x22)], [theirs.photo, form(theirs.plant, 0x22)]],
+  "GET /api/portrait/": [[theirs.portrait]], "PUT /api/portrait/": [[theirs.portrait, face(0x22)], [id(), face(0x22)]], "PUT /api/picture": [["", { picture: "frog" }], ["", { picture: theirs.portrait }]],
   "POST /api/sync": [["", { since: 0, changes: [] }], ["", { since: 0, changes: edits(theirs) }]], "POST /api/changes": [["", { changes: edits(theirs) }]],
   "POST /api/invite": [["", { again: invited }]], "GET /api/invite/": [["made-up"]], "DELETE /api/invite": [["", { id: invited }]],
   "POST /api/join": [["", { invite: invited, name: "X" }]], "POST /api/family": [["", { name: "Mine", people: [theirs.member] }]], "PUT /api/family": [["", { name: "Mine" }]], "DELETE /api/family": [[""]], "POST /api/family/back": [["", { id: nonni }]], "POST /api/leave-family": [[""]],
@@ -47,7 +48,7 @@ test("every route is tried, or left out on purpose", () => {
 })
 
 test("with every id of another family, nothing of it is seen or changed", async () => {
-  const before = await kept(nonni, theirs.member), secrets = ["Theirs", ...[theirs.member, theirs.place, theirs.plant, theirs.binned, theirs.answer, theirs.photo], device, invited, nonni, "7777777777"]
+  const before = await kept(nonni, theirs.member), secrets = ["Theirs", ...[theirs.member, theirs.place, theirs.plant, theirs.binned, theirs.answer, theirs.photo, theirs.portrait], device, invited, nonni, "7777777777"]
   const said: string[] = []
   // in one's own family, and saying to be in theirs
   for (const at of [undefined, nonni]) for (const [route, all] of Object.entries(tries())) for (const [rest, body] of all) {
@@ -57,7 +58,7 @@ test("with every id of another family, nothing of it is seen or changed", async 
     // the ids that were sent come back when they are refused: they are no news
     const asked = `${rest} ${body instanceof FormData ? "" : JSON.stringify(body)}`
     for (const s of secrets) if (told.includes(s) && !asked.includes(s)) said.push(`${route} ${rest} as ${at ? "theirs" : "ours"}: ${s}`)
-    if (at) expect([route, r.status === 403 || ["GET /api/me", "GET /api/push", "DELETE /api/push", "POST /api/join", "GET /api/invite/", "POST /api/family", "POST /api/family/back", "POST /api/passkey/remove"].includes(route)]).toEqual([route, true])
+    if (at) expect([route, r.status === 403 || ["GET /api/me", "GET /api/push", "DELETE /api/push", "POST /api/join", "GET /api/invite/", "POST /api/family", "POST /api/family/back", "POST /api/passkey/remove", "PUT /api/portrait/", "PUT /api/picture"].includes(route)]).toEqual([route, true])
   }
   expect(said).toEqual([])
   expect(await kept(nonni, theirs.member)).toEqual(before)

@@ -80,9 +80,9 @@ function sort(db: D1Database, me: Me, changes: unknown): { accepted: D1PreparedS
   return { accepted, refused }
 }
 
-/** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
+/** What a phone shows of each table. Not where exactly the home is: that is only for the weather. Someone's picture is that of their account, and only while they are in the family. */
 const COLUMNS: Record<Table, string> = {
-  home: "name, town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have, newest", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
+  home: "name, town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have, newest", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed, CASE removed WHEN 0 THEN (SELECT picture FROM person WHERE person.id = member.id) END AS picture",
   place: "name, kind, faces, sun, winter, rain, soil, position, removed", plant: "name, type, species, wild, place, near, pot, photo, ask, still, amount, ended, removed", answer: "plant, member, kind, at, undone, note",
 }
 const NAMES = Object.keys(COLUMNS) as Table[]
