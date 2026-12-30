@@ -1,14 +1,26 @@
 // The doors of an account: a device that is in, a PIN, a finger, and where messages go. Who may hold one, and when it closes, is said here and nowhere else.
 //
-// A door never opens a family in which someone who may hold it is not an adult. Only the device that asks stays, with its finger and its messages: it may be the last one of the last adult.
+// A door never opens a family in which someone who may hold it is not an adult. Only the device that asks stays, with its finger and its messages: it may be the last one of the last adult. A PIN made there for someone else opens no more than that device does.
+// And nobody shuts others out unasked: see `othersIn` and `leftOut`.
 // Who may hold it: `by` of a session, a PIN and a finger, as a list of ids besides whose it is, or NULL when there is nobody else. Messages have no list: they go with the device they were asked on.
 import { REV } from "./count.ts"
-import { alive, everywhere } from "./families.ts"
+import { alive } from "./families.ts"
 
 /** The list for what is made on the device `s` for this person: whoever may hold that device, and whoever asks. Themselves it does not say. */
 export const holders = (person: string) => `nullif((SELECT json_group_array(value) FROM (SELECT value FROM json_each(s."by") UNION SELECT s.person) WHERE value <> ${person}), '[]')`
-/** Whether everybody on that list is an adult in each family of this person. Not only whoever asks: on a device that stayed because it asked, someone else may be who is not. */
-export const allAdults = (person: string) => `NOT EXISTS (SELECT 1 FROM json_each(${holders(person)}) h WHERE NOT ${everywhere(person, "h.value")})`
+
+/** What someone comes back in with by themselves: a device that is in, or a finger. `now` is the number of a value. */
+const doors = (now: string) => `(SELECT person, "by" FROM session WHERE expires > ${now} UNION ALL SELECT person, "by" FROM passkey)`
+/** Whether another adult of the family ?1 is still in there once ?2 has gone: on a device or with a finger that ?2 cannot hold. */
+export const othersIn = (now: string) => `EXISTS (SELECT 1 FROM member a JOIN ${doors(now)} d ON d.person = a.id WHERE a.home = ?1 AND a.id <> ?2 AND a.role = 'adult' AND a.removed = 0 AND NOT EXISTS (SELECT 1 FROM json_each(d."by") WHERE value = ?2))`
+/** Who of these people of a family would be out of every device if `me` took them along into a new one: someone who stays behind may hold each of theirs. */
+export async function leftOut(DB: D1Database, home: string, me: string, people: string[]): Promise<string[]> {
+  const along = "SELECT value FROM json_each(?3)", stays = `value NOT IN (SELECT ?2 UNION SELECT id FROM member WHERE home = ?1 AND removed = 0 AND role = 'adult' AND id IN (${along}))`
+  const theirs = `SELECT 1 FROM ${doors("?4")} d WHERE d.person = m.id`
+  const { results } = await DB.prepare(`SELECT id FROM member m WHERE home = ?1 AND removed = 0 AND id <> ?2 AND id IN (${along}) AND EXISTS (${theirs}) AND NOT EXISTS (${theirs} AND NOT EXISTS (SELECT 1 FROM json_each(d."by") WHERE ${stays}))`)
+    .bind(home, me, JSON.stringify(people), Date.now()).all<{ id: string }>()
+  return results.map((r) => r.id)
+}
 
 const MEMBERS = "SELECT id FROM member WHERE home = ?1 AND removed = 0"
 /** Whoever came into this family, or went out of it, in the same step: their row has its number. So when nobody did, nothing closes. */

@@ -1,7 +1,7 @@
 // The families: making one, its name, who is in, on which phones, and how to take one out. Only the screen that shows it asks: it is nobody else's business.
 import type { Family } from "../shared/types.ts"
 import { COUNT, REV } from "./count.ts"
-import { cameIn, lost, wentOut } from "./doors.ts"
+import { cameIn, leftOut, lost, wentOut } from "./doors.ts"
 import { everywhere } from "./families.ts"
 import { account, adult, type Call, type Handler, read, Refused, signedIn, words } from "./http.ts"
 import { isId } from "./sync.ts"
@@ -15,18 +15,20 @@ const create: Handler = async (c) => {
   const made = await DB.prepare("SELECT EXISTS (SELECT 1 FROM member WHERE home = ?1 AND id = ?2 AND removed = 0) AS mine FROM home WHERE id = ?1").bind(id, me).first<{ mine: number }>()
   if (made?.mine) return Response.json({ id })
   if (made) throw new Refused(400, "broken")
-  const all = [me, ...(people as string[])]
-  await DB.batch([
+  const all = [me, ...(people as string[])], out = await leftOut(DB, open, me, all), there = "EXISTS (SELECT 1 FROM home WHERE id = ?1)"
+  if (out.length) throw new Refused(409, "by-link", out)
+  const [, begun] = await DB.batch([
     DB.prepare(COUNT),
+    // what the server knows of itself stands in every family's row. Not for a device that was signed out meanwhile: nobody could open it
+    DB.prepare(`INSERT INTO home (id, rev, name, tz, copied, photos, newest, newest_at) SELECT ?1, ${REV}, ?2, tz, copied, photos, newest, newest_at FROM home WHERE EXISTS (SELECT 1 FROM session WHERE hash = ?4) ORDER BY id = ?3 DESC, rowid LIMIT 1`).bind(id, name, open, session),
     // with two of them, the first needs a name too
-    ...(body.first !== undefined && c.me?.role === "adult" ? [DB.prepare(`UPDATE home SET rev = ${REV}, name = ? WHERE id = ? AND name IS NULL`).bind(words(body.first, "first"), open)] : []),
-    // what the server knows of itself stands in every family's row
-    DB.prepare(`INSERT INTO home (id, rev, name, tz, copied, photos, newest, newest_at) SELECT ?, ${REV}, ?, tz, copied, photos, newest, newest_at FROM home ORDER BY id = ? DESC, rowid LIMIT 1`).bind(id, name, open),
-    DB.prepare(`INSERT INTO member (home, id, rev, name, role, remind, remind_at, cold) SELECT ?1, id, ${REV}, name, CASE id WHEN ?2 THEN 'adult' ELSE role END, remind, remind_at, cold FROM member WHERE home = ?3 AND removed = 0 AND id IN (SELECT value FROM json_each(?4))`).bind(id, me, open, JSON.stringify(all)),
+    ...(body.first !== undefined && c.me?.role === "adult" ? [DB.prepare(`UPDATE home SET rev = ${REV}, name = ?2 WHERE id = ?3 AND name IS NULL AND ${there}`).bind(id, words(body.first, "first"), open)] : []),
+    DB.prepare(`INSERT INTO member (home, id, rev, name, role, remind, remind_at, cold) SELECT ?1, id, ${REV}, name, CASE id WHEN ?2 THEN 'adult' ELSE role END, remind, remind_at, cold FROM member WHERE home = ?3 AND removed = 0 AND id IN (SELECT value FROM json_each(?4)) AND ${there}`).bind(id, me, open, JSON.stringify(all)),
     // someone who has none open
-    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT ?, id, ${REV}, name, 'adult' FROM person WHERE id = ? ON CONFLICT DO NOTHING`).bind(id, me),
+    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT ?1, id, ${REV}, name, 'adult' FROM person WHERE id = ?2 AND ${there} ON CONFLICT DO NOTHING`).bind(id, me),
     ...cameIn(DB, id, session),
   ])
+  if (!begun?.meta.changes) throw new Refused(401, "signed-out")
   return Response.json({ id })
 }
 

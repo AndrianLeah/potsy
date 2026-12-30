@@ -157,3 +157,12 @@ test("a family that cannot be deleted stops neither the others nor what comes af
   await run(start + 8 * DAY)
   expect([await has("home", `id = '${mare}'`), await has("home", `id = '${nonni}'`), asked.length]).toEqual([0, 1, 1])
 })
+
+test("nor does a family whose plants cannot leave the bin", async () => {
+  const mare = await family(elena, "Mare"), start = Date.now(), at = (h: string) => `INSERT INTO plant (id, home, rev, name, pot, removed) VALUES ('of ${h}', '${h}', 1, 'Aloe', 'small', ${start})`
+  await env.DB.batch([env.DB.prepare(at(nonni)), env.DB.prepare(at(mare)), env.DB.prepare(`CREATE TRIGGER stuck BEFORE UPDATE ON plant WHEN old.home = '${nonni}' BEGIN SELECT RAISE(ABORT, 'stuck'); END`)])
+  await run(start + 8 * DAY)
+  expect(await has("plant", "removed = 1")).toBe(1)
+  // the run went on to the end of what it does for all
+  expect(await has("plant", `home = '${nonni}' AND removed > 1`)).toBe(1)
+})

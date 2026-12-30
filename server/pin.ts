@@ -1,11 +1,11 @@
 import { signIn, takeTry } from "./auth.ts"
-import { allAdults, holders } from "./doors.ts"
-import { alive } from "./families.ts"
+import { holders } from "./doors.ts"
+import { alive, everywhere } from "./families.ts"
 import { account, adult, type Handler, read, Refused } from "./http.ts"
 import { hash, MINUTE, newPin } from "./token.ts"
 
-/** Whether whoever is on the device `s` may make one for the person ?1: it is themselves; or someone in the family ?2, and in none where whoever may hold this device is not an adult. */
-const IN = "EXISTS (SELECT 1 FROM member WHERE home = ?2 AND id = ?1 AND removed = 0)", MAY = `(s.person = ?1 OR (${IN} AND ${allAdults("?1")}))`
+/** Whether whoever is on the device `s` may make one for the person ?1: it is themselves; or someone in the family ?2, and in none where they are not an adult: so it opens nothing that this device does not open already. */
+const IN = "EXISTS (SELECT 1 FROM member WHERE home = ?2 AND id = ?1 AND removed = 0)", MAY = `(s.person = ?1 OR (${IN} AND ${everywhere("?1", "s.person")}))`
 
 const createPin: Handler = async (c) => {
   const me = account(c), body = await read(c), person = body.member === undefined ? me.id : String(body.member), home = person === me.id ? "" : adult(c).home, { DB } = c.env

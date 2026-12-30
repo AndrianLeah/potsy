@@ -39,7 +39,8 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Two more:
 | People already with you in a family | Added to the new one with a switch, no link | They are on this server already. Their reminders start as they are in the family you share |
 | Someone with one family | Today, Plants and Add stay as they are. "Add another family" is at the bottom of Family | Most people will never need it |
 | Reminders | One message for each family, with its name, at the time chosen for that family | A sum of two families says nothing about where to go |
-| Leaving | Anyone, while an adult remains | As with removing someone today |
+| Leaving | Anyone, while an adult remains who can still get in: one with a phone or a finger that whoever leaves may not hold | Whoever set up everybody's phone would close them all behind them. One of the others takes them out instead: the phone that asks stays |
+| Bringing someone of the open family into a new one | Whoever makes it, unless that closes every phone the person has: then they come with a link, on the phone they have | Nobody is shut out by what someone else does |
 | Deleting | An adult of that family; a week in the bin, then plants, photos and history go | As with plants |
 | A PIN, or signing out a phone, for someone else | Only an adult of **every** family that person is in, those in the bin too | A PIN opens the whole account: otherwise an adult of one family could enter another through someone who is in both |
 | A device that came in with a PIN someone else made | It keeps a list of who may hold it: whoever made the PIN, and whoever may hold the device it was made on. It closes, with its finger and its open PINs, when one of them is not an adult in a family that person comes into, or goes out of one they are in. Only the device that asks stays | Whoever is on that list may be holding the device, and would see the new family. The one that asks may be the last one of the last adult |

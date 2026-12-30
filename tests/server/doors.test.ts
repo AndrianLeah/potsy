@@ -34,17 +34,25 @@ test("not only the first of them: whoever made the second PIN may have kept the 
   expect((await usePin(open)).status).toBe(403)
 })
 
-test("on a device that stayed because it asked, nobody gets a PIN that lets its holders into a family of theirs", async () => {
+test("a PIN for someone else opens no more than the phone it is made on, whoever set that one up", async () => {
   const carla = await person(elena, "Carla"), c = await idOf(carla), hers = await enter(await pinOf(bruno, e)), said = async (r: Promise<Response>) => { const got = await r; return [got.status, (await got.json<{ error?: string }>()).error] }
-  // Bruno made Elena's PIN, and may have kept the device; from there she makes a family without him, and brings Carla along
+  // Bruno made Elena's PIN; from there she makes a family without him, and brings Carla along: that phone opens it already
   await family(hers, "Mare", { people: [c] })
-  expect(await isIn(hers)).toBe(true)
+  const next = await enter(await pinOf(hers, c))
+  expect(await isIn(next)).toBe(true)
+  expect((await holders("session", c)).at(-1)).toEqual([b, e].sort())
+  // once Carla is somewhere that phone is not, it closes, and there is no other
+  await family(carla, "Monti")
+  expect(await isIn(next)).toBe(false)
   expect(await said(post("/api/pin", { member: c }, hers))).toEqual([403, "other-family"])
-  // Carla makes it herself, and so does Elena on a device that only she holds
-  expect((await usePin(await pinOf(carla))).status).toBe(200)
-  expect((await usePin(await pinOf(elena, c))).status).toBe(200)
-  // for herself Elena still can: it may be her only device
-  expect((await usePin(await pinOf(hers))).status).toBe(200)
+})
+
+test("the last adult takes out the one who set up everybody's phone, and lets the others in again", async () => {
+  const paolo = await person(elena, "Paolo", "young"), p = await idOf(paolo), hers = await enter(await pinOf(bruno, e)), his = await enter(await pinOf(bruno, p))
+  for (const before of [elena, paolo]) await post("/api/leave", {}, before)
+  expect((await drop(b, hers)).status).toBe(200)
+  expect(await Promise.all([hers, his].map(isIn))).toEqual([true, false])
+  expect(await isIn(await enter(await pinOf(hers, p)))).toBe(true)
 })
 
 test("each door says who may hold it besides whose it is, or nobody", async () => {
@@ -152,4 +160,47 @@ test("an invitation goes with whoever made it, also when it was made on a device
   await join(await invite(elena, "Bruno", "young"), bruno)
   expect(await open(own)).toBe(404)
   expect(await open(await invite(carlo, "Luca"))).toBe(200)
+})
+
+const said = async (r: Response) => { const { error, who } = await r.json<{ error?: string; who?: string[] }>(); return [r.status, error, ...(who ? [who] : [])] }
+test("whoever set up the phones of all the other adults does not leave: nobody could get in any more", async () => {
+  const nonni = await family(elena, "Nonni", { people: [b] }), anna = await person(elena, "Anna", "adult", nonni), a = await idOf(anna)
+  const his = await enter(await pinOf(elena, b)), hers = await enter(await pinOf(elena, a, nonni)), leaves = async () => said(await post("/api/leave-family", {}, elena, of(nonni)))
+  for (const before of [bruno, anna]) await post("/api/leave", {}, before)
+  expect(await leaves()).toEqual([409, "others-out"])
+  expect(await Promise.all([his, hers].map(isIn))).toEqual([true, true])
+  // one of them takes her out instead: that phone stays, and lets the other in
+  expect((await drop(e, his, nonni)).status).toBe(200)
+  expect(await Promise.all([his, hers].map(isIn))).toEqual([true, false])
+  expect(await isIn(await enter(await pinOf(his, a, nonni)))).toBe(true)
+})
+
+test("she leaves if one of them has a phone, or a finger, that she does not hold; someone young always may", async () => {
+  const paolo = await person(elena, "Paolo", "young")
+  await enter(await pinOf(elena, b))
+  await finger(bruno); await post("/api/leave", {}, bruno)
+  expect((await post("/api/leave-family", {}, elena)).status).toBe(200)
+  // now no adult is in on any phone, and it is not up to him
+  expect((await post("/api/leave-family", {}, paolo)).status).toBe(200)
+})
+
+test("nobody is brought along who would be out of every phone: they come with a link instead", async () => {
+  const paolo = await person(elena, "Paolo", "young"), p = await idOf(paolo), his = await enter(await pinOf(elena, p)), make = async (people: string[]) => said(await post("/api/family", { name: "Mare", people }, bruno))
+  await post("/api/leave", {}, paolo)
+  const count = async () => (await env.DB.prepare("SELECT count(*) AS n FROM home").first<{ n: number }>())!.n
+  expect(await make([p])).toEqual([409, "by-link", [p]])
+  expect([await count(), await isIn(his)]).toEqual([1, true])
+  // with whoever set the phone up it stays, and so it does for whoever comes with a link
+  expect(await make([p, e])).toEqual([200, undefined])
+  expect(await isIn(his)).toBe(true)
+  await join(await invite(bruno, "Paolo", "young", await family(bruno, "Monti")), his)
+  expect(await isIn(his)).toBe(true)
+})
+
+test("one phone of their own is enough to be brought along, and whoever has none loses nothing", async () => {
+  const paolo = await person(elena, "Paolo", "young"), p = await idOf(paolo), his = await enter(await pinOf(elena, p))
+  await family(bruno, "Mare", { people: [p] })
+  expect(await Promise.all([paolo, his].map(isIn))).toEqual([true, false])
+  await post("/api/leave", {}, paolo)
+  await family(bruno, "Monti", { people: [p] })
 })

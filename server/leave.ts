@@ -1,20 +1,20 @@
 // Out of a family: leaving it, putting it in the bin, taking it back, and after its week there nothing of it is left.
 import { oweFamily } from "./copy.ts"
 import { COUNT, REV } from "./count.ts"
-import { outEverywhere, wentOut } from "./doors.ts"
+import { othersIn, outEverywhere, wentOut } from "./doors.ts"
 import type { Env } from "./env.ts"
 import { binnedAfter, every } from "./families.ts"
 import { account, adult, type Handler, read, Refused, signedIn } from "./http.ts"
 
-/** While another adult remains: also when two leave at the same moment, one of them stays. */
+/** While another adult remains, and has a way in that does not close behind whoever leaves: also when two leave at the same moment, one of them stays. Someone young holds nobody's phone. */
 const leave: Handler = async (c) => {
-  const me = signedIn(c), { DB } = c.env
+  const me = signedIn(c), { DB } = c.env, others = "SELECT 1 FROM member WHERE home = ?1 AND id <> ?2 AND role = 'adult' AND removed = 0"
   const [, gone] = await DB.batch([
     DB.prepare(COUNT),
-    DB.prepare(`UPDATE member SET removed = 1, rev = ${REV} WHERE home = ?1 AND id = ?2 AND removed = 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?1 AND id <> ?2 AND role = 'adult' AND removed = 0)`).bind(me.home, me.id),
+    DB.prepare(`UPDATE member SET removed = 1, rev = ${REV} WHERE home = ?1 AND id = ?2 AND removed = 0 AND EXISTS (${others}) AND (role = 'young' OR ${othersIn("?3")})`).bind(me.home, me.id, Date.now()),
     ...wentOut(DB, me.home, me.session),
   ])
-  if (!gone?.meta.changes) throw new Refused(409, "last-adult")
+  if (!gone?.meta.changes) throw new Refused(409, (await DB.prepare(others).bind(me.home, me.id).first()) ? "others-out" : "last-adult")
   return Response.json({ ok: true })
 }
 

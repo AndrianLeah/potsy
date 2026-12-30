@@ -15,9 +15,9 @@ export interface Call {
 }
 export type Handler = (c: Call, rest: string) => Promise<Response>
 
-/** Stops a handler with an answer the app can put into words. */
+/** Stops a handler with an answer the app can put into words: `who` it is about, if it is about some of them. */
 export class Refused extends Error {
-  constructor(readonly status: number, readonly code: string) { super(code) }
+  constructor(readonly status: number, readonly code: string, readonly who?: string[]) { super(code) }
 }
 
 /** For what is about the person alone. */

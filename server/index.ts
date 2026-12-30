@@ -22,7 +22,7 @@ async function answer(request: Request, env: Env, url: URL): Promise<Response> {
     if (renewed && !response.headers.has("set-cookie")) response.headers.append("set-cookie", renewed)
     return response
   } catch (e) {
-    if (e instanceof Refused) return Response.json({ error: e.code }, { status: e.status })
+    if (e instanceof Refused) return Response.json({ error: e.code, who: e.who }, { status: e.status })
     // the free plan of Cloudflare counts rows by the day, and starts again at midnight UTC
     if (/free tier daily row (read|write) limit/.test(String(e))) return Response.json({ error: "limit" }, { status: 503 })
     throw e

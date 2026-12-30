@@ -42,7 +42,8 @@ export async function tidy(env: Env, at: number): Promise<void> {
     env.DB.prepare(`UPDATE plant SET rev = ${REV}, removed = ? WHERE removed = 1 AND NOT (${GONE}) ${all}`).bind(at),
   ])
   const { results: over } = await env.DB.prepare(`SELECT home, json_group_array(id) AS plants FROM plant WHERE removed > 1 AND removed <= ? ${all} GROUP BY home`).bind(at - BIN).all<{ home: string; plants: string }>()
-  for (const { home, plants } of over) await forget(env, home, JSON.parse(plants) as string[])
+  // each family by itself: what goes wrong with one is tried again in the next run, and holds up nobody
+  for (const { home, plants } of over) try { await forget(env, home, JSON.parse(plants) as string[]) } catch (e) { console.warn("tidy", String(e)) }
   await sweep(env)
   await list(env)
 }
