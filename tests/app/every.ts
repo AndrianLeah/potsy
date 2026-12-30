@@ -1,8 +1,9 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
+import { ownName } from "../../shared/families.ts"
 import { ASKED, type Symptom } from "../../shared/trouble.ts"
 import type { Words } from "../../src/words/it.ts"
-import { add, copies, type House, look, openHouse, tell, town, picture } from "./house.ts"
+import { add, copies, cut, type House, look, openHouse, tell, tellIn, town, picture } from "./house.ts"
 
 /** Every screen, in these languages. Half of them in each of two files, which run side by side. */
 export function everyScreen(langs: readonly string[]): void {
@@ -45,7 +46,8 @@ export function everyScreen(langs: readonly string[]): void {
   async function onComputer(page: Page, where: string): Promise<void> {
     for (const [name, size] of [["a tablet", { width: 720, height: 1000 }], ["a computer", { width: 1160, height: 700 }]] as const) {
       await page.setViewportSize(size)
-      await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))
+      // with no family open there is no bar
+      await page.waitForFunction(() => (document.querySelector("nav b") || !document.querySelector("nav")) && document.querySelector("h1, form"))
       faults.push(...(await measure(page)).map((w) => `${where}, on ${name}: ${w}`))
     }
     await page.setViewportSize(small)
@@ -312,6 +314,7 @@ export function everyScreen(langs: readonly string[]): void {
     const carla = (await house.person("Carla", { kind: "computer" })).page
     const { rows } = (await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { member: { id: string; name: string }[] } }, idOf = (name: string) => rows.member.find((m) => m.name === name)!.id
     const nonni = await make(elena, { name: LONG, first: "Casa in campagna vicino a Castelfranco", people: PEOPLE.slice(1).map(idOf) }), theirs = await make(carla, { name: "Suoceri di Massimiliano e Bartolomea" })
+    await tellIn(elena, nonni, add("plant", { name: "Rincospermo vicino al cancello", pot: "small" }))
     const link = new URL(((await (await carla.request.post("/api/invite", { data: { name: "Elena", role: "adult" }, ...at(theirs) })).json()) as { link: string }).link).pathname
     await inEach(async (locale, who) => {
       const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } }), { tap, open, sheet, seen } = on(page, locale)
@@ -328,11 +331,23 @@ export function everyScreen(langs: readonly string[]): void {
       await page.goto("/?family=home"); await page.locator("nav").waitFor()
       // as if there were only that one, and then none: the server says so
       const me = (await (await page.request.get("/api/me")).json()) as { families: { id: string }[] }, only = async (open: boolean) => { await page.route("**/api/me", (r) => r.fulfill({ json: { ...me, ...(open ? {} : { home: null, role: null }), families: me.families.filter((f) => !open || f.id === "home" || f.id === nonni).map((f) => ({ ...f, removed: open && f.id === "home" ? 0 : Date.now() })) } })) }
-      await only(true); await page.goto("/family"); await page.getByText(t.bin, { exact: true }).waitFor(); await seen("a family in the bin"); await onComputer(page, `${locale} a family in the bin`); await page.unroute("**/api/me")
-      await only(false); await page.goto("/"); await page.getByText(t.families.none, { exact: true }).waitFor(); await seen("no family open"); await page.unroute("**/api/me")
+      await only(true); await page.goto("/family"); await page.getByText(t.bin, { exact: true }).waitFor(); await seen("a family in the bin"); await onComputer(page, `${locale} a family in the bin`)
+      // something waits there on this phone, and a plant is half added
+      const loses = async (name: string) => { await page.getByRole("button", { name: t.signOut, exact: true }).click(); await page.getByRole("alert").getByText(t.families.inBin).waitFor(); await seen(name); await onComputer(page, `${locale} ${name}`) }
+      await page.evaluate((photos) => { localStorage.setItem(photos, JSON.stringify([{ id: "one", plant: "one", at: 0 }])); localStorage.setItem("adding", JSON.stringify({ plants: [{ id: "one", name: "", photo: null, guesses: [] }] })) }, ownName("photos", nonni))
+      await page.goto("/settings"); await loses("leaving with a family in the bin"); await page.evaluate(() => { localStorage.removeItem("adding") }); await page.unroute("**/api/me")
+      await only(false); await page.goto("/"); await page.getByText(t.families.none, { exact: true }).waitFor(); await seen("no family open"); await loses("leaving with no family open"); await page.evaluate((photos) => { localStorage.removeItem(photos) }, ownName("photos", nonni)); await page.unroute("**/api/me")
       await page.goto("/"); await page.locator("nav").waitFor()
       if (who !== "Paolo") { await open(`/family/${idOf("Carla")}`, "someone with a family of their own"); await page.getByText(t.families.own).waitFor() }
       await page.goto(link); await page.getByText(t.families.notNow, { exact: true }).waitFor(); await seen("invited into one more")
+      for (const why of ["invite-expired", "invite-used", "invite-unknown"] as const) {
+        await page.route("**/api/invite/*", (r) => r.fulfill({ status: 410, json: { error: why } }))
+        await page.goto(link); await page.getByText(t.errors[why]).waitFor(); await page.getByRole("button", { name: t.openApp }).waitFor(); await seen(`in, and ${why}`); await page.unroute("**/api/invite/*")
+      }
+      // nothing can be written and nobody answers: what is done stays in memory, and the family does not change
+      await page.goto(`/?family=${nonni}`); const water = page.getByRole("button", { name: t.pair(t.watered, "Rincospermo"), exact: false }).first(); await water.waitFor()
+      await page.evaluate(() => { IDBDatabase.prototype.transaction = () => { throw new DOMException("full", "QuotaExceededError") } }); await cut(context)
+      await water.click(); await name.click(); await tap("dialog [role=radio][aria-checked=false]"); await page.locator("dialog [role=alert]").getByText(t.keepOpen).waitFor(); await seen("the family cannot change"); await onComputer(page, `${locale} the family cannot change`)
       expect(errors, locale).toEqual([])
       await context.close()
     })
