@@ -10,7 +10,7 @@
 
 **Mockup:** approved by the owner on 2026-12-30: version A, the crop on a page of its own. Task 6 draws it from the app into [../../design/mockup/mockup.figcraft](../../design/mockup/mockup.figcraft).
 
-**Status:** the owner said to go on on 2026-12-30. Built on the branch `avatar`, which starts from `families`.
+**Status:** built on 2026-12-30 on the branch `avatar`, which starts from `families`, after the owner said to go on. Not merged yet.
 
 ## Global constraints
 
@@ -88,7 +88,7 @@ What no line above says, and is most likely to happen. Each has its test in the 
 - `Member.picture?: string | null`
 - `PUT /api/picture` with `{ picture: Drawing | null }`; `PUT /api/portrait/<id>` with a form whose `photo` is a JPEG; `GET /api/portrait/<id>` → `image/jpeg`. Refused: 400 `picture`, 400 `photo`, 400 `broken`, 404 `unknown`
 
-- [ ] **Step 1: the failing tests**, `tests/server/picture.test.ts`:
+- [x] **Step 1: the failing tests**, `tests/server/picture.test.ts`:
   - "a drawing is seen in every family of that person, and in no other": Elena in `home` and `nonni`, with Bruno in the first; `PUT /api/picture {picture:"frog"}`; the rows of `member` since the count of before are Elena's alone, in both families, with `picture: "frog"`; a third family of somebody else gets no row
   - "a photo comes back as it was, to whoever is in a family with that person": 200 for Bruno and for Elena, the same bytes, `image/jpeg`; 404 for Carla, who is in another family; 401 without a sign-in
   - "only one is kept": photo, another photo, then a drawing: 1, 1, 0 rows in `portrait`; the address of the one before is a 404
@@ -97,8 +97,8 @@ What no line above says, and is most likely to happen. Each has its test in the 
   - "only what the app has, and only small photos": `"rose"`, `7`, a missing field, not a JPEG, 40,001 bytes, an id that is none → 400
   - "out of a family it is seen there no more, and stays in the others": Bruno is taken out of `home`, his row there says `removed: 1, picture: null`, his photo is a 404 there and a 200 in `nonni`
   - "a new family and one joined later have it from the start"
-- [ ] **Step 2:** `npx vitest run --project server tests/server/picture.test.ts`. Expected: they fail, the routes are not there
-- [ ] **Step 3: implement.** The migration:
+- [x] **Step 2:** `npx vitest run --project server tests/server/picture.test.ts`. Expected: they fail, the routes are not there
+- [x] **Step 3: implement.** The migration:
 
 ```sql
 -- A person's picture, one for all their families: NULL is the letter, else the name of a drawing (shared/drawings.ts) or the id of a photo in `portrait`.
@@ -115,8 +115,8 @@ CREATE INDEX portrait_person ON portrait (person);
 ```
 
   Every change is one batch, and what is left over follows from `person.picture` alone: count, (insert the photo), set `person.picture`, note `all` and `history` in `owed` if one that goes was ever copied, delete the portraits of that person whose id is not `person.picture`, raise `rev` on their rows of `member` in every family. A photo sets `person.picture` only where `portrait` has it as theirs. `COLUMNS.member` takes the picture from `person`, and none where `removed` is 1.
-- [ ] **Step 4:** the same command passes. Then `full.ts` gives each person a photo, `kept` also lists `portrait`, and `apart.test.ts` tries the three routes with the id of the other family's
-- [ ] **Step 5:** `npx vitest run --project server --project shared` is green, `npx vue-tsc --noEmit` clean. Commit: `server: everyone has a picture, one for all their families, because names alone are hard to tell apart`
+- [x] **Step 4:** the same command passes. Then `full.ts` gives each person a photo, `kept` also lists `portrait`, and `apart.test.ts` tries the three routes with the id of the other family's
+- [x] **Step 5:** `npx vitest run --project server --project shared` is green, `npx vue-tsc --noEmit` clean. Commit: `server: everyone has a picture, one for all their families, because names alone are hard to tell apart`
 
 ### Task 2: The copy, the way back, and what goes
 
@@ -124,15 +124,15 @@ CREATE INDEX portrait_person ON portrait (person);
 
 **Consumes:** `portrait`, `person.picture`. **Produces:** the files `people/<id>.jpg`; `portraitPath(id: string): string`; `GET /api/copy` also gives `people: string[]`, the ids of the photos of who is in that family now.
 
-- [ ] **Step 1: the failing tests**
+- [x] **Step 1: the failing tests**
   - in `copy.test.ts`: `KEPT.person` has `picture`, `portrait` is in `KEPT` with `id, person` and leaves out `bytes, copied`; the full home of these tests has a person with a photo and one with a drawing, and both come back to the byte, from GitHub and from the download
   - "a picture that was changed is gone from the copy too, and from the older versions"; "one changed before it was ever copied costs nothing"
   - "a picture whose file is missing comes back as the letter": `picture` null, no row in `portrait`
   - "the copy of a home from before there were pictures goes in as it is"
   - in `leave.test.ts`: with the last family the person goes, and their photo with them
-- [ ] **Step 2:** they fail
-- [ ] **Step 3: implement.** In `copy`, the portraits that are not copied go before the photos of the plants, three in a run, with the same three states of `copied`; `files()` also knows `people/`. In `restoreSql` they come after `person` and before `member`, one statement each
-- [ ] **Step 4:** the whole server and shared suites are green. Commit: `server: pictures of people are in the nightly copy and come back from it, because a copy without them is not whole`
+- [x] **Step 2:** they fail
+- [x] **Step 3: implement.** In `copy`, the portraits that are not copied go before the photos of the plants, three in a run, with the same three states of `copied`; `files()` also knows `people/`. In `restoreSql` they come after `person` and before `member`, one statement each
+- [x] **Step 4:** the whole server and shared suites are green. Commit: `server: pictures of people are in the nightly copy and come back from it, because a copy without them is not whole`
 
 ### Task 3: The circle, wherever a person is
 
@@ -144,10 +144,10 @@ CREATE INDEX portrait_person ON portrait (person);
 - `Avatar.vue`: `{ name: string; picture?: string | null; size?: "small" | "large" }`, 20, 36 or 80 px, hidden from readers: the name is always beside it
 - `Drawing.vue`: `{ name: Drawing }`
 
-- [ ] **Step 1: the failing tests.** `drawings.test.ts`: `drawings.ts` has exactly the names of `DRAWINGS`, in their order; every path stays inside 72 × 72 or is cut by the circle, and none is empty. `picture.test.ts`, with pictures set through the server: Elena's photo, Bruno's drawing and Marta's letter are in Family; 80 px on the page of the person; 20 px in the last checks; Bruno sees it change when he looks again; without a network, after a reload, Elena's photo is still there; a photo that cannot be had is the letter, and comes when the network does; a row of `member` without the field (written straight into the phone's copy) shows the letter
-- [ ] **Step 2:** they fail
-- [ ] **Step 3: implement.** Colours of the drawings are their own, the same in the dark. `Row` no longer knows letters: the circle stands in its slot
-- [ ] **Step 4:** these, `photos`, `family`, `families` and `plant` tests of the app are green. Commit: `app: whoever is in a family is known by their picture, …`
+- [x] **Step 1: the failing tests.** `drawings.test.ts`: `drawings.ts` has exactly the names of `DRAWINGS`, in their order; every path stays inside 72 × 72 or is cut by the circle, and none is empty. `picture.test.ts`, with pictures set through the server: Elena's photo, Bruno's drawing and Marta's letter are in Family; 80 px on the page of the person; 20 px in the last checks; Bruno sees it change when he looks again; without a network, after a reload, Elena's photo is still there; a photo that cannot be had is the letter, and comes when the network does; a row of `member` without the field (written straight into the phone's copy) shows the letter
+- [x] **Step 2:** they fail
+- [x] **Step 3: implement.** Colours of the drawings are their own, the same in the dark. `Row` no longer knows letters: the circle stands in its slot
+- [x] **Step 4:** these, `photos`, `family`, `families` and `plant` tests of the app are green. Commit: `app: whoever is in a family is known by their picture, …`
 
 ### Task 4: Choosing a drawing or the letter
 
@@ -155,10 +155,10 @@ CREATE INDEX portrait_person ON portrait (person);
 
 **Produces:** `choose(picture: Drawing | null): Promise<void>`, which settles when this phone shows it; `t.picture = { change, yours, seen, take, choose, letter, move, drag, dragBar, use, other, larger, smaller, names: Record<Drawing, string> }`
 
-- [ ] **Step 1: the failing tests:** on one's own page "Cambia immagine" opens the sheet, a tap on "Rana" closes it and the frog is there, also for Bruno; opened again "Rana" is the one marked (`aria-pressed`); "Solo la lettera" brings back the letter, and is not there for who has it already; nobody else's page has the button, for an adult neither; without a network the sheet stays and says so. In `every.ts` the sheet in all languages and sizes
-- [ ] **Step 2:** they fail
-- [ ] **Step 3: implement**, with the words of the table above in Italian: "Cambia immagine", "La tua immagine", "La vede chi è in una famiglia con te", "Scatta una foto", "Scegli una foto", "Solo la lettera", "Sposta e ingrandisci", "Trascina la foto, allargala con due dita", "Trascina la foto, allargala con la barra", "Usa questa foto", "Un'altra foto"
-- [ ] **Step 4:** green, `words.test.ts` too. Commit
+- [x] **Step 1: the failing tests:** on one's own page "Cambia immagine" opens the sheet, a tap on "Rana" closes it and the frog is there, also for Bruno; opened again "Rana" is the one marked (`aria-pressed`); "Solo la lettera" brings back the letter, and is not there for who has it already; nobody else's page has the button, for an adult neither; without a network the sheet stays and says so. In `every.ts` the sheet in all languages and sizes
+- [x] **Step 2:** they fail
+- [x] **Step 3: implement**, with the words of the table above in Italian: "Cambia immagine", "La tua immagine", "La vede chi è in una famiglia con te", "Scatta una foto", "Scegli una foto", "Solo la lettera", "Sposta e ingrandisci", "Trascina la foto, allargala con due dita", "Trascina la foto, allargala con la barra", "Usa questa foto", "Un'altra foto"
+- [x] **Step 4:** green, `words.test.ts` too. Commit
 
 ### Task 5: A photo, moved and enlarged
 
@@ -180,19 +180,19 @@ export function square(f: Frame, photo: Size): { x: number; y: number; side: num
 
 `photo.ts`: `cut(photo: Blob, piece: { x: number; y: number; side: number }): Promise<Blob>`, 256 × 256, at most 40,000 bytes. `picture.ts`: `taking: ShallowRef<Blob | undefined>`, `take(file: File)`, `use(piece)`.
 
-- [ ] **Step 1: the failing tests of `frame.ts`:** a photo of 400 × 300 starts with the square 50, 0, 300; dragged by a whole window to the right it stops at 0, 0, 300; at zoom 2 the side is 150; zoom stays between 1 and 4; what is under the fingers stays there (to 1e-9) while nothing touches the edge; for 200 pairs of a photo (from 40 × 40 to 8000 × 500) and a chain of moves and zooms, the square is always inside the photo
-- [ ] **Step 2:** they fail; **step 3:** implement; **step 4:** green
-- [ ] **Step 5: the failing tests of the page:** a photo with four colours, one in each corner: chosen, dragged and enlarged with the bar, what the server keeps has the expected colour in the middle, 256 × 256; one marked as turned by the camera stands upright; two fingers enlarge it; the arrows move it and plus and minus enlarge it; "Un'altra foto" takes another; a file that is no photo stays on the sheet and says "Questa foto non si apre. Provane un'altra."; the page opened by its address goes back to the person; back leaves everything as it was; without a network it says so and the photo stays there
-- [ ] **Step 6:** they fail; **step 7:** implement; **step 8:** green, with `every.ts`. Commit
+- [x] **Step 1: the failing tests of `frame.ts`:** a photo of 400 × 300 starts with the square 50, 0, 300; dragged by a whole window to the right it stops at 0, 0, 300; at zoom 2 the side is 150; zoom stays between 1 and 4; what is under the fingers stays there (to 1e-9) while nothing touches the edge; for 200 pairs of a photo (from 40 × 40 to 8000 × 500) and a chain of moves and zooms, the square is always inside the photo
+- [x] **Step 2:** they fail; **step 3:** implement; **step 4:** green
+- [x] **Step 5: the failing tests of the page:** a photo with four colours, one in each corner: chosen, dragged and enlarged with the bar, what the server keeps has the expected colour in the middle, 256 × 256; one marked as turned by the camera stands upright; two fingers enlarge it; the arrows move it and plus and minus enlarge it; "Un'altra foto" takes another; a file that is no photo stays on the sheet and says "Questa foto non si apre. Provane un'altra."; the page opened by its address goes back to the person; back leaves everything as it was; without a network it says so and the photo stays there
+- [x] **Step 6:** they fail; **step 7:** implement; **step 8:** green, with `every.ts`. Commit
 
 ### Task 6: The words around it, and the whole
 
-**Files:** `src/store/download.ts`, `tests/app/download.test.ts`, `docs/plan.md`, `docs/stack.md`, `docs/develop.md`, `design/mockup/{app.ts,screens.py,mockup.figcraft}`, this plan.
+**Files:** `src/store/download.ts`, `tests/app/data.test.ts`, `docs/plan.md`, `docs/stack.md`, `docs/develop.md`, `design/mockup/{app.ts,screens.py,mockup.figcraft}`, this plan.
 
-- [ ] **Step 1:** "Download everything" has `people/<id>.jpg`: the test first, then the code
-- [ ] **Step 2:** the documents say it: what is kept of a person, and that it is in the copy
-- [ ] **Step 3:** the mockup drawn again from the app, with the page of the picture: upright, on its side, computer, dark. Looked at, one by one
-- [ ] **Step 4:** the whole suite, types, `npx vite build` under 150 KB
+- [x] **Step 1:** "Download everything" has `people/<id>.jpg`: the test first, then the code
+- [x] **Step 2:** the documents say it: what is kept of a person, and that it is in the copy
+- [x] **Step 3:** the mockup drawn again from the app, with the page of the picture: upright, on its side, computer, dark. Looked at, one by one
+- [x] **Step 4:** the whole suite, types, `npx vite build` under 150 KB
 
 ## Left out
 

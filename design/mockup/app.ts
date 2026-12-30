@@ -2,7 +2,9 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import type { Page } from "playwright-core"
 import { ICONS } from "../../src/parts/icons.ts"
+import { drawings } from "../../src/parts/drawings.ts"
 import { add, copies, look, openHouse, picture, sent, tell, tellIn, town } from "../../tests/app/house.ts"
+import { FACE, PERSON, photo } from "./person.ts"
 import { read, tokens } from "./read.ts"
 
 const out = process.argv[2]!, DAY = 86_400_000, only = process.argv[3]
@@ -51,7 +53,7 @@ class Device {
   screens: Screen[] = []
   page: Page; size: Size
   constructor(page: Page, size: Size) { this.page = page; this.size = size }
-  async open(path: string): Promise<void> { await this.page.goto(path); await this.page.locator("h1, form").first().waitFor(); await this.page.waitForTimeout(500) }
+  async open(path: string): Promise<void> { await this.page.goto(path, { timeout: 60_000 }); await this.page.locator("h1, form").first().waitFor(); await this.page.waitForTimeout(500) }
   /** Whole, however long: a sheet stands over one screenful of it. */
   async take(name: string): Promise<void> {
     if (only && !name.includes(only)) return
@@ -63,7 +65,7 @@ class Device {
     const tree = await page.evaluate(read, Object.fromEntries(Object.entries(ICONS).map(([k, shape]) => [shape[0]![1], k])))
     const h = Math.max(long, sheet ? 0 : await page.evaluate(() => document.documentElement.scrollHeight))
     this.screens.push({ name, w: width, h, tree })
-    await page.screenshot({ path: `${out}/app/${boards.length}-${name.replace(/\W+/g, "-")}.png`, fullPage: !sheet })
+    await page.screenshot({ path: `${out}/app/${boards.length}-${name.replace(/\W+/g, "-")}.png`, fullPage: !sheet, timeout: 60_000 })
     if (long !== height) await page.setViewportSize({ width, height })
   }
   async go(path: string, name: string): Promise<void> { await this.open(path); await this.take(name) }
@@ -77,6 +79,8 @@ class Device {
     for (const colour of ["#a33", "#33a"]) { await page.waitForTimeout(700); await page.locator("input[type=file]").first().setInputFiles(await picture(page, colour)) }
     await page.waitForTimeout(1200); await this.take("What they are"); await this.go("/add/where", "Where they are")
   }
+  /** The last row of a device, which is put away: those that stay open make all the others slow. */
+  async last(title: string, how: { dark?: boolean; en?: boolean } = {}): Promise<Row> { await this.page.context().close(); return this.row(title, how) }
   row(title: string, how: { dark?: boolean; en?: boolean } = {}): Row { return { title, dark: false, en: false, ...how, screens: this.screens.splice(0) } }
 }
 
@@ -102,9 +106,25 @@ async function device(size: Size, dark = false, en = false, who = "Elena"): Prom
 const first = await outside(), empty = await device("phone")
 await empty.go("/", "Today, no plants"); await empty.go("/home", "Home, no places")
 first.screens.push(...empty.screens)
-await house.person("Paolo", { role: "young" })
+await (await house.person("Paolo", { role: "young" })).page.request.put("/api/picture", { data: { picture: "frog" } })
 await furnish(elena, NOW)
 const p = (name: string, more = "") => `/plant/${ids[name]}${more}`
+
+/** Elena's own picture, from the letter to a photo, which is there on all the screens after it. */
+async function choosing(size: Size, dark = false): Promise<Device> {
+  const it = await device(size, dark), { page } = it, whole = size === "phone" && !dark
+  await it.open("/family"); await page.locator("a.open", { hasText: "Elena" }).click(); await page.waitForTimeout(600); if (whole) await it.take("Your page")
+  const change = page.getByRole("button", { name: "Cambia immagine" })
+  if (whole) { await change.click(); await page.waitForTimeout(500); await it.take("Your picture"); await page.getByRole("button", { name: "Rana" }).click(); await page.locator("dialog").waitFor({ state: "detached" }) }
+  await change.click(); await page.waitForTimeout(500); await it.take(whole ? "Your picture, a drawing" : "Your picture")
+  await page.locator("dialog input[type=file]:not([capture])").setInputFiles(await photo(page)); await page.getByRole("slider").waitFor(); await page.waitForTimeout(400); if (whole) await it.take("A photo, as it opens")
+  await page.getByRole("slider").fill(String(300 / FACE.side))
+  const { x, y, width } = (await page.locator(".hole").boundingBox())!, down = ((200 - FACE.y) / FACE.side) * width
+  await page.mouse.move(x + 100, y + 100); await page.mouse.down(); await page.mouse.move(x + 100, y + 100 + down); await page.mouse.up(); await it.take("Moved and enlarged")
+  if (whole) { await page.getByRole("button", { name: "Usa questa foto" }).click(); await change.waitFor(); await page.waitForTimeout(500); await it.take("Your page, with the photo") }
+  return it
+}
+const mine = [await (await choosing("phone")).last("Your picture"), await (await choosing("side")).last("On its side"), await (await choosing("computer")).last("Computer"), await (await choosing("phone", true)).last("Dark", { dark: true })]
 
 const phone = await device("phone"), values = await phone.page.evaluate(tokens), rows = []
 await phone.go("/", "Today")
@@ -116,7 +136,7 @@ await phone.go("/home", "Home"); await phone.go("/month", "This month"); await p
 rows.push(phone.row("Plants and home"))
 await phone.names()
 await phone.go("/area", "Area and water"); await phone.go("/away", "Away"); await phone.go("/family", "Family"); await phone.page.locator("a.open", { hasText: "Bruno" }).click(); await phone.page.waitForTimeout(600); await phone.take("A person"); await phone.go("/settings", "Settings"); await phone.go("/sources", "Sources"); await phone.go(p("Basilico", "/edit"), "Edit a plant"); await phone.go(`/place/${place.sud}/edit`, "Edit a place")
-rows.push(phone.row("New plants and settings")); rows.push(first)
+rows.push(await phone.last("New plants and settings")); rows.push(first)
 boards.push({ page: "Phone", rows })
 
 // what opens over a screen, and what is not there every day
@@ -132,7 +152,7 @@ await over.open(p("Basilico", "/edit")); await over.sheet("Which plant is it", "
 more.push(over.row("Sheets"))
 await over.open("/"); await over.page.getByRole("button", { name: "Annaffiata, Basilico", exact: true }).click(); await over.page.waitForTimeout(1200); await over.take("Today, just watered"); await sent(over.page)
 await over.page.context().setOffline(true); await over.page.evaluate(() => dispatchEvent(new Event("offline"))); await over.page.waitForTimeout(500); await over.take("Today, no network"); await over.page.context().setOffline(false)
-more.push(over.row("States"))
+more.push(await over.last("States"))
 boards.push({ page: "Sheets and states", rows: more })
 
 // Carla has two families, and is asked into a third: Elena has one, and her screens never speak of families
@@ -149,37 +169,37 @@ await both.open("/"); await both.sheet("Your families", "button[aria-haspopup=di
 await both.go("/family", "Family with a name"); await both.go("/family/edit", "Its name"); await both.sheet("Leave a family", ".bad"); await both.sheet("Delete a family", ".bad", 1); await both.go("/family/new", "One more family")
 await both.go(new URL(asked).pathname, "Invitation, already in Potsy"); await both.go("/settings", "Settings of a family")
 const far = [both.row("More than one family")]
-for (const size of ["side", "computer"] as const) { const it = await device(size, false, false, "Carla"); await inJune(it.page); await it.go(`/?family=${nonni}`, "Today, another family"); await it.sheet("Your families", size === "computer" ? "button.bar" : "button[aria-haspopup=dialog]"); far.push(it.row(size === "side" ? "On its side" : "Computer")) }
+for (const size of ["side", "computer"] as const) { const it = await device(size, false, false, "Carla"); await inJune(it.page); await it.go(`/?family=${nonni}`, "Today, another family"); await it.sheet("Your families", size === "computer" ? "button.bar" : "button[aria-haspopup=dialog]"); far.push(await it.last(size === "side" ? "On its side" : "Computer")) }
 await his.request.delete("/api/family", { headers: { "x-home": nonni } }); await both.open("/?family=home"); await both.go("/family", "A family in the bin")
 await his.route("**/api/me", async (r) => { const me = (await (await r.fetch()).json()) as { families: object[] }; await r.fulfill({ json: { ...me, home: null, role: null, families: me.families.map((f) => ({ ...f, removed: NOW - DAY })) } }) })
-await both.go("/", "No family open"); far.push(both.row("The bin"))
-boards.push({ page: "More than one family", rows: far })
+await both.go("/", "No family open"); far.push(await both.last("The bin"))
+boards.push({ page: "More than one family", rows: far }, { page: "The picture of a person", rows: mine })
 
 const night = await device("phone", true)
 for (const [path, name] of [["/", "Today"], [p("Monstera"), "Plant"], ["/plants", "Plants"], ["/home", "Home"], ["/month", "This month"], ["/shopping", "What to buy"], [p("Monstera", "/year"), "Through the year"], [p("Monstera", "/photos"), "How it has grown"], ["/settings", "Settings"]] as const) await night.go(path, name)
-boards.push({ page: "Phone, dark", rows: [night.row("Dark", { dark: true })] })
+boards.push({ page: "Phone, dark", rows: [await night.last("Dark", { dark: true })] })
 
 const wide = []
 for (const dark of [false, true]) {
   const side = await device("side", dark)
   for (const [path, name] of [["/", "Today"], [p("Monstera"), "Plant"], ["/month", "This month"], ["/shopping", "What to buy"]] as const) await side.go(path, name)
-  wide.push(side.row(dark ? "A phone on its side, dark" : "A phone on its side", { dark }))
+  wide.push(await side.last(dark ? "A phone on its side, dark" : "A phone on its side", { dark }))
   const computer = await device("computer", dark)
   for (const [path, name] of [["/", "Today"], ["/plants", "Plants"], [p("Monstera"), "Plant"], ["/home", "Home"], [`/place/${place.sala}`, "Place"], ["/month", "This month"], ["/settings", "Settings"]].slice(0, dark ? 4 : 7) as [string, string][]) await computer.go(path, name)
-  wide.push(computer.row(dark ? "Computer, dark" : "Computer", { dark }))
+  wide.push(await computer.last(dark ? "Computer, dark" : "Computer", { dark }))
   if (dark) continue
   const tablet = await device("tablet")
   for (const [path, name] of [["/", "Today"], ["/plants", "Plants"], [p("Monstera"), "Plant"], ["/home", "Home"]] as const) await tablet.go(path, name)
-  wide.push(tablet.row("Tablet"))
+  wide.push(await tablet.last("Tablet"))
 }
 boards.push({ page: "Wide", rows: wide })
 
 await inEnglish(elena)
 const english = await device("phone", false, true)
 for (const [path, name] of [["/", "Today"], [p("Monstera"), "Plant"], [p("Monstera", "/year"), "Through the year"], [p("Potos", "/help"), "Something wrong"], ["/plants", "Plants"], ["/home", "Home"], ["/month", "This month"], ["/shopping", "What to buy"], ["/settings", "Settings"]] as const) await english.go(path, name)
-boards.push({ page: "Phone, English", rows: [english.row("English", { en: true })] })
+boards.push({ page: "Phone, English", rows: [await english.last("English", { en: true })] })
 
 await house.close()
 
-writeFileSync(`${out}/app.json`, JSON.stringify({ ...values, icons: ICONS, names: Object.fromEntries(Object.entries(ids).map(([k, v]) => [v, k])), english: Object.fromEntries(PLANTS.map(([it, en]) => [en, it])), boards }))
+writeFileSync(`${out}/app.json`, JSON.stringify({ ...values, icons: ICONS, drawings, person: PERSON, face: FACE, names: Object.fromEntries(Object.entries(ids).map(([k, v]) => [v, k])), english: Object.fromEntries(PLANTS.map(([it, en]) => [en, it])), boards }))
 console.log(boards.map((b) => `${b.page}: ${b.rows.map((r) => r.screens.length).join(" + ")}`).join("\n"))

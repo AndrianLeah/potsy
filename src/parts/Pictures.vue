@@ -31,7 +31,7 @@ function chosen(files: File[]): void { file = files[0]!; wrong.value = ""; void 
       <button v-for="name in DRAWINGS" :key="name" type="button" :aria-label="t.picture.names[name]" :aria-pressed="marked === name" @click="tap(name)"><Drawing :name="name" /></button>
     </div>
     <p v-if="wrong || closed" role="alert">{{ wrong || closed }}</p>
-    <div class="photo">
+    <div class="from">
       <Button second type="button" :busy="opening" @click="camera!.open()">{{ t.picture.take }}</Button>
       <Button second type="button" :busy="opening" @click="album!.open()">{{ t.picture.choose }}</Button>
     </div>
@@ -47,7 +47,7 @@ function chosen(files: File[]): void { file = files[0]!; wrong.value = ""; void 
 .all button:active { transform: scale(.94); }
 .all svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
 [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ground), 0 0 0 5px var(--act); }
-.photo { display: grid; gap: var(--space-12); }
-@media (min-width: 640px) { .photo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.from { display: grid; gap: var(--space-12); }
+@media (min-width: 640px) { .from { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 640px) and (height < 500px) { .all { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--space-8); } }
 </style>
