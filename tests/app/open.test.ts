@@ -103,7 +103,7 @@ test("an old message of a family one has left, tapped without a network, opens o
   expect(await remembered(page)).toEqual(["home", "home"])
   // the same message, with the app open: nothing moves
   const tapped = (family: string) => page.evaluate((family) => { Object.assign(window, { still: true }); navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { family } })) }, family)
-  await page.goto("/plants"); await tapped(monte)
+  await page.goto("/plants"); await page.locator("nav").waitFor(); await tapped(monte)
   await inside(page)
   expect([await page.evaluate(() => "still" in window), await remembered(page)]).toEqual([true, ["home", "home"]])
   // one they joined on another phone: the server says so
