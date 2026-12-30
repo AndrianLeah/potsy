@@ -18,6 +18,7 @@ export default {
   invited: (from: string) => `${from} invited you to help care for the plants at home.`,
   noPassword: "No password. You stay signed in on this phone.",
   havePin: "I have a PIN",
+  openApp: "Open the app",
   notNow: "This link does not work",
   reminders: "Want reminders?",
   remindersIphone: "On iPhone they only arrive if you put the app with your other apps. It is free, no App Store.",

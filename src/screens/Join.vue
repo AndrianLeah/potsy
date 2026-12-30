@@ -18,17 +18,16 @@ async function look(): Promise<void> {
   if (invite.value) return
   try {
     const is = await api<Invite>("GET", `invite/${encodeURIComponent(token)}`)
-    // Safari forgets who is in after a week away, not the sign-in itself: they come in with the account they have
+    // Safari forgets who is in after a week away, not the sign-in itself: they go on with the account they have
     if (!session.me) await refresh(`/i/${token}`)
+    // or they came in with this very link
     if (is.in) return void changeFamily(is.in)
     name.value = is.name; invite.value = is; waiting.value = false
   } catch (e) {
     waiting.value = (e as Error).message === "offline"
     if (waiting.value) return
-    // whoever comes back by the old link goes in
-    await refresh()
-    if (session.me) await router.replace("/")
-    else gone.value = errorText(e)
+    if (!session.me) await refresh(`/i/${token}`)
+    gone.value = errorText(e)
   }
 }
 void look()
@@ -65,6 +64,6 @@ const { wrong, busy, send } = useSend(async () => {
     <Pot :step="0" />
     <h1>{{ t.notNow }}</h1>
     <p class="lead" role="alert">{{ gone || t.waiting }}</p>
-    <Button v-if="gone" second class="part" @click="router.push('/enter')">{{ t.havePin }}</Button>
+    <Button v-if="gone" second class="part" @click="session.me ? router.replace('/') : router.push('/enter')">{{ session.me ? t.openApp : t.havePin }}</Button>
   </div>
 </template>

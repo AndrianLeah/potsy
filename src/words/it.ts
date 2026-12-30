@@ -19,6 +19,7 @@ const it = {
   invited: (from: string) => `${from} ti ha invitato alle piante di casa.`,
   noPassword: "Senza password. Su questo telefono resti dentro.",
   havePin: "Ho un PIN",
+  openApp: "Apri l'app",
   notNow: "Questo link non va",
   reminders: "Vuoi gli avvisi?",
   remindersIphone: "Su iPhone arrivano solo se metti l'app tra le altre. È gratis, senza App Store.",

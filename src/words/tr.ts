@@ -16,6 +16,7 @@ export default {
   invited: (from: string) => `${from} seni evdeki bitkilere birlikte bakmaya davet etti.`,
   noPassword: "Şifre yok. Bu telefonda oturumun açık kalır.",
   havePin: "PIN'im var",
+  openApp: "Uygulamayı aç",
   notNow: "Bu bağlantı çalışmıyor",
   reminders: "Hatırlatma ister misin?",
   remindersIphone: "iPhone'da yalnızca uygulamayı diğer uygulamalarının yanına koyarsan gelir. Ücretsiz, App Store gerekmez.",

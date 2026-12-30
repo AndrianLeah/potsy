@@ -15,6 +15,7 @@ export default {
   invited: (from: string) => `${from}邀請你一起照顧家裡的植物。`,
   noPassword: "不需要密碼。在這支手機上會保持登入。",
   havePin: "我有 PIN 碼",
+  openApp: "打開 App",
   notNow: "這個連結無法使用",
   reminders: "想收到提醒嗎？",
   remindersIphone: "在 iPhone 上，只有把 App 放到主畫面才會收到提醒。免費，不需要 App Store。",
