@@ -187,6 +187,7 @@ export default {
   shelter: (names: string) => `İçeri al ya da ört: ${names}`,
   hotDay: (degrees: string) => `Yarın ${degrees}`,
   canWait: (names: string) => `Bekleyebilir: ${names}`,
+  inFamily: (family: string, what: string) => `${family}: ${what}`,
   leaving: "Yarın yola çıkıyorsunuz",
   limit: (hour: string) => `Diğerleri bunu saat ${hour} sonrası görecek`,
   addPhoto: "Fotoğraf ekle",

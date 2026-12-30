@@ -1,0 +1,23 @@
+// Which family. Everything the server asks of its databases names one: tests/server/guard.ts listens. Here is what rightly looks at more than one, and why.
+import type { Env } from "./env.ts"
+
+/** Written into a statement that is about all families, with the reason. Without it the tests stop. */
+export const every = (why: string) => `/* every family: ${why} */`
+
+/** Whether this person is in a family at all, one in the bin too: only then does their account open anything. */
+export const alive = (who: string) => `EXISTS (SELECT 1 FROM member WHERE id = ${who} AND removed = 0 ${every("an account lives as long as it is in one")})`
+/** Whether `me` is an adult in every family that `who` is in, those in the bin too: a PIN opens the whole account, and with it all of them. Both are names or numbers of values, never the values. */
+export const everywhere = (who: string, me: string) =>
+  `NOT EXISTS (SELECT 1 FROM member t WHERE t.id = ${who} AND t.removed = 0 ${every("all those the account opens")} AND NOT EXISTS (SELECT 1 FROM member a WHERE a.home = t.home AND a.id = ${me} AND a.role = 'adult' AND a.removed = 0))`
+
+export interface Home { id: string; name: string | null; tz: string; lat: number | null; away_from: string | null; away_to: string | null }
+const HOME = "SELECT id, name, tz, lat, away_from, away_to FROM home WHERE removed = 0"
+export const homeOf = (env: Env, id: string) => env.DB.prepare(`${HOME} AND id = ?`).bind(id).first<Home>()
+
+const HALF_HOUR = 30 * 60_000
+/** Those the scheduled run looks after, one after the other. Each run begins with another: where its time ends early, it is not always the same family that hears nothing. */
+export async function families(env: Env, at: number): Promise<Home[]> {
+  const { results: all } = await env.DB.prepare(`${HOME} ORDER BY id ${every("the scheduled run looks after each")}`).all<Home>()
+  const first = all.length && Math.floor(at / HALF_HOUR) % all.length
+  return [...all.slice(first), ...all.slice(0, first)]
+}

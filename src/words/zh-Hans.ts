@@ -186,6 +186,7 @@ export default {
   shelter: (names: string) => `搬进屋或盖好：${names}`,
   hotDay: (degrees: string) => `明天 ${degrees}`,
   canWait: (names: string) => `可以再等等：${names}`,
+  inFamily: (family: string, what: string) => `${family}：${what}`,
   leaving: "明天你们出门",
   limit: (hour: string) => `其他人在 ${hour} 之后才能看到`,
   addPhoto: "添加照片",

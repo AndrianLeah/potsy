@@ -1,6 +1,6 @@
 import { who } from "./auth.ts"
 import { tidy } from "./bin.ts"
-import { remind, warn } from "./clock.ts"
+import { talk } from "./clock.ts"
 import { copy } from "./copy.ts"
 import type { Env } from "./env.ts"
 import { Refused } from "./http.ts"
@@ -38,8 +38,7 @@ export default {
   },
   async scheduled(event, env) {
     await refresh(env, event.scheduledTime)
-    await remind(env, event.scheduledTime)
-    await warn(env, event.scheduledTime)
+    await talk(env, event.scheduledTime)
     await tidy(env, event.scheduledTime)
     await copy(env, event.scheduledTime)
     await look(env, event.scheduledTime)

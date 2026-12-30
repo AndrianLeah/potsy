@@ -45,12 +45,12 @@ const join: Handler = async (c) => {
   if (known && (await DB.prepare("SELECT 1 FROM member WHERE home = ? AND id = ? AND removed = 0").bind(home, id).first())) throw new Refused(409, "already-in")
   // The invitation names who took it, and only that person is added: of two at once, one gets in.
   const [taken] = await DB.batch([
-    DB.prepare("UPDATE invite SET used = ?, person = ? WHERE hash = ? AND used IS NULL").bind(Date.now(), id, key),
+    DB.prepare("UPDATE invite SET used = ?, person = ? WHERE hash = ? AND home = ? AND used IS NULL").bind(Date.now(), id, key, home),
     DB.prepare(COUNT),
-    ...(known ? [] : [DB.prepare("INSERT INTO person (id, name, lang) SELECT person, ?, ? FROM invite WHERE hash = ? AND person = ?").bind(name, langOf(body.lang), key, id)]),
+    ...(known ? [] : [DB.prepare("INSERT INTO person (id, name, lang) SELECT person, ?, ? FROM invite WHERE hash = ? AND home = ? AND person = ?").bind(name, langOf(body.lang), key, home, id)]),
     // someone who was in this family before comes back
-    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT i.home, p.id, (SELECT rev FROM counter), p.name, i.role FROM invite i JOIN person p ON p.id = i.person WHERE i.hash = ? AND i.person = ?
-      ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, name = excluded.name, role = excluded.role, removed = 0 WHERE removed = 1`).bind(key, id),
+    DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT i.home, p.id, (SELECT rev FROM counter), p.name, i.role FROM invite i JOIN person p ON p.id = i.person WHERE i.hash = ? AND i.home = ? AND i.person = ?
+      ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, name = excluded.name, role = excluded.role, removed = 0 WHERE removed = 1`).bind(key, home, id),
     ...(known ? closeDoors(DB, home, [id], known.session) : []),
   ])
   if (!taken?.meta.changes) throw new Refused(410, "invite-used")

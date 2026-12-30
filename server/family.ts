@@ -1,12 +1,10 @@
 // The families: making one, its name, who is in, on which phones, and how to take one out. Only the screen that shows it asks: it is nobody else's business.
 import type { Family } from "../shared/types.ts"
 import { closeDoors, COUNT } from "./auth.ts"
+import { alive, everywhere } from "./families.ts"
 import { account, adult, type Call, type Handler, read, Refused, signedIn, words } from "./http.ts"
 
 const idOf = async (c: Call) => String((await read(c)).id ?? "")
-
-/** Whether `me` is an adult in every family that `who` is in, those in the bin too: a PIN opens the whole account, and with it all of them. Both are names or numbers of values, never the values. */
-export const everywhere = (who: string, me: string) => `NOT EXISTS (SELECT 1 FROM member t WHERE t.id = ${who} AND t.removed = 0 AND NOT EXISTS (SELECT 1 FROM member a WHERE a.home = t.home AND a.id = ${me} AND a.role = 'adult' AND a.removed = 0))`
 
 /** One more family. Whoever makes it is an adult in it, and brings along whom they want of the one they have open. */
 const create: Handler = async (c) => {
@@ -67,7 +65,7 @@ const remove: Handler = async (c) => {
     DB.prepare(COUNT),
     DB.prepare("UPDATE member SET removed = 1, rev = (SELECT rev FROM counter) WHERE home = ?3 AND id = ?1 AND id <> ?2 AND removed = 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?3 AND id = ?2 AND removed = 0)").bind(id, me.id, me.home),
     DB.prepare("DELETE FROM told WHERE home = ?1 AND endpoint IN (SELECT p.endpoint FROM push p JOIN member m ON m.home = ?1 AND m.id = p.person AND m.removed = 1 WHERE p.person = ?2)").bind(me.home, id),
-    ...["push", "passkey", "pin", "session"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE person = ?1 AND NOT EXISTS (SELECT 1 FROM member WHERE id = ?1 AND removed = 0)`).bind(id)),
+    ...["push", "passkey", "pin", "session"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE person = ?1 AND NOT ${alive("?1")}`).bind(id)),
   ])
   if (!gone?.meta.changes) throw new Refused(404, "unknown")
   return Response.json({ ok: true })

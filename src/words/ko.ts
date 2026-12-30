@@ -186,6 +186,7 @@ export default {
   shelter: (names: string) => `안으로 들이거나 덮어 주세요: ${names}`,
   hotDay: (degrees: string) => `내일 ${degrees}`,
   canWait: (names: string) => `기다려도 돼요: ${names}`,
+  inFamily: (family: string, what: string) => `${family}: ${what}`,
   leaving: "내일 집을 비워요",
   limit: (hour: string) => `다른 사람은 ${hour} 이후에 볼 수 있어요`,
   addPhoto: "사진 추가",

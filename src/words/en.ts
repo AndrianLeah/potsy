@@ -189,6 +189,7 @@ export default {
   shelter: (names: string) => `Bring inside or cover: ${names}`,
   hotDay: (degrees: string) => `${degrees} tomorrow`,
   canWait: (names: string) => `Can wait: ${names}`,
+  inFamily: (family: string, what: string) => `${family}: ${what}`,
   leaving: "You leave tomorrow",
   limit: (hour: string) => `Others will see this after ${hour}`,
   addPhoto: "Add a photo",

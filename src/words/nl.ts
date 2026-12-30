@@ -190,6 +190,7 @@ export default {
   shelter: (names: string) => `Haal binnen of dek af: ${names}`,
   hotDay: (degrees: string) => `Morgen ${degrees}`,
   canWait: (names: string) => `Geen haast: ${names}`,
+  inFamily: (family: string, what: string) => `${family}: ${what}`,
   leaving: "Morgen gaan jullie weg",
   limit: (hour: string) => `De anderen zien het na ${hour} uur`,
   addPhoto: "Foto toevoegen",

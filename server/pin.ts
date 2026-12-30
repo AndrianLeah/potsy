@@ -1,5 +1,5 @@
 import { signIn, takeTry } from "./auth.ts"
-import { everywhere } from "./family.ts"
+import { alive, everywhere } from "./families.ts"
 import { account, adult, type Handler, read, Refused } from "./http.ts"
 import { hash, MINUTE, newPin } from "./token.ts"
 
@@ -31,7 +31,7 @@ const usePin: Handler = async (c) => {
   const body = await read(c), giveBack = await takeTry(c.env)
   const key = await hash(String(body.pin ?? "").replaceAll(/\s/g, "")), now = Date.now()
   const taken = await c.env.DB.prepare(
-    'UPDATE pin SET used = ?1 WHERE hash = ?2 AND used IS NULL AND expires > ?1 AND person IN (SELECT id FROM member WHERE removed = 0) RETURNING person, "by"',
+    `UPDATE pin SET used = ?1 WHERE hash = ?2 AND used IS NULL AND expires > ?1 AND ${alive("pin.person")} RETURNING person, "by"`,
   ).bind(now, key).first<{ person: string; by: string | null }>()
   if (!taken) {
     const spent = await c.env.DB.prepare("SELECT used FROM pin WHERE hash = ?").bind(key).first<{ used: number | null }>()

@@ -57,13 +57,15 @@ function statement(db: D1Database, me: Me, change: unknown, now: number): D1Prep
       : [`${k} = ?`, [v]])
     // neither does a plant that is gone for good; and a young person takes away only their own photos
     const [where, who] = table === "plant" ? [` AND NOT (${GONE})`, []] : table === "answer" && me.role !== "adult" ? [` AND (NOT (${PHOTO}) OR member = ?)`, [me.id]] : ["", []]
-    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${sets.map(([sql]) => sql).join(", ")} WHERE id = ?${where}`).bind(...sets.flatMap(([, v]) => v), id, ...who)
+    // to a phone the family it has open is always called "home"
+    const [whose, which] = table === "home" ? ["id = ?", [me.home]] : ["home = ? AND id = ?", [me.home, id]]
+    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${sets.map(([sql]) => sql).join(", ")} WHERE ${whose}${where}`).bind(...sets.flatMap(([, v]) => v), ...which, ...who)
   }
   if (!known.must || !Object.keys(known.must).every((k) => k in set)) return
-  const row: Record<string, unknown> = { ...set, id }
+  const row: Record<string, unknown> = { ...set, id, home: me.home }
   if (table === "answer") { row.member = me.id; row.at = Math.min(row.at as number, now) }
   const columns = Object.keys(row)
-  return db.prepare(`INSERT INTO ${table} (rev, ${columns.join(", ")}) SELECT ${REV}, ${columns.map(() => "?").join(", ")} WHERE ${table === "answer" ? `NOT EXISTS (SELECT 1 FROM plant WHERE id = ? AND ${GONE})` : "true"} ON CONFLICT DO NOTHING`).bind(...Object.values(row), ...(table === "answer" ? [row.plant] : []))
+  return db.prepare(`INSERT INTO ${table} (rev, ${columns.join(", ")}) SELECT ${REV}, ${columns.map(() => "?").join(", ")} WHERE ${table === "answer" ? `EXISTS (SELECT 1 FROM plant WHERE home = ? AND id = ? AND NOT (${GONE}))` : "true"} ON CONFLICT DO NOTHING`).bind(...Object.values(row), ...(table === "answer" ? [me.home, row.plant] : []))
 }
 
 /** What can be written of these changes, and the ids of those that cannot. */
@@ -101,7 +103,7 @@ const sync: Handler = async (c) => {
   const results = (await db.batch<unknown>([
     ...writes,
     db.prepare("SELECT rev FROM counter"),
-    ...NAMES.map((t) => t === "home" ? db.prepare(`SELECT 'home' AS id, rev, ${COLUMNS[t]} FROM ${t} WHERE id = ?2 AND rev > ${from}`).bind(since, me.home) : db.prepare(`SELECT id, rev, ${COLUMNS[t]} FROM ${t} WHERE rev > ${from}${t === "answer" ? ` ORDER BY rev LIMIT ${PAGE + 1}` : ""}`).bind(since)),
+    ...NAMES.map((t) => t === "home" ? db.prepare(`SELECT 'home' AS id, rev, ${COLUMNS[t]} FROM ${t} WHERE id = ?2 AND rev > ${from}`).bind(since, me.home) : db.prepare(`SELECT id, rev, ${COLUMNS[t]} FROM ${t} WHERE home = ?2 AND rev > ${from} ORDER BY ${t === "answer" ? `rev LIMIT ${PAGE + 1}` : "rowid"}`).bind(since, me.home)),
   ])).slice(writes.length).map((r) => r.results)
 
   const [[counter], ...found] = results as [[{ rev: number }], ...unknown[][]], { rev } = counter

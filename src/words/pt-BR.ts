@@ -189,6 +189,7 @@ export default {
   shelter: (names: string) => `Leve para dentro ou cubra: ${names}`,
   hotDay: (degrees: string) => `Amanhã ${degrees}`,
   canWait: (names: string) => `Sem pressa: ${names}`,
+  inFamily: (family: string, what: string) => `${family}: ${what}`,
   leaving: "Amanhã vocês viajam",
   limit: (hour: string) => `Os outros vão ver depois ${/^0?1:/.test(hour) ? "da" : "das"} ${hour}`,
   addPhoto: "Adicionar uma foto",

@@ -17,11 +17,11 @@ export async function photo(part: unknown, size: keyof typeof LONGEST): Promise<
 }
 
 /** A photo is one of the answers of its plant too. Those that are missing there are added; when none is, no phone hears of anything. */
-export async function listed(env: Env, photos: { id: string; plant: string; at: number; member: string }[]): Promise<void> {
-  const missing = `FROM json_each(?) AS j WHERE NOT EXISTS (SELECT 1 FROM answer WHERE id = j.value ->> 'id') AND NOT EXISTS (SELECT 1 FROM plant WHERE id = j.value ->> 'plant' AND ${GONE})`, all = JSON.stringify(photos)
+export async function listed(env: Env, photos: { id: string; home: string; plant: string; at: number; member: string }[]): Promise<void> {
+  const missing = `FROM json_each(?) AS j WHERE NOT EXISTS (SELECT 1 FROM answer WHERE home = j.value ->> 'home' AND id = j.value ->> 'id') AND EXISTS (SELECT 1 FROM plant WHERE home = j.value ->> 'home' AND id = j.value ->> 'plant' AND NOT (${GONE}))`, all = JSON.stringify(photos)
   await env.DB.batch([
     env.DB.prepare(`UPDATE counter SET rev = rev + 1 WHERE EXISTS (SELECT 1 ${missing})`).bind(all),
-    env.DB.prepare(`INSERT INTO answer (id, rev, plant, member, kind, at) SELECT j.value ->> 'id', (SELECT rev FROM counter), j.value ->> 'plant', j.value ->> 'member', 'photo', j.value ->> 'at' ${missing}`).bind(all),
+    env.DB.prepare(`INSERT INTO answer (id, home, rev, plant, member, kind, at) SELECT j.value ->> 'id', j.value ->> 'home', (SELECT rev FROM counter), j.value ->> 'plant', j.value ->> 'member', 'photo', j.value ->> 'at' ${missing} ON CONFLICT DO NOTHING`).bind(all),
   ])
 }
 
@@ -30,17 +30,18 @@ const save: Handler = async (c, id) => {
   const body = await photoForm(c), plant = body?.get("plant"), at = Number(body?.get("at") ?? "x")
   if (!body || !isId(id) || !isId(plant) || !Number.isSafeInteger(at)) throw new Refused(400, "broken")
   const [small, full] = await Promise.all([photo(body.get("small"), "small"), photo(body.get("full"), "full")])
+  if (!(await c.env.DB.prepare("SELECT 1 FROM plant WHERE home = ? AND id = ?").bind(me.home, plant).first())) throw new Refused(404, "unknown")
   // As text on the way and as bytes in the table: D1 would turn bytes into a list of numbers, which alone takes longer than the free 10 ms.
-  await c.env.PHOTOS.prepare("INSERT INTO photo (id, plant, at, member, small, full, listed) VALUES (?, ?, ?, ?, unhex(?), unhex(?), 1) ON CONFLICT DO NOTHING").bind(id, plant, at, me.id, small.toHex(), full.toHex()).run()
+  await c.env.PHOTOS.prepare("INSERT INTO photo (id, home, plant, at, member, small, full, listed) VALUES (?, ?, ?, ?, ?, unhex(?), unhex(?), 1) ON CONFLICT DO NOTHING").bind(id, me.home, plant, at, me.id, small.toHex(), full.toHex()).run()
   // the phone says it itself, but one of before does not
-  await listed(c.env, [{ id, plant, at: Math.min(at, Date.now()), member: me.id }])
+  await listed(c.env, [{ id, home: me.home, plant, at: Math.min(at, Date.now()), member: me.id }])
   return Response.json({ ok: true })
 }
 
 const show: Handler = async (c, id) => {
-  signedIn(c)
+  const me = signedIn(c)
   const size = c.url.searchParams.has("small") ? "small" : "full"
-  const kept = await c.env.PHOTOS.prepare(`SELECT hex(${size}) AS bytes FROM photo WHERE id = ?`).bind(id).first<{ bytes: string }>()
+  const kept = await c.env.PHOTOS.prepare(`SELECT hex(${size}) AS bytes FROM photo WHERE home = ? AND id = ?`).bind(me.home, id).first<{ bytes: string }>()
   if (!kept) throw new Refused(404, "unknown")
   return new Response(Uint8Array.fromHex(kept.bytes), { headers: { "content-type": "image/jpeg", "x-content-type-options": "nosniff" } })
 }

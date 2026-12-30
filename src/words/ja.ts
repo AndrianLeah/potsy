@@ -186,6 +186,7 @@ export default {
   shelter: (names: string) => `室内に入れるか覆いを：${names}`,
   hotDay: (degrees: string) => `明日は${degrees}`,
   canWait: (names: string) => `待っても大丈夫：${names}`,
+  inFamily: (family: string, what: string) => `${family}：${what}`,
   leaving: "明日から留守にします",
   limit: (hour: string) => `ほかの人に見えるのは${hour}以降`,
   addPhoto: "写真を追加",

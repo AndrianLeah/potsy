@@ -8,20 +8,25 @@ export interface Message {
   title: string; body: string; lang: string
   /** One message of each kind at a time on the phone. */
   tag: "day" | "weather"
+  /** Which family it is about, for someone who is in more than one. */
+  family?: string
   /** For the number on the icon. */
   count?: number
   /** What can be answered from the message, where the phone allows it: these plants, and the words on the two buttons. */
   plants?: string[]; all?: string; later?: string
 }
 
+/** What takes the place of what, on the phone and at its maker's service: each kind by itself, and each family. That service takes 32 characters at most. */
+const tagOf = ({ tag, family }: Message) => (family ? `${tag}-${family.replaceAll("-", "").slice(0, 24)}` : tag)
+
 /** Hands a message to the phone maker's service, which has 6 hours to deliver it. "gone" means that device is no longer there. */
 export async function send(env: Env, to: Subscription, m: Message): Promise<"sent" | "gone" | "failed"> {
   // Apple's own form: an iPhone shows it even if the app's worker does not answer. The other browsers just pass it on.
-  const { title, body, lang, ...data } = m, badge: Record<string, string> = m.count === undefined ? {} : { app_badge: String(m.count) }
-  const said = { web_push: 8030, mutable: true, notification: { title, body, lang, navigate: `${to.origin}/`, ...badge, data: { ...data, sent: Date.now() } } }
+  const { title, body, lang, ...data } = m, tag = tagOf(m), badge: Record<string, string> = m.count === undefined ? {} : { app_badge: String(m.count) }
+  const said = { web_push: 8030, mutable: true, notification: { title, body, lang, navigate: `${to.origin}/${m.family ? `?family=${m.family}` : ""}`, ...badge, data: { ...data, tag, sent: Date.now() } } }
   try {
     const { body, headers, method } = await buildPushPayload(
-      { data: said, options: { ttl: 6 * 3600, urgency: "high", topic: m.tag } },
+      { data: said, options: { ttl: 6 * 3600, urgency: "high", topic: tag } },
       { endpoint: to.endpoint, expirationTime: null, keys: { p256dh: to.p256dh, auth: to.auth } },
       { subject: to.origin, publicKey: env.VAPID_PUBLIC, privateKey: env.VAPID_PRIVATE },
     )

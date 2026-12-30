@@ -3,6 +3,7 @@ import {
 } from "@simplewebauthn/server"
 import { deviceOf, signIn } from "./auth.ts"
 import type { Env } from "./env.ts"
+import { alive } from "./families.ts"
 import { account, type Call, type Handler, read, Refused } from "./http.ts"
 import { MINUTE } from "./token.ts"
 
@@ -67,7 +68,7 @@ const ask: Handler = async (c) => {
 const enter: Handler = async (c) => {
   const body = await read(c), answer = body.answer as AuthenticationResponseJSON
   const expectedChallenge = await spend(c.env, answer, null)
-  const key = await c.env.DB.prepare('SELECT id, person, public_key, counter, "by" FROM passkey WHERE id = ? AND person IN (SELECT id FROM member WHERE removed = 0)')
+  const key = await c.env.DB.prepare(`SELECT id, person, public_key, counter, "by" FROM passkey WHERE id = ? AND ${alive("passkey.person")}`)
     .bind(String(answer.id)).first<{ id: string; person: string; public_key: number[]; counter: number; by: string | null }>()
   if (!key) throw no()
   const { verified, authenticationInfo } = await verifyAuthenticationResponse({

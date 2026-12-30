@@ -4,6 +4,7 @@ import { binRoutes } from "./bin.ts"
 import { clockRoutes } from "./clock.ts"
 import { copyRoutes } from "./copy.ts"
 import { familyRoutes } from "./family.ts"
+import { houseRoutes } from "./house.ts"
 import type { Handler } from "./http.ts"
 import { inviteRoutes } from "./invite.ts"
 import { passkeyRoutes } from "./passkey.ts"
@@ -22,6 +23,7 @@ export const routes: Record<string, Handler> = {
   ...clockRoutes,
   ...copyRoutes,
   ...familyRoutes,
+  ...houseRoutes,
   ...inviteRoutes,
   ...passkeyRoutes,
   ...photoRoutes,

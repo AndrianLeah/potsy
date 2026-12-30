@@ -146,7 +146,7 @@ test.each(["ask", "still"])("%s, when to ask, is a number of days or nothing", a
 
 test("answers given from a message go in like the others, and nothing else comes back", async () => {
   const elena = await home(), plant = crypto.randomUUID(), id = crypto.randomUUID()
-  const r = await post("/api/changes", { changes: [{ table: "answer", id, add: true, set: { plant, kind: "all", at: Date.now() } }, { table: "answer", id: "x", set: {} }] }, elena)
+  const r = await post("/api/changes", { changes: [{ table: "plant", id: plant, add: true, set: { name: "Basilico", pot: "small" } }, { table: "answer", id, add: true, set: { plant, kind: "all", at: Date.now() } }, { table: "answer", id: "x", set: {} }] }, elena)
   expect(await r.json()).toEqual({ refused: ["x"] })
   expect((await sync(elena)).rows.answer).toMatchObject([{ id, kind: "all" }])
   expect((await post("/api/changes", { changes: [] })).status).toBe(401)

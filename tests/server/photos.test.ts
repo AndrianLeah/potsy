@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers"
 import { expect, test } from "vitest"
 import { call } from "./call.ts"
-import { home, person } from "./people.ts"
+import { home, person, post } from "./people.ts"
 
 const uuid = () => crypto.randomUUID()
+/** A plant for the photos to be of. */
+async function plantOf(cookie: string): Promise<string> { const id = uuid(); await post("/api/changes", { changes: [{ table: "plant", id, add: true, set: { name: "Basilico", pot: "small" } }] }, cookie); return id }
 /** Bytes that start like a JPEG and then hold every value. */
 const jpeg = (size: number, from = 0) => new Uint8Array(size).map((_, i) => [0xff, 0xd8, 0xff][i] ?? (i * 7 + from) % 256)
 function put(id: string, parts: Record<string, Uint8Array | string>, cookie = ""): Promise<Response> {
@@ -14,7 +16,7 @@ function put(id: string, parts: Record<string, Uint8Array | string>, cookie = ""
 const get = async (path: string, cookie: string) => { const r = await call(`/api/photo/${path}`, { headers: { cookie } }); return { status: r.status, type: r.headers.get("content-type"), bytes: new Uint8Array(await r.arrayBuffer()) } }
 
 test("both sizes come back as they were, also on another phone", async () => {
-  const elena = await home(), paolo = await person(elena, "Paolo", "young"), id = uuid(), plant = uuid(), small = jpeg(12_000), full = jpeg(300_000, 5)
+  const elena = await home(), paolo = await person(elena, "Paolo", "young"), id = uuid(), plant = await plantOf(elena), small = jpeg(12_000), full = jpeg(300_000, 5)
   expect((await put(id, { plant, at: "1807632000000", small, full }, paolo)).status).toBe(200)
   const list = await get(`${id}?small`, elena), page = await get(id, elena)
   expect([list.status, list.type, page.status, page.type]).toEqual([200, "image/jpeg", 200, "image/jpeg"])
@@ -24,7 +26,7 @@ test("both sizes come back as they were, also on another phone", async () => {
 })
 
 test("sent twice it is kept once, and the first stays", async () => {
-  const elena = await home(), id = uuid(), plant = uuid()
+  const elena = await home(), id = uuid(), plant = await plantOf(elena)
   await put(id, { plant, at: "1", small: jpeg(100), full: jpeg(200) }, elena)
   expect((await put(id, { plant, at: "1", small: jpeg(100, 9), full: jpeg(200, 9) }, elena)).status).toBe(200)
   expect((await get(id, elena)).bytes).toEqual(jpeg(200))
