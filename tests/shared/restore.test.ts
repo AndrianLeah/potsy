@@ -28,7 +28,8 @@ test("a folder goes into an empty home, and it says how to come in", () => {
   expect(db.DB.prepare("SELECT kind, at FROM answer").all()).toEqual([{ kind: "watered", at: 5 }])
   // the photo whose file is not there is left out
   expect(db.PHOTOS.prepare("SELECT id, length(full) AS size, hex(small) AS small FROM photo").all()).toEqual([{ id: P, size: 100_000, small: "03".repeat(10) }])
-  expect(said.join("\n")).toContain("npm run pin -- Elena")
+  // of a copy of before there were several
+  expect(said.at(-1)).toMatch(/npm run pin -- Elena\n\nThe others then get theirs in the app/)
 })
 
 test("one folder deeper, as GitHub's own download and Windows leave it, it is found too", () => {
@@ -47,6 +48,32 @@ test("cut off halfway, it can be run again: until all the photos are there the h
   restore(folder, run, () => {})
   expect(db.PHOTOS.prepare("SELECT length(full) AS size, length(small) AS small FROM photo").all()).toEqual([{ size: 100_000, small: 10 }])
   expect(db.DB.prepare("SELECT count(*) AS n FROM member").all()).toEqual([{ n: 2 }])
+})
+
+test("with more than one family it names an adult of each, and says who can make a PIN for the others", () => {
+  const [N, S] = ["33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444"], B = "55555555-5555-4555-8555-555555555555"
+  const adult = (home: string, id: string, name: string, more = {}) => ({ home, id, name, role: "adult", remind: 1, remind_at: "18:30", cold: 1, removed: 0, ...more })
+  put("home.json", JSON.stringify({
+    home: [{ id: "home", name: "Casa nostra", tz: "Europe/Rome", removed: 0 }, { id: N, name: "Nonni", tz: "Europe/Rome", removed: 0 }, { id: S, name: "Mare", tz: "Europe/Rome", removed: 0 }],
+    people: [{ id: P, name: "Elena", lang: "it" }, { id: M, name: "Paolo", lang: "it" }, { id: B, name: "Bruno", lang: "it" }], places: [], plants: [],
+    // Bruno is out of the first; Elena is in two of them, and one PIN is enough for her
+    members: [adult("home", M, "Paolo", { role: "young" }), adult("home", B, "Bruno", { removed: 1 }), adult("home", P, "Elena"), adult(S, B, "Bruno"), adult(N, B, "Bruno"), adult(N, P, "Elena")],
+  }))
+  restore(folder, run, (text) => said.push(text))
+  const last = said.at(-1)!
+  expect(last).toContain("\n  Casa nostra, Nonni:\n    npm run pin -- Elena\n  Mare:\n    npm run pin -- Bruno\n\n")
+  expect(last).toContain("an adult of every family they are in")
+})
+
+test("a family without a name, or in the bin, is not left out", () => {
+  const N = "33333333-3333-4333-8333-333333333333", who = { remind: 1, remind_at: "18:30", cold: 1, removed: 0, role: "adult" }
+  put("home.json", JSON.stringify({
+    home: [{ id: "home", name: null, tz: "Europe/Rome", removed: 0 }, { id: N, name: "Nonni", tz: "Europe/Rome", removed: 5 }], people: [{ id: P, name: "Elena", lang: "it" }, { id: M, name: "Anna", lang: "it" }],
+    members: [{ home: "home", id: P, name: "Elena", ...who }, { home: N, id: M, name: "Anna", ...who }], places: [], plants: [],
+  }))
+  restore(folder, run, (text) => said.push(text))
+  // called as `npm run pin` calls them
+  expect(said.at(-1)).toContain("\n  Potsy:\n    npm run pin -- Elena\n  Nonni:\n    npm run pin -- Anna\n\n")
 })
 
 test("where people are nothing is written", () => {

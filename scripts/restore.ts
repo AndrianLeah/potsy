@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { restoreSql } from "../server/restore.ts"
+import { FIRST } from "../shared/families.ts"
 
 /** What an upload holds at most, in characters. */
 const FILE = 40_000_000
@@ -38,8 +39,21 @@ export function restore(given: string, run: Run, say: (text: string) => void): v
     }
     send()
   } finally { rmSync(dir, { recursive: true, force: true }) }
-  const { members } = JSON.parse(files["home.json"]!) as { members: { name: string; role: string; removed: number }[] }, adult = members.find((m) => m.role === "adult" && !m.removed)
-  say(`\nEverything is back. No device is signed in any more. To enter, make a PIN:\n\n  npm run pin -- ${adult?.name ?? "<name>"}\n\nThe others then get theirs in the app: Home, Family, their name.`)
+  say(`\nEverything is back. No device is signed in any more. ${wayIn(files["home.json"]!)}`)
+}
+
+/** Who gets the first PIN: an adult of each family, since nobody else lets anyone into it; the same one where they are in more than one. */
+function wayIn(text: string): string {
+  // a member of before there were several families says none: it is the first
+  const { home, members } = JSON.parse(text) as { home: { id: string; name?: string | null }[]; members: { id: string; home?: string; name: string; role: string; removed: number }[] }
+  const first = new Map<string, { name: string; families: string[] }>()
+  for (const { id, name } of home) {
+    const adults = members.filter((m) => (m.home ?? FIRST) === id && m.role === "adult" && !m.removed), one = adults.find((m) => first.has(m.id)) ?? adults[0]
+    if (one) first.set(one.id, { name: one.name, families: [...(first.get(one.id)?.families ?? []), name ?? "Potsy"] })
+  }
+  const pin = (name: string) => `npm run pin -- ${name}`, all = [...first.values()]
+  if (home.length < 2) return `To enter, make a PIN:\n\n  ${pin(all[0]?.name ?? "<name>")}\n\nThe others then get theirs in the app: Home, Family, their name.`
+  return `To enter, make a PIN for an adult of each family:\n\n${all.map((a) => `  ${a.families.join(", ")}:\n    ${pin(a.name)}`).join("\n")}\n\nThe others then get theirs in the app, from an adult of every family they are in: Home, Family, their name. Whoever has none gets it here, with their own name.`
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
