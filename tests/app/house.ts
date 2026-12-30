@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core"
+import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page, type Locator } from "playwright-core"
 import { unstable_startWorker } from "wrangler"
 import { newKeys } from "../../scripts/keys.ts"
 import { dayNumber, isoDay, localTime } from "../../shared/day.ts"
@@ -159,6 +159,15 @@ export async function picture(p: Page, colour = "#3a3"): Promise<{ name: string;
   }, colour)
   return { name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) }
 }
+/** What a circle shows: the colour in the middle of a photo, the name of a drawing, or a letter. */
+export const shows = (where: Locator) => where.locator(".avatar").first().evaluate(async (e) => {
+  const img = e.querySelector("img")
+  if (!img) return e.querySelector<SVGElement>("svg")?.dataset.drawing ?? e.textContent
+  await img.decode()
+  const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!
+  pen.drawImage(img, img.naturalWidth / 2, img.naturalHeight / 2, 1, 1, 0, 0, 1, 1)
+  return `#${[...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => Math.round(v / 17).toString(16)).join("")}`
+})
 /** What the server says of the nightly copies and of a newer version, from now on, to this phone. */
 export async function copies(p: Page, set: { copied?: number | null; photos?: number; newest?: string | null }): Promise<void> {
   await p.unroute("**/api/sync")

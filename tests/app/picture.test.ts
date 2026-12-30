@@ -1,7 +1,7 @@
 // The picture of a person, wherever they are named.
 import type { Locator, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { add, button, cut, type House, look, openHouse, picture, rejoin, tell } from "./house.ts"
+import { add, button, cut, type House, look, openHouse, picture, rejoin, shows, tell } from "./house.ts"
 
 let house: House, elena: Page, bruno: Page
 beforeAll(async () => {
@@ -18,15 +18,6 @@ async function photo(p: Page, colour: string): Promise<string> {
   expect((await p.request.put(`/api/portrait/${id}`, { multipart: { photo: await picture(p, colour) } })).status()).toBe(200)
   return id
 }
-/** What a circle shows: the colour in the middle of a photo, the name of a drawing, or a letter. */
-const shows = (where: Locator) => where.locator(".avatar").first().evaluate(async (e) => {
-  const img = e.querySelector("img")
-  if (!img) return e.querySelector<SVGElement>("svg")?.dataset.drawing ?? e.textContent
-  await img.decode()
-  const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!
-  pen.drawImage(img, img.naturalWidth / 2, img.naturalHeight / 2, 1, 1, 0, 0, 1, 1)
-  return `#${[...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => Math.round(v / 17).toString(16)).join("")}`
-})
 const row = (p: Page, name: string) => p.locator(".row", { has: p.getByText(name, { exact: true }) })
 const open = async (p: Page, path = "/family") => { await p.goto(path); await p.locator("h1").waitFor(); await look(p) }
 

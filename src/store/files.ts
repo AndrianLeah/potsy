@@ -7,10 +7,11 @@ const made = new Map<string, Blob>()
 const shown = new Map<string, string>()
 export const cache = (family = open) => caches.open(mine("photos", family)).catch(() => null)
 
-async function keep(at: string, blob: Blob): Promise<void> {
-  await cache().then((c) => c?.put(at, new Response(blob, { headers: { "content-type": "image/jpeg" } }))).catch(() => { /* the phone is full: it stays in memory until it is sent */ })
+/** What the phone cannot keep it asks for again. */
+export async function keep(at: string, blob: Blob): Promise<void> {
+  await cache().then((c) => c?.put(at, new Response(blob, { headers: { "content-type": "image/jpeg" } }))).catch(() => { /* the phone is full */ })
 }
-/** One made here, which the server has not got yet: see `release`. */
+/** One made here, which the server has not got yet: it stays in memory too, until `release`. */
 export async function make(at: string, blob: Blob): Promise<void> { made.set(at, blob); await keep(at, blob) }
 /** The server has them: what the cache could not keep is asked for again. */
 export function release(...all: string[]): void { for (const at of all) made.delete(at) }

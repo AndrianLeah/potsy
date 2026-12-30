@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from "vue"
 
-/** Opens the camera, the photos already taken, or lets the phone ask which. */
-const { from } = defineProps<{ from: "camera" | "album" | "either" }>()
+/** Opens the camera, or the one that looks at whoever holds the phone, the photos already taken, or lets the phone ask which. */
+const { from } = defineProps<{ from: "camera" | "self" | "album" | "either" }>()
 const emit = defineEmits<{ photos: [files: File[]] }>(), input = ref<HTMLInputElement>()
 defineExpose({ open: () => input.value!.click() })
 function chosen(): void {
@@ -14,5 +14,5 @@ function chosen(): void {
 </script>
 
 <template>
-  <input ref="input" type="file" accept="image/*" :multiple="from === 'album'" :capture="from === 'camera' ? 'environment' : undefined" hidden @change="chosen" />
+  <input ref="input" type="file" accept="image/*" :multiple="from === 'album'" :capture="from === 'camera' ? 'environment' : from === 'self' ? 'user' : undefined" hidden @change="chosen" />
 </template>

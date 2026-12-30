@@ -8,6 +8,7 @@ import Bin from "./screens/Bin.vue"
 import Enter from "./screens/Enter.vue"
 import Family from "./screens/Family.vue"
 import FamilyForm from "./screens/FamilyForm.vue"
+import Frame from "./screens/Frame.vue"
 import Growth from "./screens/Growth.vue"
 import Home from "./screens/Home.vue"
 import Install from "./screens/Install.vue"
@@ -76,6 +77,7 @@ export const router = createRouter({
     { path: "/family/new", component: NewFamily, meta: { ...home, form: true } },
     { path: "/family/edit", component: FamilyForm, meta: { ...home, form: true } },
     { path: "/family/:id", component: Person, props: true, meta: home },
+    { path: "/family/:id/photo", component: Frame, props: true, meta: { ...home, form: true } },
     { path: "/settings", component: Settings, meta: home },
     { path: "/sources", component: Sources, meta: home },
     { path: "/enter", component: Enter },

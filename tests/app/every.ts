@@ -191,6 +191,13 @@ export function everyScreen(langs: readonly string[]): void {
       await tap(".row .act button"); await sheet("disconnect a phone")
       await tap(".bad"); await sheet("remove a person")
       await tap("button.second"); await page.locator(".pin").waitFor(); await check(page, `${locale} a pin for someone`)
+      // one's own: with a drawing, so that the letter can be chosen too
+      expect((await page.request.put("/api/picture", { data: { picture: "frog" } })).ok()).toBe(true)
+      await page.goto("/family"); await page.locator("a.open", { hasText: who }).locator("svg[data-drawing]").waitFor(); await page.locator("a.open", { hasText: who }).click()
+      await page.getByRole("button", { name: t.picture.change, exact: true }).click(); await page.getByText(t.picture.letter, { exact: true }).waitFor(); await check(page, `${locale} pictures`); await onComputer(page, `${locale} pictures`)
+      const file = page.locator("dialog input[type=file]:not([capture])")
+      await file.setInputFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from("none") }); await page.getByText(t.errors.photo).waitFor(); await check(page, `${locale} no photo`)
+      await file.setInputFiles(await picture(page)); await page.getByRole("application").locator("img").waitFor(); await check(page, `${locale} a photo to move`); await onComputer(page, `${locale} a photo to move`)
       await open("/family")
       await page.getByRole("button", { name: t.otherPin, exact: true }).click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
       await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)
