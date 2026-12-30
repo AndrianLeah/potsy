@@ -189,4 +189,7 @@ test("the invitations of someone who was removed no longer work", async () => {
   await env.DB.prepare("UPDATE member SET removed = 1 WHERE name = 'Bruno'").run()
   expect((await call(`/api/invite/${link}`)).status).toBe(404)
   expect((await post("/api/join", { invite: link, name: "Bruno again", device: "iPhone" })).status).toBe(404)
+  // nor when they are back, and young: only an adult invites
+  await env.DB.prepare("UPDATE member SET removed = 0, role = 'young' WHERE name = 'Bruno'").run()
+  expect((await call(`/api/invite/${link}`)).status).toBe(404)
 })

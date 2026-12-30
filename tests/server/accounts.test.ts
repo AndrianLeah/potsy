@@ -1,9 +1,9 @@
 import { applyD1Migrations, reset } from "cloudflare:test"
 import { env } from "cloudflare:workers"
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import type { Account, Exchange, Family } from "../../shared/types.ts"
 import { call } from "./call.ts"
-import { cookieOf, family, home, invite, me, of, person, post, second } from "./people.ts"
+import { cookieOf, DAY, family, home, invite, me, of, person, post, second } from "./people.ts"
 
 const account = async (cookie: string, at?: string) => (await me(cookie, at)) as Account
 const idOf = async (cookie: string) => (await account(cookie)).id
@@ -175,6 +175,30 @@ test("an invitation says which family it is only to someone who is in it already
   const next = await invite(bruno, "Marta", "adult", nonni)
   expect((await send("DELETE", "/api/member", { id: await idOf(elena) }, bruno, nonni)).status).toBe(200)
   expect([await seen(next, bruno), await seen(next, elena)]).toEqual([nonni, undefined])
+})
+
+test("a link already used still opens the family for the one who used it, while they are in", async () => {
+  const elena = await home(), bruno = await person(elena), marta = await person(elena, "Marta"), nonni = await family(elena, "Nonni"), link = await invite(elena, "Il Bruno", "young", nonni)
+  const open = async (cookie = "") => { const r = await call(`/api/invite/${link}`, { headers: { cookie } }); return [r.status, await r.json()] }, used = [410, { error: "invite-used" }], his = [200, { from: "Elena", name: "Il Bruno", family: "Nonni", in: nonni }]
+  await post("/api/join", { invite: link }, bruno)
+  expect(await open(bruno)).toEqual(his)
+  // also for someone who is in with another one, the link of someone else is spent
+  expect(await Promise.all([open(), open(marta), open(elena)])).toEqual([used, used, used])
+  // its week and whoever sent it do not matter to someone who is in
+  vi.setSystemTime(Date.now() + 8 * DAY)
+  const anna = await person(elena, "Anna", "adult", nonni)
+  await send("DELETE", "/api/member", { id: await idOf(elena) }, anna, nonni)
+  expect(await open(bruno)).toEqual(his)
+  expect(await (await post("/api/join", { invite: link }, bruno)).json()).toEqual({ id: await idOf(bruno), home: nonni })
+  expect(await open(marta)).toEqual([404, { error: "invite-unknown" }])
+
+  // in the bin it opens nothing, nor for someone who is out
+  await send("DELETE", "/api/family", {}, anna, nonni)
+  expect(await open(bruno)).toEqual([404, { error: "invite-unknown" }])
+  expect(await said(await post("/api/join", { invite: link }, bruno))).toEqual([404, "invite-unknown"])
+  await post("/api/family/back", { id: nonni }, anna)
+  await send("DELETE", "/api/member", { id: await idOf(bruno) }, anna, nonni)
+  expect(await open(bruno)).toEqual([404, { error: "invite-unknown" }])
 })
 
 test("someone who was taken out comes back with the role of the invitation", async () => {

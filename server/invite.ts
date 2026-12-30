@@ -22,14 +22,17 @@ const createInvite: Handler = async (c) => {
   return Response.json({ link, expires })
 }
 
-interface Invite { home: string; family: string | null; name: string; from: string; used: number | null; expires: number }
+interface Invite { home: string; family: string | null; name: string; from: string; /** Whoever sent it is still an adult there. */ good: number; used: number | null; expires: number; /** Whoever asks is in that family. */ inside: number; /** And came in with this very link. */ his: number | null }
 
-async function openInvite(env: Env, token: string): Promise<{ key: string; invite: Invite }> {
+/** What a link says to whoever asks. For the one who came in with it, it still opens that family: the network may have taken the first answer away, or they tap it once more. */
+async function openInvite(env: Env, token: string, person: string | undefined): Promise<{ key: string; invite: Invite }> {
   const key = await hash(token)
   const invite = await env.DB.prepare(
-    'SELECT i.home, h.name AS family, i.name, m.name AS "from", i.used, i.expires FROM invite i JOIN home h ON h.id = i.home AND h.removed = 0 JOIN member m ON m.home = i.home AND m.id = i."by" AND m.removed = 0 WHERE i.hash = ?',
-  ).bind(key).first<Invite>()
-  if (!invite) throw new Refused(404, "invite-unknown")
+    `SELECT i.home, h.name AS family, i.name, m.name AS "from", m.role = 'adult' AND m.removed = 0 AS good, i.used, i.expires, p.id IS NOT NULL AS inside, i.person = p.id AS his
+     FROM invite i JOIN home h ON h.id = i.home AND h.removed = 0 JOIN member m ON m.home = i.home AND m.id = i."by" LEFT JOIN member p ON p.home = i.home AND p.id = ?2 AND p.removed = 0 WHERE i.hash = ?1`,
+  ).bind(key, person ?? null).first<Invite>()
+  if (invite?.his) return { key, invite }
+  if (!invite?.good) throw new Refused(404, "invite-unknown")
   if (invite.used) throw new Refused(410, "invite-used")
   if (invite.expires <= Date.now()) throw new Refused(410, "invite-expired")
   return { key, invite }
@@ -37,20 +40,17 @@ async function openInvite(env: Env, token: string): Promise<{ key: string; invit
 
 /** Only looks: chat apps open links by themselves to show a preview. */
 const showInvite: Handler = async (c, token) => {
-  const { invite: { home, from, name, family } } = await openInvite(c.env, token)
+  const { invite: { home, from, name, family, inside } } = await openInvite(c.env, token, c.person?.id)
   // whoever is in it already has nothing to answer: which one it is, to open it
-  const inside = c.person && (await c.env.DB.prepare("SELECT 1 FROM member WHERE home = ? AND id = ? AND removed = 0").bind(home, c.person.id).first())
-  return Response.json({ from, name, family, ...(inside && { in: home }) })
+  return Response.json({ from, name, family, ...(inside ? { in: home } : {}) })
 }
 
 /** Whoever is signed in joins with the account they have, the others make one. */
 const join: Handler = async (c) => {
   const body = await read(c), known = c.person, name = known ? "" : words(body.name, "name"), id = known?.id ?? crypto.randomUUID(), { DB } = c.env
-  // taken by this very person a moment ago, and the network took the answer away
-  const had = known && (await DB.prepare("SELECT i.home FROM invite i JOIN member m ON m.home = i.home AND m.id = i.person AND m.removed = 0 WHERE i.hash = ? AND i.person = ?").bind(await hash(String(body.invite ?? "")), id).first<{ home: string }>())
-  if (had) return Response.json({ id, home: had.home })
-  const { key, invite: { home } } = await openInvite(c.env, String(body.invite ?? ""))
-  if (known && (await DB.prepare("SELECT 1 FROM member WHERE home = ? AND id = ? AND removed = 0").bind(home, id).first())) throw new Refused(409, "already-in")
+  const { key, invite: { home, inside, his } } = await openInvite(c.env, String(body.invite ?? ""), known?.id)
+  if (his) return Response.json({ id, home })
+  if (inside) throw new Refused(409, "already-in")
   const device = known ? null : await signIn(DB, body.device, "person", "id = ?", id)
   // The invitation names who took it, and only that person is added: of two at once, one gets in.
   const [taken] = await DB.batch([
