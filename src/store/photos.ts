@@ -58,28 +58,27 @@ async function send({ id, plant, at }: Waiting, small: Blob, full: Blob, family 
 }
 /** Whether this is a plant, and not what is left of one that is gone for good. */
 export const stands = (plant?: Plant): boolean => plant !== undefined && !isGone(plant)
-/** Photos whose plant the server did not know the last time. */
+/** Photos whose plant the server did not know. */
 const doubted = new Set<string>()
-/** Whether that plant may still get there. All that waited in the copy has just left, if it could be read; and between two exchanges another window may be adding one: only the second no counts. */
-function mayCome({ id, plant }: Waiting): boolean {
-  const first = !doubted.has(id), here = stands(house.plant.get(plant))
-  doubted.add(id)
-  // it is here and nothing waits: this phone believes in something that is no longer there, and asks for everything again
-  if (here && !waiting.length) seen.rev = 0
-  return first || here || unread
-}
-/** Sends what waits, one at a time. Without a network it stays for the next exchange. */
+/** Sends what waits, one at a time, after everything else. Without a network it stays for the next exchange. */
 export async function sendPhotos(): Promise<void> {
   for (const photo of toSend()) {
-    const { id, plant } = photo
-    // taken away before it left
-    if (house.answer.get(id)?.undone) { sent(id); await discard(id); continue }
+    // one more exchange has brought all that the server knows, and all that waited in the copy has left: if the plant is still not here, nobody has it. The first time another window may have been adding it
+    const { id, plant } = photo, here = stands(house.plant.get(plant)), lost = doubted.has(id) && !here
+    if (lost && unread) continue
+    // or it was taken away before it left
+    if (lost || house.answer.get(id)?.undone) { sent(id); await discard(id); continue }
     const both = await Promise.all([bytes(id, true), bytes(id, false)]).catch(() => null)
     if (!both) continue
     const [small, full] = both
     // the phone threw it away to make room: the plant goes back to the one before
     if (!small || !full) await record(without(plant, id))
-    else if (!(await send(photo, small, full))) { if (mayCome(photo)) continue; await discard(id) }
+    else if (!(await send(photo, small, full))) {
+      doubted.add(id)
+      // the plant is here and nothing waits: this phone believes in something that is no longer there, and asks for everything again
+      if (here && !waiting.length) seen.rev = 0
+      continue
+    }
     sent(id)
     made.delete(path(id, true)); made.delete(path(id, false))
   }

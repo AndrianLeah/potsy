@@ -62,12 +62,15 @@ test("a plant waits in a window that was closed while another one was open: it l
 
 test("a photo of a plant that nobody knows goes, but not at the first no: another window may be adding the plant", async () => {
   const { page, context } = await house.person("Ada"), photo = id()
+  let sent = 0
+  page.on("request", (r) => { if (r.method() === "PUT" && r.url().includes(photo)) sent++ })
   await look(page); await ready(page, photo, id())
   await Promise.all([refused(page, photo), look(page)])
   await page.waitForTimeout(200)
   expect(await left(page, photo)).toEqual([true, true])
-  await Promise.all([refused(page, photo), look(page)])
+  await look(page)
   await expect.poll(() => left(page, photo)).toEqual([false, false])
+  expect(sent).toBe(1)
   await context.close()
 })
 
