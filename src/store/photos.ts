@@ -1,36 +1,28 @@
-// Photos on the phone: made small here, kept in the browser's own cache, sent when there is a network.
+// Photos on the phone: made small here, kept as in files.ts, sent when there is a network.
 import { type Change, isGone, type Plant } from "../../shared/types.ts"
 import { shrink } from "../photo.ts"
 import { photosOf } from "./home.ts"
 import { house, record, seen, unread, waiting } from "./house.ts"
-import { ask, mine, open } from "./open.ts"
+import { cache, drop, fetched, forgetFiles, kept, make, release, safe, urlNow, urlOf } from "./files.ts"
+import { mine, open } from "./open.ts"
 import { api } from "./session.ts"
 
 interface Waiting { id: string; plant: string; at: number }
 export const path = (id: string, small: boolean) => `/api/photo/${id}${small ? "?small" : ""}`
-/** The bytes just made, for a browser that keeps nothing. */
-const made = new Map<string, Blob>()
-/** What an <img> can show, once for each photo. */
-const shown = new Map<string, string>()
-const cache = (family = open) => caches.open(mine("photos", family)).catch(() => null)
+/** Its two sizes. */
+const both = (id: string): [string, string] => [path(id, true), path(id, false)]
 
 export const toSend = (family = open): Waiting[] => JSON.parse(localStorage.getItem(mine("photos", family)) ?? "[]") as Waiting[]
 const setToSend = (all: Waiting[], family = open) => { localStorage.setItem(mine("photos", family), JSON.stringify(all)) }
 const sent = (id: string, family = open) => { setToSend(toSend(family).filter((w) => w.id !== id), family) }
 
-async function keep(at: string, blob: Blob): Promise<void> {
-  await cache().then((c) => c?.put(at, new Response(blob, { headers: { "content-type": "image/jpeg" } }))).catch(() => { /* the phone is full: it stays in memory until it is sent */ })
-}
 /** Fails when the phone cannot say whether it has it. */
-export async function bytes(id: string, small: boolean): Promise<Blob | undefined> {
-  const at = path(id, small)
-  return made.get(at) ?? (await (await caches.open(mine("photos"))).match(at))?.blob()
-}
+export const bytes = (id: string, small: boolean): Promise<Blob | undefined> => kept(path(id, small))
 
 /** Makes both sizes and keeps them. They leave only once a plant has them: see `give`. */
 export async function keepPhoto(file: Blob): Promise<string> {
   const id = crypto.randomUUID(), full = await shrink(file), small = await shrink(full, 240, 20_000)
-  for (const [size, blob] of [[false, full], [true, small]] as const) { made.set(path(id, size), blob); await keep(path(id, size), blob) }
+  for (const [size, blob] of [[false, full], [true, small]] as const) await make(path(id, size), blob)
   return id
 }
 /** These photos now belong to a plant, and may leave. Returns what tells everyone, to be noted together with the plant itself. */
@@ -68,9 +60,9 @@ export async function sendPhotos(): Promise<void> {
     if (lost && unread) continue
     // or it was taken away before it left
     if (lost || house.answer.get(id)?.undone) { sent(id); await discard(id); continue }
-    const both = await Promise.all([bytes(id, true), bytes(id, false)]).catch(() => null)
-    if (!both) continue
-    const [small, full] = both
+    const sizes = await Promise.all(both(id).map(kept)).catch(() => null)
+    if (!sizes) continue
+    const [small, full] = sizes
     // the phone threw it away to make room: the plant goes back to the one before
     if (!small || !full) await record(without(plant, id))
     else if (!(await send(photo, small, full))) {
@@ -80,59 +72,35 @@ export async function sendPhotos(): Promise<void> {
       continue
     }
     sent(id)
-    made.delete(path(id, true)); made.delete(path(id, false))
+    release(...both(id))
   }
 }
 /** The same for a family that is not open. `undone`: it was taken away meanwhile; `known`: its copy has the plant, or something waits there. One the phone threw away, or whose plant only the phone knows, waits until that family is open. */
 export async function sendPhotosOf(family: string, undone: (id: string) => Promise<boolean>, known: (plant: string) => Promise<boolean>): Promise<void> {
-  const kept = toSend(family).length ? await cache(family) : null
-  if (!kept) return
+  const files = toSend(family).length ? await cache(family) : null
+  if (!files) return
   for (const photo of toSend(family)) {
-    const { id, plant } = photo, [small, full] = await Promise.all([true, false].map(async (size) => (await kept.match(path(id, size)))?.blob()))
+    const { id, plant } = photo, [small, full] = await Promise.all(both(id).map(async (at) => (await files.match(at))?.blob()))
     if (!small || !full) continue
     const off = await undone(id), there = !off && (await send(photo, small, full, family))
     if (!off && !there && (await known(plant))) continue
-    if (!there) for (const size of [true, false]) await kept.delete(path(id, size))
+    if (!there) for (const at of both(id)) await files.delete(at)
     sent(id, family)
   }
 }
 /** Whether those that still have to leave are on the phone, and not only in memory. */
-export async function photosKept(): Promise<boolean> {
-  const inMemory = toSend().flatMap(({ id }) => [path(id, true), path(id, false)]).filter((at) => made.has(at)), kept = await cache()
-  return (await Promise.all(inMemory.map((at) => kept?.match(at).catch(() => undefined)))).every(Boolean)
-}
+export const photosKept = (): Promise<boolean> => safe(...toSend().flatMap(({ id }) => both(id)))
 /** A photo nobody uses any more. */
-export async function discard(id: string): Promise<void> {
-  const c = await cache()
-  for (const at of [path(id, true), path(id, false)]) { made.delete(at); shown.delete(at); await c?.delete(at).catch(() => {}) }
-}
+export const discard = (id: string): Promise<void> => drop(...both(id))
 
 /** From this phone, else from the server. Fails without a network. */
-export async function photoOf(id: string, small: boolean): Promise<Blob | undefined> {
-  const at = path(id, small), here = await bytes(id, small).catch(() => undefined)
-  if (here) return here
-  const r = await ask(at)
-  if (!r.ok) return
-  const blob = await r.blob()
-  void keep(at, blob)
-  return blob
-}
+export const photoOf = (id: string, small: boolean): Promise<Blob | undefined> => fetched(path(id, small))
 /** The address of a photo that was shown before. */
-export const photoNow = (id: string, small: boolean): string | undefined => shown.get(path(id, small))
+export const photoNow = (id: string, small: boolean): string | undefined => urlNow(path(id, small))
 /** The address of a photo for an <img>, or nothing while it cannot be had. */
-export async function photoUrl(id: string, small: boolean): Promise<string | undefined> {
-  const at = path(id, small), known = shown.get(at)
-  if (known) return known
-  const blob = await photoOf(id, small).catch(() => undefined)
-  if (!blob) return
-  const url = shown.get(at) ?? URL.createObjectURL(blob)
-  shown.set(at, url)
-  return url
-}
+export const photoUrl = (id: string, small: boolean): Promise<string | undefined> => urlOf(path(id, small))
 
 export async function forgetPhotos(): Promise<void> {
   localStorage.removeItem(mine("photos"))
-  for (const url of shown.values()) URL.revokeObjectURL(url)
-  shown.clear(); made.clear()
-  await caches.delete(mine("photos")).catch(() => {})
+  await forgetFiles()
 }
