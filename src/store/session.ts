@@ -69,4 +69,8 @@ export async function leave(): Promise<void> {
 }
 export const createHome = (setup: string, name: string) => entered("home", { setup, name })
 export const join = (invite: string, name: string) => entered("join", { invite, name }, "/install")
-export const enterPin = (pin: string) => entered("pin/use", { pin })
+/** Into one more family, with the account one has. Gives which. */
+export async function joinToo(invite: string): Promise<string> {
+  return (await api<{ home: string }>("POST", "join", { invite })).home
+}
+export const enterPin = (pin: string, next: string) => entered("pin/use", { pin }, next)

@@ -152,6 +152,31 @@ test("someone who is in already does not spend the invitation, nor change role",
   expect((await call(`/api/invite/${token}`)).status).toBe(200)
 })
 
+test("asked twice because the network took the answer away, it is done once", async () => {
+  const elena = await home(), bruno = await person(elena), id = crypto.randomUUID()
+  expect([await family(elena, "Nonni", { id }), await family(elena, "Nonni", { id })]).toEqual([id, id])
+  expect((await account(elena)).families.map((f) => f.name)).toEqual([null, "Nonni"])
+  // the number is the phone's to choose, but not that of others, nor just anything
+  expect(await said(await post("/api/family", { name: "Mia", id }, bruno))).toEqual([400, "broken"])
+  for (const odd of ["home", "x", 7]) expect(await said(await post("/api/family", { name: "Mia", id: odd }, bruno))).toEqual([400, "broken"])
+  const token = await invite(elena, "Bruno", "young", id)
+  for (let i = 0; i < 2; i++) expect(await (await post("/api/join", { invite: token }, bruno)).json()).toEqual({ id: await idOf(bruno), home: id })
+  expect(await said(await post("/api/join", { invite: token }, await person(elena, "Marta")))).toEqual([410, "invite-used"])
+  // nor is it a way back for someone taken out since
+  await send("DELETE", "/api/member", { id: await idOf(bruno) }, elena, id)
+  expect(await said(await post("/api/join", { invite: token }, bruno))).toEqual([410, "invite-used"])
+})
+
+test("an invitation says which family it is only to someone who is in it already", async () => {
+  const elena = await home(), bruno = await person(elena), nonni = await family(elena, "Nonni"), seen = async (token: string, cookie?: string) => ((await (await call(`/api/invite/${token}`, cookie ? { headers: { cookie } } : {})).json()) as { in?: string }).in
+  const his = await invite(elena, "Bruno", "adult", nonni)
+  expect([await seen(his), await seen(his, bruno), await seen(his, elena)]).toEqual([undefined, undefined, nonni])
+  await post("/api/join", { invite: his }, bruno)
+  const next = await invite(bruno, "Marta", "adult", nonni)
+  expect((await send("DELETE", "/api/member", { id: await idOf(elena) }, bruno, nonni)).status).toBe(200)
+  expect([await seen(next, bruno), await seen(next, elena)]).toEqual([nonni, undefined])
+})
+
 test("someone who was taken out comes back with the role of the invitation", async () => {
   const elena = await home(), nonni = await family(elena), bruno = await person(elena, "Bruno", "adult"), id = await idOf(bruno)
   expect((await post("/api/join", { invite: await invite(elena, "Bruno", "adult", nonni) }, bruno)).status).toBe(200)

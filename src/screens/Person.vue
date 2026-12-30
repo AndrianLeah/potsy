@@ -10,7 +10,7 @@ import PinBox from "../parts/PinBox.vue"
 import Remove from "../parts/Remove.vue"
 import Row from "../parts/Row.vue"
 import { goBack } from "../back.ts"
-import { family, lookAtFamily, takeOut } from "../store/family.ts"
+import { family, known, lookAtFamily, takeOut } from "../store/family.ts"
 import { when } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { useSend } from "../store/send.ts"
@@ -26,6 +26,8 @@ watchEffect(() => { if (!(mine || adult) || (sure.value && !person.value)) void 
 
 const { wrong: trouble, send: look } = useSend(lookAtFamily)
 void look()
+/** Whoever is in a family of others too: a PIN for them would open that one as well. */
+const apart = computed(() => known.value && !family.value.accounts.includes(id))
 const devices = computed(() => family.value.devices.filter((d) => d.member === id))
 const pin = ref(""), { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend(async () => { pin.value = (await api<{ pin: string }>("POST", "pin", { member: id })).pin })
 
@@ -41,11 +43,12 @@ const { wrong, busy, send: remove } = useSend(async () => { await takeOut("membe
       <h1>{{ person.name }}</h1>
       <p class="lead">{{ person.role === "adult" ? t.adult : t.youngAbout }}</p>
       <PinBox v-if="pin" :pin="pin" />
-      <Button second :busy="pinBusy" @click="makePin">{{ mine ? t.otherPin : t.pinFor(person.name) }}</Button>
+      <p v-if="apart">{{ t.families.own }}</p>
+      <Button v-else second :busy="pinBusy" @click="makePin">{{ mine ? t.otherPin : t.pinFor(person.name) }}</Button>
       <p v-if="pinWrong" role="alert">{{ pinWrong }}</p>
     </div>
     <div class="half">
-      <Group :title="t.devices">
+      <Group v-if="!apart" :title="t.devices">
         <Row v-for="d in devices" :key="d.id" :icon="d.device === 'Computer' ? 'computer' : 'phone'" :title="d.device" :detail="d.here ? t.thisOne : first(t.used(when.ago(d.seen)))">
           <Link v-if="!d.here" @click="lost = d">{{ t.disconnect }}</Link>
         </Row>

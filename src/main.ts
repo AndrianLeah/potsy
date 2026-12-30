@@ -1,7 +1,7 @@
 import { createApp, watch } from "vue"
 import App from "./App.vue"
 import { installed } from "./device.ts"
-import { router } from "./router.ts"
+import { onward, router } from "./router.ts"
 import { loadNames } from "./store/catalogue.ts"
 import { unknown } from "./store/home.ts"
 import { openHouse } from "./store/house.ts"
@@ -37,7 +37,7 @@ function start(): void {
   watch(() => session.me, (me) => {
     if (!me) void router.replace("/enter")
     // signed in, but this app did not remember it: a new icon on an iPhone may start like this
-    else if (router.currentRoute.value.path === "/enter") void router.replace("/")
+    else if (router.currentRoute.value.path === "/enter") void router.replace(onward())
   })
   watch(() => session.me !== null, (isIn) => { if (isIn) void lookAtReminders() })
   watch([left, unknown, () => session.me], number)

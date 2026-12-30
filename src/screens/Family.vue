@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
+import { useRouter } from "vue-router"
 import { DAY } from "../../shared/day.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
@@ -8,6 +9,7 @@ import Field from "../parts/Field.vue"
 import PinBox from "../parts/PinBox.vue"
 import Row from "../parts/Row.vue"
 import Sheet from "../parts/Sheet.vue"
+import { many, openName } from "../store/families.ts"
 import { family, lookAtFamily, takeOut } from "../store/family.ts"
 import { members, now, when } from "../store/home.ts"
 import { useSend } from "../store/send.ts"
@@ -15,7 +17,7 @@ import { api, session } from "../store/session.ts"
 import { exchange } from "../store/sync.ts"
 import { t } from "../words/index.ts"
 
-const adult = session.me?.role === "adult", initial = (name: string) => [...name][0]?.toUpperCase()
+const router = useRouter(), adult = session.me?.role === "adult", initial = (name: string) => [...name][0]?.toUpperCase()
 const inviting = ref(false), name = ref(""), role = ref<"adult" | "young">("adult"), link = ref(""), copied = ref(false), pin = ref("")
 const { wrong, busy, send: invite } = useSend(async () => { link.value = (await api<{ link: string }>("POST", "invite", { name: name.value, role: role.value })).link; void look() })
 /** Those still on the way in. Without a network they are not shown: nothing could be done with them. */
@@ -39,8 +41,8 @@ const { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend(async () => { 
 <template>
   <div class="page">
     <div class="half">
-      <Bar to="/home" />
-      <h1>{{ t.family }}</h1>
+      <Bar to="/home" :action="many && adult ? t.edit : undefined" @action="router.push('/family/edit')" />
+      <h1>{{ many ? openName : t.family }}</h1>
       <p class="lead">{{ t.everyoneSees }}</p>
       <div>
         <Row v-for="m in members" :key="m.id" :letter="initial(m.name)" :title="m.name" :detail="m.role === 'adult' ? t.adult : t.youngAbout" :to="adult || m.id === session.me?.id ? `/family/${m.id}` : undefined" />
@@ -66,6 +68,7 @@ const { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend(async () => { 
       <Button second :busy="pinBusy" @click="makePin">{{ t.otherPin }}</Button>
       <p v-if="pinWrong" role="alert">{{ pinWrong }}</p>
       <p>{{ t.linkAndPin }}</p>
+      <Button v-if="!many" second class="part" @click="router.push('/family/new')">{{ t.families.add }}</Button>
       <Sheet v-if="guest" :title="guest.name" @close="asked = ''">
         <p>{{ t.oldLink }}</p>
         <Button :busy="againBusy" @click="again">{{ t.newLink }}</Button>

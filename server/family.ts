@@ -3,13 +3,17 @@ import type { Family } from "../shared/types.ts"
 import { closeDoors, COUNT } from "./auth.ts"
 import { alive, everywhere } from "./families.ts"
 import { account, adult, type Call, type Handler, read, Refused, signedIn, words } from "./http.ts"
+import { isId } from "./sync.ts"
 
 const idOf = async (c: Call) => String((await read(c)).id ?? "")
 
-/** One more family. Whoever makes it is an adult in it, and brings along whom they want of the one they have open. */
+/** One more family. Whoever makes it is an adult in it, and brings along whom they want of the one they have open. Its `id` comes from the phone, so that one asked for again, since the network took the answer away, is not made twice. */
 const create: Handler = async (c) => {
-  const { id: me, session } = account(c), body = await read(c), name = words(body.name, "name"), { people = [] } = body, id = crypto.randomUUID(), open = c.me?.home ?? "", { DB } = c.env
-  if (!Array.isArray(people) || !people.every((p) => typeof p === "string")) throw new Refused(400, "broken")
+  const { id: me, session } = account(c), body = await read(c), name = words(body.name, "name"), { people = [], id = crypto.randomUUID() } = body, open = c.me?.home ?? "", { DB } = c.env
+  if (!Array.isArray(people) || !people.every((p) => typeof p === "string") || !isId(id)) throw new Refused(400, "broken")
+  const made = await DB.prepare("SELECT EXISTS (SELECT 1 FROM member WHERE home = ?1 AND id = ?2 AND removed = 0) AS mine FROM home WHERE id = ?1").bind(id, me).first<{ mine: number }>()
+  if (made?.mine) return Response.json({ id })
+  if (made) throw new Refused(400, "broken")
   const all = [me, ...(people as string[])], REV = "(SELECT rev FROM counter)"
   await DB.batch([
     DB.prepare(COUNT),

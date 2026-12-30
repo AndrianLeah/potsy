@@ -3,7 +3,7 @@ import type { Account, Answer, Change } from "../../shared/types.ts"
 import { AT_ONCE } from "../../shared/types.ts"
 import { within } from "./keep.ts"
 import { copies, forgetCopy, mine, open } from "./open.ts"
-import { sendPhotosOf } from "./photos.ts"
+import { sendPhotosOf, toSend } from "./photos.ts"
 import { api } from "./session.ts"
 
 const got = <T>(r: IDBRequest<T>) => new Promise<T>((done, fail) => { r.onsuccess = () => { done(r.result) }; r.onerror = () => { fail(r.error!) } })
@@ -17,6 +17,12 @@ function openCopy(family: string): Promise<IDBDatabase | undefined> {
     asked.onsuccess = () => { asked.result.onversionchange = () => { asked.result.close() }; done(asked.result) }
     asked.onerror = () => { if (none) done(undefined); else fail(asked.error!) }
   })
+}
+
+/** Whether something done in one that is not open has not reached the server yet. */
+export async function waitsIn(family: string): Promise<boolean> {
+  const db = await within(openCopy(family).catch(() => undefined), undefined)
+  try { return toSend(family).length > 0 || (db !== undefined && await got(db.transaction("waiting").objectStore("waiting").count()) > 0) } catch { return false } finally { db?.close() }
 }
 
 /** Takes everything of a family off this phone. */

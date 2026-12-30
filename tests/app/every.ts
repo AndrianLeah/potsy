@@ -306,4 +306,27 @@ export function everyScreen(langs: readonly string[]): void {
       })
     } finally { await spring.close() }
   }, 150_000)
+  test("more than one family, with the longest names", async () => {
+    const LONG = "Appartamento dei nonni a San Bartolomeo", at = (family: string) => ({ headers: { "x-home": family } })
+    const make = async (p: Page, data: object) => ((await (await p.request.post("/api/family", { data })).json()) as { id: string }).id
+    const carla = (await house.person("Carla", { kind: "computer" })).page
+    const { rows } = (await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { member: { id: string; name: string }[] } }, idOf = (name: string) => rows.member.find((m) => m.name === name)!.id
+    const nonni = await make(elena, { name: LONG, first: "Casa in campagna vicino a Castelfranco", people: PEOPLE.slice(1).map(idOf) }), theirs = await make(carla, { name: "Suoceri di Massimiliano e Bartolomea" })
+    const link = new URL(((await (await carla.request.post("/api/invite", { data: { name: "Elena", role: "adult" }, ...at(theirs) })).json()) as { link: string }).link).pathname
+    await inEach(async (locale, who) => {
+      const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } }), { tap, open, sheet, seen } = on(page, locale)
+      const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }, name = page.getByRole("button", { name: t.inFamily(t.families.yours, LONG) })
+      await page.goto(`/?family=${nonni}`); await name.waitFor(); await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
+      for (const path of ["/plants", "/home", "/add"]) { await open(path, `${path} of a family`); expect(await name.count()).toBe(1) }
+      await name.click(); await page.getByRole("radio", { checked: false }).getByText(/\p{L}/u).nth(1).waitFor(); await sheet("families"); await name.click(); await page.locator("dialog[open]").waitFor(); await onComputer(page, `${locale} families`)
+      await open("/family", "a family"); await open("/family/edit"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")
+      await open("/family/new"); await tap("form > .half > button:last-of-type, form button:not([type])"); await page.getByRole("alert").waitFor(); await seen("a family without a name")
+      await open("/settings", "settings of a family")
+      await page.goto("/?family=home"); await page.locator("nav").waitFor()
+      if (who !== "Paolo") { await open(`/family/${idOf("Carla")}`, "someone with a family of their own"); await page.getByText(t.families.own).waitFor() }
+      await page.goto(link); await page.getByText(t.families.notNow, { exact: true }).waitFor(); await seen("invited into one more")
+      expect(errors, locale).toEqual([])
+      await context.close()
+    })
+  }, 120_000)
 }

@@ -15,6 +15,7 @@ import Switch from "../parts/Switch.vue"
 import Wishes from "../parts/Wishes.vue"
 import { unfinished } from "../store/adding.ts"
 import { download, packed, progress, saveFile } from "../store/download.ts"
+import { many, openName } from "../store/families.ts"
 import { home, now, when } from "../store/home.ts"
 import { addPasskey, canUseFinger, finger, removePasskey } from "../store/passkey.ts"
 import { useSend } from "../store/send.ts"
@@ -43,7 +44,7 @@ function out(): void { if (unfinished() && !warned.value) warned.value = true; e
       <Bar to="/home" />
       <h1>{{ t.settings }}</h1>
       <p class="lead">{{ session.me?.name }}</p>
-      <Group :title="t.alerts"><Reminders /><Wishes /></Group>
+      <Group :title="many ? t.inFamily(t.alerts, openName) : t.alerts"><Reminders /><Wishes /><p v-if="many">{{ t.families.each }}</p></Group>
     </div>
     <div class="half">
       <Group :title="t.app">
@@ -65,7 +66,7 @@ function out(): void { if (unfinished() && !warned.value) warned.value = true; e
           <Fact :label="t.photoRoom" :value="share.format(home.photos / 100)" />
         </div>
         <p v-if="home.photos >= 80">{{ t.photosFull }}</p>
-        <Row icon="save" :title="t.downloadAll" :detail="packing ? progress : t.downloadAbout" :button="!packing" @click="pack"><Button v-if="packed" type="button" small @click.stop="saveFile">{{ t.saveFile }}</Button></Row>
+        <Row icon="save" :title="many ? t.inFamily(t.downloadAll, openName) : t.downloadAll" :detail="packing ? progress : t.downloadAbout" :button="!packing" @click="pack"><Button v-if="packed" type="button" small @click.stop="saveFile">{{ t.saveFile }}</Button></Row>
         <p v-if="packWrong" role="alert">{{ packWrong }}</p>
       </Group>
       <Link class="part" :disabled="busy" @click="out">{{ t.signOut }}</Link>

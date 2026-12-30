@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { computed, ref } from "vue"
+import Bar from "../parts/Bar.vue"
+import Button from "../parts/Button.vue"
+import Field from "../parts/Field.vue"
+import Group from "../parts/Group.vue"
+import Switch from "../parts/Switch.vue"
+import { makeFamily } from "../store/families.ts"
+import { home, members } from "../store/home.ts"
+import { useSend } from "../store/send.ts"
+import { session } from "../store/session.ts"
+import { t } from "../words/index.ts"
+
+const id = crypto.randomUUID(), name = ref(""), first = ref(""), people = ref<string[]>([]), missing = ref<"name" | "first">()
+/** With two of them the open one needs a name too: only an adult of it can give one. */
+const nameless = computed(() => home.value?.name === null && session.me?.role === "adult"), others = computed(() => members.value.filter((m) => m.id !== session.me?.id))
+const toggle = (who: string) => { people.value = people.value.includes(who) ? people.value.filter((p) => p !== who) : [...people.value, who] }
+const { wrong, busy, send } = useSend(async () => {
+  missing.value = !name.value.trim() ? "name" : nameless.value && !first.value.trim() ? "first" : undefined
+  if (missing.value) throw new Error("name")
+  await makeFamily(id, name.value, people.value, nameless.value ? first.value : undefined)
+})
+</script>
+
+<template>
+  <form class="page" @submit.prevent="send">
+    <div class="half">
+      <Bar to="/family" />
+      <h1>{{ t.families.another }}</h1>
+      <p class="lead">{{ t.families.about }}</p>
+      <Field v-model="name" class="part" above :label="t.families.name" icon="home" :wrong="missing === 'name' ? wrong : ''" autocomplete="off" maxlength="40" @input="wrong = ''" />
+      <Field v-if="nameless" v-model="first" above :label="t.families.now" icon="home" :wrong="missing === 'first' ? wrong : ''" autocomplete="off" maxlength="40" @input="wrong = ''" />
+    </div>
+    <div class="half">
+      <Group v-if="others.length" :title="t.families.who">
+        <div class="facts"><Switch v-for="m in others" :key="m.id" :label="m.name" :on="people.includes(m.id)" @click="toggle(m.id)" /></div>
+        <p>{{ t.families.whoAbout }}</p>
+      </Group>
+      <Button class="part" :busy="busy">{{ t.families.create }}</Button>
+      <p v-if="wrong && !missing" role="alert">{{ wrong }}</p>
+    </div>
+  </form>
+</template>

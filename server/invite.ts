@@ -34,13 +34,18 @@ async function openInvite(env: Env, token: string): Promise<{ key: string; invit
 
 /** Only looks: chat apps open links by themselves to show a preview. */
 const showInvite: Handler = async (c, token) => {
-  const { invite } = await openInvite(c.env, token)
-  return Response.json({ from: invite.from, name: invite.name, family: invite.family })
+  const { invite: { home, from, name, family } } = await openInvite(c.env, token)
+  // whoever is in it already has nothing to answer: which one it is, to open it
+  const inside = c.person && (await c.env.DB.prepare("SELECT 1 FROM member WHERE home = ? AND id = ? AND removed = 0").bind(home, c.person.id).first())
+  return Response.json({ from, name, family, ...(inside && { in: home }) })
 }
 
 /** Whoever is signed in joins with the account they have, the others make one. */
 const join: Handler = async (c) => {
   const body = await read(c), known = c.person, name = known ? "" : words(body.name, "name"), id = known?.id ?? crypto.randomUUID(), { DB } = c.env
+  // taken by this very person a moment ago, and the network took the answer away
+  const had = known && (await DB.prepare("SELECT i.home FROM invite i JOIN member m ON m.home = i.home AND m.id = i.person AND m.removed = 0 WHERE i.hash = ? AND i.person = ?").bind(await hash(String(body.invite ?? "")), id).first<{ home: string }>())
+  if (had) return Response.json({ id, home: had.home })
   const { key, invite: { home } } = await openInvite(c.env, String(body.invite ?? ""))
   if (known && (await DB.prepare("SELECT 1 FROM member WHERE home = ? AND id = ? AND removed = 0").bind(home, id).first())) throw new Refused(409, "already-in")
   // The invitation names who took it, and only that person is added: of two at once, one gets in.

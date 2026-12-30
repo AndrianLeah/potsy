@@ -32,9 +32,9 @@ export async function removePasskey(): Promise<void> {
 }
 
 /** Signs in. Fails with "finger" when it was refused, or with the server's own reason. */
-export async function enterWithPasskey(): Promise<void> {
+export async function enterWithPasskey(next: string): Promise<void> {
   const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(await api<PublicKeyCredentialRequestOptionsJSON>("POST", "passkey/ask", {}))
   const given = (await navigator.credentials.get({ publicKey }).catch(() => { throw new Error("finger") })) as PublicKeyCredential
   await api("POST", "passkey/enter", { answer: given.toJSON(), device: deviceName })
-  await refresh()
+  await refresh(next)
 }

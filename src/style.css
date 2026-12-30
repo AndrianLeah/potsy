@@ -92,6 +92,8 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 :is(.page, .half, .through) > .part { margin-top: var(--space-12); }
 :is(.page, .half) > div:empty { display: none; }
 .top { display: flex; align-items: flex-start; justify-content: space-between; }
+/* a long name of a family goes on two lines, and does not make the page wider */
+.top > div { min-width: 0; }
 .top > .pot { margin-top: calc(-1 * var(--space-16)); }
 .page p { color: var(--ink2); }
 /* its line is there before its words are */

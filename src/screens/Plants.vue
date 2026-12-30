@@ -5,6 +5,7 @@ import Connection from "../parts/Connection.vue"
 import Field from "../parts/Field.vue"
 import FirstDay from "../parts/FirstDay.vue"
 import Group from "../parts/Group.vue"
+import OpenFamily from "../parts/OpenFamily.vue"
 import PlantRow from "../parts/PlantRow.vue"
 import Pot from "../parts/Pot.vue"
 import Row from "../parts/Row.vue"
@@ -40,6 +41,7 @@ const used = computed(() => places.value.filter((p) => plantsIn.value.has(p.id))
   <div class="page pairs" :class="{ full: plants.length }">
     <header class="top">
       <div>
+        <OpenFamily />
         <h1>{{ t.tabs.plants }}</h1>
         <p v-if="plants.length" class="lead">{{ used ? t.count.inPlaces(plants.length, used) : t.count.plants(plants.length) }}</p>
         <p v-else-if="!unknown" class="lead">{{ t.noPlants }}</p>

@@ -12,6 +12,7 @@ import Feed from "../parts/Feed.vue"
 import FirstDay from "../parts/FirstDay.vue"
 import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
+import OpenFamily from "../parts/OpenFamily.vue"
 import Photo from "../parts/Photo.vue"
 import Pot from "../parts/Pot.vue"
 import Round from "../parts/Round.vue"
@@ -92,6 +93,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
     <div class="half stay">
       <header class="top">
         <div>
+          <OpenFamily />
           <h1>{{ t.tabs.today }}</h1>
           <p ref="count" class="lead" role="status">{{ sub }}</p>
         </div>
