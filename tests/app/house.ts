@@ -128,19 +128,20 @@ export async function look(p: Page): Promise<void> {
   await Promise.all([p.waitForResponse("**/api/sync"), p.evaluate(() => dispatchEvent(new Event("online")))])
 }
 /** How many rows this phone keeps, by kind. */
-export const kept = (p: Page) => p.evaluate(() => new Promise<Record<string, number>>((done) => {
-  const asked = indexedDB.open("potsy")
+export const kept = (p: Page, name = "potsy") => p.evaluate((name) => new Promise<Record<string, number>>((done) => {
+  const asked = indexedDB.open(name)
   asked.onsuccess = async () => {
     const db = asked.result, out: Record<string, number> = {}
     for (const s of db.objectStoreNames) await new Promise<void>((next) => { const r = db.transaction(s).objectStore(s).count(); r.onsuccess = () => { out[s] = r.result; next() } })
     db.close(); done(out)
   }
-}))
+}), name)
 /** Waits until everything done on this phone has reached the server. */
-export async function sent(p: Page): Promise<void> { while ((await kept(p)).waiting) await p.waitForTimeout(50) }
+export async function sent(p: Page, name = "potsy"): Promise<void> { while ((await kept(p, name)).waiting) await p.waitForTimeout(50) }
 /** Puts rows in the home as another phone would. */
-export async function tell(p: Page, ...changes: object[]): Promise<void> {
-  const r = await p.request.post("/api/sync", { data: { since: 0, changes } }), { refused } = (await r.json()) as { refused: string[] }
+export const tell = (p: Page, ...changes: object[]): Promise<void> => tellIn(p, "home", ...changes)
+export async function tellIn(p: Page, family: string, ...changes: object[]): Promise<void> {
+  const r = await p.request.post("/api/sync", { data: { since: 0, changes }, headers: { "x-home": family } }), { refused } = (await r.json()) as { refused: string[] }
   if (refused.length) throw new Error(`refused: ${refused.join(", ")}`)
 }
 export const add = (table: string, set: object, id: string = crypto.randomUUID()) => ({ table, id, add: true, set })

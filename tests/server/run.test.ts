@@ -59,11 +59,17 @@ test("each family has its own message, with its name for whoever is in more than
   expect(new Set(topics.slice(0, 3)).size).toBeGreaterThan(1)
   for (const t of topics) expect(t).toMatch(/^[\w-]{1,32}$/)
   // whoever has one family sees what they saw before
-  expect(await said(his)).toMatchObject([{ title: "1 pianta da controllare", navigate: "https://potsy.test/", data: { tag: "day" } }])
-  expect((await said(his))[0]!.data.family).toBeUndefined()
+  expect(await said(his)).toMatchObject([{ title: "1 pianta da controllare", navigate: "https://potsy.test/?family=home", data: { tag: "day", family: "home" } }])
 
   await run("2027-04-13T17:00:00Z")
   expect(sent).toHaveLength(3)
+})
+
+test("whoever is only in the second one hears of it without its name, and can answer from the message", async () => {
+  const anna = await person(elena, "Anna", "adult", nonni), hers = await browser("anna"); await register(anna, hers)
+  await plant(elena, nonni, "Aloe")
+  await run("2027-04-13T16:30:00Z")
+  expect(await said(hers)).toMatchObject([{ title: "1 pianta da controllare", data: { family: nonni } }])
 })
 
 test("each family at the time chosen for it", async () => {

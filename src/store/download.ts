@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef } from "vue"
 import { device } from "../device.ts"
 import { bytes, path } from "./photos.ts"
+import { ask } from "./open.ts"
 import { api } from "./session.ts"
 import { exchange } from "./sync.ts"
 
@@ -18,7 +19,7 @@ async function photo(id: string, small: boolean): Promise<Uint8Array | undefined
 }
 /** What is gone meanwhile stays out, anything else stops it all. */
 async function from(url: string): Promise<Uint8Array | undefined> {
-  const r = await fetch(url).catch(() => { throw new Error("offline") })
+  const r = await ask(url)
   if (r.status === 404) return
   if (!r.ok) throw new Error("other")
   return new Uint8Array(await r.arrayBuffer().catch(() => { throw new Error("offline") }))

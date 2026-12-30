@@ -42,9 +42,9 @@ sw.addEventListener("push", (e) => {
 
 /** After half a day a message no longer says how things stand: it only opens the app. */
 const OLD = 12 * 3_600_000
-async function answer(action: string, { plants = [] }: Data): Promise<void> {
+async function answer(action: string, { plants = [], family }: Data): Promise<void> {
   const post = async (path: string, body: object) => {
-    const r = await fetch(`/api/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    const r = await fetch(`/api/${path}`, { method: "POST", headers: { "content-type": "application/json", ...(family && { "x-home": family }) }, body: JSON.stringify(body) })
     if (!r.ok) throw new Error(String(r.status))
   }
   if (action === "later") { await post("push/later", { endpoint: (await sw.registration.pushManager.getSubscription())?.endpoint }); return }
@@ -52,16 +52,16 @@ async function answer(action: string, { plants = [] }: Data): Promise<void> {
   await post("changes", { changes: plants.map((plant) => ({ table: "answer", id: crypto.randomUUID(), add: true, set: { plant, kind, at } })) })
   await navigator.clearAppBadge?.().catch(() => {})
 }
-/** In front, on the list of the day. */
-async function show(): Promise<void> {
+/** In front, on the list of the day of that family. */
+async function show({ family }: Data): Promise<void> {
   const [open] = await sw.clients.matchAll({ type: "window" })
-  if (open) { open.postMessage("today"); await open.focus() }
-  else await sw.clients.openWindow("/")
+  if (open) { open.postMessage({ family }); await open.focus() }
+  else await sw.clients.openWindow(family ? `/?family=${family}` : "/")
 }
 sw.addEventListener("notificationclick", (e) => {
   const { notification: n, action } = e, data = (n.data ?? {}) as Data
   n.close()
-  if (!action || Date.now() - (data.sent ?? 0) > OLD) { e.waitUntil(show()); return }
+  if (!action || Date.now() - (data.sent ?? 0) > OLD) { e.waitUntil(show(data)); return }
   // without a network nothing was written: the app opens, where answers wait by themselves. If it may no longer open, the message comes back
-  e.waitUntil(answer(action, data).catch(show).catch(() => { const { options } = noticeOf({ data: null, notification: { title: n.title, body: n.body, lang: n.lang, data } }); return sw.registration.showNotification(n.title, { ...options, renotify: false, silent: true } as NotificationOptions) }))
+  e.waitUntil(answer(action, data).catch(() => show(data)).catch(() => { const { options } = noticeOf({ data: null, notification: { title: n.title, body: n.body, lang: n.lang, data } }); return sw.registration.showNotification(n.title, { ...options, renotify: false, silent: true } as NotificationOptions) }))
 })

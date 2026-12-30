@@ -1,4 +1,5 @@
 // Who is asking: the account, its devices, and the first home.
+import { FIRST } from "../shared/families.ts"
 import { LANGS, pickLang } from "../shared/langs.ts"
 import type { Env } from "./env.ts"
 import { alive, every } from "./families.ts"
@@ -9,8 +10,6 @@ import { DAY, hash, MINUTE, newToken, YEAR } from "./token.ts"
 const cookie = (token: string, seconds = YEAR / 1000) => `s=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${seconds}`
 const tokenOf = (request: Request) => /(?:^|;\s*)s=([\w-]+)/.exec(request.headers.get("cookie") ?? "")?.[1]
 export const deviceOf = (value: unknown) => (typeof value === "string" ? value.slice(0, 40) : "")
-/** The family of the setup code, and of every app that says none. */
-const FIRST = "home"
 /** Before a new member: the phones already in learn of them at the next exchange. */
 export const COUNT = "UPDATE counter SET rev = rev + 1"
 export const langOf = (value: unknown) => pickLang(typeof value === "string" ? [value] : LANGS)

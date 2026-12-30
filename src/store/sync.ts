@@ -1,12 +1,14 @@
 // The exchange with the server: after each change, on opening, when the network returns, and every minute while someone looks.
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { AT_ONCE, type Change, type Exchange, isGone } from "../../shared/types.ts"
 import { forgetAdding } from "./adding.ts"
+import { drop, dropOthers, lookOver } from "./copies.ts"
 import { photosOf } from "./home.ts"
 import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
-import { mend } from "./keep.ts"
+import { closeKeep, mend, saved } from "./keep.ts"
+import { copies, open, openFamily } from "./open.ts"
 import { discard, forgetPhotos, sendPhotos, toSend } from "./photos.ts"
-import { api, leave, session } from "./session.ts"
+import { api, leave, refresh, session } from "./session.ts"
 import { newAsks } from "./today.ts"
 
 /** Whether the server could be reached the last time, and whether it was reached but did not do its part. */
@@ -47,7 +49,24 @@ async function go(): Promise<void> {
   if (asks.length) await record(asks)
   // that, or something left there, or a photo was gone and its plant has to say so
   if (waiting.length) again = true
+  if (owed) void visit()
 }
+
+/** Something may still wait in the copy of a family that is not open. */
+let owed = false, visiting: Promise<void> | null = null
+/** Who is in and in which families, and what waits in those that are not open. Only once the server has said who that is: nothing leaves in the name of someone else. */
+export function visit(all = false): Promise<void> {
+  visiting ??= refresh().then(async (account) => { owed = account ? !(await lookOver(account, all)) : copies().some((f) => f !== open) }).finally(() => { visiting = null })
+  return visiting
+}
+/** Changes family, once everything done in this one is on the phone or with the server. */
+export async function changeFamily(family: string): Promise<void> {
+  await mend()
+  if (!saved.value) await exchange()
+  await openFamily(family)
+}
+// out of the open family, or never in it: its copy goes, and one of theirs opens
+watch(() => session.other, async (other) => { if (!other) return; closeKeep(); await drop(open); await openFamily(other.family, other.path) }, { flush: "sync" })
 
 /** One thing the person did, or several that belong together. Settles when it is safe on this phone. */
 export async function change(...changes: Change[]): Promise<void> {
@@ -71,8 +90,10 @@ export async function signOut(): Promise<void> {
   // one was already running, without the last thing done
   const left = () => waiting.length + toSend().length
   if (left()) await exchange()
-  if (left()) throw new Error(online.value ? "other" : "offline")
+  await visiting; await visit(true)
+  if (left() || owed) throw new Error(online.value ? "other" : "offline")
   await leave()
+  await dropOthers()
   await empty()
 }
 

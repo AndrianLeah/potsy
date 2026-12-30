@@ -3,6 +3,7 @@ import { shallowReactive } from "vue"
 import { type Answer, type Change, type Exchange, type Home, isGone, type Member, type Place, type Plant, type Table, type Tables, type Weather } from "../../shared/types.ts"
 import { openKeep, packAnswers, readKeep, STORES, type Waiting, writeKeep } from "./keep.ts"
 import { create, merge } from "./merge.ts"
+import { mine } from "./open.ts"
 
 export const house = {
   home: shallowReactive(new Map<string, Home>()), weather: shallowReactive(new Map<string, Weather>()),
@@ -24,7 +25,7 @@ export const seen = shallowReactive({ rev: 0, me: "" })
 let single = 0
 
 /** Also outside the copy, for when it cannot be read: a phone that does not answer must not be taken for someone else's, and emptied. */
-const OWNER = "owner"
+const OWNER = mine("owner")
 export async function openHouse(): Promise<void> {
   await openKeep()
   const kept = await readKeep()

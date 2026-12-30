@@ -13,7 +13,7 @@ import Reminders from "../parts/Reminders.vue"
 import Row from "../parts/Row.vue"
 import Switch from "../parts/Switch.vue"
 import Wishes from "../parts/Wishes.vue"
-import { adding } from "../store/adding.ts"
+import { unfinished } from "../store/adding.ts"
 import { download, packed, progress, saveFile } from "../store/download.ts"
 import { home, now, when } from "../store/home.ts"
 import { addPasskey, canUseFinger, finger, removePasskey } from "../store/passkey.ts"
@@ -34,7 +34,7 @@ const { wrong: packWrong, busy: packing, send: pack } = useSend(download), adult
 const share = new Intl.NumberFormat(lang, { style: "percent" })
 const { wrong, busy, send: leave } = useSend(signOut), warned = ref(false)
 /** Plants without a name yet would be lost: said once, then it is up to the person. */
-function out(): void { if (adding.plants.length && !warned.value) warned.value = true; else void leave() }
+function out(): void { if (unfinished() && !warned.value) warned.value = true; else void leave() }
 </script>
 
 <template>
@@ -69,7 +69,7 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
         <p v-if="packWrong" role="alert">{{ packWrong }}</p>
       </Group>
       <Link class="part" :disabled="busy" @click="out">{{ t.signOut }}</Link>
-      <p v-if="wrong || warned" role="alert">{{ wrong || t.leaveLoses(t.count.unfinished(adding.plants.length)) }}</p>
+      <p v-if="wrong || warned" role="alert">{{ wrong || t.leaveLoses(t.count.unfinished(unfinished())) }}</p>
     </div>
   </div>
 </template>

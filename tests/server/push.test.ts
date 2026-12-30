@@ -37,7 +37,7 @@ test("at the chosen time the phone gets a message it can open, signed by us, and
   expect(sent.map((r) => r.url)).toEqual(["https://push.example/elena"])
 
   const [r] = sent, said = await phone.open(r!.clone())
-  expect(said).toMatchObject({ web_push: 8030, mutable: true, notification: { title: "1 pianta da controllare", body: "Basilico", lang: "it", navigate: `${HOST}/`, app_badge: "1", data: { count: 1, sent: Date.parse("2027-04-13T16:30:00Z") } } })
+  expect(said).toMatchObject({ web_push: 8030, mutable: true, notification: { title: "1 pianta da controllare", body: "Basilico", lang: "it", navigate: `${HOST}/?family=home`, app_badge: "1", data: { count: 1, sent: Date.parse("2027-04-13T16:30:00Z") } } })
   expect(JSON.stringify(said)).not.toContain("Elena")
   expect(r!.headers.get("urgency")).toBe("high")
   expect(r!.headers.get("ttl")).toBe(String(6 * 3600))

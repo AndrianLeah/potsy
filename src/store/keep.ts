@@ -1,6 +1,7 @@
 // The phone's own copy, in IndexedDB. iPhones sometimes lose the connection to it, or do not answer: then the app goes on from memory, opens it again and writes what is missing.
 import { ref } from "vue"
 import type { Change, Tables } from "../../shared/types.ts"
+import { mine } from "./open.ts"
 
 const ROWS = ["home", "weather", "member", "place", "plant", "answer"] as const
 /** Answers are rows too, but there can be thousands: the old ones lie together in packs, and a row beside them counts more than the same one in a pack. */
@@ -10,13 +11,17 @@ type Work = (of: (s: Store) => IDBObjectStore) => void
 let db: IDBDatabase | null = null
 
 /** Nothing here is waited for longer than this. */
-const within = <T>(what: Promise<T>, otherwise: T): Promise<T> => Promise.race([what, new Promise<T>((done) => { setTimeout(done, 3000, otherwise) })])
+export const within = <T>(what: Promise<T>, otherwise: T, ms = 3000): Promise<T> => Promise.race([what, new Promise<T>((done) => { setTimeout(done, ms, otherwise) })])
+/** The family of this copy is no longer one of theirs: nothing more is written. */
+let over = false
+export function closeKeep(): void { over = true; db?.close(); db = null }
 
 export async function openKeep(): Promise<void> {
   db?.close(); db = null
+  if (over) return
   await within(new Promise<void>((done) => {
     try {
-      const asked = indexedDB.open("potsy", 2)
+      const asked = indexedDB.open(mine("potsy"), 2)
       asked.onupgradeneeded = () => {
         const { result } = asked, how = (s: Store) => (s === "pack" ? { autoIncrement: true } : s === "waiting" || s === "about" ? {} : { keyPath: "id" })
         for (const s of STORES) if (!result.objectStoreNames.contains(s)) result.createObjectStore(s, how(s))

@@ -5,10 +5,11 @@ import { router } from "./router.ts"
 import { loadNames } from "./store/catalogue.ts"
 import { unknown } from "./store/home.ts"
 import { openHouse } from "./store/house.ts"
+import { mine, open } from "./store/open.ts"
 import { recognise } from "./store/recognise.ts"
 import { lookAtReminders } from "./store/push.ts"
-import { refresh, session } from "./store/session.ts"
-import { belongs, exchange, keepInStep } from "./store/sync.ts"
+import { session } from "./store/session.ts"
+import { belongs, changeFamily, exchange, keepInStep, visit } from "./store/sync.ts"
 import { left } from "./store/today.ts"
 import "./style.css"
 import { loadWords } from "./words/index.ts"
@@ -18,14 +19,14 @@ function number(): void {
   if (session.me && unknown.value) return
   const n = session.me ? left.value : 0
   void (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {})
-  if (!n) void navigator.serviceWorker?.getRegistration().then((r) => r?.getNotifications({ tag: "day" })).then((all) => all?.forEach((m) => { m.close() })).catch(() => {})
+  if (!n) void navigator.serviceWorker?.getRegistration().then((r) => r?.getNotifications({ tag: mine("day") })).then((all) => all?.forEach((m) => { m.close() })).catch(() => {})
 }
 
 /** For each time the app comes in front of the person: opened, or brought back from memory without loading anything. */
 function opened(): void {
   number()
   if (session.me) { void lookAtReminders(); void exchange(); void recognise(true) }
-  if (!location.pathname.startsWith("/i/") || session.me) void refresh()
+  if (!location.pathname.startsWith("/i/") || session.me) void visit()
 }
 
 function start(): void {
@@ -41,7 +42,10 @@ function start(): void {
   watch(() => session.me !== null, (isIn) => { if (isIn) void lookAtReminders() })
   watch([left, unknown, () => session.me], number)
   // a message was tapped while the app was open; never away from something half written
-  navigator.serviceWorker?.addEventListener("message", () => { const { tab, form } = router.currentRoute.value.meta; if (tab && !form) void router.push("/") })
+  navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+    const { tab, form } = router.currentRoute.value.meta, { family = open } = data as { family?: string }
+    if (tab && !form) void (family === open ? router.push("/") : changeFamily(family))
+  })
   opened()
   keepInStep()
   addEventListener("online", () => { void recognise(true) })

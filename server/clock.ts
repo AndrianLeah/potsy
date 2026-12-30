@@ -48,8 +48,9 @@ const byName = (lang: Lang, plants: Plant[]) => { const c = new Intl.Collator(la
 const devices = (told: string) => `SELECT p.endpoint, p.p256dh, p.auth, p.origin, p.created, coalesce(p.lang, n.lang) AS lang, ${told},
   EXISTS (SELECT 1 FROM member o JOIN home h ON h.id = o.home AND h.removed = 0 WHERE o.id = m.id AND o.home <> m.home AND o.removed = 0 ${every("whether a message has to say which one it is about")}) AS more
   FROM member m JOIN person n ON n.id = m.id JOIN push p ON p.person = m.id LEFT JOIN told t ON t.endpoint = p.endpoint AND t.home = m.home WHERE m.home = ? AND m.removed = 0`
-/** Whoever is in more than one family reads which one a message is about, and it opens that one. */
-const about = (home: Home, p: Phone, m: Message): Message => { if (!p.more) return m; const t = wordsOf(p.lang); return { ...m, title: t.inFamily(home.name ?? t.tabs.home, m.title), family: home.id } }
+type Said = Omit<Message, "family">
+/** Whoever is in more than one family reads which one a message is about. */
+const about = (home: Home, p: Phone, m: Said): Message => { const t = wordsOf(p.lang); return { ...m, family: home.id, ...(p.more && { title: t.inFamily(home.name ?? t.tabs.home, m.title) }) } }
 
 /** More would not fit in a message. */
 const MOST = 50
@@ -69,7 +70,7 @@ async function remind({ env, home, at, house: open }: Turn): Promise<void> {
   // the feed goes with the water; before leaving there is enough to do
   const hungry = eve ? [] : plants.filter((p) => feedDay(p, house.last.get(p.id) ?? {}, home.lat, house.sky.clock.day, house.today) === house.today)
   /** Written once for each language. */
-  const written = new Map<Lang, Message>(), write = (lang: Lang): Message => {
+  const written = new Map<Lang, Said>(), write = (lang: Lang): Said => {
     const t = wordsOf(lang), list = (of: Plant[]) => listed(lang, byName(lang, of), t.count.more), names = list(plants), few = plants.length <= MOST ? { plants: plants.map((x) => x.id), all: plants.length > 1 ? t.allWatered : t.watered, later: t.afterwards } : {}
     return { title: eve ? t.leaving : t.count.toCheck(plants.length), body: eve ? t.waterBefore(names) : hungry.length ? `${names}\n${t.toFeed(list(hungry))}` : names, lang, tag: "day", count: plants.length, ...few }
   }
