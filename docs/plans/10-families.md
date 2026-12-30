@@ -42,7 +42,7 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Two more:
 | Leaving | Anyone, while an adult remains | As with removing someone today |
 | Deleting | An adult of that family; a week in the bin, then plants, photos and history go | As with plants |
 | A PIN, or signing out a phone, for someone else | Only an adult of **every** family that person is in, those in the bin too | A PIN opens the whole account: otherwise an adult of one family could enter another through someone who is in both |
-| A device that came in with a PIN someone else made | Signed out when that person enters another family, and open PINs of theirs go | Whoever made the PIN may be holding that device, and would see the new family |
+| A device that came in with a PIN someone else made | It keeps a list of who may hold it: whoever made the PIN, and whoever may hold the device it was made on. It closes, with its finger and its open PINs, when one of them is not an adult in a family that person comes into, or goes out of one they are in. Only the device that asks stays | Whoever is on that list may be holding the device, and would see the new family. The one that asks may be the last one of the last adult |
 | The name of today's family | "Home" until someone names it; the form for the second family asks for both | Nobody has to do anything on the day of the update |
 
 ## The database
@@ -53,9 +53,9 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Two more:
 |---|---|
 | `home` | Real ids (today's stays `home`), `name`, `removed`, `weather_tried` |
 | `member` | A person in a family: key `(home, id)`, role, reminders, name |
-| `session`, `pin`, `passkey`, `challenge`, `push` | Belong to the person. `pin` and `session` also say `by` whom the PIN was made, when it was someone else |
+| `session`, `pin`, `passkey`, `challenge`, `push` | Belong to the person. `session`, `pin` and `passkey` also have `by`: a list of who may hold it besides whose it is, or NULL |
 | `told` (new) | What each device was told, for each family: `reminded`, `warned`, `later` leave `push`. Otherwise the message of one family would silence the other |
-| `invite` | `home` |
+| `invite` | `home`; `held`, who else may hold the device it was made on |
 | `plant`, `place`, `answer`; `photo` in the other database | `home` |
 | `weather`, `warning` | `home` in the key: today's is the day alone, and two towns would write over each other |
 | `counter` | Stays one for all, and takes `copied_rev` and `copied_head` from `home` |
@@ -68,14 +68,16 @@ Tried on 2026-12-30 with Node's SQLite, on today's 15 migrations with a row in e
 - **Every statement** on a family table names its `home`: about 45 in `sync`, `photos`, `family`, `house`, `clock`, `weather`, `bin`, `copy` and `auth`. To the phone the family's row keeps the id `home`, so `away`, `round` and `shopping` stay as they are.
 - **What a phone sends:** an answer or a photo is written only if its plant is in the same family; a change to a row of another family finds nothing.
 - **New requests:** `POST /api/family` (create, with the people to add), `DELETE /api/family` and back from the bin, `POST /api/leave-family`. `GET /api/me` also lists the person's families. `GET /api/due` says how many plants of one family wait today.
-- **Invitations:** the link says which family it is for. Whoever is signed in joins with their account; the others make one, as today. Someone who was removed comes back with the role of the invitation; someone who is in already neither spends it nor changes role.
+- **Invitations:** the link says which family it is for. Whoever is signed in joins with their account; the others make one, as today. Someone who was removed comes back with the role of the invitation; someone who is in already neither spends it nor changes role. For the one who used it, it still opens that family. It goes with whoever sent it, or may hold the device it was sent from.
 - **A new family** takes `copied`, `photos`, `newest` and `newest_at` from one that is there: these belong to the server, stand on every family's row, and are written on all of them together.
-- **Removed from a family:** out of that one. Sessions, PIN and fingerprint go only with the last family.
+- **Removed from a family:** out of that one. Their own sessions, PIN and fingerprint go only with the last family; those of the people who stay close at once if whoever went out may hold them (`doors.ts`).
+- **No gap between looking and writing:** a PIN is made, a PIN is spent and a finger lets in inside the step that checks it, since someone can come into a family in between.
+- **The bin:** after its week nobody takes a family back or hears of it, even if the next run has not deleted it yet. `GET /api/me` gives a young person the ids of theirs that are in the bin, as `closed`: the phone keeps its copy.
 - **`npm run pin -- <name>`:** asks which one when two people have the same name.
 
 ### The half-hourly run
 
-Reminders and frost go through all families, each on its own: one that fails does not stop the others. Both read the family's plants once a run, together. Every run starts from another family, so that if the time ends early it is not always the same one that hears nothing. The forecast is renewed for one family a run: of those that have a town, the one asked longest ago, counted from the last attempt (`weather_tried`), so that one whose request fails does not hold up the others. It is needed every 6 hours, so 12 families fit. Tidying up, the copy and the look for a new version stay once for all.
+Reminders and frost go through all families, each on its own: one that fails does not stop the others. Both read the family's plants once a run, together. Every run starts from another family, so that if the time ends early it is not always the same one that hears nothing. The number of the day counts too: with 48 runs a day, 2, 3, 4, 6 or 8 families would otherwise have the same one first at the same time every day. The forecast is renewed for one family a run: of those that have a town, the one asked longest ago, counted from the last attempt (`weather_tried`), so that one whose request fails does not hold up the others. It is needed every 6 hours, so 12 families fit. Tidying up, the copy and the look for a new version stay once for all.
 
 What a device was told in a family is a row of `told`, made the first time something is to be said there. The `topic` of a message has at most 32 characters, so it carries a short mark of the family, not its id.
 

@@ -61,9 +61,10 @@ A step's detailed plan is written when the step starts, since each one teaches s
 The first person makes the first family with a setup code that only the owner knows. After that an account comes only from an invitation: otherwise a stranger could use the free plan. Whoever has an account can be in several families, sees only those, and can make another one ([10-families.md](plans/10-families.md)).
 
 - **On the server** every row of a family carries its `home`, and every request says which one it is about (`x-home`; without it, the first). `server/auth.ts` decides whether that person is in it. A test listens to every statement and refuses one that names a table with a `home` without saying which; what rightly looks at all of them says why, with `every("…")`.
+- **Who may hold a device.** A PIN opens the whole account, and whoever made it may have kept the device. So every session, PIN and finger says who else may hold it (`by`, a list), and none opens a family in which one of them is not an adult. `server/doors.ts` closes those that would when someone comes into a family or goes out of one; the device that asks stays. A door is opened in the same step in which what lets in is checked. `tests/server/walk.test.ts` lets people do all of it in any order and looks after every step.
 - **On the phone** each family has its own copy, and one is open at a time: `src/store/open.ts` knows which. Someone with one family never reads the word.
 - **A new table of a family** needs a `home` column and a line in `forget` of `server/leave.ts`; the tests say so if either is missing.
-- **A deleted family** waits a week in the bin, where its adults can take it back. Then its rows, its photos and whoever was only in it go, and the copy starts again without them.
+- **A deleted family** waits a week in the bin, where its adults can take it back; a young person's phone only hears that it is closed, and keeps its copy. Then its rows, its photos and whoever was only in it go, and the copy starts again without them.
 
 ### Folders
 
@@ -74,7 +75,7 @@ The first person makes the first family with a setup code that only the owner kn
 | `src/store/` | The phone's copy, the answers still to send, the exchange with the server |
 | `src/words/` | One file per language: same keys, checked by the compiler |
 | `shared/` | What phone and server both use: `types.ts`, `common.ts` (the plants people keep, with their values), `care.ts` (what any plant needs, from the closest values there are), `base.ts` (when to check it first), `water.ts` (how to water it), `feed.ts` (what to feed it with, and when), `repot.ts` (when its pot is too small), `light.ts` (which place gives it the right light), `jobs.ts` (what there is to do through the year), `species.ts` (Kew's list as the app reads it), `predict.ts` (one pot), `sky.ts` (what a day of weather does to it), `pot.ts` (a plant from its answers), `day.ts` (the days at home), `langs.ts` |
-| `server/` | The Worker: one file per job (`auth`, `families` (which family is meant), `sync`, `photos`, `push`, `weather`, `recognise`, `family`, `invite`, `leave`, `bin`, `copy`, `restore`, `clock` for what happens every half hour) |
+| `server/` | The Worker: one file per job (`auth`, `doors` (who may hold a device, a PIN or a finger, and when it closes), `families` (which family is meant), `count` (the number each change gets), `sync`, `photos`, `push`, `weather`, `recognise`, `family`, `invite`, `leave`, `bin`, `copy`, `restore`, `clock` for what happens every half hour) |
 | `catalogue/` | Our values with their sources, and the script that turns Kew's list into small files |
 | `migrations/`, `migrations-photos/` | The two databases, one numbered file per change |
 
@@ -118,7 +119,7 @@ The phone sends after each answer, when it opens and when the network returns. i
 
 ### Reminders
 
-One scheduled run every 30 minutes goes through the families one by one, each in its own time zone and with its own message; one that fails does not stop the others, and every run begins with another one. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act: once for each spell of cold, for the plants whose own limit is passed. On Android the message has "All watered" and "Later" (2 hours, at most until 23:30, and not at all between midnight and 5); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
+One scheduled run every 30 minutes goes through the families one by one, each in its own time zone and with its own message; one that fails does not stop the others, and every run begins with another one, also from one day to the next at the same time. At each member's time, a half hour up to 23:30 because the day ends there, it sends one message, only if something is due. The frost and heat warning goes out at 15:00, when there is still time to act: once for each spell of cold, for the plants whose own limit is passed. On Android the message has "All watered" and "Later" (2 hours, at most until 23:30, and not at all between midnight and 5); iPhones cannot show buttons. The phone renews its registration each time the app opens, because iPhones sometimes lose it.
 
 ### Copies
 

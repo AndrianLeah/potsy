@@ -122,10 +122,10 @@ The owner types the keys straight into Cloudflare. They are never in the code, t
 
 ## Sign-in
 
-- **The link** is for the first time. An adult sends it; it works once, for 7 days, and lets into one family. Whoever opens it writes their name and has their own account; whoever has one joins with it.
-- **The PIN** is for a person who already has an account: a new phone, the computer, or the app just added to the iPhone's Home Screen. Six digits, works once, for 15 minutes. Everyone can make one for themselves, an adult for anyone who is only in families where that adult is one too: a PIN opens the whole account.
+- **The link** is for the first time. An adult sends it; it works once, for 7 days, and lets into one family. Whoever opens it writes their name and has their own account; whoever has one joins with it. For the one who used it, it goes on opening that family. One not used yet ends when whoever sent it goes out of the family.
+- **The PIN** is for a person who already has an account: a new phone, the computer, or the app just added to the iPhone's Home Screen. Six digits, works once, for 15 minutes. Everyone can make one for themselves, an adult for anyone who is only in families where that adult is one too: a PIN opens the whole account. Whoever made it may have kept the device, so it is signed out, with its finger, when that person comes into a family where the maker is not an adult, or when the maker goes out of one of theirs.
 - **Fingerprint or face, on Android,** is switched on after that first sign-in and replaces the PIN on that phone from then on. The phone does the check: the server never receives a fingerprint or a face. If it fails, the PIN still works. It works in the installed web app, with no separate Android app.
-- **Afterwards** each device stays signed in for a year, renewed by use. An adult can remove a lost phone.
+- **Afterwards** each device stays signed in for a year, renewed by use. An adult can remove a lost phone. Coming into another family signs out the devices that someone from outside may hold, never the one that asks.
 - **Every device lost:** the owner makes a PIN from their own PC, through the Cloudflare account.
 
 Six digits are enough because the server stops after 10 wrong tries in 10 minutes: about one chance in 50,000 for whoever tries during the whole life of a PIN.

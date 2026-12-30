@@ -61,7 +61,7 @@ It can be run again at any time: it keeps what is there and goes on from where i
 
 ## Restore a backup
 
-It goes into an empty installation, where nobody has made a home yet, and brings back every family that is in it. The folder is the repository with the backups, downloaded, or what "Download everything" gave, unpacked, which holds only the family that was open.
+It goes into an empty installation, where nobody has made a home yet, and brings back every family that is in it. The folder is the repository with the backups, downloaded, or what "Download everything" gave, unpacked, which holds only the family that was open. No device is signed in afterwards: at the end it says for whom to make the first PIN, an adult of each family.
 
 ```
 npm run restore -- <folder>
