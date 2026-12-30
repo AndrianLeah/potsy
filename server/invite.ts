@@ -1,5 +1,5 @@
 // The way into a family: a link for one person, once, for 7 days.
-import { deviceOf, langOf, signIn } from "./auth.ts"
+import { langOf, signIn } from "./auth.ts"
 import { COUNT, REV } from "./count.ts"
 import { cameIn } from "./doors.ts"
 import type { Env } from "./env.ts"
@@ -10,14 +10,15 @@ const createInvite: Handler = async (c) => {
   const me = adult(c), body = await read(c), token = newToken(), now = Date.now(), expires = now + 7 * DAY, link = `${c.url.origin}/i/${token}`
   // the old link cannot be shown again, since only its mark is here: a new one takes its place
   if (body.again !== undefined) {
-    const { meta } = await c.env.DB.prepare('UPDATE invite SET hash = ?, ("by", held) = (SELECT person, "by" FROM session WHERE hash = ?), created = ?, expires = ? WHERE hash = ? AND home = ? AND used IS NULL').bind(await hash(token), me.session, now, expires, String(body.again), me.home).run()
+    const { meta } = await c.env.DB.prepare('UPDATE invite SET hash = ?, "by" = s.person, held = s."by", created = ?, expires = ? FROM session s WHERE s.hash = ? AND invite.hash = ? AND home = ? AND used IS NULL').bind(await hash(token), now, expires, me.session, String(body.again), me.home).run()
     if (!meta.changes) throw new Refused(404, "invite-unknown")
     return Response.json({ link, expires })
   }
   const name = words(body.name, "name")
   if (body.role !== "adult" && body.role !== "young") throw new Refused(400, "role")
-  await c.env.DB.prepare('INSERT INTO invite (hash, home, name, role, "by", held, created, expires) SELECT ?, ?, ?, ?, person, "by", ?, ? FROM session WHERE hash = ?')
+  const { meta } = await c.env.DB.prepare('INSERT INTO invite (hash, home, name, role, "by", held, created, expires) SELECT ?, ?, ?, ?, person, "by", ?, ? FROM session WHERE hash = ?')
     .bind(await hash(token), me.home, name, body.role, now, expires, me.session).run()
+  if (!meta.changes) throw new Refused(401, "signed-out")
   return Response.json({ link, expires })
 }
 
@@ -50,6 +51,7 @@ const join: Handler = async (c) => {
   if (had) return Response.json({ id, home: had.home })
   const { key, invite: { home } } = await openInvite(c.env, String(body.invite ?? ""))
   if (known && (await DB.prepare("SELECT 1 FROM member WHERE home = ? AND id = ? AND removed = 0").bind(home, id).first())) throw new Refused(409, "already-in")
+  const device = known ? null : await signIn(DB, body.device, "person", "id = ?", id)
   // The invitation names who took it, and only that person is added: of two at once, one gets in.
   const [taken] = await DB.batch([
     DB.prepare("UPDATE invite SET used = ?, person = ? WHERE hash = ? AND home = ? AND used IS NULL").bind(Date.now(), id, key, home),
@@ -58,10 +60,10 @@ const join: Handler = async (c) => {
     // someone who was in this family before comes back
     DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT i.home, p.id, ${REV}, p.name, i.role FROM invite i JOIN person p ON p.id = i.person WHERE i.hash = ? AND i.home = ? AND i.person = ?
       ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, name = excluded.name, role = excluded.role, removed = 0 WHERE removed = 1`).bind(key, home, id),
-    ...(known ? cameIn(DB, home, known.session) : []),
+    ...(known ? cameIn(DB, home, known.session) : []), ...(device ? [device.open] : []),
   ])
   if (!taken?.meta.changes) throw new Refused(410, "invite-used")
-  return Response.json({ id, home }, known ? {} : { headers: { "set-cookie": await signIn(c.env, id, deviceOf(body.device)) } })
+  return Response.json({ id, home }, device ? { headers: { "set-cookie": device.cookie } } : {})
 }
 
 const withdraw: Handler = async (c) => {

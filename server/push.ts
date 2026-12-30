@@ -49,12 +49,13 @@ const register: Handler = async (c) => {
   const me = account(c), body = await read(c), keys = (body.keys ?? {}) as Record<string, unknown>
   const endpoint = typeof body.endpoint === "string" && body.endpoint.length < 1000 && URL.canParse(body.endpoint) ? body.endpoint : ""
   if (!endpoint.startsWith("https://")) throw new Refused(400, "broken")
-  await c.env.DB.batch([c.env.DB.prepare(
-    "INSERT INTO push (endpoint, person, p256dh, auth, origin, created, session, lang) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT (endpoint) DO UPDATE SET person = ?2, p256dh = ?3, auth = ?4, origin = ?5, session = ?7, lang = ?8",
-  ).bind(endpoint, me.id, browserKey(keys.p256dh, 65), browserKey(keys.auth, 16), c.url.origin, Date.now(), me.session, body.lang === undefined ? null : langOf(body.lang)),
+  const [made] = await c.env.DB.batch([c.env.DB.prepare(
+    "INSERT INTO push (endpoint, person, p256dh, auth, origin, created, session, lang) SELECT ?1, person, ?2, ?3, ?4, ?5, hash, ?6 FROM session WHERE hash = ?7 ON CONFLICT (endpoint) DO UPDATE SET person = excluded.person, p256dh = ?2, auth = ?3, origin = ?4, session = excluded.session, lang = ?6",
+  ).bind(endpoint, browserKey(keys.p256dh, 65), browserKey(keys.auth, 16), c.url.origin, Date.now(), body.lang === undefined ? null : langOf(body.lang), me.session),
     // a phone has one address at a time: what it had before no longer reaches anyone, though Google may still take messages for it
     c.env.DB.prepare("DELETE FROM push WHERE session = ? AND endpoint <> ?").bind(me.session, endpoint),
   ])
+  if (!made?.meta.changes) throw new Refused(401, "signed-out")
   return Response.json({ ok: true })
 }
 const forget: Handler = async (c) => {

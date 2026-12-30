@@ -68,15 +68,17 @@ const ask: Handler = async (c) => {
 const enter: Handler = async (c) => {
   const body = await read(c), answer = body.answer as AuthenticationResponseJSON
   const expectedChallenge = await spend(c.env, answer, null)
-  const key = await c.env.DB.prepare(`SELECT id, person, public_key, counter, "by" FROM passkey WHERE id = ? AND ${alive("passkey.person")}`)
-    .bind(String(answer.id)).first<{ id: string; person: string; public_key: number[]; counter: number; by: string | null }>()
+  const { DB } = c.env, key = await DB.prepare("SELECT id, public_key, counter FROM passkey WHERE id = ?").bind(String(answer.id)).first<{ id: string; public_key: number[]; counter: number }>()
   if (!key) throw no()
   const { verified, authenticationInfo } = await verifyAuthenticationResponse({
     response: answer, expectedChallenge, ...here(c), credential: { id: key.id, publicKey: new Uint8Array(key.public_key), counter: key.counter },
   }).catch(() => { throw no() })
   if (!verified) throw no()
-  await c.env.DB.prepare("UPDATE passkey SET counter = ?, used = ? WHERE id = ?").bind(authenticationInfo.newCounter, Date.now(), key.id).run()
-  return Response.json({ id: key.person }, { headers: { "set-cookie": await signIn(c.env, key.person, String(body.device ?? ""), { finger: key.id, by: key.by }) } })
+  // only if it still stands; from now on it belongs to this session
+  const device = await signIn(DB, body.device, "passkey", `id = ? AND ${alive("passkey.person")}`, key.id)
+  const [entered] = await DB.batch<{ person: string }>([device.open, DB.prepare("UPDATE passkey SET counter = ?, used = ?, session = ? WHERE id = ?").bind(authenticationInfo.newCounter, Date.now(), device.key, key.id)]), who = entered?.results[0]
+  if (!who) throw no()
+  return Response.json({ id: who.person }, { headers: { "set-cookie": device.cookie } })
 }
 
 const remove: Handler = async (c) => {

@@ -30,14 +30,13 @@ export async function who(request: Request, env: Env): Promise<{ person: Person 
   return { ...asking, renewed: cookie(token) }
 }
 
-/** Opens a session and gives its cookie. `finger`: the key it came in with, which now belongs to this session. `by`: who else may hold the device, see doors.ts. */
-export async function signIn(env: Env, person: string, device: string, { finger, by = null }: { finger?: string; by?: string | null } = {}): Promise<string> {
+/** What lets a device in: a person just written, a PIN, or a finger. The last two know who else may hold it: see doors.ts. */
+const WAYS = { person: "id, NULL", pin: 'person, "by"', passkey: 'person, "by"' }
+/** A new session: its cookie, its mark, and the statement that opens it, for the same step as what lets it in. If that does not stand any more nothing opens; else the statement says who came in. */
+export async function signIn(DB: D1Database, device: unknown, way: keyof typeof WAYS, where: string, ...values: unknown[]): Promise<{ cookie: string; key: string; open: D1PreparedStatement }> {
   const token = newToken(), now = Date.now(), key = await hash(token)
-  await env.DB.batch([
-    env.DB.prepare('INSERT INTO session (hash, person, device, created, seen, expires, "by") VALUES (?, ?, ?, ?, ?, ?, ?)').bind(key, person, deviceOf(device), now, now, now + YEAR, by),
-    ...(finger ? [env.DB.prepare("UPDATE passkey SET session = ? WHERE id = ?").bind(key, finger)] : []),
-  ])
-  return cookie(token)
+  const open = DB.prepare(`INSERT INTO session (person, "by", hash, device, created, seen, expires) SELECT ${WAYS[way]}, ?, ?, ?, ?, ? FROM ${way} WHERE ${where} RETURNING person`).bind(key, deviceOf(device), now, now, now + YEAR, ...values)
+  return { cookie: cookie(token), key, open }
 }
 
 /**
@@ -63,14 +62,16 @@ const createHome: Handler = async (c) => {
   if (code.length < 16) throw new Refused(403, "setup-short")
 
   const id = crypto.randomUUID(), empty = `WHERE NOT EXISTS (SELECT 1 FROM member ${every("the setup code is for a server where nobody is yet")})`, { DB } = c.env
+  const device = await signIn(DB, body.device, "person", "id = ?", id)
   const made = await DB.batch([
     DB.prepare(COUNT),
     DB.prepare(`INSERT INTO home (id, rev) SELECT ?, ${REV} ${empty} ON CONFLICT DO NOTHING`).bind(FIRST),
     DB.prepare(`INSERT INTO person (id, name, lang) SELECT ?, ?, ? ${empty}`).bind(id, name, langOf(body.lang)),
     DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT ?, ?, ${REV}, ?, 'adult' ${empty}`).bind(FIRST, id, name),
+    device.open,
   ])
-  if (!made.at(-1)!.meta.changes) throw new Refused(409, "home-exists")
-  return Response.json({ id, home: FIRST }, { headers: { "set-cookie": await signIn(c.env, id, deviceOf(body.device)) } })
+  if (!made.at(-1)!.results.length) throw new Refused(409, "home-exists")
+  return Response.json({ id, home: FIRST }, { headers: { "set-cookie": device.cookie } })
 }
 
 const showMe: Handler = async (c) => {
