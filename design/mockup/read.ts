@@ -37,7 +37,8 @@ export function read(iconOf: Record<string, string>): Layer {
     const at = rect(e)
     if (at.w < 2 || at.h < 2) return []
     const is = (s: string) => e.matches(s), kind = (k: string, more: object = {}): Layer[] => [{ k, ...at, ...more } as Layer]
-    if (is("nav")) return kind("nav", { on: e.querySelector("[aria-current]")?.getAttribute("href"), tabs: [...e.querySelectorAll("a")].map((a) => ({ text: words(a), icon: icon(a), on: a.hasAttribute("aria-current") })) })
+    // the bar at the top also says which family is open, and its list opens from there
+    if (is("nav")) return [...[...e.querySelectorAll("dialog[open]")].flatMap(layer), ...kind("nav", { family: words(e.querySelector("button.bar")), on: e.querySelector("[aria-current]")?.getAttribute("href"), tabs: [...e.querySelectorAll("a")].map((a) => ({ text: words(a), icon: icon(a), on: a.hasAttribute("aria-current") })) })]
     if (is(".bar")) return kind("bar", { back: !!e.querySelector("svg.icon"), action: words(e.querySelector(".do")) })
     if (is(".row")) {
       const acts = [...e.querySelectorAll(".act > *")], tile = e.querySelector(".tile"), pic = e.querySelector(".photo"), open = e.querySelector(".open")!, act = e.querySelector(".act")
@@ -54,7 +55,7 @@ export function read(iconOf: Record<string, string>): Layer {
     if (is("label:has(> input)")) { const i = e.querySelector("input")!; return kind("field", { text: i.type === "date" && i.value ? i.value.split("-").reverse().join("/") : i.value || i.placeholder, empty: !i.value, icon: icon(e) }) }
     if (is("input:not([type=file])")) { const i = e as HTMLInputElement; return kind("field", { text: i.value || i.placeholder, empty: !i.value }) }
     if (is(".photo")) return kind("photo", { ...photo(e), large: is(".large"), ring: !!e.closest("[aria-current=true]") })
-    if (is("button") && e.querySelector(":scope > b") && !is(".fact")) return kind("option", { title: words(e.querySelector("b")), detail: words(e.querySelector("span")), on: e.getAttribute("aria-checked") === "true" })
+    if (is("button") && e.querySelector(":scope > b") && !is(".fact")) return kind("option", { /* its words are on the margin, its mark goes around them */ x: at.x + 12, w: at.w - 24, title: words(e.querySelector("b")), detail: words(e.querySelector("span")), on: e.getAttribute("aria-checked") === "true" })
     if (is("[role=radiogroup] > button")) return kind("choice", { text: words(e), on: e.getAttribute("aria-checked") === "true" || is(".more") })
     if (is("button, a") && !e.querySelector(".photo") && e.children.length === 0) {
       const bg = colour(c.backgroundColor)

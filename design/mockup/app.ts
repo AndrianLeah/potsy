@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import type { Page } from "playwright-core"
 import { ICONS } from "../../src/parts/icons.ts"
-import { add, copies, look, openHouse, picture, sent, tell, town } from "../../tests/app/house.ts"
+import { add, copies, look, openHouse, picture, sent, tell, tellIn, town } from "../../tests/app/house.ts"
 import { read, tokens } from "./read.ts"
 
 const out = process.argv[2]!, DAY = 86_400_000, only = process.argv[3]
@@ -91,8 +91,8 @@ async function outside(): Promise<Row> {
   await other.open("/"); await other.take("Sign in")
   it.screens.push(...other.screens); return it.row("The first day")
 }
-async function device(size: Size, dark = false, en = false): Promise<Device> {
-  const { page } = await house.person("Elena", { kind: size === "computer" ? "computer" : "android", more: { viewport: SIZES[size], deviceScaleFactor: 2, ...(dark && { colorScheme: "dark" as const }) } })
+async function device(size: Size, dark = false, en = false, who = "Elena"): Promise<Device> {
+  const { page } = await house.person(who, { kind: size === "computer" ? "computer" : "android", more: { viewport: SIZES[size], deviceScaleFactor: 2, ...(dark && { colorScheme: "dark" as const }) } })
   await page.context().grantPermissions(["notifications"])
   // reminders are on, as on a real phone: a browser without a window cannot have them
   await page.addInitScript((en) => { navigator.canShare = () => true; localStorage.setItem("reminders", "2"); PushManager.prototype.subscribe = () => new Promise(() => {}); if (en) localStorage.setItem("lang", "en") }, en)
@@ -134,6 +134,26 @@ await over.open("/"); await over.page.getByRole("button", { name: "Annaffiata, B
 await over.page.context().setOffline(true); await over.page.evaluate(() => dispatchEvent(new Event("offline"))); await over.page.waitForTimeout(500); await over.take("Today, no network"); await over.page.context().setOffline(false)
 more.push(over.row("States"))
 boards.push({ page: "Sheets and states", rows: more })
+
+// Carla has two families, and is asked into a third: Elena has one, and her screens never speak of families
+const both = await device("phone", false, false, "Carla"), { page: his } = both, asks = async (path: string, data: object) => (await (await his.request.post(path, { data })).json()) as { id: string; link: string }
+const nonni = (await asks("/api/family", { name: "Nonni", first: "Casa nostra" })).id, theirs = await house.device("android"), DUE = { Aloe: ["succulent", 16], Geranio: ["mediterranean", 5], Felce: ["fern", 1], Limone: ["tree", 2] } as const
+for (const [name, [type, last]] of Object.entries(DUE)) { const plant = id(); await tellIn(his, nonni, add("plant", { name, type, pot: "medium" }, plant), ...[0, 1, 2].map((i) => add("answer", { plant, kind: "watered", at: NOW - (last + i * 7) * DAY }))) }
+await theirs.page.request.post("/api/join", { data: { invite: (await asks("/api/invite", { name: "Marta", role: "adult" })).link.split("/").at(-1), name: "Marta", device: "Android", lang: "it" } })
+const suoceri = ((await (await theirs.page.request.post("/api/family", { data: { name: "Suoceri", first: "Casa nostra" } })).json()) as { id: string }).id
+const asked = ((await (await theirs.page.request.post("/api/invite", { data: { name: "Carla", role: "adult" }, headers: { "x-home": suoceri } })).json()) as { link: string }).link
+/** The server lives in the present, these screens in June. */
+const inJune = (page: Page) => Promise.all([page.route("**/api/due", (r) => r.fulfill({ json: { due: 2 } })), page.route("**/api/me", async (r) => { const got = await r.fetch(), me = (await got.json()) as { families?: { removed: number }[] }; await r.fulfill({ response: got, json: { ...me, ...(me.families && { families: me.families.map((f) => ({ ...f, removed: f.removed && NOW - DAY })) }) } }) })])
+await inJune(his)
+await both.open("/"); await both.sheet("Your families", "button[aria-haspopup=dialog]"); await both.go(`/?family=${nonni}`, "Today, another family")
+await both.go("/family", "Family with a name"); await both.go("/family/edit", "Its name"); await both.sheet("Leave a family", ".bad"); await both.sheet("Delete a family", ".bad", 1); await both.go("/family/new", "One more family")
+await both.go(new URL(asked).pathname, "Invitation, already in Potsy"); await both.go("/settings", "Settings of a family")
+const far = [both.row("More than one family")]
+for (const size of ["side", "computer"] as const) { const it = await device(size, false, false, "Carla"); await inJune(it.page); await it.go(`/?family=${nonni}`, "Today, another family"); await it.sheet("Your families", size === "computer" ? "button.bar" : "button[aria-haspopup=dialog]"); far.push(it.row(size === "side" ? "On its side" : "Computer")) }
+await his.request.delete("/api/family", { headers: { "x-home": nonni } }); await both.open("/?family=home"); await both.go("/family", "A family in the bin")
+await his.route("**/api/me", async (r) => { const me = (await (await r.fetch()).json()) as { families: object[] }; await r.fulfill({ json: { ...me, home: null, role: null, families: me.families.map((f) => ({ ...f, removed: NOW - DAY })) } }) })
+await both.go("/", "No family open"); far.push(both.row("The bin"))
+boards.push({ page: "More than one family", rows: far })
 
 const night = await device("phone", true)
 for (const [path, name] of [["/", "Today"], [p("Monstera"), "Plant"], ["/plants", "Plants"], ["/home", "Home"], ["/month", "This month"], ["/shopping", "What to buy"], [p("Monstera", "/year"), "Through the year"], [p("Monstera", "/photos"), "How it has grown"], ["/settings", "Settings"]] as const) await night.go(path, name)

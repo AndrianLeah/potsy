@@ -52,6 +52,7 @@ class App(System):
         if k == "field": return self.use(parent, self.field["Empty" if n["empty"] else "Filled"], {"Text": n["text"] or " ", "Icon": "@"+c[f"i:{n['icon']}:ink2"]}, w=w, **at)
         if k == "option": return self.use(parent, self.option[int(n["on"])], {"Title": n["title"], "Detail": n["detail"] or " ", "Has detail": bool(n["detail"])}, w=w, **at)
         if k == "day": return self.use(parent, self.day[n["soil"], int(n["today"])], {"Day": n["day"]}, w=n["w"], h=n["h"], **at)
+        if k == "icon" and n["w"] < 20: a = self.add("frame", parent, n["icon"], at.get("x", 0), at.get("y", 0), n["w"], n["w"], clip=False); self.glyph(a, n["icon"], "ink2" if n["tone"] == "ink2" else "act", n["w"], w=1.6); return a
         if k == "icon": return self.use(parent, c[f"i:{n['icon']}:{'ink2' if n['tone'] == 'ink2' else 'act'}"], **at)
         if k == "pot": return self.use(parent, self.potv[n["step"]], **at)
         if k == "photo": return self.picture(parent, n, w=None if w == "fill" else w, **here)
@@ -115,7 +116,7 @@ class App(System):
         # the bar comes after the page and stays under a sheet
         self.fit(s["tree"])
         for n in sorted(self.lift(s["tree"]), key=lambda n: {"nav": 1, "shade": 2, "sheet": 3}.get(n["k"], 0)):
-            if n["k"] == "nav": self.use(f, self.tabs[size, TABS[n["on"]]], x=0, y=h-84 if size == "phone" else 0, w=s["w"] if size in ("tablet", "computer") else None, h=h if size == "side" else None); continue
+            if n["k"] == "nav": self.use(f, self.tabs[size, TABS[n["on"]]], {"Family": n["family"], "Has family": True} if n.get("family") else None, x=0, y=h-84 if size == "phone" else 0, w=s["w"] if size in ("tablet", "computer") else None, h=h if size == "side" else None); continue
             if n["k"] == "shade": self.rect(f, 0, 0, s["w"], h, "shade", name="shade"); continue
             if n["k"] == "sheet": b = self.box(f, "sheet", w=n["w"], h=n["h"]+(END if phone else 0), x=n["x"], y=n["y"]+top, fill="ground", clip=True, cornerRadius=[12, 12, 0, 0] if phone else 12); self.flow(b, n["in"], n["x"], n["w"]); continue
             if n["k"] != "shape": self.put(f, n, n["w"], round(n["x"], 1), round(n["y"]+top, 1))

@@ -187,11 +187,12 @@ class System(Fig):
             a = self.box(None, f"Place=Top, On={on}", "horizontal", 0, w=1440, h=64, main="center", fill="ground", x=520, y=y+130+i*84); self.rect(a, 0, 63, 1440, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "bottom"})
             r = self.box(a, "as wide as the page", "horizontal", 4, [0, 24, 0, 24], w="fill", h=64, cross="center", maxWidth=1248)
             b = self.box(r, "name", "horizontal", 8, [0, 16, 0, 0], h=44, cross="center"); q = self.add("frame", b, "pot", 0, 0, 24, 36, clip=False); self.little(q, 2, 36/56, -12.3, -26); self.text(b, "Potsy", "Heading")
+            fam = self.box(r, "family", "horizontal", 4, [0, 16, 0, 0], h=44, cross="center"); which = self.text(fam, "Nonni", "Strong", "act"); go = self.add("frame", fam, "go", 0, 0, 16, 16, clip=False); self.glyph(go, "go", "act", 16, w=1.6)
             for k, w in tabs:
                 if k == "add": self.box(r, "space", w="fill", h=44)
                 lit = k in (on, "add"); b = self.box(r, w, "horizontal", 8, [0, 16, 0, 12], h=44, cross="center", r=12, fill="act2" if lit else None); self.use(b, c[f"i:{k}:{'act' if lit else 'ink2'}"]); self.text(b, w, "Button", "onAct2" if lit else "ink2", shared=True)
-            items.append((a, {})); self.tabs["computer", on] = self.tabs["tablet", on] = a
-        self.variants("Navigation", items); y += 560
+            items.append((a, {"Family": which, "Has family": fam})); self.tabs["computer", on] = self.tabs["tablet", on] = a
+        self.variants("Navigation", items, [("Family", "text"), ("Has family", "boolean", False)]); y += 560
         a = self.add("frame", None, "Status bar", 0, y, 390, 47, clip=False); self.text(a, "9:12", "Button", "ink", x=34, y=14); self.rect(a, 330, 20, 25, 12, None, 3.5, stroke="ink", strokeWeight=1.2); self.rect(a, 332, 22, 17, 8, "ink", 1.8)
         for i in range(4): self.rect(a, 304+i*5, 30-i*2.6, 3.2, 3+i*2.6, "ink", 1)
         c["status"] = self.comp(a)
