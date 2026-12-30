@@ -188,11 +188,10 @@ export async function copy(env: Env, at: number): Promise<void> {
     // where people had something to send, the photos of the plants go with the next run
     if (await people(env, repo, day)) { await paid(env, [], rev, repo.head); return }
 
-    const { results: photos } = await env.PHOTOS.prepare(`SELECT id, hex(small) AS small, hex(full) AS full FROM photo WHERE copied <> 1 LIMIT ? ${NIGHTLY}`).bind(AT_ONCE).all<{ id: string; small: string; full: string }>()
+    // read and marked at once, as those of the people
+    const { results: photos } = await env.PHOTOS.prepare(`UPDATE photo SET copied = 2 WHERE id IN (SELECT id FROM photo WHERE copied <> 1 LIMIT ? ${NIGHTLY}) RETURNING id, hex(small) AS small, hex(full) AS full ${NIGHTLY}`).bind(AT_ONCE).all<{ id: string; small: string; full: string }>()
     if (photos.length) {
       const here = photos.map(() => "?").join(", "), ids = photos.map((p) => p.id), kept: File[] = []
-      // on its way: from now on it may be there, whatever happens
-      await env.PHOTOS.prepare(`UPDATE photo SET copied = 2 WHERE id IN (${here}) ${NIGHTLY}`).bind(...ids).run()
       for (const p of photos) for (const [bytes, small] of [[p.small, true], [p.full, false]] as const) kept.push({ path: photoPath(p.id, small), sha: await repo.keep(Uint8Array.fromHex(bytes).toBase64()) })
       const list = await env.PHOTOS.prepare(`${photoList(ALL)} AND (copied = 1 OR id IN (${here}))`).bind(...ids).first<{ text: string }>()
       await repo.put([...kept, { path: "photos.json", content: list!.text }], `${day}, photos`)
