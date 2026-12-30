@@ -5,6 +5,7 @@ import worker from "../../server/index.ts"
 import { KEPT, LEFT_OUT, restoreSql } from "../../server/restore.ts"
 import type { Exchange } from "../../shared/types.ts"
 import { call } from "./call.ts"
+import { meanwhile } from "./devices.ts"
 import { GitHub } from "./github.ts"
 import { DAY, family, home, of, person, post } from "./people.ts"
 
@@ -586,4 +587,11 @@ test("one takes along only the pictures of who is in that family now", async () 
   // his name stays beside what he did, his picture is for the family he is in
   expect([after.people, after.files["home.json"]!.includes(his), after.files["home.json"]!.includes("Bruno")]).toEqual([[mine], false, true])
   expect((await call(`/api/portrait/${his}`, { headers: { cookie: bruno, ...of(zii) } })).status).toBe(200)
+})
+
+test("one changed in the instant after the copy has read it is not left there either", async () => {
+  await full(); const one = await face(elena), did = meanwhile(/UPDATE portrait SET copied = 2/, () => draw(elena, "corn"))
+  for (const when of ["13T16:30", "13T17:00", "14T01:00", "14T01:30", "15T01:00"]) await at(`2027-04-${when}:00Z`)
+  expect([did(), Object.keys(github.files).includes(FACE(one))]).toEqual([true, false])
+  expect(await env.DB.prepare("SELECT count(*) AS n FROM owed").first()).toEqual({ n: 0 })
 })

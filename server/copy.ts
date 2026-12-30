@@ -146,14 +146,12 @@ const toClear = async (env: Env) => ((await env.DB.prepare("SELECT 1 FROM owed L
 const FILES = 5, AT_ONCE = 3
 /** Sends some of the pictures of people that are still to go. Whether there were any. */
 async function people(env: Env, repo: Awaited<ReturnType<typeof repository>>, day: string): Promise<boolean> {
-  const { results: faces } = await env.DB.prepare("SELECT id, hex(bytes) AS bytes FROM portrait WHERE copied <> 1 LIMIT ?").bind(AT_ONCE).all<{ id: string; bytes: string }>(), ids = JSON.stringify(faces.map((p) => p.id)), files: File[] = []
+  // read and marked at once, as on its way: from now on it may be there, whatever happens, and whoever takes it away knows
+  const { results: faces } = await env.DB.prepare("UPDATE portrait SET copied = 2 WHERE id IN (SELECT id FROM portrait WHERE copied <> 1 LIMIT ?) RETURNING id, hex(bytes) AS bytes").bind(AT_ONCE).all<{ id: string; bytes: string }>(), files: File[] = []
   if (!faces.length) return false
-  const mark = (as: 1 | 2) => env.DB.prepare(`UPDATE portrait SET copied = ${as} WHERE id IN (SELECT value FROM json_each(?))`).bind(ids).run()
-  // on its way: from now on it may be there, whatever happens
-  await mark(2)
   for (const p of faces) files.push({ path: portraitPath(p.id), sha: await repo.keep(Uint8Array.fromHex(p.bytes).toBase64()) })
   await repo.put(files, `${day}, people`)
-  await mark(1)
+  await env.DB.prepare("UPDATE portrait SET copied = 1 WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(faces.map((p) => p.id))).run()
   return true
 }
 

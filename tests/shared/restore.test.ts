@@ -116,6 +116,6 @@ test("everyone has their picture again; one whose file is missing, or is none, h
   // cut off after the first time, it is run again
   for (let i = 0; i < 2; i++) { db.DB.exec("DELETE FROM member"); restore(folder, run, () => {}) }
   expect(db.DB.prepare("SELECT name, picture FROM person ORDER BY name").all()).toEqual([{ name: "Ada", picture: null }, { name: "Bruno", picture: null }, { name: "Carla", picture: null }, { name: "Dario", picture: null }, { name: "Elena", picture: M }, { name: "Paolo", picture: "frog" }])
-  expect(db.DB.prepare("SELECT id, person, length(bytes) AS size, copied FROM portrait").all()).toEqual([{ id: M, person: P, size: 40_000, copied: 0 }])
+  expect(db.DB.prepare("SELECT id, person, length(bytes) AS size, copied FROM portrait").all()).toEqual([{ id: M, person: P, size: 40_000, copied: 2 }])
   expect(db.DB.prepare("PRAGMA foreign_key_check").all()).toEqual([])
 })

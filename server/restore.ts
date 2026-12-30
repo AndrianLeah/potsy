@@ -53,12 +53,12 @@ function* insert(table: Kept, rows: Row[]): Generator<string> {
   if (some.length) yield put(some)
 }
 
-/** The photos of these people. A picture that is neither a drawing nor here is none: a letter is better than nothing in its place. */
+/** The photos of these people, which may be in the copy already: one that is taken away before the next copy has to leave it. A picture that is neither a drawing nor here is none: a letter is better than nothing in its place. */
 function* portraits(people: Row[], photo: (path: string) => Uint8Array | undefined): Generator<string> {
   for (const { id, picture } of people) {
     if (typeof picture !== "string" || isDrawing(picture)) continue
     const bytes = /^[\w-]+$/.test(picture) ? photo(portraitPath(picture)) : undefined
-    yield bytes && bytes.length <= MOST ? `INSERT OR REPLACE INTO portrait (id, person, bytes) VALUES ('${picture}', '${id}', ${hex(bytes)})` : `UPDATE person SET picture = NULL WHERE id = '${id}'`
+    yield bytes && bytes.length <= MOST ? `INSERT OR REPLACE INTO portrait (id, person, bytes, copied) VALUES ('${picture}', '${id}', ${hex(bytes)}, 2)` : `UPDATE person SET picture = NULL WHERE id = '${id}'`
   }
 }
 
