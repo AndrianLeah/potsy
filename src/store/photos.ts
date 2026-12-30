@@ -96,6 +96,11 @@ export async function sendPhotosOf(family: string, undone: (id: string) => Promi
     sent(id, family)
   }
 }
+/** Whether those that still have to leave are on the phone, and not only in memory. */
+export async function photosKept(): Promise<boolean> {
+  const inMemory = toSend().flatMap(({ id }) => [path(id, true), path(id, false)]).filter((at) => made.has(at)), kept = await cache()
+  return (await Promise.all(inMemory.map((at) => kept?.match(at).catch(() => undefined)))).every(Boolean)
+}
 /** A photo nobody uses any more. */
 export async function discard(id: string): Promise<void> {
   const c = await cache()

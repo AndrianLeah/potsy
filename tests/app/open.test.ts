@@ -1,0 +1,75 @@
+// Which family opens on this phone: only one it knows something of, and never at the price of what was just done in another.
+import type { Page } from "playwright-core"
+import { afterAll, beforeAll, expect, test } from "vitest"
+import { breakNow, fragile } from "./fragile.ts"
+import { add, button, cut, type House, kept, openHouse, picture, rejoin, tab, tell, tellIn } from "./house.ts"
+
+let house: House, elena: Page
+const id = () => crypto.randomUUID(), at = (family: string) => ({ headers: { "x-home": family } }), basilico = id()
+const above = (p: Page, name: string) => button(p, `Le tue famiglie: ${name}`), title = (p: Page, name: string) => p.getByText(name, { exact: true })
+const KEEP_OPEN = "Non chiudere l'app: il telefono non riesce a salvare"
+const rows = async (family: string) => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] }, ...at(family) })).json()) as { rows: Record<"answer" | "member", { id: string; name: string; plant: string; kind: string; member: string }[]> }).rows
+/** One more family with a plant, and these people of the first one. */
+async function made(name: string, plant: string, ...with_: string[]): Promise<string> {
+  const people = (await rows("home")).member.filter((m) => with_.includes(m.name)).map((m) => m.id)
+  const family = ((await (await elena.request.post("/api/family", { data: { name, people, first: "Casa nostra" } })).json()) as { id: string }).id
+  await tellIn(elena, family, add("plant", { name: plant, pot: "small" }))
+  return family
+}
+/** Both have been open on this phone, the first one last. */
+async function both(p: Page, family: string, plant: string): Promise<void> {
+  await p.goto(`/?family=${family}`); await title(p, plant).waitFor()
+  await p.goto("/?family=home"); await title(p, "Basilico").waitFor()
+  await p.evaluate(async () => { await navigator.serviceWorker.ready })
+}
+const choose = async (p: Page, name: string) => { await p.getByRole("dialog").getByRole("radio", { name }).click() }
+const doneBy = async (name: string) => { const { answer, member } = await rows("home"), who = member.find((m) => m.name === name)!.id; return answer.filter((a) => a.member === who).map((a) => a.kind) }
+
+beforeAll(async () => { house = await openHouse(); elena = (await house.person("Elena")).page; await tell(elena, add("plant", { name: "Basilico", pot: "small" }, basilico)) }, 60_000)
+afterAll(async () => { await house?.close() })
+
+test("no change of family while what was done is neither on the phone nor with the server", async () => {
+  const { page, context } = await fragile(house, "Marta"), nonni = await made("Nonni", "Aloe", "Marta")
+  await both(page, nonni, "Aloe")
+  await cut(context); await breakNow(page, "write")
+  await button(page, "Annaffiata, Basilico").click()
+  await above(page, "Casa nostra").click(); await choose(page, "Nonni")
+  await page.getByRole("dialog").getByRole("alert").getByText(KEEP_OPEN).waitFor()
+  // with a network it leaves, and then the family changes
+  await rejoin(context); await choose(page, "Nonni")
+  await title(page, "Aloe").waitFor()
+  expect(await doneBy("Marta")).toEqual(["watered"])
+  await context.close()
+})
+
+test("the same while the phone is still trying to write it; once it is written the family changes, also without a network", async () => {
+  const { page, context } = await fragile(house, "Bruno"), lago = await made("Lago", "Salvia", "Bruno")
+  await tell(elena, add("plant", { name: "Cedro", pot: "small" }))
+  await both(page, lago, "Salvia")
+  await cut(context); await breakNow(page, "hang")
+  await above(page, "Casa nostra").click(); await page.getByRole("dialog").getByRole("radio", { name: "Lago" }).waitFor()
+  await page.evaluate(() => { document.querySelector<HTMLElement>('[aria-label="Annaffiata, Cedro"]')!.click(); document.querySelector<HTMLElement>("dialog [role=radio][aria-checked=false]")!.click() })
+  await page.getByRole("dialog").getByRole("alert").getByText(KEEP_OPEN).waitFor({ timeout: 15_000 })
+  // the last try hangs for 3 seconds more
+  await breakNow(page, ""); await page.waitForTimeout(3200); await choose(page, "Lago")
+  await title(page, "Salvia").waitFor()
+  expect((await kept(page)).waiting).toBe(1)
+  await rejoin(context); await page.goto("/")
+  await expect.poll(() => doneBy("Bruno")).toEqual(["watered"])
+  await context.close()
+}, 40_000)
+
+test("nor while a photo is only in memory", async () => {
+  const { page, context } = await house.person("Anna"), mare = await made("Mare", "Timo", "Anna")
+  await context.addInitScript(() => { Cache.prototype.put = () => Promise.reject(new DOMException("full", "QuotaExceededError")) })
+  await both(page, mare, "Timo")
+  await page.goto(`/plant/${basilico}`); await cut(context)
+  await page.locator("input[type=file]").setInputFiles(await picture(page)); await page.locator(".photo.large img").waitFor()
+  await tab(page, "Oggi").click(); await above(page, "Casa nostra").click(); await choose(page, "Mare")
+  await page.getByRole("dialog").getByRole("alert").getByText(KEEP_OPEN).waitFor()
+  await rejoin(context); await choose(page, "Mare")
+  await title(page, "Timo").waitFor()
+  const [photo] = (await rows("home")).answer.filter((a) => a.plant === basilico && a.kind === "photo")
+  expect((await elena.request.get(`/api/photo/${photo!.id}`)).status()).toBe(200)
+  await context.close()
+})

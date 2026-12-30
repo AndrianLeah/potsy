@@ -71,22 +71,33 @@ const write = (stores: readonly Store[], work: Work): Promise<boolean> => within
 const missed: Work[] = []
 /** Whether everything done here is on the phone. */
 export const saved = ref(true)
+/** On their way. */
+const writing = new Set<Promise<boolean>>()
 export async function writeKeep(stores: readonly Store[], work: Work): Promise<void> {
-  if (!missed.length && await write(stores, work)) return
+  if (!missed.length) {
+    const one = write(stores, work), done = (writing.add(one), await one)
+    writing.delete(one)
+    if (done) return
+  }
   missed.push(work); saved.value = false
   void mend()
 }
-let mending = false
+let mending: Promise<void> | null = null
 /** Opens the copy again and writes what is missing. Until it works, every exchange tries once more. */
-export async function mend(): Promise<void> {
-  if (mending || !missed.length) return
-  mending = true
-  await openKeep()
-  const works = [...missed], done = await write(STORES, (of) => { for (const work of works) work(of) })
-  if (done) { missed.splice(0, works.length); saved.value = !missed.length }
-  mending = false
-  if (done) void mend()
+export function mend(): Promise<void> {
+  if (!missed.length) return mending ?? Promise.resolve()
+  return mending ??= (async () => {
+    for (let done = true; done && missed.length;) {
+      await openKeep()
+      const works = [...missed]
+      done = await write(STORES, (of) => { for (const work of works) work(of) })
+      if (done) { missed.splice(0, works.length); saved.value = !missed.length }
+    }
+    mending = null
+  })()
 }
+/** Waits for what is on its way: from then on `saved` says how things stand. */
+export async function settle(): Promise<void> { await Promise.all(writing); await mend() }
 
 /** Puts the single answers together: three years of them take half a second to read one by one, and 20 ms in packs. */
 export async function packAnswers(): Promise<void> {

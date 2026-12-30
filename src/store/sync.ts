@@ -5,9 +5,9 @@ import { forgetAdding } from "./adding.ts"
 import { drop, lookOver } from "./copies.ts"
 import { photosOf } from "./home.ts"
 import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
-import { closeKeep, mend, saved } from "./keep.ts"
+import { closeKeep, mend, saved, settle } from "./keep.ts"
 import { copies, open, openFamily } from "./open.ts"
-import { discard, forgetPhotos, sendPhotos, toSend } from "./photos.ts"
+import { discard, forgetPhotos, photosKept, sendPhotos, toSend } from "./photos.ts"
 import { api, refresh, session } from "./session.ts"
 import { newAsks } from "./today.ts"
 
@@ -71,10 +71,14 @@ export function visit(all = false): Promise<boolean> {
   }).finally(() => { visiting = null })
   return visiting
 }
-/** Changes family, once everything done in this one is on the phone or with the server. */
+/** Changes family, once everything done in this one is on the phone or with the server. While it is only in memory it fails: loading again would lose it. */
 export async function changeFamily(family: string): Promise<void> {
-  await mend()
-  if (!saved.value) await exchange()
+  await settle()
+  // an exchange that was already running goes without the last thing done: hence twice
+  for (let left = 2; !((saved.value || !waiting.length) && (await photosKept())); left--) {
+    if (!left) throw new Error("unsaved")
+    await exchange()
+  }
   await openFamily(family)
 }
 // out of the open family, or never in it: its copy goes, and one of theirs opens. From the bin it may come back, and with it what waits here

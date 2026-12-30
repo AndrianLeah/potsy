@@ -2,7 +2,8 @@
 import type { Page } from "playwright-core"
 import type { Device, House } from "./house.ts"
 
-type Failing = "open" | "read" | "write" | ""
+/** "hang": a write that never ends, instead of one that fails at once. */
+type Failing = "open" | "read" | "write" | "hang" | ""
 export interface Hands { db?: IDBDatabase; failing: Failing }
 /** A phone whose storage this test can break: at the next opening, or now. */
 export async function fragile(house: House, name: string): Promise<Device> {
@@ -17,7 +18,11 @@ export async function fragile(house: House, name: string): Promise<Device> {
       return r
     }
     IDBObjectStore.prototype.getAll = function (...a) { if (w.failing === "read") throw new DOMException("Connection to Indexed Database server lost", "UnknownError"); return getAll.apply(this, a) }
-    IDBDatabase.prototype.transaction = function (...a) { if (w.failing === "write" && a[1] === "readwrite") throw new DOMException("full", "QuotaExceededError"); return begin.apply(this, a) }
+    IDBDatabase.prototype.transaction = function (...a) {
+      if (w.failing === "write" && a[1] === "readwrite") throw new DOMException("full", "QuotaExceededError")
+      if (w.failing === "hang" && a[1] === "readwrite") return { objectStore: () => new Proxy({}, { get: () => () => ({}) }), commit() {} } as unknown as IDBTransaction
+      return begin.apply(this, a)
+    }
   })
   await d.page.evaluate(async () => { await navigator.serviceWorker.ready })
   return d
