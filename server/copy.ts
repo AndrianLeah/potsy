@@ -5,7 +5,7 @@ import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
 import { every } from "./families.ts"
 import { adult, type Handler, Refused } from "./http.ts"
-import { KEPT, photoPath, photoPaths } from "./restore.ts"
+import { KEPT, photoPath, photoPaths, portraitPath } from "./restore.ts"
 import { GONE } from "./sync.ts"
 
 interface File { path: string; content?: string; /** Of what is kept already; null takes the file away. */ sha?: string | null }
@@ -16,12 +16,14 @@ type Kept = keyof typeof KEPT
 type Only = (table: Kept) => string
 const NIGHTLY = every("the copy of the night holds them all"), ALL: Only = () => `true ${NIGHTLY}`
 const ONE: Only = (table) => (table === "home" ? "id = ?1" : table === "person" ? "id IN (SELECT id FROM member WHERE home = ?1)" : "home = ?1")
+/** What is told of the people of one family: the picture of whoever went out of it is no longer for the others. */
+const ONES = "(SELECT id, name, lang, CASE WHEN id IN (SELECT id FROM member WHERE home = ?1 AND removed = 0) THEN picture END AS picture FROM person)"
 /** A statement about all of them has no ?1 to fill in. */
 const bound = (db: D1Database, sql: string, home: string | null) => (home === null ? db.prepare(sql) : db.prepare(sql).bind(home))
 
 /** SQLite writes the text itself, one row on each line: put together here, years of answers would take longer than the free 10 ms. */
 const lines = (table: Kept) => `'[' || char(10) || coalesce(group_concat(json_object(${KEPT[table].map((c) => `'${c}', ${c}`).join(", ")}), ',' || char(10) ORDER BY ${(KEPT[table] as readonly string[]).includes("home") ? "home, id" : "id"}), '') || char(10) || ']'`
-const house = (only: Only) => `SELECT 'home.json' AS file, '{' || char(10) || ${([["home", "home"], ["people", "person"], ["members", "member"], ["places", "place"], ["plants", "plant"]] as const).map(([name, t]) => `'"${name}": ' || (SELECT ${lines(t)} FROM ${t} WHERE ${only(t)}${t === "plant" ? ` AND NOT (${GONE})` : ""})`).join(" || ',' || char(10) || ")} || char(10) || '}' || char(10) AS text`
+const house = (only: Only) => `SELECT 'home.json' AS file, '{' || char(10) || ${([["home", "home"], ["people", "person"], ["members", "member"], ["places", "place"], ["plants", "plant"]] as const).map(([name, t]) => `'"${name}": ' || (SELECT ${lines(t)} FROM ${t === "person" && only === ONE ? ONES : t} WHERE ${only(t)}${t === "plant" ? ` AND NOT (${GONE})` : ""})`).join(" || ',' || char(10) || ")} || char(10) || '}' || char(10) AS text`
 /** Answers have a file for each month, the weather one for each year. */
 const MONTH = "'answers/' || strftime('%Y-%m', at / 1000, 'unixepoch') || '.json'", YEAR = "'weather/' || substr(id, 1, 4) || '.json'"
 const partsOf = (only: Only) => ([["answer", MONTH], ["weather", YEAR]] as const).map(([table, file]) => `SELECT ${file} AS file, ${lines(table)} || char(10) AS text FROM ${table} WHERE ${only(table)} AND ${file} IN (SELECT value FROM json_each(?2)) GROUP BY 1`)
@@ -65,7 +67,7 @@ const paid = (env: Env, files: string[], rev: number, head: string) => env.DB.ba
 
 const README = `# A copy of Potsy
 
-Potsy writes here every night: what is in the home, its answers month by month, the weather and the photos.
+Potsy writes here every night: what is in the home, its answers month by month, the weather, the photos and the pictures of the people.
 Any program opens these files. To put everything back into an empty Potsy, download this folder and run, where Potsy's code is:
 
     npm run restore -- <this folder>
@@ -102,7 +104,7 @@ async function repository(env: Env) {
     /** Keeps the bytes; they belong to no file yet. */
     keep: async (base64: string): Promise<string> => (await ask<{ sha: string }>("POST", "git/blobs", `{"encoding":"base64","content":"${base64}"}`)).sha,
     /** Every file of a copy that is there. */
-    files: async (): Promise<Set<string>> => new Set((await ask<{ tree: { path: string }[] }>("GET", `git/trees/${tree}?recursive=1`)).tree.map((f) => f.path).filter((p) => /^((home|photos)\.json|(answers|weather)\/[^/]+\.json|photos\/(\w\w\/)?[^/]+\.jpg)$/.test(p))),
+    files: async (): Promise<Set<string>> => new Set((await ask<{ tree: { path: string }[] }>("GET", `git/trees/${tree}?recursive=1`)).tree.map((f) => f.path).filter((p) => /^((home|photos)\.json|(answers|weather)\/[^/]+\.json|people\/[^/]+\.jpg|photos\/(\w\w\/)?[^/]+\.jpg)$/.test(p))),
     /** All of these files or none, on top of whatever is there. The same again leaves no trace. */
     async put(files: File[], message: string): Promise<void> {
       const made = await ask<{ sha: string }>("POST", "git/trees", JSON.stringify({ base_tree: tree, tree: files.map((f) => ({ ...f, mode: "100644", type: "blob" })) }))
@@ -142,6 +144,19 @@ const NOBODY: Home = { tz: "UTC", copied: null, photos: 0 }
 const toClear = async (env: Env) => ((await env.DB.prepare("SELECT 1 FROM owed LIMIT 1").first()) ? NOBODY : undefined)
 /** In one run, files of text and photos: more would take longer than the free 10 ms. */
 const FILES = 5, AT_ONCE = 3
+/** Sends some of the pictures of people that are still to go. Whether there were any. */
+async function people(env: Env, repo: Awaited<ReturnType<typeof repository>>, day: string): Promise<boolean> {
+  const { results: faces } = await env.DB.prepare("SELECT id, hex(bytes) AS bytes FROM portrait WHERE copied <> 1 LIMIT ?").bind(AT_ONCE).all<{ id: string; bytes: string }>(), ids = JSON.stringify(faces.map((p) => p.id)), files: File[] = []
+  if (!faces.length) return false
+  const mark = (as: 1 | 2) => env.DB.prepare(`UPDATE portrait SET copied = ${as} WHERE id IN (SELECT value FROM json_each(?))`).bind(ids).run()
+  // on its way: from now on it may be there, whatever happens
+  await mark(2)
+  for (const p of faces) files.push({ path: portraitPath(p.id), sha: await repo.keep(Uint8Array.fromHex(p.bytes).toBase64()) })
+  await repo.put(files, `${day}, people`)
+  await mark(1)
+  return true
+}
+
 /** Never fails: what did not work is tried again in half an hour. The phones hear only of a copy that is whole. */
 export async function copy(env: Env, at: number): Promise<void> {
   try {
@@ -158,8 +173,9 @@ export async function copy(env: Env, at: number): Promise<void> {
     const parts = owed.filter((f) => f.includes("/")), now = parts.slice(0, FILES), out: File[] = [], done = [...now]
     const files = await texts(env, ["home.json", ...now], null)
     if (owed.includes("all")) {
-      const there = await repo.files(), photos = (await env.PHOTOS.prepare(`SELECT id FROM photo ${NIGHTLY}`).all<{ id: string }>()).results.map((p) => p.id)
-      const wanted = new Set(["home.json", "photos.json", ...(await names(env, null)), ...photos.flatMap((p) => [...photoPaths(p, true), ...photoPaths(p)])])
+      const there = await repo.files(), faces = (await env.DB.prepare("SELECT id FROM portrait").all<{ id: string }>()).results.map((p) => p.id), photos = (await env.PHOTOS.prepare(`SELECT id FROM photo ${NIGHTLY}`).all<{ id: string }>()).results.map((p) => p.id)
+      const wanted = new Set(["home.json", "photos.json", ...(await names(env, null)), ...faces.map(portraitPath), ...photos.flatMap((p) => [...photoPaths(p, true), ...photoPaths(p)])])
+      await env.DB.prepare("UPDATE portrait SET copied = id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(faces.filter((p) => there.has(portraitPath(p))))).run()
       await env.PHOTOS.prepare(`UPDATE photo SET copied = id IN (SELECT value FROM json_each(?)) ${NIGHTLY}`).bind(JSON.stringify(photos.filter((p) => [true, false].every((small) => photoPaths(p, small).some((path) => there.has(path)))))).run()
       if (there.has("photos.json")) files["photos.json"] = (await env.PHOTOS.prepare(`${photoList(ALL)} AND copied = 1`).first<{ text: string }>())!.text
       for (const path of there) if (!wanted.has(path)) out.push({ path, sha: null })
@@ -170,6 +186,9 @@ export async function copy(env: Env, at: number): Promise<void> {
     await repo.put([...Object.entries(files).map(([path, content]) => ({ path, content })), ...out], day)
     await paid(env, done, rev, repo.head)
     if (parts.length >= FILES) return
+
+    // where people had something to send, the photos of the plants go with the next run
+    if (await people(env, repo, day)) { await paid(env, [], rev, repo.head); return }
 
     const { results: photos } = await env.PHOTOS.prepare(`SELECT id, hex(small) AS small, hex(full) AS full FROM photo WHERE copied <> 1 LIMIT ? ${NIGHTLY}`).bind(AT_ONCE).all<{ id: string; small: string; full: string }>()
     if (photos.length) {
@@ -191,8 +210,9 @@ export async function copy(env: Env, at: number): Promise<void> {
 /** The open family in the same files, for an adult who wants it in their own hands; the phone asks for each month and each photo by itself. */
 const all: Handler = async (c) => {
   const { home } = adult(c)
-  const [files, parts, list, ids] = await Promise.all([texts(c.env, ["home.json"], home), names(c.env, home), c.env.PHOTOS.prepare(photoList(ONE)).bind(home).first<{ text: string }>(), c.env.PHOTOS.prepare("SELECT id FROM photo WHERE home = ?").bind(home).all<{ id: string }>()])
-  return Response.json({ files: { ...files, "photos.json": list!.text }, parts, photos: ids.results.map((p) => p.id) })
+  const [files, parts, list, ids, faces] = await Promise.all([texts(c.env, ["home.json"], home), names(c.env, home), c.env.PHOTOS.prepare(photoList(ONE)).bind(home).first<{ text: string }>(), c.env.PHOTOS.prepare("SELECT id FROM photo WHERE home = ?").bind(home).all<{ id: string }>(),
+    c.env.DB.prepare("SELECT p.id FROM portrait p JOIN member m ON m.home = ? AND m.id = p.person AND m.removed = 0").bind(home).all<{ id: string }>()])
+  return Response.json({ files: { ...files, "photos.json": list!.text }, parts, photos: ids.results.map((p) => p.id), people: faces.results.map((p) => p.id) })
 }
 /** A month of answers, "2027-04", or a year of weather, "2027". */
 const some: Handler = async (c, name) => {

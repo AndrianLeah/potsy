@@ -108,3 +108,14 @@ test("months of before there were several families go beside a home of after", (
   expect(db.DB.prepare("SELECT home FROM member ORDER BY home DESC").all()).toEqual([{ home: "home" }, { home: N }])
   expect(db.DB.prepare("PRAGMA foreign_key_check").all()).toEqual([])
 })
+
+test("everyone has their picture again; one whose file is missing, or is none, has the letter", () => {
+  const A = "44444444-4444-4444-8444-444444444444", house = JSON.parse(readFileSync(join(folder, "home.json"), "utf8")) as Record<string, unknown>
+  const people = [{ id: P, name: "Elena", picture: M }, { id: M, name: "Paolo", picture: "frog" }, { id: "b", name: "Bruno", picture: P }, { id: "c", name: "Carla", picture: "../../x' --" }, { id: "d", name: "Dario", picture: A }, { id: "e", name: "Ada" }]
+  put("home.json", JSON.stringify({ ...house, people })); put(`people/${M}.jpg`, new Uint8Array(40_000).fill(200)); put(`people/${A}.jpg`, new Uint8Array(45_001))
+  // cut off after the first time, it is run again
+  for (let i = 0; i < 2; i++) { db.DB.exec("DELETE FROM member"); restore(folder, run, () => {}) }
+  expect(db.DB.prepare("SELECT name, picture FROM person ORDER BY name").all()).toEqual([{ name: "Ada", picture: null }, { name: "Bruno", picture: null }, { name: "Carla", picture: null }, { name: "Dario", picture: null }, { name: "Elena", picture: M }, { name: "Paolo", picture: "frog" }])
+  expect(db.DB.prepare("SELECT id, person, length(bytes) AS size, copied FROM portrait").all()).toEqual([{ id: M, person: P, size: 40_000, copied: 0 }])
+  expect(db.DB.prepare("PRAGMA foreign_key_check").all()).toEqual([])
+})

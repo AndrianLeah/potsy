@@ -128,3 +128,19 @@ test("a new family and one joined later have it from the start", async () => {
   await post("/api/join", { invite: await invite(elena, "Bruno", "adult", nonni) }, bruno)
   expect(await people(elena, nonni)).toEqual({ Elena: "potsy", Bruno: "tulip" })
 })
+
+test("whoever is in no family any more leaves no photo behind", async () => {
+  const out = (id: string) => call("/api/member", { method: "DELETE", body: JSON.stringify({ id }), headers: { cookie: elena } }), of = async (name: string) => (await env.DB.prepare("SELECT picture FROM person WHERE name = ?").bind(name).first<{ picture: string | null }>())?.picture
+  const mine = id(), his = await idOf(bruno), paolo = await person(elena, "Paolo", "young"), anna = await person(elena, "Anna", "adult", nonni)
+  await photo(elena, mine); await photo(bruno); await photo(paolo); await photo(anna, id(), jpeg(), nonni)
+  await env.DB.prepare("UPDATE portrait SET copied = 1 WHERE person = ?").bind(his).run()
+  expect((await out(his)).status).toBe(200)
+  expect([await of("Bruno"), (await portraits()).length]).toEqual([null, 3])
+  // it was in the copy: there it goes with the next one
+  expect((await env.DB.prepare("SELECT file FROM owed ORDER BY file").all()).results).toEqual([{ file: "all" }, { file: "history" }])
+  expect((await call("/api/leave-family", { method: "POST", headers: { cookie: paolo } })).status).toBe(200)
+  expect([await of("Paolo"), (await portraits()).length]).toEqual([null, 2])
+  // Elena is still in the first one
+  expect((await call("/api/leave-family", { method: "POST", headers: { cookie: elena, "x-home": nonni } })).status).toBe(200)
+  expect(await of("Elena")).toBe(mine)
+})

@@ -36,6 +36,15 @@ async function photo(plant: string, size = 3000, seed = 7): Promise<string> {
   expect((await call(`/api/photo/${one}`, { method: "PUT", body: form, headers: { cookie: elena } })).status).toBe(200)
   return one
 }
+/** Someone's picture: a photo of theirs, or a drawing. */
+async function face(cookie: string, seed = 5, size = 40_000): Promise<string> {
+  const form = new FormData(), one = id()
+  form.set("photo", new Blob([jpeg(size, seed)]))
+  expect((await call(`/api/portrait/${one}`, { method: "PUT", body: form, headers: { cookie } })).status).toBe(200)
+  return one
+}
+const draw = async (cookie: string, picture: string | null) => { expect((await call("/api/picture", { method: "PUT", body: JSON.stringify({ picture }), headers: { cookie } })).status).toBe(200) }
+const FACE = (one: string) => `people/${one}.jpg`
 const NAMES = ["L'erba \"buona\"", "Riga\\nuova; DROP TABLE plant; --", "🌿 薄荷 Мята"]
 /** A home with everything in it. */
 async function full(): Promise<{ plants: string[]; photos: string[]; place: string }> {
@@ -194,11 +203,11 @@ test("every column of the home is in the copy, or left out on purpose", async ()
     expect([table, ...results.map((r) => r.name).filter((n) => !(LEFT_OUT[table] ?? []).includes(n)).sort()]).toEqual([table, ...[...columns].sort()])
   }
   const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'").all<{ name: string }>()
-  expect(results.map((r) => r.name).filter((n) => !(n in KEPT)).sort()).toEqual(["attempt", "challenge", "counter", "invite", "owed", "passkey", "pin", "portrait", "push", "session", "told", "warning"])
+  expect(results.map((r) => r.name).filter((n) => !(n in KEPT)).sort()).toEqual(["attempt", "challenge", "counter", "invite", "owed", "passkey", "pin", "push", "session", "told", "warning"])
 })
 
-const TABLES = [["DB", "home"], ["DB", "person"], ["DB", "member"], ["DB", "place"], ["DB", "plant"], ["DB", "answer"], ["DB", "weather"], ["PHOTOS", "photo"]] as const
-const everything = async () => Object.fromEntries(await Promise.all(TABLES.map(async ([db, t]) => [t, (await env[db].prepare(`SELECT ${KEPT[t].join(", ")}${t === "photo" ? ", hex(small) AS small, hex(full) AS full" : ""} FROM ${t} ORDER BY id`).all()).results] as const)))
+const TABLES = [["DB", "home"], ["DB", "person"], ["DB", "portrait"], ["DB", "member"], ["DB", "place"], ["DB", "plant"], ["DB", "answer"], ["DB", "weather"], ["PHOTOS", "photo"]] as const
+const everything = async () => Object.fromEntries(await Promise.all(TABLES.map(async ([db, t]) => [t, (await env[db].prepare(`SELECT ${KEPT[t].join(", ")}${t === "photo" ? ", hex(small) AS small, hex(full) AS full" : t === "portrait" ? ", hex(bytes) AS bytes" : ""} FROM ${t} ORDER BY id`).all()).results] as const)))
 /** Into an empty home, as the command does. */
 async function restore(files: Record<string, string>, bytes: (path: string) => Uint8Array | undefined): Promise<void> {
   for (const t of ["session", "invite", "pin", "passkey", "push", "member", "person", "home", "place", "plant", "answer", "weather"]) await env.DB.prepare(`DELETE FROM ${t}`).run()
@@ -213,7 +222,7 @@ async function restore(files: Record<string, string>, bytes: (path: string) => U
 
 test("from the repository into an empty home: every row and every byte is the same", async () => {
   const { plants } = await full()
-  await person(elena)
+  await face(elena); await face(await person(elena), 9); await draw(await person(elena, "Carla"), "frog")
   // more than fits in one statement
   for (let i = 0; i < 6; i++) await tell(...Array.from({ length: 200 }, (_, n) => add("answer", { plant: plants[n % 3], kind: "watered", at: Date.now() - (i * 200 + n) * DAY / 9 })))
   for (const when of ["16:30", "17:00", "17:30"]) if ((await last()) === null) await at(`2027-04-13T${when}:00Z`)
@@ -231,12 +240,12 @@ test("from the repository into an empty home: every row and every byte is the sa
 })
 
 test("an adult takes everything along in one go, a young person does not", async () => {
-  const { photos } = await full(), before = await everything(), get = (cookie: string) => call("/api/copy", { headers: { cookie } })
+  const { photos } = await full(), mine = await face(elena), before = await everything(), get = (cookie: string) => call("/api/copy", { headers: { cookie } })
   expect((await get(await person(elena, "Paolo", "young"))).status).toBe(403)
   expect((await get("")).status).toBe(401)
   await env.DB.prepare("DELETE FROM session WHERE person IN (SELECT id FROM person WHERE name = 'Paolo')").run()
   await env.DB.batch(["DELETE FROM invite", "DELETE FROM member WHERE name = 'Paolo'", "DELETE FROM person WHERE name = 'Paolo'"].map((s) => env.DB.prepare(s)))
-  const all = (await (await get(elena)).json()) as { files: Record<string, string>; parts: string[]; photos: string[] }
+  const all = (await (await get(elena)).json()) as { files: Record<string, string>; parts: string[]; photos: string[]; people: string[] }
   // the answers come month by month: years of them at once would be too much for the server
   expect(all.parts).toEqual(["answers/2027-03.json", "answers/2027-04.json", "weather/2026.json", "weather/2027.json"])
   const part = (name: string, cookie = elena) => call(`/api/copy/${/([\d-]+)\.json$/.exec(name)![1]!}`, { headers: { cookie } })
@@ -246,6 +255,8 @@ test("an adult takes everything along in one go, a young person does not", async
   expect([...all.photos].sort()).toEqual([...photos].sort())
   const bytes = new Map<string, Uint8Array>()
   for (const p of all.photos) for (const [query, name] of [["", ".jpg"], ["?small", ".small.jpg"]] as const) bytes.set(`photos/${p}${name}`, new Uint8Array(await (await call(`/api/photo/${p}${query}`, { headers: { cookie: elena } })).arrayBuffer()))
+  expect(all.people).toEqual([mine])
+  for (const p of all.people) bytes.set(FACE(p), new Uint8Array(await (await call(`/api/portrait/${p}`, { headers: { cookie: elena } })).arrayBuffer()))
   await restore(all.files, (path) => bytes.get(path))
   expect(await everything()).toEqual(before)
 })
@@ -507,4 +518,72 @@ test("with the last family the copy empties itself, and then nothing more is ask
   expect(github.messages).toHaveLength(1)
   github.asked = []; await at("2027-04-24T01:30Z")
   expect(github.asked).toEqual([])
+})
+
+test("a picture that was changed is gone from the copy too, and from the older versions", async () => {
+  const { photos } = await full(), one = await face(elena), theirs = await face(await person(elena), 9), nights = async (...days: number[]) => { for (const d of days) for (const time of ["01:00", "01:30"]) await at(`2027-04-${d}T${time}:00Z`) }
+  await nights(14)
+  expect(github.bytes(FACE(one))).toEqual(jpeg(40_000, 5)); expect(Object.keys(github.files)).toEqual(expect.arrayContaining([FACE(theirs), where(photos[0]!)]))
+  const two = await face(elena, 11)
+  await nights(15)
+  expect(Object.keys(github.files).filter((f) => f.startsWith("people/")).sort()).toEqual([FACE(two), FACE(theirs)].sort())
+  expect(github.text("home.json")).not.toContain(one)
+  expect(github.messages).toHaveLength(1)
+  await draw(elena, "bee")
+  await nights(16)
+  expect([Object.keys(github.files).filter((f) => f.startsWith("people/")), github.messages.length]).toEqual([[FACE(theirs)], 1])
+  expect(JSON.parse(github.text("home.json"))).toMatchObject({ people: expect.arrayContaining([expect.objectContaining({ name: "Elena", picture: "bee" })]) as unknown })
+  // and nothing more to do from here on
+  const { head } = github; await nights(17); expect(github.head).toBe(head)
+})
+
+test("one changed before it was ever copied costs nothing", async () => {
+  await full(); await at("2027-04-13T16:30:00Z"); await at("2027-04-13T17:00:00Z")
+  const before = github.messages.length
+  await face(elena); await draw(elena, "corn")
+  await at("2027-04-14T01:00:00Z")
+  expect(github.messages).toHaveLength(before + 1)
+})
+
+test("one changed while it is being copied is not left there", async () => {
+  await full(); const one = await face(elena)
+  github.trouble = { "POST git/blobs": async () => { github.trouble = {}; await draw(elena, "corn") } }
+  for (const when of ["13T16:30", "13T17:00", "14T01:00", "14T01:30", "15T01:00"]) await at(`2027-04-${when}:00Z`)
+  expect(Object.keys(github.files)).not.toContain(FACE(one))
+  expect(await env.DB.prepare("SELECT count(*) AS n FROM owed").first()).toEqual({ n: 0 })
+})
+
+test("many people at once: a few pictures in each run, and it says it is done only at the end", async () => {
+  await full()
+  const all = [await face(elena)]
+  for (const name of ["Bruno", "Carla", "Dario", "Ada"]) all.push(await face(await person(elena, name), 9, 3000))
+  await at("2027-04-13T16:30:00Z")
+  expect(await last()).toBeNull()
+  for (const when of ["17:00", "17:30", "18:00"]) await at(`2027-04-13T${when}:00Z`)
+  expect(await last()).not.toBeNull()
+  expect(Object.keys(github.files).filter((f) => f.startsWith("people/")).sort()).toEqual(all.map(FACE).sort())
+})
+
+test("a picture without its file comes back as the letter, and a home of before there were pictures as it was", async () => {
+  await full(); const one = await face(elena); await draw(await person(elena), "frog")
+  for (const when of ["16:30", "17:00"]) await at(`2027-04-13T${when}:00Z`)
+  const files = Object.fromEntries(Object.keys(github.files).filter((f) => f.endsWith(".json")).map((f) => [f, github.text(f)])), pictures = async () => (await env.DB.prepare("SELECT name, picture FROM person ORDER BY name").all()).results
+  await restore(files, (path) => (github.files[path] && path !== FACE(one) ? github.bytes(path) : undefined))
+  expect(await pictures()).toEqual([{ name: "Bruno", picture: "frog" }, { name: "Elena", picture: null }])
+  expect((await env.DB.prepare("SELECT id FROM portrait").all()).results).toEqual([])
+  const old = JSON.parse(files["home.json"]!) as { people: Record<string, unknown>[] }
+  for (const p of old.people) delete p.picture
+  await restore({ ...files, "home.json": JSON.stringify(old) }, () => undefined)
+  expect(await pictures()).toEqual([{ name: "Bruno", picture: null }, { name: "Elena", picture: null }])
+})
+
+test("one takes along only the pictures of who is in that family now", async () => {
+  const mine = await face(elena), bruno = await person(elena), his = await face(bruno, 9), take = async (at?: string) => (await call("/api/copy", { headers: { cookie: elena, ...of(at) } })).json<{ files: Record<string, string>; people: string[] }>()
+  const nonni = await family(elena), zii = await family(bruno, "Zii")
+  expect([(await take()).people.sort(), (await take(nonni)).people]).toEqual([[mine, his].sort(), [mine]])
+  await call("/api/member", { method: "DELETE", body: JSON.stringify({ id: (await env.DB.prepare("SELECT id FROM person WHERE name = 'Bruno'").first<{ id: string }>())!.id }), headers: { cookie: elena } })
+  const after = await take()
+  // his name stays beside what he did, his picture is for the family he is in
+  expect([after.people, after.files["home.json"]!.includes(his), after.files["home.json"]!.includes("Bruno")]).toEqual([[mine], false, true])
+  expect((await call(`/api/portrait/${his}`, { headers: { cookie: bruno, ...of(zii) } })).status).toBe(200)
 })

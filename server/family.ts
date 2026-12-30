@@ -4,6 +4,7 @@ import { COUNT, REV } from "./count.ts"
 import { cameIn, leftOut, lost, wentOut } from "./doors.ts"
 import { everywhere } from "./families.ts"
 import { account, adult, type Call, type Handler, read, Refused, signedIn, words } from "./http.ts"
+import { unseen } from "./picture.ts"
 import { isId } from "./sync.ts"
 
 const idOf = async (c: Call) => String((await read(c)).id ?? "")
@@ -67,7 +68,7 @@ const remove: Handler = async (c) => {
   const [, gone] = await DB.batch([
     DB.prepare(COUNT),
     DB.prepare(`UPDATE member SET removed = 1, rev = ${REV} WHERE home = ?3 AND id = ?1 AND id <> ?2 AND removed = 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?3 AND id = ?2 AND removed = 0)`).bind(id, me.id, me.home),
-    ...wentOut(DB, me.home, me.session),
+    ...wentOut(DB, me.home, me.session), ...unseen(DB),
   ])
   if (!gone?.meta.changes) throw new Refused(404, "unknown")
   return Response.json({ ok: true })

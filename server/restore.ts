@@ -1,9 +1,11 @@
 // What a copy holds, and the way back from it into an empty home. Used by the server, by scripts/restore.ts and by the tests.
+import { isDrawing } from "../shared/drawings.ts"
 
 /** The columns of each table that go into the copy. */
 export const KEPT = {
   home: ["id", "name", "town", "lat", "lon", "tz", "hardness", "away_from", "away_to", "looked", "have", "removed"],
   person: ["id", "name", "lang", "picture"],
+  portrait: ["id", "person"],
   member: ["home", "id", "name", "role", "remind", "remind_at", "cold", "removed"],
   place: ["home", "id", "name", "kind", "faces", "sun", "winter", "rain", "soil", "position", "removed"],
   plant: ["home", "id", "name", "type", "species", "wild", "place", "near", "pot", "photo", "ask", "still", "amount", "ended", "removed"],
@@ -13,7 +15,7 @@ export const KEPT = {
 } as const
 /** Those that do not: they are counted anew, or travel as files of their own. A test looks for any other. */
 export const LEFT_OUT: Record<string, string[]> = {
-  home: ["rev", "weather_at", "weather_tried", "copied", "photos", "frost_last", "frost_late", "frost_first", "newest", "newest_at"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied", "listed"],
+  portrait: ["bytes", "copied"], home: ["rev", "weather_at", "weather_tried", "copied", "photos", "frost_last", "frost_late", "frost_first", "newest", "newest_at"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied", "listed"],
 }
 type Kept = keyof typeof KEPT
 type Row = Record<string, unknown> & { id: string }
@@ -22,7 +24,10 @@ export const photoPath = (id: string, small = false): string => `photos/${id.sli
 /** Where it can be: in copies of before, and in what the app gives to download, all are together. */
 export const photoPaths = (id: string, small = false): string[] => [photoPath(id, small), `photos/${id}${small ? ".small" : ""}.jpg`]
 
-/** Cloudflare takes statements of 100 KB; in hexadecimal every byte is two. */
+/** Where the photo of a person goes: there is one for each at most. */
+export const portraitPath = (id: string): string => `people/${id}.jpg`
+
+/** Cloudflare takes statements of 100 KB; in hexadecimal every byte is two. The photo of a person is smaller than this: see photos.ts. */
 const MOST = 45_000
 const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"))
 const hex = (bytes: Uint8Array): string => { let out = ""; for (const b of bytes) out += HEX[b]; return `X'${out}'` }
@@ -48,6 +53,15 @@ function* insert(table: Kept, rows: Row[]): Generator<string> {
   if (some.length) yield put(some)
 }
 
+/** The photos of these people. A picture that is neither a drawing nor here is none: a letter is better than nothing in its place. */
+function* portraits(people: Row[], photo: (path: string) => Uint8Array | undefined): Generator<string> {
+  for (const { id, picture } of people) {
+    if (typeof picture !== "string" || isDrawing(picture)) continue
+    const bytes = /^[\w-]+$/.test(picture) ? photo(portraitPath(picture)) : undefined
+    yield bytes && bytes.length <= MOST ? `INSERT OR REPLACE INTO portrait (id, person, bytes) VALUES ('${picture}', '${id}', ${hex(bytes)})` : `UPDATE person SET picture = NULL WHERE id = '${id}'`
+  }
+}
+
 /** The whole copy as statements for an empty home. All of the text is looked at before the first one. The people come last: until they are there the home is empty, and what was cut off can be run again. `photo` gives the bytes of a file, if it is there. */
 export function* restoreSql(files: Record<string, string>, photo: (path: string) => Uint8Array | undefined): Generator<{ db: "DB" | "PHOTOS"; sql: string }> {
   const house = open(files, "home.json") as Record<string, unknown> | null, of = (key: string) => rowsOf("home.json", house?.[key])
@@ -63,5 +77,8 @@ export function* restoreSql(files: Record<string, string>, photo: (path: string)
       for (let i = 0; i < bytes.length; i += MOST) yield { db: "PHOTOS", sql: `UPDATE photo SET ${column} = CAST(${column} || ${hex(bytes.subarray(i, i + MOST))} AS BLOB) WHERE id = '${row.id}'` }
   }
   yield { db: "DB", sql: "UPDATE counter SET rev = 1" }
-  for (const [table, rows] of all) for (const sql of insert(table, rows)) yield { db: "DB", sql }
+  for (const [table, rows] of all) {
+    for (const sql of insert(table, rows)) yield { db: "DB", sql }
+    if (table === "person") for (const sql of portraits(rows, photo)) yield { db: "DB", sql }
+  }
 }

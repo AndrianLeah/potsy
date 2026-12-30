@@ -5,6 +5,7 @@ import { othersIn, outEverywhere, wentOut } from "./doors.ts"
 import type { Env } from "./env.ts"
 import { binnedAfter, every } from "./families.ts"
 import { account, adult, type Handler, read, Refused, signedIn } from "./http.ts"
+import { unseen } from "./picture.ts"
 
 /** While another adult remains, and has a way in that does not close behind whoever leaves: also when two leave at the same moment, one of them stays. Someone young holds nobody's phone. */
 const leave: Handler = async (c) => {
@@ -12,7 +13,7 @@ const leave: Handler = async (c) => {
   const [, gone] = await DB.batch([
     DB.prepare(COUNT),
     DB.prepare(`UPDATE member SET removed = 1, rev = ${REV} WHERE home = ?1 AND id = ?2 AND removed = 0 AND EXISTS (${others}) AND (role = 'young' OR ${othersIn("?3")})`).bind(me.home, me.id, Date.now()),
-    ...wentOut(DB, me.home, me.session),
+    ...wentOut(DB, me.home, me.session), ...unseen(DB),
   ])
   if (!gone?.meta.changes) throw new Refused(409, (await DB.prepare(others).bind(me.home, me.id).first()) ? "others-out" : "last-adult")
   return Response.json({ ok: true })
@@ -45,7 +46,7 @@ async function forget(env: Env, home: string): Promise<void> {
     DB.prepare(COUNT), ...oweFamily(env, home),
     ...["answer", "plant", "place", "weather", "warning", "told", "invite", "member"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE home = ?`).bind(home)),
     DB.prepare("DELETE FROM home WHERE id = ?").bind(home),
-    ...outEverywhere(DB),
+    ...outEverywhere(DB), ...unseen(DB),
     DB.prepare(`DELETE FROM person WHERE NOT EXISTS (SELECT 1 FROM member WHERE id = person.id ${every("whoever was once in one still has a name there")})`),
   ])
 }
