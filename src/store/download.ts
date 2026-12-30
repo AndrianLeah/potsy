@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef } from "vue"
 import { device } from "../device.ts"
 import { bytes, path } from "./photos.ts"
+import { portrait } from "./picture.ts"
 import { ask } from "./open.ts"
 import { api } from "./session.ts"
 import { exchange } from "./sync.ts"
@@ -29,13 +30,14 @@ export async function download(): Promise<void> {
   packed.value = undefined; done.value = of.value = 0
   // what was done a moment ago belongs in it
   await exchange()
-  const { files, parts: months, photos } = await api<{ files: Record<string, string>; parts: string[]; photos: string[] }>("GET", "copy"), { strToU8, Zip, ZipPassThrough } = await import("fflate")
+  const { files, parts: months, photos, people } = await api<{ files: Record<string, string>; parts: string[]; photos: string[]; people: string[] }>("GET", "copy"), { strToU8, Zip, ZipPassThrough } = await import("fflate")
   of.value = photos.length
   const parts: BlobPart[] = [], zip = new Zip((e, part) => { if (e) throw e; parts.push(part as Uint8Array<ArrayBuffer>) })
   // photos do not get smaller in a zip: they only lie in it
   const put = (name: string, data: Uint8Array) => { const f = new ZipPassThrough(name); zip.add(f); f.push(data, true) }
   for (const [name, text] of Object.entries(files)) put(name, strToU8(text))
   for (const name of months) { const text = await from(`/api/copy/${/([\d-]+)\.json$/.exec(name)![1]!}`); if (text) put(name, text) }
+  for (const id of people) { const face = await from(portrait(id)); if (face) put(`people/${id}.jpg`, face) }
   for (const id of photos) {
     const [small, full] = await Promise.all([photo(id, true), photo(id, false)])
     if (small && full) { put(`photos/${id}.small.jpg`, small); put(`photos/${id}.jpg`, full) }

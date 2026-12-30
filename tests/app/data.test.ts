@@ -63,11 +63,11 @@ function restored(zip: Uint8Array) {
   const db = { DB: new DatabaseSync(":memory:"), PHOTOS: new DatabaseSync(":memory:") }
   for (const [name, path] of [["DB", "migrations"], ["PHOTOS", "migrations-photos"]] as const) for (const f of globSync(`${path}/*.sql`).sort()) db[name].exec(readFileSync(f, "utf8"))
   for (const { db: to, sql } of restoreSql(text, (path) => files[path])) db[to].exec(sql)
-  return { files: Object.keys(files), plants: db.DB.prepare("SELECT name FROM plant").all().map((p) => p.name), answers: db.DB.prepare("SELECT count(*) AS n FROM answer").get()!.n, photos: db.PHOTOS.prepare("SELECT id, hex(full) AS full, hex(small) AS small FROM photo").all() as { id: string; full: string; small: string }[] }
+  return { files: Object.keys(files), plants: db.DB.prepare("SELECT name FROM plant").all().map((p) => p.name), answers: db.DB.prepare("SELECT count(*) AS n FROM answer").get()!.n, people: db.DB.prepare("SELECT p.name, hex(f.bytes) AS bytes FROM person p JOIN portrait f ON f.id = p.picture").all().map((p) => ({ ...p })), photos: db.PHOTOS.prepare("SELECT id, hex(full) AS full, hex(small) AS small FROM photo").all() as { id: string; full: string; small: string }[] }
 }
 const all = (page: Page) => page.getByRole("button", { name: /Scarica tutto/ })
 
-test("everything in one file, which goes back into an empty home with every photo", async () => {
+test("everything in one file, which goes back into an empty home with every photo, those of the people too", async () => {
   await look(elena)
   await elena.goto(`/plant/${basil}/edit`)
   await elena.locator("input[type=file]").setInputFiles(await picture(elena))
@@ -75,6 +75,9 @@ test("everything in one file, which goes back into an empty home with every phot
   await button(elena, "Salva").click()
   await sent(elena)
   await expect.poll(() => elena.evaluate(() => JSON.parse(localStorage.getItem("photos") ?? "[]").length)).toBe(0)
+
+  const face = crypto.randomUUID()
+  expect((await elena.request.put(`/api/portrait/${face}`, { multipart: { photo: await picture(elena, "#33c") } })).ok()).toBe(true)
 
   // from a device that has seen it only small, in the list
   const { page, errors } = await house.person("Elena")
@@ -87,6 +90,8 @@ test("everything in one file, which goes back into an empty home with every phot
   expect(back.answers).toBe(2)
   expect(back.photos).toHaveLength(1)
   for (const [size, query] of [["full", ""], ["small", "?small"]] as const) expect(back.photos[0]![size]).toBe((await (await page.request.get(`/api/photo/${back.photos[0]!.id}${query}`)).body()).toString("hex").toUpperCase())
+  const hex = async (path: string) => (await (await page.request.get(path)).body()).toString("hex").toUpperCase()
+  expect(back.people).toEqual([{ name: "Elena", bytes: await hex(`/api/portrait/${face}`) }])
   // it can be asked for again, and what was fetched for it does not fill the phone
   await Promise.all([page.waitForEvent("download"), all(page).click()])
   expect(await page.evaluate(async (id) => (await caches.match(`/api/photo/${id}`)) !== undefined, back.photos[0]!.id)).toBe(false)

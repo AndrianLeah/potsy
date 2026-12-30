@@ -15,7 +15,8 @@ afterAll(async () => { await house?.close() })
 
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const more = (p: Page) => button(p, "Mostra di più")
-const checks = async (p: Page) => { if (await more(p).count()) await more(p).click(); return (await p.locator(".checks .fact b").allInnerTexts()).join("; ") }
+/** What was done and by whom, without the picture that stands before it. */
+const checks = async (p: Page) => { if (await more(p).count()) await more(p).click(); return (await p.locator(".checks .fact > b").evaluateAll((all) => all.map((b) => [...b.childNodes].filter((n) => n instanceof Text).map((n) => n.data).join("").trim()))).join("; ") }
 /** Everything the server holds. */
 const all = async (p: Page) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; kind: string; removed: number; ask: number | null; still: number | null }[]> }).rows
 
