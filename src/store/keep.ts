@@ -68,18 +68,19 @@ const write = (stores: readonly Store[], work: Work): Promise<boolean> => within
 }), false)
 
 /** What could not be written, in order. Doing one of these twice does no harm: each writes what is in memory at that moment. */
-const missed: Work[] = []
+const missed: { work: Work; then?: () => void }[] = []
 /** Whether everything done here is on the phone. */
 export const saved = ref(true)
 /** On their way. */
 const writing = new Set<Promise<boolean>>()
-export async function writeKeep(stores: readonly Store[], work: Work): Promise<void> {
+/** `then`: what to do once it is really written, now or later. */
+export async function writeKeep(stores: readonly Store[], work: Work, then?: () => void): Promise<void> {
   if (!missed.length) {
     const one = write(stores, work), done = (writing.add(one), await one)
     writing.delete(one)
-    if (done) return
+    if (done) { then?.(); return }
   }
-  missed.push(work); saved.value = false
+  missed.push({ work, then }); saved.value = false
   void mend()
 }
 let mending: Promise<void> | null = null
@@ -90,8 +91,8 @@ export function mend(): Promise<void> {
     for (let done = true; done && missed.length;) {
       await openKeep()
       const works = [...missed]
-      done = await write(STORES, (of) => { for (const work of works) work(of) })
-      if (done) { missed.splice(0, works.length); saved.value = !missed.length }
+      done = await write(STORES, (of) => { for (const { work } of works) work(of) })
+      if (done) { missed.splice(0, works.length); saved.value = !missed.length; for (const { then } of works) then?.() }
     }
     mending = null
   })()

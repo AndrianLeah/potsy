@@ -19,9 +19,10 @@ import { home, now, when } from "../store/home.ts"
 import { addPasskey, canUseFinger, finger, removePasskey } from "../store/passkey.ts"
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
+import { changeLang } from "../store/sync.ts"
 import { MINE, newest, UPDATE } from "../store/version.ts"
 import { first } from "../when.ts"
-import { chosen, lang, setLang, t } from "../words/index.ts"
+import { chosen, lang, t } from "../words/index.ts"
 
 /** Each by its own name, for whoever cannot read the one in use. */
 const languages = [["", t.asDevice], ...LANGS.map((l) => [l, first(new Intl.DisplayNames(l, { type: "language" }).of(l)!)] as const).sort((a, b) => a[1].localeCompare(b[1]))] as const
@@ -29,6 +30,8 @@ const looks = [["", t.asDevice], ["light", t.looks.light], ["dark", t.looks.dark
 const reader = ref(false), toInstall = !installed && device !== "computer"
 void canUseFinger().then((yes) => { reader.value = yes })
 const { send: turn, wrong: turnWrong } = useSend(() => (finger.value ? removePasskey() : addPasskey()))
+let to = chosen as string
+const { send: speak, wrong: langWrong } = useSend(() => changeLang(to))
 const { wrong: packWrong, busy: packing, send: pack } = useSend(download), adult = session.me?.role === "adult"
 const share = new Intl.NumberFormat(lang, { style: "percent" })
 </script>
@@ -44,13 +47,13 @@ const share = new Intl.NumberFormat(lang, { style: "percent" })
     <div class="half">
       <Group :title="t.app">
         <div class="facts">
-          <Pick :label="t.language" :options="languages" :value="chosen" @pick="setLang" />
+          <Pick :label="t.language" :options="languages" :value="chosen" @pick="to = $event; void speak()" />
           <Pick :label="t.look" :options="looks" :value="look" @pick="setLook" />
           <Switch :label="t.lively" :on="lively" @click="setLively(!lively)" />
           <Switch v-if="reader" :label="t.withFinger" :on="finger !== ''" @click="turn" />
           <Fact :label="t.version" :value="MINE" />
         </div>
-        <p v-if="turnWrong" role="alert">{{ turnWrong }}</p>
+        <p v-if="turnWrong || langWrong" role="alert">{{ turnWrong || langWrong }}</p>
         <Row v-if="toInstall" icon="addbox" :title="t.install" to="/install" />
         <Row v-if="newest" icon="save" :title="t.newVersion(newest)" :detail="t.newVersionAbout" :href="UPDATE" />
         <Row icon="plants" :title="t.sources" to="/sources" />

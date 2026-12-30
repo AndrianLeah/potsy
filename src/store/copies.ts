@@ -2,6 +2,7 @@
 import type { Account, Answer, Change, Plant } from "../../shared/types.ts"
 import { AT_ONCE } from "../../shared/types.ts"
 import { within } from "./keep.ts"
+import { forgetLeft, hasLeft, noteLeft } from "./left.ts"
 import { copies, forgetCopy, mine, open } from "./open.ts"
 import { sendPhotosOf, stands, toSend } from "./photos.ts"
 import { api, session } from "./session.ts"
@@ -32,7 +33,7 @@ export async function waitsIn(family: string, unsure = false): Promise<boolean> 
 /** Takes everything of a family off this phone. */
 export async function drop(family: string): Promise<void> {
   forgetCopy(family)
-  for (const what of ["photos", "adding", "owner"]) localStorage.removeItem(mine(what, family))
+  for (const what of ["photos", "adding", "owner", "left"]) localStorage.removeItem(mine(what, family))
   await Promise.all([
     caches.delete(mine("photos", family)).catch(() => {}),
     within(new Promise<void>((done) => { const r = indexedDB.deleteDatabase(mine("potsy", family)); r.onsuccess = r.onerror = () => { done() } }), undefined),
@@ -41,13 +42,17 @@ export async function drop(family: string): Promise<void> {
 
 async function sendChanges(db: IDBDatabase, family: string): Promise<void> {
   const t = db.transaction("waiting").objectStore("waiting"), [keys, changes] = await Promise.all([got(t.getAllKeys()), got(t.getAll() as IDBRequest<Change[]>)])
+  const left = hasLeft(family)
   for (let i = 0; i < keys.length; i += AT_ONCE) {
-    const { refused } = await api<{ refused: string[] }>("POST", "changes", { changes: changes.slice(i, i + AT_ONCE) }, family)
+    const these = keys.slice(i, i + AT_ONCE), some = changes.slice(i, i + AT_ONCE).filter((_, n) => !left(these[n]!))
+    const { refused } = some.length ? await api<{ refused: string[] }>("POST", "changes", { changes: some }, family) : { refused: [] }
+    noteLeft(these, family)
     const t = db.transaction(["waiting", "about"], "readwrite")
-    for (const key of keys.slice(i, i + AT_ONCE)) t.objectStore("waiting").delete(key)
-    // something was refused: once open again, it asks for everything
-    if (refused.length) t.objectStore("about").delete("rev")
+    for (const key of these) t.objectStore("waiting").delete(key)
+    // something was refused, now or perhaps the time before: once open again, it asks for everything
+    if (refused.length || some.length < these.length) t.objectStore("about").delete("rev")
     await new Promise<void>((done, fail) => { t.oncomplete = () => { done() }; t.onabort = () => { fail(t.error ?? new Error("other")) } })
+    forgetLeft(these, family)
   }
 }
 

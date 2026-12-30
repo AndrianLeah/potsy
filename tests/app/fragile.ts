@@ -29,3 +29,5 @@ export async function fragile(house: House, name: string): Promise<Device> {
 }
 export const breakAt = (p: Page, how: Failing) => p.evaluate((how) => { sessionStorage.setItem("failing", how) }, how)
 export const breakNow = (p: Page, how: Failing) => p.evaluate((how) => { (window as unknown as Hands).failing = how }, how)
+/** This phone knows that what it did has left: the server may have it before, when only the answer was lost. */
+export const noted = (p: Page) => p.waitForFunction(() => localStorage.getItem("left"), undefined, { timeout: 5000 })

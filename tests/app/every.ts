@@ -76,6 +76,7 @@ export function everyScreen(langs: readonly string[]): void {
     }
     // on a tablet and a computer what can be done is beside its words
     if (!tablet) for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button, .act > button:last-child:not([class])")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
+    if (tablet) for (const e of document.querySelectorAll<HTMLElement>("nav button, nav a")) { const bar = document.querySelector("nav")!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (b.top < bar.top || b.bottom > bar.bottom || b.right > bar.right) out.push(`out of the bar: ${e.textContent}`) }
     if (!tablet) for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
     // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
     // a half, or what stands around some of them, may not be there for the eye: its children are then those of the page
@@ -332,6 +333,8 @@ export function everyScreen(langs: readonly string[]): void {
       const [above, title] = await Promise.all([name.locator("span"), page.locator("h1")].map(async (e) => (await e.boundingBox())!))
       if (above!.y + above!.height > title!.y + 1) faults.push(`${locale}: the name of the family is over the title`)
       await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
+      // the narrowest tablet that has the name in the bar
+      await page.setViewportSize({ width: 820, height: 1000 }); await check(page, `${locale} today of a family on a tablet`); await page.setViewportSize(small)
       for (const path of ["/plants", "/home", "/add"]) { await open(path, `${path} of a family`); expect(await name.count()).toBe(1) }
       await name.click(); await page.getByRole("radio", { checked: false }).getByText(/\p{L}/u).nth(1).waitFor(); await sheet("families"); await name.click(); await page.locator("dialog[open]").waitFor(); await onComputer(page, `${locale} families`)
       await open("/family", "a family"); await open("/family/edit"); await tap(".bad", 0); await sheet("leave a family"); await says(".bad", "**/api/leave-family", { error: "others-out" }, "dialog .yes", t.errors["others-out"]); await sheet("the others would be out"); await tap(".bad", 1); await sheet("delete a family"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")

@@ -27,7 +27,7 @@ test("a folder goes into an empty home, and it says how to come in", () => {
   expect(db.DB.prepare("SELECT name FROM plant").all()).toEqual([{ name: "Basilico'; --" }])
   expect(db.DB.prepare("SELECT kind, at FROM answer").all()).toEqual([{ kind: "watered", at: 5 }])
   // the photo whose file is not there is left out
-  expect(db.PHOTOS.prepare("SELECT id, length(full) AS size, hex(small) AS small FROM photo").all()).toEqual([{ id: P, size: 100_000, small: "03".repeat(10) }])
+  expect(db.PHOTOS.prepare("SELECT id, length(full) AS size, hex(small) AS small, copied FROM photo").all()).toEqual([{ id: P, size: 100_000, small: "03".repeat(10), copied: 2 }])
   // of a copy of before there were several
   expect(said.at(-1)).toMatch(/npm run pin -- Elena\n\nThe others then get theirs in the app/)
 })

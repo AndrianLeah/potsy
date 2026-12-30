@@ -3,7 +3,7 @@ import { type Change, isGone, type Plant } from "../../shared/types.ts"
 import { shrink } from "../photo.ts"
 import { photosOf } from "./home.ts"
 import { house, record, seen, unread, waiting } from "./house.ts"
-import { cache, drop, fetched, forgetFiles, kept, make, release, safe, urlNow, urlOf } from "./files.ts"
+import { cache, drop, fetched, forgetFiles, inOtherWindow, kept, make, release, safe, urlNow, urlOf } from "./files.ts"
 import { mine, open } from "./open.ts"
 import { api } from "./session.ts"
 
@@ -63,6 +63,9 @@ export async function sendPhotos(): Promise<void> {
     const sizes = await Promise.all(both(id).map(kept)).catch(() => null)
     if (!sizes) continue
     const [small, full] = sizes
+    if ((!small || !full) && (await inOtherWindow(...both(id)))) continue
+    // or that window has sent it meanwhile
+    if (!toSend().some((w) => w.id === id)) continue
     // the phone threw it away to make room: the plant goes back to the one before
     if (!small || !full) await record(without(plant, id))
     else if (!(await send(photo, small, full))) {

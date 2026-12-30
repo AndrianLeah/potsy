@@ -34,10 +34,10 @@ export async function lookAtOthers(): Promise<void> {
 
 /** Opens one that the list on this phone may not have yet. */
 export async function openNew(id: string, name: string | null, role?: Me["role"]): Promise<void> { addFamily(id, name, role); await changeFamily(id) }
-/** Opens the one a message speaks of. If this phone does not know it, only the server can say whether it is theirs: they may have joined on another phone, or left it since. */
+/** Opens the one a message speaks of. If this phone does not know it, only the server can say whether it is theirs: they may have joined on another phone, or left it since. Nor does one that was never open here open without the server: it would be empty. */
 export async function openTold(id: string): Promise<void> {
-  const theirs = () => families.value.some((f) => f.id === id)
-  if (!theirs()) await refresh()
+  const theirs = () => families.value.some((f) => f.id === id), here = theirs() && copies().includes(id)
+  if (!here && !(await refresh())) throw new Error("offline")
   if (!theirs()) throw new Error("not-in-family")
   await changeFamily(id)
 }

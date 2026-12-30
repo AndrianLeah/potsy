@@ -11,6 +11,7 @@ import { discard, forgetPhotos, photosKept, sendPhotos, toSend } from "./photos.
 import { forgetOld } from "./picture.ts"
 import { api, refresh, session } from "./session.ts"
 import { newAsks } from "./today.ts"
+import { setLang } from "../words/index.ts"
 
 /** Whether the server could be reached the last time, and whether it was reached but did not do its part. */
 export const online = ref(navigator.onLine), failing = ref(false)
@@ -75,22 +76,24 @@ export function visit(all = false): Promise<boolean> {
   }).finally(() => { visiting = null })
   return visiting
 }
-/** The server does not answer, and an old message named a family that is in the bin, or of which this phone has nothing, not even that it is theirs. One of theirs opens, not an empty app or plants nobody looks after. */
+/** The server does not answer, and a message named a family that is in the bin, or of which this phone has nothing. Another of theirs opens, not an empty app or plants nobody looks after. One they opened themselves stays: they may have just joined it. */
 async function elsewhere(): Promise<void> {
   await running
-  const theirs = session.families.filter((f) => !f.removed).map((f) => f.id), binned = session.binned.includes(open)
-  if (session.me && theirs.length && !theirs.includes(open) && (binned || (unknown.value && !unread))) session.other = { family: theirs.includes(before) ? before : theirs[0]!, path: "/", binned }
+  const theirs = session.families.filter((f) => !f.removed).map((f) => f.id), binned = session.binned.includes(open), nothing = unknown.value && !unread
+  const family = [before, ...copies(), ...theirs].find((f) => f !== open && theirs.includes(f))
+  if (session.me && family && (binned || (nothing && (!theirs.includes(open) || before !== open)))) session.other = { family, path: "/", binned }
 }
-/** Changes family, once everything done in this one is on the phone or with the server. While it is only in memory it fails: loading again would lose it. */
-export async function changeFamily(family: string): Promise<void> {
+/** Settles once everything done here is on the phone or with the server. While it is only in memory it fails: loading again would lose it. */
+async function safe(): Promise<void> {
   await settle()
   // an exchange that was already running goes without the last thing done: hence twice
   for (let left = 2; !((saved.value || !waiting.length) && (await photosKept())); left--) {
     if (!left) throw new Error("unsaved")
     await exchange()
   }
-  await openFamily(family)
 }
+export async function changeFamily(family: string): Promise<void> { await safe(); await openFamily(family) }
+export async function changeLang(to: string): Promise<void> { await safe(); setLang(to) }
 // out of the open family, or never in it: its copy goes, and one of theirs opens. From the bin it may come back, and with it what waits here
 watch(() => session.other, async (other) => { if (!other) return; closeKeep(); if (!other.binned) await drop(open); await openFamily(other.family, other.path) }, { flush: "sync" })
 
@@ -110,7 +113,8 @@ export async function empty(me = ""): Promise<void> {
 }
 
 export function keepInStep(): void {
-  addEventListener("online", () => { void exchange() })
+  // one that is still failing says that there is no network: the next must not wait for the minute
+  addEventListener("online", () => { void (running ? running.then(exchange) : exchange()) })
   addEventListener("offline", () => { online.value = false })
   setInterval(() => { if (!document.hidden) void exchange() }, 60_000)
 }

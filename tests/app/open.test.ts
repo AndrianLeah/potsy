@@ -1,7 +1,7 @@
 // Which family opens on this phone: only one it knows something of, and never at the price of what was just done in another.
 import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { breakNow, fragile } from "./fragile.ts"
+import { breakNow, fragile, noted } from "./fragile.ts"
 import { add, button, cut, type House, inside, kept, openHouse, picture, rejoin, tab, tell, tellIn } from "./house.ts"
 
 let house: House, elena: Page
@@ -70,6 +70,40 @@ test("the same while the phone is still trying to write it; once it is written t
   expect((await kept(page)).waiting).toBe(1)
   await rejoin(context); await page.goto("/")
   await expect.poll(() => doneBy("Bruno")).toEqual(["watered"])
+  await context.close()
+}, 40_000)
+
+test("what left while nothing could be written does not go again from the other family", async () => {
+  const { page, context } = await fragile(house, "Rita"), baia = await made("Baia", "Mirto", "Rita"), plant = id()
+  await tell(elena, add("plant", { name: "Lentisco", pot: "small" }, plant))
+  const called = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { plant: { id: string; name: string }[] } }).rows.plant.find((p) => p.id === plant)!.name
+  await both(page, baia, "Mirto")
+  await page.goto(`/plant/${plant}/edit`); await page.getByLabel("Nome della pianta").waitFor(); await cut(context)
+  await page.getByLabel("Nome della pianta").fill("Lentisco uno"); await button(page, "Salva").click(); await page.getByRole("heading", { name: "Lentisco uno" }).waitFor()
+  await expect.poll(async () => (await kept(page)).waiting).toBe(1)
+  await breakNow(page, "write"); await rejoin(context); await noted(page); await expect.poll(called).toBe("Lentisco uno")
+  await tell(elena, { table: "plant", id: plant, set: { name: "Lentisco due" } })
+  await tab(page, "Oggi").click(); await above(page, "Casa nostra").click(); await choose(page, "Baia"); await title(page, "Mirto").waitFor()
+  await expect.poll(async () => (await kept(page)).waiting).toBe(0)
+  expect([await called(), await page.evaluate(() => localStorage.getItem("left"))]).toEqual(["Lentisco due", null])
+  await context.close()
+}, 40_000)
+
+test("nor does what the other family sends by itself, when it cannot write down that it has", async () => {
+  const { page, context } = await fragile(house, "Tea"), foce = await made("Foce", "Tuia", "Tea"), plant = id()
+  await tell(elena, add("plant", { name: "Ligustro", pot: "small" }, plant))
+  const called = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { plant: { id: string; name: string }[] } }).rows.plant.find((p) => p.id === plant)!.name
+  await both(page, foce, "Tuia")
+  await page.goto(`/plant/${plant}/edit`); await page.getByLabel("Nome della pianta").waitFor(); await cut(context)
+  await page.getByLabel("Nome della pianta").fill("Ligustro uno"); await button(page, "Salva").click(); await page.getByRole("heading", { name: "Ligustro uno" }).waitFor()
+  await tab(page, "Oggi").click(); await above(page, "Casa nostra").click(); await choose(page, "Foce"); await title(page, "Tuia").waitFor()
+  await breakNow(page, "write"); await rejoin(context); await noted(page); await expect.poll(called).toBe("Ligustro uno")
+  await tell(elena, { table: "plant", id: plant, set: { name: "Ligustro due" } })
+  for (let n = 0; n < 3; n++) { await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForTimeout(400) }
+  expect([await called(), (await kept(page)).waiting]).toEqual(["Ligustro due", 1])
+  await breakNow(page, "")
+  await expect.poll(async () => { await page.evaluate(() => dispatchEvent(new Event("online"))); return (await kept(page)).waiting }).toBe(0)
+  expect([await called(), await page.evaluate(() => localStorage.getItem("left"))]).toEqual(["Ligustro due", null])
   await context.close()
 }, 40_000)
 
@@ -162,4 +196,36 @@ test("with a used link of a family joined on another phone, that family opens al
   await page.goto(link)
   await above(page, "Costa").waitFor()
   await other.context.close(); await context.close()
+})
+
+test("a message of a family that was never open on this phone, tapped without a network: the one that is here stays", async () => {
+  const { page, context } = await house.person("Pina"), golfo = await made("Golfo", "Cappero", "Pina")
+  await page.goto("/"); await title(page, "Basilico").waitFor()
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await expect.poll(() => page.evaluate((id) => localStorage.getItem("me")!.includes(id), golfo)).toBe(true)
+  await cut(context)
+  // the app is closed
+  await page.goto(`/?family=${golfo}`); await title(page, "Basilico").waitFor()
+  expect(await remembered(page)).toEqual(["home", "home"])
+  // and open
+  await page.evaluate((family) => { Object.assign(window, { still: true }); navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { family } })) }, golfo)
+  await inside(page)
+  expect([await page.evaluate(() => "still" in window), await remembered(page)]).toEqual([true, ["home", "home"]])
+  // with a network it opens
+  await rejoin(context); await page.goto(`/?family=${golfo}`); await title(page, "Cappero").waitFor()
+  await context.close()
+})
+
+test("the same message while nothing answers, and the app closed again: from its icon the one that is here opens", async () => {
+  const { page, context } = await house.person("Lina"), delta = await made("Delta", "Papiro", "Lina")
+  await page.goto("/"); await title(page, "Basilico").waitFor()
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await expect.poll(() => page.evaluate((id) => localStorage.getItem("me")!.includes(id), delta)).toBe(true)
+  // too weak for an answer
+  await context.route("**/api/**", () => {})
+  await page.goto(`/?family=${delta}`); await page.locator("nav").waitFor(); await page.waitForTimeout(500); await page.close()
+  await cut(context)
+  const again = await context.newPage(); await again.goto("/"); await title(again, "Basilico").waitFor()
+  expect((await remembered(again))[0]).toBe("home")
+  await context.close()
 })

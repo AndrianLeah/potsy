@@ -38,9 +38,9 @@ function rowsOf(file: string, value: unknown): Row[] {
 }
 function open(files: Record<string, string>, file: string): unknown { try { return JSON.parse(files[file] ?? "") } catch { throw new Error(`${file} is missing or broken`) } }
 
-/** Rows as one statement after the other. The text goes in as hexadecimal: whatever a name has in it, nothing can be mistaken for a command. */
+/** Rows as one statement after the other. A photo may be in the copy already: one that is taken away before the next copy has to leave it. The text goes in as hexadecimal: whatever a name has in it, nothing can be mistaken for a command. */
 function* insert(table: Kept, rows: Row[]): Generator<string> {
-  const columns: readonly string[] = KEPT[table], text = new TextEncoder(), rev = table !== "photo" && table !== "person", more = table === "photo" ? ["small, full, ", "X'', X'', "] : rev ? ["rev, ", "1, "] : ["", ""]
+  const columns: readonly string[] = KEPT[table], text = new TextEncoder(), rev = table !== "photo" && table !== "person", more = table === "photo" ? ["small, full, copied, ", "X'', X'', 2, "] : rev ? ["rev, ", "1, "] : ["", ""]
   // a row of before there were several families belongs to the first
   const value = (c: string) => (c === "home" ? "coalesce(value ->> 'home', 'home')" : `value ->> '${c}'`)
   const put = (some: string[]) => `INSERT OR REPLACE INTO ${table} (${more[0]}${columns.join(", ")}) SELECT ${more[1]}${columns.map(value).join(", ")} FROM json_each(CAST(${hex(text.encode(`[${some.join(",")}]`))} AS TEXT))`
@@ -53,7 +53,7 @@ function* insert(table: Kept, rows: Row[]): Generator<string> {
   if (some.length) yield put(some)
 }
 
-/** The photos of these people, which may be in the copy already: one that is taken away before the next copy has to leave it. A picture that is neither a drawing nor here is none: a letter is better than nothing in its place. */
+/** The photos of these people, which may be in the copy already too. A picture that is neither a drawing nor here is none: a letter is better than nothing in its place. */
 function* portraits(people: Row[], photo: (path: string) => Uint8Array | undefined): Generator<string> {
   for (const { id, picture } of people) {
     if (typeof picture !== "string" || isDrawing(picture)) continue

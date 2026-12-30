@@ -595,3 +595,12 @@ test("one changed in the instant after the copy has read it is not left there ei
   expect([did(), Object.keys(github.files).includes(FACE(one))]).toEqual([true, false])
   expect(await env.DB.prepare("SELECT count(*) AS n FROM owed").first()).toEqual({ n: 0 })
 })
+
+test("a photo taken away between the copy's look and its note is not left there", async () => {
+  const { photos: [photo], plants } = await full()
+  // someone empties a bin that has nothing left in it: what was taken away goes all the same
+  const did = meanwhile(/UPDATE photo SET copied = 2/, async () => { await tell({ table: "answer", id: photo, set: { undone: 1 } }); expect((await bin(plants[2]!)).status).toBe(200) })
+  for (const when of ["13T16:30", "13T17:00", "13T17:30", "14T01:00", "14T01:30", "15T01:00"]) await at(`2027-04-${when}:00Z`)
+  expect([did(), Object.keys(github.files).filter((f) => f.includes(photo!))]).toEqual([true, []])
+  expect(await env.DB.prepare("SELECT count(*) AS n FROM owed").first()).toEqual({ n: 0 })
+})
