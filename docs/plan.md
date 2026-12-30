@@ -63,6 +63,8 @@ The first person makes the first family with a setup code that only the owner kn
 - **On the server** every row of a family carries its `home`, and every request says which one it is about (`x-home`; without it, the first). `server/auth.ts` decides whether that person is in it. A test listens to every statement and refuses one that names a table with a `home` without saying which; what rightly looks at all of them says why, with `every("…")`.
 - **Who may hold a device.** A PIN opens the whole account, and whoever made it may have kept the device. So every session, PIN and finger says who else may hold it (`by`, a list), and none opens a family in which one of them is not an adult. `server/doors.ts` closes those that would when someone comes into a family or goes out of one; the device that asks stays. A PIN made there for someone else opens no more than that device does, and nobody leaves, or brings someone along, if that shuts the others out. A door is opened in the same step in which what lets in is checked. `tests/server/walk.test.ts` lets people do all of it in any order and looks after every step.
 - **On the phone** each family has its own copy, and one is open at a time: `src/store/open.ts` knows which. Someone with one family never reads the word.
+- **The picture of a person** is their account's, one for all their families: `person.picture` is the name of a drawing (`shared/drawings.ts`), the id of a photo in `portrait`, or nothing for the first letter of the name. Each one changes only their own, and `server/picture.ts` does all that follows in the same step: the photo of before goes, from the copy too, and every family of theirs hears of it. Whoever is out of a family shows there only the letter ([11-avatar.md](plans/11-avatar.md)).
+- **One more drawing** is its name in `shared/drawings.ts`, its shapes in `src/parts/drawings.ts` and what it is called in every language; the compiler asks for all three.
 - **A new table of a family** needs a `home` column and a line in `forget` of `server/leave.ts`; the tests say so if either is missing.
 - **A deleted family** waits a week in the bin, where its adults can take it back; a young person's phone only hears that it is closed, and keeps its copy. Then its rows, its photos and whoever was only in it go, and the copy starts again without them.
 
@@ -102,7 +104,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe. A photo taken away is the one answer that cannot come back: its bytes are deleted, also from the copy.
 
-Not shared with the phones: `person` (an account: name and language, the same in all their families), `session`, `pin`, `passkey` and `push`, which are a person's; `invite`, `warning` (what was already announced) and `told` (what each device was told), which are a family's; `owed` (what of the copy is still to be written). Photos have their own database, `photo(id, plant, at, member, small, full, copied, listed)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
+Not shared with the phones: `person` (an account: name, language and picture, the same in all their families; the picture travels with each `member`), `portrait` (the photo of whoever has one: 256 dots wide, at most 40 KB, `copied` once it is on GitHub), `session`, `pin`, `passkey` and `push`, which are a person's; `invite`, `warning` (what was already announced) and `told` (what each device was told), which are a family's; `owed` (what of the copy is still to be written). Photos have their own database, `photo(id, plant, at, member, small, full, copied, listed)`: shrunk on the phone to 1280 px, at most 200 KB, and 240 px for the lists, with hidden position and date removed.
 
 ### Exchange between phone and server
 
@@ -123,7 +125,7 @@ One scheduled run every 30 minutes goes through the families one by one, each in
 
 ### Copies
 
-Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, and the new photos: 5 months and 3 photos per run until none is left. It is one copy of all families. A plant or a family that is gone for good goes from there too, with the older versions. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
+Every night, in the same scheduled run: `home.json`, one `answers/2027-04.json` per month, the new photos and `people/<id>.jpg`, the pictures of people: 5 months and 3 photos per run until none is left. It is one copy of all families. A plant or a family that is gone for good goes from there too, with the older versions. `npm run restore -- <folder>` loads them into an empty database, and a test does it at every check.
 
 ## Where it is most likely to go wrong
 

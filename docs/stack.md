@@ -76,7 +76,7 @@ All the families of one installation share these limits. Three of them, each lik
 | Space of the photos | 500 MB in one database | up to 450 MB a year: full in a little over a year |
 | Computing of one half-hourly run | 10 ms | 9 to 12 ms on a PC, when all of them hear their reminder in the same half hour; 4 ms with one family |
 
-- **The photos come first.** The app warns at 80%; the second photo database has to be there before then.
+- **The photos come first.** The app warns at 80%; the second photo database has to be there before then. The pictures of people stand in the main database: one of at most 40 KB each, so 20 people are less than 1 MB.
 - **The computing is at the limit** only when many reminders leave together, and two thirds of it is their encryption. A run that is cut short goes on at the next one, from another family: a reminder can come half an hour late, and none is lost.
 - **The copy on GitHub** gets each photo once and keeps it. GitHub recommends at most 10 GB for a repository, refuses a file over 100 MB, and advises at most 3,000 files in a folder: at 450 MB a year that is some 20 years, and the photos lie in folders by the first two characters of their name.
 
@@ -100,7 +100,7 @@ A domain of our own (about 10 euros a year) would keep the address the same thro
 
 1. **On each phone:** all the plants and answers, and the photos already seen.
 2. **At Cloudflare:** the database can go back to any minute of the last 7 days.
-3. **On GitHub, every night at 3:** plants, answers and settings as readable text, plus the day's new photos. A plant in the bin is there too; once it is gone for good, the next copy starts again without it, older versions included.
+3. **On GitHub, every night at 3:** plants, answers and settings as readable text, plus the day's new photos and pictures of people. A plant in the bin is there too; once it is gone for good, the next copy starts again without it, older versions included. The same goes for the picture of someone who changes it, or is in no family any more.
 4. **By hand:** "Download everything" in the settings makes one file with data and photos.
 
 To take the data elsewhere: the text and photos open with any program, and one command loads them into an empty database. That restore is one of the automatic tests, because a copy never tried is not a copy. GitHub itself says Git is not meant as a backup tool; at this size it works, and copy 4 does not depend on it.
@@ -112,7 +112,7 @@ To take the data elsewhere: the text and photos open with any program, and one c
 | Cloudflare | Everything: it holds the database |
 | GitHub | Everything, in a private repository |
 | Whoever runs the server | Everything of every family, in Cloudflare and in the copy. The app shows them only the families they are in |
-| Another family on the same server | Nothing. Someone who is in both sees both |
+| Another family on the same server | Nothing. Someone who is in both sees both, and has the same picture in both |
 | Open-Meteo | The town, rounded to about 1 km; no names |
 | Pl@ntNet | The photo, with its hidden position and date removed; no names |
 | The website of Potsy, on GitHub | That some server asks for the number of the newest version, twice a day; nothing of the home |
