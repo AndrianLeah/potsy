@@ -201,6 +201,7 @@ export default {
     who: "Quién la cuida contigo",
     whoAbout: "Ya están contigo: entran enseguida, sin enlace. A los demás los invitas después.",
     create: "Crear la familia",
+    byLink: (names: string) => `Invita después con un enlace, para que no se queden fuera de Potsy: ${names}. Toca otra vez para crear la familia.`,
     called: "Cómo se llama",
     waits: "Lo que has hecho se envía en cuanto vuelva la red",
     never: "Nunca abierta aquí: hace falta la red",
@@ -539,5 +540,6 @@ export default {
     hardness: "Escribe solo el número. Si es muy alto, revisa la unidad.",
     "not-in-family": "Ya no estás en esta familia",
     "last-adult": "Aquí eres la última persona adulta. Invita antes a otra, o elimina la familia.",
+    "others-out": "Si sales, los demás adultos se quedan fuera. Pide a uno de ellos que te quite, desde su teléfono.",
   },
 } satisfies Words

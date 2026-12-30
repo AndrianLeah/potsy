@@ -198,6 +198,7 @@ export default {
     who: "誰和你一起照顧",
     whoAbout: "他們已經和你在一起，不用連結就能馬上加入。其他人以後再邀請。",
     create: "建立家庭",
+    byLink: (names: string) => `以後用連結邀請，否則會無法進入 Potsy：${names}。再點一次即可建立家庭。`,
     called: "它的名字",
     waits: "網路恢復後，你做過的會馬上送出",
     never: "還沒在這裡開啟過：需要網路",
@@ -536,5 +537,6 @@ export default {
     hardness: "只輸入數字。如果很大，請檢查單位。",
     "not-in-family": "你已不在這個家庭裡",
     "last-adult": "你是這裡最後一位成人。先邀請另一位，或者刪除這個家庭。",
+    "others-out": "你退出後，其他成人就進不來了。請其中一位在自己的手機上把你移除。",
   },
 } satisfies Words

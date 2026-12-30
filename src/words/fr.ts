@@ -201,6 +201,7 @@ export default {
     who: "Qui s'en occupe avec toi",
     whoAbout: "Déjà avec toi, donc accès immédiat, sans lien. Tu inviteras les autres après.",
     create: "Créer la famille",
+    byLink: (names: string) => `À inviter plus tard avec un lien, pour ne pas perdre l'accès à Potsy : ${names}. Touche encore pour créer la famille.`,
     called: "Son nom",
     waits: "Ce que tu as fait partira dès le retour du réseau",
     never: "Jamais ouverte ici : il faut le réseau",
@@ -539,5 +540,6 @@ export default {
     hardness: "Écris seulement le chiffre. S'il est très élevé, vérifie l'unité.",
     "not-in-family": "Tu n'es plus dans cette famille",
     "last-adult": "Il n'y a pas d'autre adulte ici. Invites-en d'abord un, ou supprime la famille.",
+    "others-out": "Si tu pars, les autres adultes ne pourront plus entrer. Demande à l'un d'eux de te retirer, depuis son téléphone.",
   },
 } satisfies Words

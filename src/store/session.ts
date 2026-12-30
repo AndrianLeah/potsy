@@ -25,8 +25,11 @@ const kept = JSON.parse(localStorage.getItem(KEPT) ?? "null") as Kept | null
  */
 export const session = reactive<{ me: Me | null; families: Families; binned: string[]; home: boolean; other: { family: string; path: string; binned: boolean } | null }>({ me: meIn(kept), families: familiesOf(kept), binned: binnedOf(kept), home: true, other: null })
 
+/** Where to go on in another family: an invitation is for the person, whichever is open. */
+const onward = () => (location.pathname.startsWith("/i/") ? location.pathname : "/")
+
 /** With another family to open, whoever called waits: the page is on its way out. */
-async function keep(a: Kept | null, path = "/"): Promise<void> {
+async function keep(a: Kept | null, path = onward()): Promise<void> {
   if (a) localStorage.setItem(KEPT, JSON.stringify(a))
   else localStorage.removeItem(KEPT)
   if (a?.home && a.home !== open) { session.other = { family: a.home, path, binned: binnedOf(a).includes(open) }; await new Promise(() => {}) }
@@ -39,7 +42,7 @@ export function addFamily(id: string, name: string | null, role: Me["role"] = "y
   if (me && !all.some((f) => f.id === id && !f.removed)) localStorage.setItem(KEPT, JSON.stringify({ ...me, families: [...all.filter((f) => f.id !== id), { id, name, role, removed: 0 }] }))
 }
 
-/** Calls the server, about the open family unless another is named. Fails with an Error whose message is the server's code, or "offline". */
+/** Calls the server, about the open family unless another is named. Fails with an Error whose message is the server's code, or "offline"; its cause is all that the server said. */
 export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown, family = open): Promise<T> {
   const sent = body === undefined ? {} : body instanceof FormData ? { body } : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }
   const r = await ask(`/api/${path}`, { method, ...sent }, family)
@@ -51,11 +54,11 @@ export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: st
   if (!data.error && (r.status === 429 || /\b1027\b/.test(text))) throw new Error("limit")
   if (data.error === "signed-out") { void keep(null); session.home = data.home ?? session.home }
   if (data.error === "not-in-family" && family === open) void refresh()
-  throw new Error(data.error ?? "other")
+  throw new Error(data.error ?? "other", { cause: data })
 }
 
 /** Asks the server who we are and gives its answer; without one the last stands. */
-export async function refresh(path = "/"): Promise<Account | undefined> {
+export async function refresh(path?: string): Promise<Account | undefined> {
   const account = await api<Account>("GET", "me").catch(() => undefined)
   if (account) await keep(account, path)
   return account

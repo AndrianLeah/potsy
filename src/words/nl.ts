@@ -202,6 +202,7 @@ export default {
     who: "Wie zorgt er met je voor",
     whoAbout: "Ze zijn al bij je, dus meteen binnen, zonder link. De anderen nodig je later uit.",
     create: "Familie aanmaken",
+    byLink: (names: string) => `Nodig deze later uit met een link, anders raken ze uitgelogd bij Potsy: ${names}. Tik nog een keer om de familie aan te maken.`,
     called: "Hoe heet ze",
     waits: "Wat je deed, wordt verstuurd zodra er weer netwerk is",
     never: "Hier nog nooit geopend: er is netwerk nodig",
@@ -540,5 +541,6 @@ export default {
     hardness: "Typ alleen het getal. Is het heel hoog, controleer dan de eenheid.",
     "not-in-family": "Je zit niet meer in deze familie",
     "last-adult": "Je bent hier de laatste volwassene. Nodig eerst een andere uit, of verwijder de familie.",
+    "others-out": "Als je weggaat, kunnen de andere volwassenen er niet meer in. Vraag een van hen om jou eruit te halen, vanaf de eigen telefoon.",
   },
 } satisfies Words

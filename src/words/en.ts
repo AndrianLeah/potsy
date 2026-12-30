@@ -201,6 +201,7 @@ export default {
     who: "Who looks after it with you",
     whoAbout: "They are already with you, so they are in at once, without a link. You invite the others later.",
     create: "Create the family",
+    byLink: (names: string) => `Invite these later with a link, or they would be signed out of Potsy: ${names}. Tap again to create the family.`,
     called: "Its name",
     waits: "What you did is sent as soon as the network is back",
     never: "Never opened here: it needs the network",
@@ -539,5 +540,6 @@ export default {
     hardness: "Type only the number. If it is very high, check the unit.",
     "not-in-family": "You are no longer in this family",
     "last-adult": "You are the last adult here. Invite another one first, or delete the family.",
+    "others-out": "If you leave, the other adults are locked out. Ask one of them to remove you, from their own phone.",
   },
 } satisfies Words

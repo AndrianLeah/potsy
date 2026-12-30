@@ -201,6 +201,7 @@ export default {
     who: "Kto opiekuje się nią z tobą",
     whoAbout: "Są już z tobą, więc wchodzą od razu, bez linku. Resztę zaprosisz później.",
     create: "Utwórz rodzinę",
+    byLink: (names: string) => `Zaproś później linkiem, inaczej stracą dostęp do Potsy: ${names}. Dotknij jeszcze raz, aby utworzyć rodzinę.`,
     called: "Jak się nazywa",
     waits: "To, co zrobione, wyśle się, gdy tylko wróci sieć",
     never: "Jeszcze tu nieotwierana: potrzebna jest sieć",
@@ -539,5 +540,6 @@ export default {
     hardness: "Wpisz samą liczbę. Jeśli jest bardzo duża, sprawdź jednostkę.",
     "not-in-family": "Nie należysz już do tej rodziny",
     "last-adult": "Nie ma tu innej osoby dorosłej. Najpierw ją zaproś albo usuń rodzinę.",
+    "others-out": "Jeśli wyjdziesz, inni dorośli nie będą mogli wejść. Poproś kogoś z nich, by usunął cię ze swojego telefonu.",
   },
 } satisfies Words

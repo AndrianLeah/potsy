@@ -9,16 +9,24 @@ import { makeFamily, none } from "../store/families.ts"
 import { home, members } from "../store/home.ts"
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
-import { t } from "../words/index.ts"
+import { lang, t } from "../words/index.ts"
 
 const id = crypto.randomUUID(), name = ref(""), first = ref(""), people = ref<string[]>([]), missing = ref<"name" | "first">()
+/** Who comes with a link instead, said once: someone else set up their only phones, and would be left behind. */
+const later = ref("")
 /** With two of them the open one needs a name too: only an adult of it can give one. */
 const nameless = computed(() => !none.value && home.value?.name === null && session.me?.role === "adult"), others = computed(() => (none.value ? [] : members.value).filter((m) => m.id !== session.me?.id))
 const toggle = (who: string) => { people.value = people.value.includes(who) ? people.value.filter((p) => p !== who) : [...people.value, who] }
 const { wrong, busy, send } = useSend(async () => {
   missing.value = !name.value.trim() ? "name" : nameless.value && !first.value.trim() ? "first" : undefined
   if (missing.value) throw new Error("name")
-  await makeFamily(id, name.value, people.value, nameless.value ? first.value : undefined)
+  later.value = ""
+  await makeFamily(id, name.value, people.value, nameless.value ? first.value : undefined).catch((e: Error) => {
+    if (e.message !== "by-link") throw e
+    const { who } = e.cause as { who: string[] }
+    later.value = new Intl.ListFormat(lang).format(others.value.filter((m) => who.includes(m.id)).map((m) => m.name))
+    people.value = people.value.filter((p) => !who.includes(p))
+  })
 })
 </script>
 
@@ -37,7 +45,7 @@ const { wrong, busy, send } = useSend(async () => {
         <p>{{ t.families.whoAbout }}</p>
       </Group>
       <Button class="part" :busy="busy">{{ t.families.create }}</Button>
-      <p v-if="wrong && !missing" role="alert">{{ wrong }}</p>
+      <p v-if="later || (wrong && !missing)" role="alert">{{ later ? t.families.byLink(later) : wrong }}</p>
     </div>
   </form>
 </template>

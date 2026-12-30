@@ -114,6 +114,30 @@ test("an old message of a family one has left, tapped without a network, opens o
   await context.close()
 }, 40_000)
 
+test("nor does one of a family in the bin: what waits there stays, and one's own opens", async () => {
+  const { page, context } = await house.person("Dario"), riva = await made("Riva", "Ginepro", "Dario")
+  await both(page, riva, "Ginepro")
+  await elena.request.delete("/api/family", at(riva))
+  await page.goto("/"); await expect.poll(() => page.evaluate((riva) => (JSON.parse(localStorage.getItem("me")!) as { families: { id: string; removed: number }[] }).families.some((f) => f.id === riva && f.removed > 0), riva)).toBe(true)
+  await cut(context)
+  await page.goto(`/?family=${riva}`)
+  await title(page, "Basilico").waitFor()
+  expect((await remembered(page))[0]).toBe("home")
+  expect((await remembered(page)).slice(1).sort()).toEqual(["home", riva].sort())
+  await context.close()
+})
+
+test("an invitation is there also when the family open on this phone has gone since", async () => {
+  const { page, context } = await house.person("Vera"), monte = await made("Colle", "Rosa", "Vera"), isola = await made("Porto", "Edera")
+  await both(page, monte, "Rosa")
+  await page.goto(`/?family=${monte}`); await title(page, "Rosa").waitFor()
+  await elena.request.delete("/api/family", at(monte))
+  await page.goto(await invite(isola, "Vera"))
+  await title(page, "Entri anche in Porto?").waitFor()
+  await button(page, "Entra").click(); await title(page, "Edera").waitFor()
+  await context.close()
+})
+
 test("a family just joined, or just made, opens also if the network goes right then", async () => {
   const { page, context } = await house.person("Luca"), valle = await made("Valle", "Menta")
   await page.evaluate(async () => { await navigator.serviceWorker.ready })

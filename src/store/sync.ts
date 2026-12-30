@@ -28,8 +28,9 @@ export function exchange(): Promise<void> {
     .finally(() => { running = null; if (again) { again = false; if (online.value) void exchange() } })
   return running
 }
-/** What was done here goes, and what the others did comes, until nothing is left. False when somebody else came in meanwhile. */
+/** What was done here goes, and what the others did comes, until nothing is left. False when nobody is in, or somebody else came in meanwhile: then what waits goes on waiting. */
 async function trade(): Promise<boolean> {
+  if (!session.me) return false
   for (let more = true; more && session.me;) {
     await belongs()
     const me = seen.me, sent = waiting.slice(0, AT_ONCE)
@@ -72,11 +73,11 @@ export function visit(all = false): Promise<boolean> {
   }).finally(() => { visiting = null })
   return visiting
 }
-/** The server does not answer, and of the open family this phone has nothing, not even that it is theirs: an old message named it. One of theirs opens, not an empty app. */
+/** The server does not answer, and an old message named a family that is in the bin, or of which this phone has nothing, not even that it is theirs. One of theirs opens, not an empty app or plants nobody looks after. */
 async function elsewhere(): Promise<void> {
   await running
-  const theirs = session.families.filter((f) => !f.removed).map((f) => f.id)
-  if (session.me && theirs.length && !theirs.includes(open) && unknown.value && !unread) session.other = { family: theirs.includes(before) ? before : theirs[0]!, path: "/", binned: false }
+  const theirs = session.families.filter((f) => !f.removed).map((f) => f.id), binned = session.binned.includes(open)
+  if (session.me && theirs.length && !theirs.includes(open) && (binned || (unknown.value && !unread))) session.other = { family: theirs.includes(before) ? before : theirs[0]!, path: "/", binned }
 }
 /** Changes family, once everything done in this one is on the phone or with the server. While it is only in memory it fails: loading again would lose it. */
 export async function changeFamily(family: string): Promise<void> {

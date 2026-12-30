@@ -319,14 +319,17 @@ export function everyScreen(langs: readonly string[]): void {
     await inEach(async (locale, who) => {
       const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } }), { tap, open, sheet, seen } = on(page, locale)
       const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }, name = page.getByRole("button", { name: t.inFamily(t.families.yours, LONG) })
+      /** The server refuses this once, and the page says why. */
+      const says = async (first: string, path: string, json: object, then: string, why: string) => { await page.route(path, (r) => (r.request().method() === "POST" ? r.fulfill({ status: 409, json }) : r.fallback())); if (first) await tap(first); await page.locator(`${then}:not([aria-disabled])`).last().click(); await page.getByRole("alert").getByText(why).waitFor(); await page.unroute(path) }
       await page.goto(`/?family=${nonni}`); await name.waitFor()
       const [above, title] = await Promise.all([name.locator("span"), page.locator("h1")].map(async (e) => (await e.boundingBox())!))
       if (above!.y + above!.height > title!.y + 1) faults.push(`${locale}: the name of the family is over the title`)
       await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
       for (const path of ["/plants", "/home", "/add"]) { await open(path, `${path} of a family`); expect(await name.count()).toBe(1) }
       await name.click(); await page.getByRole("radio", { checked: false }).getByText(/\p{L}/u).nth(1).waitFor(); await sheet("families"); await name.click(); await page.locator("dialog[open]").waitFor(); await onComputer(page, `${locale} families`)
-      await open("/family", "a family"); await open("/family/edit"); await tap(".bad", 0); await sheet("leave a family"); await tap(".bad", 1); await sheet("delete a family"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")
+      await open("/family", "a family"); await open("/family/edit"); await tap(".bad", 0); await sheet("leave a family"); await says(".bad", "**/api/leave-family", { error: "others-out" }, "dialog .yes", t.errors["others-out"]); await sheet("the others would be out"); await tap(".bad", 1); await sheet("delete a family"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")
       await open("/family/new"); await tap("form > .half > button:last-of-type, form button:not([type])"); await page.getByRole("alert").waitFor(); await seen("a family without a name")
+      await page.locator("form input").first().fill(LONG); await says("", "**/api/family", { error: "by-link", who: PEOPLE.map(idOf) }, "form button:not([type])", t.families.byLink("").split(/[:：]/)[0]!); await seen("they come with a link"); await onComputer(page, `${locale} they come with a link`)
       await open("/settings", "settings of a family")
       await page.goto("/?family=home"); await page.locator("nav").waitFor()
       // as if there were only that one, and then none: the server says so

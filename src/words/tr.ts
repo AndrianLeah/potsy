@@ -199,6 +199,7 @@ export default {
     who: "Seninle kim bakacak",
     whoAbout: "Zaten seninleler: bağlantı olmadan hemen girerler. Diğerlerini sonra davet edersin.",
     create: "Aileyi oluştur",
+    byLink: (names: string) => `Sonra bağlantıyla davet et, yoksa Potsy'ye giremezler: ${names}. Aileyi oluşturmak için bir daha dokun.`,
     called: "Adı ne",
     waits: "Yaptıkların ağ gelir gelmez gönderilir",
     never: "Burada hiç açılmadı: ağ gerekiyor",
@@ -537,5 +538,6 @@ export default {
     hardness: "Yalnızca sayıyı yaz. Çok yüksekse birimi kontrol et.",
     "not-in-family": "Artık bu ailede değilsin",
     "last-adult": "Buradaki son yetişkin sensin. Önce başka birini davet et ya da aileyi sil.",
+    "others-out": "Sen ayrılırsan diğer yetişkinler içeri giremez. Birinden seni kendi telefonundan çıkarmasını iste.",
   },
 } satisfies Words

@@ -202,6 +202,7 @@ const it = {
     who: "Chi la cura con te",
     whoAbout: "Sono già con te: entrano subito, senza link. Gli altri li inviti dopo.",
     create: "Crea la famiglia",
+    byLink: (names: string) => `Da invitare dopo con un link, per non restare fuori da Potsy: ${names}. Tocca ancora per creare la famiglia.`,
     called: "Come si chiama",
     waits: "Quello che hai fatto parte appena torna la rete",
     never: "Mai aperta qui: serve la rete",
@@ -540,6 +541,7 @@ const it = {
     hardness: "Scrivi solo il numero. Se è molto alto, controlla l'unità.",
     "not-in-family": "Non sei più in questa famiglia",
     "last-adult": "Qui sei l'ultimo adulto. Invitane prima un altro, o elimina la famiglia.",
+    "others-out": "Se esci tu, gli altri adulti restano chiusi fuori. Chiedi a uno di loro di toglierti, dal suo telefono.",
   },
 }
 
