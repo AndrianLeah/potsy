@@ -519,6 +519,12 @@ const it = {
   round: { title: "Guarda sotto le foglie", about: "Gli insetti si mandano via meglio quando sono pochi", found: "Trovati", which: "Su quale pianta?", done: "Piante controllate" },
   growth: { title: "Com'è cresciuta", count: (n: number) => `${n} foto`, play: "Guardala crescere", add: "Nuova foto", remove: "Togli questa foto", ask: "Togliere questa foto?", about: "Sparisce per sempre, anche dal backup." },
   shopping: { title: "Cosa comprare", about: "Concimi e terra per le vostre piante", nothing: "Avete già tutto", soils: "Terra per i rinvasi", have: "Ce l'ho", got: "Avete già", over: "Non c'è più", send: "Manda la lista" },
+  // the picture of a person
+  picture: {
+    change: "Cambia immagine", yours: "La tua immagine", seen: "La vede chi è in una famiglia con te", take: "Scatta una foto", choose: "Scegli una foto", letter: "Solo la lettera",
+    move: "Sposta e ingrandisci", drag: "Trascina la foto, allargala con due dita", dragBar: "Trascina la foto, allargala con la barra", use: "Usa questa foto", other: "Un'altra foto", larger: "Ingrandisci", smaller: "Rimpicciolisci",
+    names: { potsy: "Potsy", sunflower: "Girasole", strawberry: "Fragola", carrot: "Carota", frog: "Rana", cactus: "Cactus", tomato: "Pomodoro", bee: "Ape", avocado: "Avocado", aubergine: "Melanzana", mushroom: "Fungo", lemon: "Limone", snail: "Chiocciola", radish: "Ravanello", tulip: "Tulipano", ladybird: "Coccinella", peas: "Piselli", corn: "Mais", can: "Annaffiatoio", pumpkin: "Zucca" },
+  },
   errors: {
     offline: "Non c'è rete. Riprova quando torna.",
     other: "Qualcosa non va. Riprova tra poco.",

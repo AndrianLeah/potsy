@@ -515,6 +515,12 @@ export default {
   round: { title: "葉の裏を見る", about: "虫は少ないうちのほうが取りやすいです", found: "虫がいた", which: "どの植物ですか？", done: "見終わりました" },
   growth: { title: "成長の記録", count: (n: number) => `写真${n}枚`, play: "成長を見る", add: "新しい写真", remove: "この写真を消す", ask: "この写真を消しますか？", about: "バックアップからも完全に消えます。" },
   shopping: { title: "買うもの", about: "おうちの植物の肥料と土", nothing: "すべてそろっています", soils: "植え替えの土", have: "ある", got: "すでにあるもの", over: "なくなった", send: "リストを送る" },
+  // the picture of a person
+  picture: {
+    change: "画像を変える", yours: "あなたの画像", seen: "同じ家族にいる人に見えます", take: "写真を撮る", choose: "写真を選ぶ", letter: "文字だけ",
+    move: "動かして拡大", drag: "写真をドラッグし、2本の指で拡大します", dragBar: "写真をドラッグし、バーで拡大します", use: "この写真を使う", other: "別の写真", larger: "拡大", smaller: "縮小",
+    names: { potsy: "Potsy", sunflower: "ひまわり", strawberry: "いちご", carrot: "にんじん", frog: "かえる", cactus: "サボテン", tomato: "トマト", bee: "みつばち", avocado: "アボカド", aubergine: "なす", mushroom: "きのこ", lemon: "レモン", snail: "かたつむり", radish: "ラディッシュ", tulip: "チューリップ", ladybird: "てんとう虫", peas: "えんどう豆", corn: "とうもろこし", can: "じょうろ", pumpkin: "かぼちゃ" },
+  },
   errors: {
     offline: "ネットワークがありません。つながったらもう一度お試しください。",
     other: "問題が起きました。少し待ってからお試しください。",

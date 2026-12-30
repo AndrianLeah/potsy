@@ -516,6 +516,12 @@ export default {
   round: { title: "Yaprakların altına bak", about: "Böcekler azken daha kolay temizlenir", found: "Böcek var", which: "Hangi bitkide?", done: "Bitkiler kontrol edildi" },
   growth: { title: "Nasıl büyüdü", count: (n: number) => `${n} fotoğraf`, play: "Büyümesini izle", add: "Yeni fotoğraf", remove: "Bu fotoğrafı kaldır", ask: "Bu fotoğraf kaldırılsın mı?", about: "Yedekten de sonsuza dek silinir." },
   shopping: { title: "Ne almalı", about: "Bitkileriniz için gübre ve toprak", nothing: "Her şeyiniz var", soils: "Saksı değiştirmek için toprak", have: "Bende var", got: "Sizde olanlar", over: "Bitti", send: "Listeyi gönder" },
+  // the picture of a person
+  picture: {
+    change: "Resmi değiştir", yours: "Resmin", seen: "Seninle aynı ailede olan herkes görür", take: "Fotoğraf çek", choose: "Fotoğraf seç", letter: "Yalnızca harf",
+    move: "Taşı ve büyüt", drag: "Fotoğrafı sürükle, iki parmakla büyüt", dragBar: "Fotoğrafı sürükle, çubukla büyüt", use: "Bu fotoğrafı kullan", other: "Başka fotoğraf", larger: "Büyüt", smaller: "Küçült",
+    names: { potsy: "Potsy", sunflower: "Ayçiçeği", strawberry: "Çilek", carrot: "Havuç", frog: "Kurbağa", cactus: "Kaktüs", tomato: "Domates", bee: "Arı", avocado: "Avokado", aubergine: "Patlıcan", mushroom: "Mantar", lemon: "Limon", snail: "Salyangoz", radish: "Turp", tulip: "Lale", ladybird: "Uğur böceği", peas: "Bezelye", corn: "Mısır", can: "Sulama kabı", pumpkin: "Balkabağı" },
+  },
   errors: {
     offline: "İnternet yok. Gelince yeniden dene.",
     other: "Bir sorun var. Biraz sonra yeniden dene.",

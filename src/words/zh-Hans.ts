@@ -515,6 +515,12 @@ export default {
   round: { title: "看看叶子背面", about: "虫子少的时候更容易除掉", found: "有虫", which: "在哪棵植物上？", done: "植物已检查" },
   growth: { title: "成长记录", count: (n: number) => `${n} 张照片`, play: "看它长大", add: "新照片", remove: "移除这张照片", ask: "要移除这张照片吗？", about: "它会永远消失，备份里也一样。" },
   shopping: { title: "要买什么", about: "家里植物用的肥料和土", nothing: "你们什么都有了", soils: "换盆用土", have: "我有", got: "已经有的", over: "用完了", send: "发送清单" },
+  // the picture of a person
+  picture: {
+    change: "更换头像", yours: "你的头像", seen: "和你在同一个家庭的人都能看到", take: "拍一张照片", choose: "选一张照片", letter: "只用文字",
+    move: "移动和放大", drag: "拖动照片，用两指放大", dragBar: "拖动照片，用滑杆放大", use: "使用这张照片", other: "换一张照片", larger: "放大", smaller: "缩小",
+    names: { potsy: "Potsy", sunflower: "向日葵", strawberry: "草莓", carrot: "胡萝卜", frog: "青蛙", cactus: "仙人掌", tomato: "番茄", bee: "蜜蜂", avocado: "牛油果", aubergine: "茄子", mushroom: "蘑菇", lemon: "柠檬", snail: "蜗牛", radish: "樱桃萝卜", tulip: "郁金香", ladybird: "瓢虫", peas: "豌豆", corn: "玉米", can: "洒水壶", pumpkin: "南瓜" },
+  },
   errors: {
     offline: "没有网络。恢复后请重试。",
     other: "出了点问题。请稍后重试。",

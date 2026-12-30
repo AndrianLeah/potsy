@@ -2,10 +2,12 @@
 import { computed, ref, watchEffect } from "vue"
 import { useRouter } from "vue-router"
 import type { Family } from "../../shared/types.ts"
+import Avatar from "../parts/Avatar.vue"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
 import Group from "../parts/Group.vue"
 import Link from "../parts/Link.vue"
+import Pictures from "../parts/Pictures.vue"
 import PinBox from "../parts/PinBox.vue"
 import Remove from "../parts/Remove.vue"
 import Row from "../parts/Row.vue"
@@ -29,7 +31,7 @@ void look()
 /** Whoever is in a family of others too: a PIN for them would open that one as well. */
 const apart = computed(() => known.value && !family.value.accounts.includes(id))
 const devices = computed(() => family.value.devices.filter((d) => d.member === id))
-const pin = ref(""), { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend(async () => { pin.value = (await api<{ pin: string }>("POST", "pin", { member: id })).pin })
+const choosing = ref(false), pin = ref(""), { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend(async () => { pin.value = (await api<{ pin: string }>("POST", "pin", { member: id })).pin })
 
 const lost = ref<Family["devices"][number]>(), removing = ref(false)
 const { wrong: lostWrong, busy: losing, send: disconnect } = useSend(async () => { await takeOut("device", lost.value!.id); lost.value = undefined })
@@ -40,8 +42,11 @@ const { wrong, busy, send: remove } = useSend(async () => { await takeOut("membe
   <div v-if="person" class="page">
     <div class="half">
       <Bar to="/family" />
-      <h1>{{ person.name }}</h1>
-      <p class="lead">{{ person.role === "adult" ? t.adult : t.youngAbout }}</p>
+      <header class="top">
+        <div><h1>{{ person.name }}</h1><p class="lead">{{ person.role === "adult" ? t.adult : t.youngAbout }}</p></div>
+        <Avatar :name="person.name" :picture="person.picture" size="large" />
+      </header>
+      <Button v-if="mine" second @click="choosing = true">{{ t.picture.change }}</Button>
       <PinBox v-if="pin" :pin="pin" />
       <p v-if="apart">{{ t.families.own }}</p>
       <Button v-else second :busy="pinBusy" @click="makePin">{{ mine ? t.otherPin : t.pinFor(person.name) }}</Button>
@@ -55,6 +60,7 @@ const { wrong, busy, send: remove } = useSend(async () => { await takeOut("membe
         <p v-if="trouble" role="alert">{{ trouble }}</p>
       </Group>
       <Link v-if="adult && !mine" class="bad" @click="removing = true">{{ t.removePerson }}</Link>
+      <Pictures v-if="choosing" @close="choosing = false" />
       <Remove v-if="lost" :name="lost.device" :title="lost.device" :about="t.disconnectAbout" :yes="t.disconnect" :busy="losing" :wrong="lostWrong" @yes="disconnect" @no="lost = undefined" />
       <Remove v-if="removing" :name="person.name" :about="t.removePersonAbout" :busy="busy" :wrong="wrong" @yes="remove" @no="removing = false" />
     </div>

@@ -519,6 +519,12 @@ export default {
   round: { title: "Kijk onder de bladeren", about: "Insecten raak je makkelijker kwijt als het er weinig zijn", found: "Gevonden", which: "Op welke plant?", done: "Planten bekeken" },
   growth: { title: "Hoe hij gegroeid is", count: (n: number) => `${n} ${f(n, "foto", "foto's")}`, play: "Zie hem groeien", add: "Nieuwe foto", remove: "Deze foto weghalen", ask: "Deze foto weghalen?", about: "Die is dan voorgoed weg, ook uit de back-up." },
   shopping: { title: "Wat jullie nodig hebben", about: "Voeding en aarde voor jullie planten", nothing: "Jullie hebben alles", soils: "Aarde om te verpotten", have: "Heb ik", got: "Jullie hebben al", over: "Het is op", send: "Stuur de lijst" },
+  // the picture of a person
+  picture: {
+    change: "Afbeelding wijzigen", yours: "Je afbeelding", seen: "Wie met jou in een familie zit, ziet die", take: "Foto maken", choose: "Foto kiezen", letter: "Alleen de letter",
+    move: "Verplaatsen en vergroten", drag: "Sleep de foto, vergroot met twee vingers", dragBar: "Sleep de foto, vergroot met de balk", use: "Deze foto gebruiken", other: "Een andere foto", larger: "Groter", smaller: "Kleiner",
+    names: { potsy: "Potsy", sunflower: "Zonnebloem", strawberry: "Aardbei", carrot: "Wortel", frog: "Kikker", cactus: "Cactus", tomato: "Tomaat", bee: "Bij", avocado: "Avocado", aubergine: "Aubergine", mushroom: "Paddenstoel", lemon: "Citroen", snail: "Slak", radish: "Radijs", tulip: "Tulp", ladybird: "Lieveheersbeestje", peas: "Erwten", corn: "Maïs", can: "Gieter", pumpkin: "Pompoen" },
+  },
   errors: {
     offline: "Geen netwerk. Probeer het als het terug is.",
     other: "Er gaat iets mis. Probeer het zo nog eens.",

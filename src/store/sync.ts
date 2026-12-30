@@ -8,6 +8,7 @@ import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "
 import { closeKeep, mend, saved, settle } from "./keep.ts"
 import { before, copies, open, openFamily } from "./open.ts"
 import { discard, forgetPhotos, photosKept, sendPhotos, toSend } from "./photos.ts"
+import { forgetOld } from "./picture.ts"
 import { api, refresh, session } from "./session.ts"
 import { newAsks } from "./today.ts"
 
@@ -38,6 +39,7 @@ async function trade(): Promise<boolean> {
     if (seen.me !== me) return false
     // of a plant that is gone for good all of them, and those that someone took away
     const gone = [...answer.rows.plant.flatMap((p) => (isGone(p) ? [house.plant.get(p.id)?.photo ?? [], photosOf(p.id).map((a) => a.id)].flat() : [])), ...answer.rows.answer.flatMap((a) => (a.kind === "photo" && a.undone ? a.id : []))]
+    forgetOld(answer.rows.member, (id) => house.member.get(id))
     take(answer, sent)
     for (const photo of gone) void discard(photo)
     more = answer.more || answer.refused.length > 0 || waiting.length > 0

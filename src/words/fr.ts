@@ -518,6 +518,12 @@ export default {
   round: { title: "Regarde sous les feuilles", about: "On chasse mieux les insectes quand il y en a peu", found: "Trouvés", which: "Sur quelle plante ?", done: "Plantes vérifiées" },
   growth: { title: "Comme elle a grandi", count: (n: number) => `${n} ${f(n, "photo", "photos")}`, play: "Regarde-la grandir", add: "Nouvelle photo", remove: "Retirer cette photo", ask: "Retirer cette photo ?", about: "Elle disparaît pour toujours, aussi de la sauvegarde." },
   shopping: { title: "Quoi acheter", about: "Engrais et terre pour vos plantes", nothing: "Vous avez tout", soils: "Terre pour rempoter", have: "Je l'ai", got: "Vous avez déjà", over: "Il n'y en a plus", send: "Envoyer la liste" },
+  // the picture of a person
+  picture: {
+    change: "Changer l'image", yours: "Ton image", seen: "Ceux qui sont dans une famille avec toi la voient", take: "Prendre une photo", choose: "Choisir une photo", letter: "Seulement la lettre",
+    move: "Déplacer et agrandir", drag: "Fais glisser la photo, agrandis-la avec deux doigts", dragBar: "Fais glisser la photo, agrandis-la avec la barre", use: "Utiliser cette photo", other: "Une autre photo", larger: "Agrandir", smaller: "Réduire",
+    names: { potsy: "Potsy", sunflower: "Tournesol", strawberry: "Fraise", carrot: "Carotte", frog: "Grenouille", cactus: "Cactus", tomato: "Tomate", bee: "Abeille", avocado: "Avocat", aubergine: "Aubergine", mushroom: "Champignon", lemon: "Citron", snail: "Escargot", radish: "Radis", tulip: "Tulipe", ladybird: "Coccinelle", peas: "Petits pois", corn: "Maïs", can: "Arrosoir", pumpkin: "Citrouille" },
+  },
   errors: {
     offline: "Pas de réseau. Réessaie quand il revient.",
     other: "Quelque chose ne va pas. Réessaie dans un moment.",

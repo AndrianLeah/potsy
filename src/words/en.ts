@@ -518,6 +518,12 @@ export default {
   round: { title: "Look under the leaves", about: "Insects are easier to get rid of while they are few", found: "Found some", which: "On which plant?", done: "Plants checked" },
   growth: { title: "How it has grown", count: (n: number) => `${n} ${f(n, "photo", "photos")}`, play: "Watch it grow", add: "New photo", remove: "Remove this photo", ask: "Remove this photo?", about: "It's gone for good, also from the backup." },
   shopping: { title: "What to buy", about: "Feed and soil for your plants", nothing: "You have everything", soils: "Soil for repotting", have: "I have it", got: "You have", over: "It's finished", send: "Send the list" },
+  // the picture of a person
+  picture: {
+    change: "Change picture", yours: "Your picture", seen: "Whoever is in a family with you sees it", take: "Take a photo", choose: "Choose a photo", letter: "Just the letter",
+    move: "Move and enlarge", drag: "Drag the photo, enlarge it with two fingers", dragBar: "Drag the photo, enlarge it with the bar", use: "Use this photo", other: "Another photo", larger: "Larger", smaller: "Smaller",
+    names: { potsy: "Potsy", sunflower: "Sunflower", strawberry: "Strawberry", carrot: "Carrot", frog: "Frog", cactus: "Cactus", tomato: "Tomato", bee: "Bee", avocado: "Avocado", aubergine: "Aubergine", mushroom: "Mushroom", lemon: "Lemon", snail: "Snail", radish: "Radish", tulip: "Tulip", ladybird: "Ladybird", peas: "Peas", corn: "Corn", can: "Watering can", pumpkin: "Pumpkin" },
+  },
   errors: {
     offline: "There is no network. Try again when it returns.",
     other: "Something is wrong. Try again in a while.",

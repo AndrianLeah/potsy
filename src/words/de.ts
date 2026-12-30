@@ -519,6 +519,12 @@ export default {
   round: { title: "Sieh unter die Blätter", about: "Insekten wird man leichter los, solange es wenige sind", found: "Gefunden", which: "Auf welcher Pflanze?", done: "Pflanzen geprüft" },
   growth: { title: "Wie sie gewachsen ist", count: (n: number) => `${n} ${f(n, "Foto", "Fotos")}`, play: "Sieh sie wachsen", add: "Neues Foto", remove: "Dieses Foto entfernen", ask: "Dieses Foto entfernen?", about: "Es ist dann für immer weg, auch aus dem Backup." },
   shopping: { title: "Was ihr braucht", about: "Dünger und Erde für eure Pflanzen", nothing: "Ihr habt alles", soils: "Erde zum Umtopfen", have: "Habe ich", got: "Ihr habt schon", over: "Ist leer", send: "Liste senden" },
+  // the picture of a person
+  picture: {
+    change: "Bild ändern", yours: "Dein Bild", seen: "Alle, die mit dir in einer Familie sind, sehen es", take: "Foto machen", choose: "Foto auswählen", letter: "Nur der Buchstabe",
+    move: "Verschieben und vergrößern", drag: "Zieh das Foto, vergrößere es mit zwei Fingern", dragBar: "Zieh das Foto, vergrößere es mit dem Regler", use: "Dieses Foto nehmen", other: "Anderes Foto", larger: "Größer", smaller: "Kleiner",
+    names: { potsy: "Potsy", sunflower: "Sonnenblume", strawberry: "Erdbeere", carrot: "Karotte", frog: "Frosch", cactus: "Kaktus", tomato: "Tomate", bee: "Biene", avocado: "Avocado", aubergine: "Aubergine", mushroom: "Pilz", lemon: "Zitrone", snail: "Schnecke", radish: "Radieschen", tulip: "Tulpe", ladybird: "Marienkäfer", peas: "Erbsen", corn: "Mais", can: "Gießkanne", pumpkin: "Kürbis" },
+  },
   errors: {
     offline: "Kein Netz. Versuch es, sobald das Netz wieder da ist.",
     other: "Etwas stimmt nicht. Versuch es gleich noch einmal.",

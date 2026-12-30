@@ -19,7 +19,7 @@ import { api, session } from "../store/session.ts"
 import { exchange } from "../store/sync.ts"
 import { t } from "../words/index.ts"
 
-const router = useRouter(), adult = session.me?.role === "adult", initial = (name: string) => [...name][0]?.toUpperCase()
+const router = useRouter(), adult = session.me?.role === "adult"
 const inviting = ref(false), name = ref(""), role = ref<"adult" | "young">("adult"), link = ref(""), copied = ref(false), pin = ref("")
 const { wrong, busy, send: invite } = useSend(async () => { link.value = (await api<{ link: string }>("POST", "invite", { name: name.value, role: role.value })).link; void look() })
 /** Those still on the way in. Without a network they are not shown: nothing could be done with them. */
@@ -47,8 +47,8 @@ const { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend(async () => { 
       <h1>{{ many ? openName : t.family }}</h1>
       <p class="lead">{{ t.everyoneSees }}</p>
       <div>
-        <Row v-for="m in members" :key="m.id" :letter="initial(m.name)" :title="m.name" :detail="m.role === 'adult' ? t.adult : t.youngAbout" :to="adult || m.id === session.me?.id ? `/family/${m.id}` : undefined" />
-        <Row v-for="i in family.invites" :key="i.id" :letter="initial(i.name)" :title="i.name" :detail="waits(i.expires)" button @click="asked = i.id" />
+        <Row v-for="m in members" :key="m.id" :who="m" :title="m.name" :detail="m.role === 'adult' ? t.adult : t.youngAbout" :to="adult || m.id === session.me?.id ? `/family/${m.id}` : undefined" />
+        <Row v-for="i in family.invites" :key="i.id" :who="i" :title="i.name" :detail="waits(i.expires)" button @click="asked = i.id" />
       </div>
     </div>
     <div class="half">

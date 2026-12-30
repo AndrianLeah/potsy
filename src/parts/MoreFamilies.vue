@@ -12,7 +12,7 @@ import Group from "./Group.vue"
 import Link from "./Link.vue"
 import Row from "./Row.vue"
 
-const router = useRouter(), initial = (name: string) => [...name][0]?.toUpperCase()
+const router = useRouter()
 let wanted = ""
 const { wrong, busy, send } = useSend(() => putBack(wanted))
 function back(family: string): void { wanted = family; void send() }
@@ -21,7 +21,7 @@ function back(family: string): void { wanted = family; void send() }
 <template>
   <Button type="button" :second="!none" class="part" @click="router.push('/family/new')">{{ none ? t.families.create : t.families.add }}</Button>
   <Group v-if="binnedFamilies.length" :title="t.bin">
-    <Row v-for="f in binnedFamilies" :key="f.id" :letter="initial(nameOf(f))" :title="nameOf(f)" :detail="first(t.goneIn(when.ahead(f.removed + BIN, now)))">
+    <Row v-for="f in binnedFamilies" :key="f.id" :who="{ name: nameOf(f) }" :title="nameOf(f)" :detail="first(t.goneIn(when.ahead(f.removed + BIN, now)))">
       <Link type="button" :disabled="busy" @click="back(f.id)">{{ t.putBack }}</Link>
     </Row>
     <p v-if="wrong" role="alert">{{ wrong }}</p>

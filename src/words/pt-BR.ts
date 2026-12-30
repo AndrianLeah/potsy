@@ -518,6 +518,12 @@ export default {
   round: { title: "Olhe embaixo das folhas", about: "É mais fácil tirar os insetos quando são poucos", found: "Achei", which: "Em qual planta?", done: "Plantas conferidas" },
   growth: { title: "Como ela cresceu", count: (n: number) => `${n} ${f(n, "foto", "fotos")}`, play: "Veja-a crescer", add: "Nova foto", remove: "Tirar esta foto", ask: "Tirar esta foto?", about: "Some para sempre, também do backup." },
   shopping: { title: "O que comprar", about: "Adubo e terra para as plantas de vocês", nothing: "Vocês já têm tudo", soils: "Terra para trocar de vaso", have: "Eu tenho", got: "Vocês já têm", over: "Acabou", send: "Mandar a lista" },
+  // the picture of a person
+  picture: {
+    change: "Mudar imagem", yours: "Sua imagem", seen: "Quem está em uma família com você a vê", take: "Tirar uma foto", choose: "Escolher uma foto", letter: "Só a letra",
+    move: "Mover e ampliar", drag: "Arraste a foto, amplie com dois dedos", dragBar: "Arraste a foto, amplie com a barra", use: "Usar esta foto", other: "Outra foto", larger: "Ampliar", smaller: "Reduzir",
+    names: { potsy: "Potsy", sunflower: "Girassol", strawberry: "Morango", carrot: "Cenoura", frog: "Sapo", cactus: "Cacto", tomato: "Tomate", bee: "Abelha", avocado: "Abacate", aubergine: "Berinjela", mushroom: "Cogumelo", lemon: "Limão", snail: "Caracol", radish: "Rabanete", tulip: "Tulipa", ladybird: "Joaninha", peas: "Ervilhas", corn: "Milho", can: "Regador", pumpkin: "Abóbora" },
+  },
   errors: {
     offline: "Sem internet. Tente de novo quando ela voltar.",
     other: "Algo deu errado. Tente de novo daqui a pouco.",

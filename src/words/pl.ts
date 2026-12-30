@@ -518,6 +518,12 @@ export default {
   round: { title: "Zajrzyj pod liście", about: "Owadów łatwiej się pozbyć, póki jest ich mało", found: "Są owady", which: "Na której roślinie?", done: "Rośliny sprawdzone" },
   growth: { title: "Jak urosła", count: (n: number) => `${n} ${f(n, "zdjęcie", "zdjęcia", "zdjęć")}`, play: "Zobacz, jak rośnie", add: "Nowe zdjęcie", remove: "Usuń to zdjęcie", ask: "Usunąć to zdjęcie?", about: "Zniknie na zawsze, także z kopii zapasowej." },
   shopping: { title: "Co kupić", about: "Nawóz i ziemia dla waszych roślin", nothing: "Macie już wszystko", soils: "Ziemia do przesadzania", have: "Mam", got: "Już macie", over: "Skończyło się", send: "Wyślij listę" },
+  // the picture of a person
+  picture: {
+    change: "Zmień obrazek", yours: "Twój obrazek", seen: "Widzi go każdy, kto jest z tobą w rodzinie", take: "Zrób zdjęcie", choose: "Wybierz zdjęcie", letter: "Tylko litera",
+    move: "Przesuń i powiększ", drag: "Przeciągnij zdjęcie, powiększ je dwoma palcami", dragBar: "Przeciągnij zdjęcie, powiększ je suwakiem", use: "Użyj tego zdjęcia", other: "Inne zdjęcie", larger: "Powiększ", smaller: "Pomniejsz",
+    names: { potsy: "Potsy", sunflower: "Słonecznik", strawberry: "Truskawka", carrot: "Marchewka", frog: "Żaba", cactus: "Kaktus", tomato: "Pomidor", bee: "Pszczoła", avocado: "Awokado", aubergine: "Bakłażan", mushroom: "Grzyb", lemon: "Cytryna", snail: "Ślimak", radish: "Rzodkiewka", tulip: "Tulipan", ladybird: "Biedronka", peas: "Groszek", corn: "Kukurydza", can: "Konewka", pumpkin: "Dynia" },
+  },
   errors: {
     offline: "Brak sieci. Spróbuj, gdy wróci.",
     other: "Coś poszło nie tak. Spróbuj za chwilę.",

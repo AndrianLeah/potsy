@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router"
 import type { IconName } from "./icons.ts"
+import Avatar from "./Avatar.vue"
 import Icon from "./Icon.vue"
 
-defineProps<{ icon?: IconName; /** For a person: the first letter of the name in place of an icon. */ letter?: string; title: string; detail?: string; /** Where a tap leads: a page of the app, or one of a website. */ to?: string; href?: string; /** A tap chooses it. */ button?: boolean }>()
+defineProps<{ icon?: IconName; /** For a person, or a family: their picture in place of an icon. */ who?: { name: string; picture?: string | null }; title: string; detail?: string; /** Where a tap leads: a page of the app, or one of a website. */ to?: string; href?: string; /** A tap chooses it. */ button?: boolean }>()
 </script>
 
 <template>
   <div class="row">
     <component :is="to ? RouterLink : href ? 'a' : button ? 'button' : 'div'" v-bind="to ? { to } : href ? { href, target: '_blank', rel: 'noopener' } : button ? { type: 'button' } : {}" class="open">
-      <slot name="picture"><span class="tile"><Icon v-if="icon" :name="icon" /><b v-else>{{ letter }}</b></span></slot>
+      <slot name="picture"><span class="tile"><Icon v-if="icon" :name="icon" /><Avatar v-else-if="who" :name="who.name" :picture="who.picture" /></span></slot>
       <span class="words"><b>{{ title }}</b><span v-if="detail">{{ detail }}</span></span>
     </component>
     <!-- what can be done with it: beside the words, or below them where they would be squeezed -->
@@ -32,7 +33,6 @@ defineProps<{ icon?: IconName; /** For a person: the first letter of the name in
 .tile { flex: none; display: grid; place-items: center; width: var(--before); height: 36px; color: var(--act); }
 /* an icon among icons stands on the margin of the page */
 .row:where(:has(.tile):not(:has(~ .row .photo))) .tile { justify-items: start; }
-.tile b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--act2); font: var(--strong); color: var(--onAct2); }
 /* no word alone on the last line */
 .words { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .words b { display: block; font: var(--name); }

@@ -515,6 +515,12 @@ export default {
   round: { title: "잎 뒷면을 살펴보세요", about: "벌레는 적을 때 없애기 쉬워요", found: "있어요", which: "어느 식물인가요?", done: "식물을 살펴봤어요" },
   growth: { title: "이렇게 자랐어요", count: (n: number) => `사진 ${n}장`, play: "자라는 모습 보기", add: "새 사진", remove: "이 사진 빼기", ask: "이 사진을 뺄까요?", about: "백업에서도 영원히 사라져요." },
   shopping: { title: "살 것", about: "우리 집 식물을 위한 비료와 흙", nothing: "다 갖추고 있어요", soils: "분갈이용 흙", have: "있어요", got: "이미 있는 것", over: "다 썼어요", send: "목록 보내기" },
+  // the picture of a person
+  picture: {
+    change: "그림 바꾸기", yours: "내 그림", seen: "나와 같은 가족에 있는 사람에게 보여요", take: "사진 찍기", choose: "사진 고르기", letter: "글자만",
+    move: "옮기고 키우기", drag: "사진을 끌고 두 손가락으로 키우세요", dragBar: "사진을 끌고 막대로 키우세요", use: "이 사진 쓰기", other: "다른 사진", larger: "크게", smaller: "작게",
+    names: { potsy: "Potsy", sunflower: "해바라기", strawberry: "딸기", carrot: "당근", frog: "개구리", cactus: "선인장", tomato: "토마토", bee: "꿀벌", avocado: "아보카도", aubergine: "가지", mushroom: "버섯", lemon: "레몬", snail: "달팽이", radish: "래디시", tulip: "튤립", ladybird: "무당벌레", peas: "완두콩", corn: "옥수수", can: "물뿌리개", pumpkin: "호박" },
+  },
   errors: {
     offline: "인터넷이 없어요. 연결되면 다시 해 주세요.",
     other: "문제가 생겼어요. 잠시 후 다시 해 주세요.",

@@ -518,6 +518,12 @@ export default {
   round: { title: "Mira debajo de las hojas", about: "Los insectos se quitan mejor cuando son pocos", found: "Encontrados", which: "¿En qué planta?", done: "Plantas revisadas" },
   growth: { title: "Cómo ha crecido", count: (n: number) => `${n} ${f(n, "foto", "fotos")}`, play: "Mírala crecer", add: "Foto nueva", remove: "Quitar esta foto", ask: "¿Quitar esta foto?", about: "Desaparece para siempre, también de la copia de seguridad." },
   shopping: { title: "Qué comprar", about: "Abono y tierra para vuestras plantas", nothing: "Lo tenéis todo", soils: "Tierra para trasplantar", have: "Lo tengo", got: "Ya tenéis", over: "Se ha acabado", send: "Enviar la lista" },
+  // the picture of a person
+  picture: {
+    change: "Cambiar imagen", yours: "Tu imagen", seen: "La ve quien está en una familia contigo", take: "Hacer una foto", choose: "Elegir una foto", letter: "Solo la letra",
+    move: "Mover y ampliar", drag: "Arrastra la foto, amplíala con dos dedos", dragBar: "Arrastra la foto, amplíala con la barra", use: "Usar esta foto", other: "Otra foto", larger: "Ampliar", smaller: "Reducir",
+    names: { potsy: "Potsy", sunflower: "Girasol", strawberry: "Fresa", carrot: "Zanahoria", frog: "Rana", cactus: "Cactus", tomato: "Tomate", bee: "Abeja", avocado: "Aguacate", aubergine: "Berenjena", mushroom: "Seta", lemon: "Limón", snail: "Caracol", radish: "Rábano", tulip: "Tulipán", ladybird: "Mariquita", peas: "Guisantes", corn: "Maíz", can: "Regadera", pumpkin: "Calabaza" },
+  },
   errors: {
     offline: "No hay conexión. Inténtalo cuando vuelva.",
     other: "Algo no va bien. Inténtalo dentro de un rato.",
