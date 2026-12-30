@@ -2,6 +2,22 @@
 
 How to update is in the [README](README.md#update-it). Your plants stay as they are.
 
+## 0.3.0
+
+30 December 2026
+
+- **More than one family.** With one account you can look after your home and, say, that of your parents. Make another family, or be invited to one: everyone sees only those they are in. The name of the open one stands above the title, and a tap on it changes family. With one family nothing changes.
+- **Each family has its own** plants, places, weather and reminders. One that is deleted waits a week in a bin.
+- **A picture for each person:** a photo, which you move and enlarge, one of 20 funny drawings, or the first letter of the name.
+- **Without a network, or with a full phone,** what you did is kept with more care, and leaves as soon as the network is back.
+- **A photo you delete** always leaves the backup too.
+
+Good to know before you update:
+
+- For some seconds during the update the app gets no answer. It tries again by itself.
+- Once there is a second family you cannot go back to the version before.
+- Whoever runs the server can read what every family writes there, and the backup holds all of them.
+
 ## 0.2.1
 
 29 December 2026
