@@ -111,6 +111,8 @@ test("a family that is not open, on a phone that has no database for it: its pho
   await tellIn(elena, nonni, add("plant", { name: "Edera", pot: "small" }, plant))
   await page.goto(`/?family=${nonni}`); await page.getByText("Edera").waitFor()
   await page.goto("/?family=home"); await page.locator("nav").waitFor()
+  // as if this family were open here: the page would find nothing of it in the instant before the photo is there, and forget it
+  await page.evaluate((name) => new Promise<void>((held) => { void navigator.locks.request(name, { mode: "shared" }, () => new Promise<void>((free) => { addEventListener("pagehide", () => { free() }, { once: true }); held() })) }), own(nonni).replace("photos", "open"))
   await page.evaluate((name) => new Promise((done) => { indexedDB.deleteDatabase(name).onsuccess = done }), DB(nonni))
   await ready(page, photo, plant, own(nonni)); await page.goto("/")
   await expect.poll(async () => (await left(page, photo, own(nonni)))[0]).toBe(false)
