@@ -121,6 +121,8 @@ Counted as three times the family of [../stack.md](../stack.md).
 | Pl@ntNet | 500 photos a day | 75 on a first day, if all start together |
 | **Photos** | **500 MB in one database** | **up to 450 MB a year: full in a little over one year instead of three** |
 
+| Time of one half-hourly run | 10 ms | 9 to 12 ms on a PC when all three hear their reminder in the same half hour, 3 phones each; 4 ms with one family. Two thirds is the encryption of the 9 messages, which at Cloudflare is not JavaScript. A run that is cut short leaves the others to the next one, which begins with another family |
+
 The app already warns at 80%. A second database for photos is a plan of its own, to be made before then.
 
 ## Release

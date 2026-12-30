@@ -62,3 +62,22 @@ test("a folder that is not a copy, or a broken one, is refused before anything i
   expect(() => { restore(folder, run, () => {}) }).toThrow("home.json")
   expect(did).toEqual([])
 })
+
+test("photos are found in their folders, and those of before beside them", () => {
+  put(`photos/22/${M}.jpg`, new Uint8Array(50).fill(1)); put(`photos/22/${M}.small.jpg`, new Uint8Array(5).fill(2))
+  restore(folder, run, () => {})
+  expect(db.PHOTOS.prepare("SELECT id, length(full) AS size FROM photo ORDER BY id").all()).toEqual([{ id: P, size: 100_000 }, { id: M, size: 50 }])
+})
+
+test("months of before there were several families go beside a home of after", () => {
+  const N = "33333333-3333-4333-8333-333333333333"
+  put("home.json", JSON.stringify({
+    home: [{ id: "home", name: "Casa nostra", tz: "Europe/Rome" }, { id: N, name: "Nonni", tz: "Europe/Rome" }], people: [{ id: P, name: "Elena", lang: "it" }],
+    members: ["home", N].map((home) => ({ home, id: P, name: "Elena", role: "adult", remind: 1, remind_at: "18:30", cold: 1, removed: 0 })), places: [], plants: [{ home: "home", id: P, name: "Basilico", pot: "small", removed: 0 }, { home: N, id: M, name: "Aloe", pot: "small", removed: 0 }],
+  }))
+  put("answers/2027-03.json", JSON.stringify([{ id: P, plant: P, member: P, kind: "watered", at: 5, undone: 0 }])); put("answers/2027-04.json", JSON.stringify([{ home: N, id: M, plant: M, member: P, kind: "watered", at: 6, undone: 0 }]))
+  restore(folder, run, () => {})
+  expect(db.DB.prepare("SELECT home, at FROM answer ORDER BY at").all()).toEqual([{ home: "home", at: 5 }, { home: N, at: 6 }])
+  expect(db.DB.prepare("SELECT home FROM member ORDER BY home DESC").all()).toEqual([{ home: "home" }, { home: N }])
+  expect(db.DB.prepare("PRAGMA foreign_key_check").all()).toEqual([])
+})

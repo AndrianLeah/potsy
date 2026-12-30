@@ -18,9 +18,12 @@ export function newPin(): string {
   return String(n[0]! % 1_000_000).padStart(6, "0")
 }
 
-/** For the owner's PC, when every device is lost: gives a PIN to whoever has this name. */
-export async function pinSql(name: string, pin: string, now: number): Promise<string> {
-  const key = await hash(pin), member = `(SELECT id FROM member WHERE name = '${name.replaceAll("'", "''")}' COLLATE NOCASE AND removed = 0 ORDER BY role LIMIT 1)`
-  return `DELETE FROM pin WHERE hash = '${key}' OR person = ${member};
-INSERT INTO pin (hash, person, created, expires) SELECT '${key}', id, ${now}, ${now + 15 * MINUTE} FROM person WHERE id = ${member};`
+const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`
+/** For the owner's PC, when every device is lost: who has this name, and in which families. Two people can have the same. */
+export const calledSql = (name: string): string => `SELECT m.id, group_concat(coalesce(h.name, 'Potsy'), ', ' ORDER BY h.rowid) AS families FROM member m JOIN home h ON h.id = m.home WHERE m.name = ${quoted(name)} COLLATE NOCASE AND m.removed = 0 GROUP BY m.id ORDER BY min(m.role), min(m.rowid)`
+/** And a PIN for one of them. */
+export async function pinSql(person: string, pin: string, now: number): Promise<string> {
+  const key = await hash(pin)
+  return `DELETE FROM pin WHERE hash = '${key}' OR person = ${quoted(person)};
+INSERT INTO pin (hash, person, created, expires) SELECT '${key}', id, ${now}, ${now + 15 * MINUTE} FROM person WHERE id = ${quoted(person)};`
 }

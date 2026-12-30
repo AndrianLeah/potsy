@@ -17,7 +17,10 @@ export const LEFT_OUT: Record<string, string[]> = {
 }
 type Kept = keyof typeof KEPT
 type Row = Record<string, unknown> & { id: string }
-export const photoPath = (id: string, small = false): string => `photos/${id}${small ? ".small" : ""}.jpg`
+/** Where a photo goes: in folders by its first two characters, since GitHub advises at most 3,000 files in one. */
+export const photoPath = (id: string, small = false): string => `photos/${id.slice(0, 2)}/${id}${small ? ".small" : ""}.jpg`
+/** Where it can be: in copies of before, and in what the app gives to download, all are together. */
+export const photoPaths = (id: string, small = false): string[] => [photoPath(id, small), `photos/${id}${small ? ".small" : ""}.jpg`]
 
 /** Cloudflare takes statements of 100 KB; in hexadecimal every byte is two. */
 const MOST = 45_000
@@ -53,7 +56,7 @@ export function* restoreSql(files: Record<string, string>, photo: (path: string)
   const photos = files["photos.json"] === undefined ? [] : rowsOf("photos.json", open(files, "photos.json"))
 
   for (const row of photos) {
-    const small = photo(photoPath(row.id, true)), full = photo(photoPath(row.id))
+    const [small, full] = [true, false].map((size) => photoPaths(row.id, size).map(photo).find((bytes) => bytes))
     if (!small || !full) continue
     for (const sql of insert("photo", [row])) yield { db: "PHOTOS", sql }
     for (const [column, bytes] of [["small", small], ["full", full]] as const)

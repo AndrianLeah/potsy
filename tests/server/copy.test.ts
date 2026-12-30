@@ -6,7 +6,7 @@ import { KEPT, LEFT_OUT, restoreSql } from "../../server/restore.ts"
 import type { Exchange } from "../../shared/types.ts"
 import { call } from "./call.ts"
 import { GitHub } from "./github.ts"
-import { DAY, home, person, post } from "./people.ts"
+import { DAY, family, home, of, person, post } from "./people.ts"
 
 let github: GitHub, elena: string
 beforeEach(async () => {
@@ -23,6 +23,8 @@ async function at(when: string): Promise<void> {
   await worker.scheduled(createScheduledController({ scheduledTime, cron: "*/30 * * * *" }), env)
 }
 const id = () => crypto.randomUUID()
+/** In folders by the first two characters: GitHub advises at most 3,000 files in one, and with all of them together that is a year. */
+const where = (photo: string, size = "") => `photos/${photo.slice(0, 2)}/${photo}${size}.jpg`
 const add = (table: string, set: object, row = id()) => ({ table, id: row, add: true, set })
 async function tell(...changes: object[]): Promise<void> { expect((await (await post("/api/sync", { since: 0, changes }, elena)).json<Exchange>()).refused).toEqual([]) }
 const rows = async () => (await (await post("/api/sync", { since: 0, changes: [] }, elena)).json<Exchange>()).rows
@@ -51,15 +53,15 @@ async function full(): Promise<{ plants: string[]; photos: string[]; place: stri
 test("the first copy starts at once and has everything, as text anyone can read", async () => {
   const { photos } = await full()
   await at("2027-04-13T16:30:00Z")
-  expect(Object.keys(github.files).sort()).toEqual(["README.md", "answers/2027-03.json", "answers/2027-04.json", "home.json", ...photos.flatMap((p) => [`photos/${p}.jpg`, `photos/${p}.small.jpg`]), "photos.json", "weather/2026.json", "weather/2027.json"].sort())
+  expect(Object.keys(github.files).sort()).toEqual(["README.md", "answers/2027-03.json", "answers/2027-04.json", "home.json", ...photos.flatMap((p) => [where(p), where(p, ".small")]), "photos.json", "weather/2026.json", "weather/2027.json"].sort())
   const kept = JSON.parse(github.text("home.json")) as Record<string, Record<string, unknown>[]>
   expect(kept.home).toMatchObject([{ town: "Milano", lat: 45.46, lon: 9.19, hardness: 26.5, tz: "Europe/Rome", looked: "2027-04-10", have: "feed.green" }])
   expect(kept.members).toMatchObject([{ name: "Elena", role: "adult" }])
   expect(kept.plants!.map((p) => p.name).sort()).toEqual([...NAMES].sort())
   // one on each line: what changed can be seen
   expect(github.text("home.json").split("\n").filter((l) => l.includes('"pot"'))).toHaveLength(3)
-  expect(github.bytes(`photos/${photos[1]!}.jpg`)).toEqual(jpeg(260_000, 11))
-  expect(github.bytes(`photos/${photos[1]!}.small.jpg`)).toEqual(jpeg(500, 11))
+  expect(github.bytes(where(photos[1]!))).toEqual(jpeg(260_000, 11))
+  expect(github.bytes(where(photos[1]!, ".small"))).toEqual(jpeg(500, 11))
   expect(await last()).toBe(Date.parse("2027-04-13T16:30:00Z"))
   expect(github.messages).toEqual(["What this is", "2027-04-13", "2027-04-13, photos"])
 })
@@ -95,7 +97,7 @@ test("many photos go a few at a time, and it says it is done only at the end", a
   for (const when of ["17:00", "17:30"]) { await at(`2027-04-13T${when}:00Z`); expect(await last()).toBeNull() }
   await at("2027-04-13T18:00:00Z")
   expect(await last()).toBe(Date.parse("2027-04-13T18:00:00Z"))
-  for (const p of all) expect(github.files[`photos/${p}.jpg`]).toBeDefined()
+  for (const p of all) expect(github.files[where(p)]).toBeDefined()
   expect((JSON.parse(github.text("photos.json")) as unknown[]).length).toBe(11)
 })
 
@@ -149,7 +151,7 @@ test("a new repository in place of the old one gets everything again", async () 
     await at(start === "empty" ? "2027-04-14T01:00:00Z" : "2027-04-15T01:00:00Z")
     await at(start === "empty" ? "2027-04-14T01:30:00Z" : "2027-04-15T01:30:00Z")
     expect([start, Object.keys(github.files).filter((f) => /^(answers|weather|photos)\//.test(f)).length]).toEqual([start, 8])
-    expect(github.files[`photos/${photos[0]!}.jpg`]).toBeDefined()
+    expect(github.files[where(photos[0]!)]).toBeDefined()
     if (start !== "empty") expect(github.text("README.md")).toBe("mine")
   }
 })
@@ -290,7 +292,7 @@ test("a plant in the bin is in the copy; gone for good, it is gone from there to
   await at("2027-04-15T01:00:00Z")
   expect(written()).not.toContain(plants[0]!)
   // all its answers: the month that had only those is gone, as its photo is
-  expect(Object.keys(github.files).sort()).toEqual(["README.md", "answers/2027-04.json", "home.json", "note.txt", `photos/${photos[1]!}.jpg`, `photos/${photos[1]!}.small.jpg`, "photos.json", "weather/2026.json", "weather/2027.json"].sort())
+  expect(Object.keys(github.files).sort()).toEqual(["README.md", "answers/2027-04.json", "home.json", "note.txt", where(photos[1]!), where(photos[1]!, ".small"), "photos.json", "weather/2026.json", "weather/2027.json"].sort())
   expect(github.messages).toEqual(["2027-04-15"])
   expect(await last()).toBe(Date.parse("2027-04-15T01:00:00Z"))
 
@@ -306,11 +308,11 @@ test("a plant in the bin is in the copy; gone for good, it is gone from there to
 test("a photo taken away is gone from the copy too, and from the older versions; the plant and its other photos stay", async () => {
   const { plants, photos } = await full(), more = await photo(plants[0]!, 700, 3)
   await at("2027-04-13T16:30:00Z"); await at("2027-04-13T17:00:00Z")
-  expect(Object.keys(github.files)).toContain(`photos/${more}.jpg`)
+  expect(Object.keys(github.files)).toContain(where(more))
   const gone = (id: string) => ({ table: "answer", id, set: { undone: 1 } })
   await tell(gone(photos[0]!))
   await at("2027-04-14T01:00:00Z")
-  expect(Object.keys(github.files).filter((f) => f.endsWith(".jpg")).sort()).toEqual([photos[1]!, more].flatMap((p) => [`photos/${p}.jpg`, `photos/${p}.small.jpg`]).sort())
+  expect(Object.keys(github.files).filter((f) => f.endsWith(".jpg")).sort()).toEqual([photos[1]!, more].flatMap((p) => [where(p), where(p, ".small")]).sort())
   expect(github.text("photos.json")).not.toContain(photos[0]!); expect(github.text("home.json")).toContain(plants[0]!)
   expect(github.messages).toHaveLength(1)
   // taken away just as a copy starts, or while it is being written
@@ -423,7 +425,57 @@ test("back to an earlier repository, or one put back to an older version: what i
   for (const [day, head] of [[15, first.head], [16, old]] as const) {
     github.head = head
     for (const time of ["01:00", "01:30"]) await at(`2027-04-${day}T${time}:00Z`)
-    expect([day, github.files["answers/2027-02.json"] !== undefined, github.files[`photos/${one}.jpg`] !== undefined, github.text("photos.json").includes(one)]).toEqual([day, true, true, true])
+    expect([day, github.files["answers/2027-02.json"] !== undefined, github.files[where(one)] !== undefined, github.text("photos.json").includes(one)]).toEqual([day, true, true, true])
     expect(localDay(await last())).toBe(day)
   }
+})
+
+/** One more family with a plant, a photo, an answer and weather of its own; Bruno is only in this one. */
+async function another(): Promise<{ nonni: string; plant: string; photo: string }> {
+  const nonni = await family(elena, "Nonni", { first: "Casa nostra" }), plant = id(), one = id(), form = new FormData()
+  await person(elena, "Bruno", "young", nonni)
+  await post("/api/changes", { changes: [add("plant", { name: "Aloe", pot: "small" }, plant), add("answer", { plant, kind: "watered", at: Date.parse("2027-04-02T00:00:00Z") })] }, elena, of(nonni))
+  form.set("plant", plant); form.set("at", String(Date.now())); form.set("small", new Blob([jpeg(500, 3)])); form.set("full", new Blob([jpeg(3000, 3)]))
+  expect((await call(`/api/photo/${one}`, { method: "PUT", body: form, headers: { cookie: elena, ...of(nonni) } })).status).toBe(200)
+  await env.DB.prepare("INSERT INTO weather (home, id, rev, et0, rain, radiation, tmin, tmax) VALUES (?, '2027-04-12', 1, 1, 2, 3, 4, 5)").bind(nonni).run()
+  await env.DB.prepare("DELETE FROM invite").run()
+  return { nonni, plant, photo: one }
+}
+const inOrder = async () => Object.fromEntries(Object.entries(await everything()).map(([t, r]) => [t, r.map((x) => JSON.stringify(x)).sort()]))
+
+test("the copy of the night has every family, and all of them come back", async () => {
+  await full(); const { nonni } = await another(), before = await inOrder()
+  await at("2027-04-13T16:30:00Z"); await at("2027-04-13T17:00:00Z")
+  const kept = JSON.parse(github.text("home.json")) as Record<string, { id: string; home?: string; name: string }[]>
+  expect(kept.home!.map((h) => h.name).sort()).toEqual(["Casa nostra", "Nonni"])
+  expect(kept.members!.filter((m) => m.home === nonni).map((m) => m.name).sort()).toEqual(["Bruno", "Elena"])
+  await restore(Object.fromEntries(Object.keys(github.files).filter((f) => f.endsWith(".json")).map((f) => [f, github.text(f)])), (path) => (github.files[path] ? github.bytes(path) : undefined))
+  expect(await inOrder()).toEqual(before)
+})
+
+test("one takes along only the family that is open", async () => {
+  const first = await full(), { nonni, plant, photo: one } = await another()
+  const take = async (at?: string) => {
+    const get = (path: string) => call(`/api/copy${path}`, { headers: { cookie: elena, ...of(at) } }), all = await (await get("")).json<{ files: Record<string, string>; parts: string[]; photos: string[] }>()
+    return { ...all, house: JSON.parse(all.files["home.json"]!) as Record<string, { id: string; name: string }[]>, april: await (await get("/2027-04")).text(), weather: await (await get("/2027")).text() }
+  }
+  const theirs = await take(nonni), ours = await take()
+  expect(theirs.house).toMatchObject({ home: [{ id: nonni, name: "Nonni" }], places: [], plants: [{ id: plant }] })
+  expect(theirs.house.people!.map((p) => p.name).sort()).toEqual(["Bruno", "Elena"])
+  expect([theirs.photos, theirs.parts]).toEqual([[one], ["answers/2027-04.json", "weather/2027.json"]])
+  for (const text of [theirs.april, theirs.weather, theirs.files["photos.json"]!]) expect((JSON.parse(text) as { home: string }[]).map((r) => r.home)).toEqual(expect.not.arrayContaining(["home"]))
+  expect(ours.house.people!.map((p) => p.name)).toEqual(["Elena"])
+  expect([...ours.photos].sort()).toEqual([...first.photos].sort())
+  expect(ours.april + ours.weather + JSON.stringify(ours.files)).not.toContain(nonni)
+})
+
+test("photos of before they had folders stay where they are in the repository, and are not sent again", async () => {
+  const { photos } = await full()
+  await at("2027-04-13T16:30:00Z")
+  const flat = Object.fromEntries(Object.entries(github.files).map(([path, what]) => [path.replace(/^photos\/..\//, "photos/"), what]))
+  await github.commit("as it was", flat); github.asked = []
+  await at("2027-04-14T01:00:00Z")
+  expect(github.asked.filter((a) => a.includes("git/blobs"))).toEqual([])
+  expect(Object.keys(github.files)).toEqual(expect.arrayContaining(photos.flatMap((p) => [`photos/${p}.jpg`, `photos/${p}.small.jpg`])))
+  expect(await last()).toBe(Date.parse("2027-04-14T01:00:00Z"))
 })

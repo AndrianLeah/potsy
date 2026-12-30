@@ -4,7 +4,7 @@ import { sweep } from "./bin.ts"
 import type { Env } from "./env.ts"
 import { every } from "./families.ts"
 import { adult, type Handler, Refused } from "./http.ts"
-import { KEPT, photoPath } from "./restore.ts"
+import { KEPT, photoPath, photoPaths } from "./restore.ts"
 import { GONE } from "./sync.ts"
 
 interface File { path: string; content?: string; /** Of what is kept already; null takes the file away. */ sha?: string | null }
@@ -97,7 +97,7 @@ async function repository(env: Env) {
     /** Keeps the bytes; they belong to no file yet. */
     keep: async (base64: string): Promise<string> => (await ask<{ sha: string }>("POST", "git/blobs", `{"encoding":"base64","content":"${base64}"}`)).sha,
     /** Every file of a copy that is there. */
-    files: async (): Promise<Set<string>> => new Set((await ask<{ tree: { path: string }[] }>("GET", `git/trees/${tree}?recursive=1`)).tree.map((f) => f.path).filter((p) => /^((home|photos)\.json|(answers|weather)\/[^/]+\.json|photos\/[^/]+\.jpg)$/.test(p))),
+    files: async (): Promise<Set<string>> => new Set((await ask<{ tree: { path: string }[] }>("GET", `git/trees/${tree}?recursive=1`)).tree.map((f) => f.path).filter((p) => /^((home|photos)\.json|(answers|weather)\/[^/]+\.json|photos\/(\w\w\/)?[^/]+\.jpg)$/.test(p))),
     /** All of these files or none, on top of whatever is there. The same again leaves no trace. */
     async put(files: File[], message: string): Promise<void> {
       const made = await ask<{ sha: string }>("POST", "git/trees", JSON.stringify({ base_tree: tree, tree: files.map((f) => ({ ...f, mode: "100644", type: "blob" })) }))
@@ -151,8 +151,8 @@ export async function copy(env: Env, at: number): Promise<void> {
     const files = await texts(env, ["home.json", ...now], null)
     if (owed.includes("all")) {
       const there = await repo.files(), photos = (await env.PHOTOS.prepare(`SELECT id FROM photo ${NIGHTLY}`).all<{ id: string }>()).results.map((p) => p.id)
-      const wanted = new Set(["home.json", "photos.json", ...(await names(env, null)), ...photos.flatMap((p) => [photoPath(p, true), photoPath(p)])])
-      await env.PHOTOS.prepare(`UPDATE photo SET copied = id IN (SELECT value FROM json_each(?)) ${NIGHTLY}`).bind(JSON.stringify(photos.filter((p) => there.has(photoPath(p, true)) && there.has(photoPath(p))))).run()
+      const wanted = new Set(["home.json", "photos.json", ...(await names(env, null)), ...photos.flatMap((p) => [...photoPaths(p, true), ...photoPaths(p)])])
+      await env.PHOTOS.prepare(`UPDATE photo SET copied = id IN (SELECT value FROM json_each(?)) ${NIGHTLY}`).bind(JSON.stringify(photos.filter((p) => [true, false].every((small) => photoPaths(p, small).some((path) => there.has(path)))))).run()
       if (there.has("photos.json")) files["photos.json"] = (await env.PHOTOS.prepare(`${photoList(ALL)} AND copied = 1`).first<{ text: string }>())!.text
       for (const path of there) if (!wanted.has(path)) out.push({ path, sha: null })
       done.push("all")
