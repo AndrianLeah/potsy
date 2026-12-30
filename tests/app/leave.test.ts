@@ -1,0 +1,125 @@
+// Out of a family on the phone: leaving, the bin for a week, and what is shown to someone who has none open.
+import type { Page } from "playwright-core"
+import { afterAll, beforeAll, expect, test } from "vitest"
+import { add, button, type Device, type House, inside, openHouse, sent, tellIn } from "./house.ts"
+
+let house: House, elena: Page, bruno: Device, anna: Page, paolo: Page
+const id = () => crypto.randomUUID(), at = (family: string) => ({ headers: { "x-home": family } }), DB = (family: string) => `potsy-${family.replaceAll("-", "").slice(0, 24)}`
+const above = (p: Page, name: string) => button(p, `Le tue famiglie: ${name}`)
+const sheet = (p: Page, name: string) => p.getByRole("dialog", { name })
+const rows = async (p: Page, family: string) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] }, ...at(family) })).json()) as { rows: Record<"answer" | "member", { id: string; name: string; plant: string; kind: string; removed: number }[]> }).rows
+const members = async (p: Page, family: string) => (await rows(p, family)).member.filter((m) => !m.removed).map((m) => m.name).sort()
+/** One more family, with these people of the first one. */
+async function made(name: string, ...with_: string[]): Promise<string> {
+  const { member } = await rows(elena, "home"), people = member.filter((m) => with_.includes(m.name)).map((m) => m.id)
+  return ((await (await elena.request.post("/api/family", { data: { name, people, first: "Casa nostra" } })).json()) as { id: string }).id
+}
+const open = async (p: Page, family: string, name: string) => { await p.goto(`/?family=${family}`); await above(p, name).waitFor() }
+const bin = (p: Page) => p.locator("section").filter({ has: p.getByRole("heading", { name: "Cestino" }) })
+/** Someone who is only in that family. */
+async function only(family: string, name: string, role: string): Promise<Page> {
+  const { page } = await house.device("android"), r = await elena.request.post("/api/invite", { data: { name, role }, ...at(family) })
+  await page.request.post("/api/join", { data: { invite: ((await r.json()) as { link: string }).link.split("/").at(-1), name, device: "Android", lang: "it" } })
+  await page.goto("/"); await inside(page)
+  return page
+}
+beforeAll(async () => { house = await openHouse(); elena = (await house.person("Elena")).page; bruno = await house.person("Bruno"); paolo = (await house.person("Paolo", { role: "young" })).page }, 60_000)
+afterAll(async () => { await house?.close() })
+
+test("whoever leaves lands in another family, and what they did stays with the others", async () => {
+  const nonni = await made("Nonni", "Bruno", "Paolo"), aloe = id()
+  await tellIn(elena, nonni, add("plant", { name: "Aloe", pot: "small" }, aloe))
+  await open(bruno.page, nonni, "Nonni")
+  await bruno.page.getByRole("button", { name: "Annaffiata, Aloe" }).click()
+  await bruno.page.goto("/family/edit")
+  await button(bruno.page, "Esci dalla famiglia").click()
+  await sheet(bruno.page, "Esci da Nonni?").getByText("Le sue piante restano a chi c'è. Per tornare ti serve un invito.").waitFor()
+  await button(bruno.page, "Lascia").click()
+  expect(await members(elena, nonni)).toEqual(["Bruno", "Elena", "Paolo"])
+  await button(bruno.page, "Esci dalla famiglia").click(); await sheet(bruno.page, "Esci da Nonni?").getByRole("button", { name: "Esci", exact: true }).click()
+  await inside(bruno.page)
+  expect(await bruno.page.getByRole("button", { name: /Le tue famiglie/ }).count()).toBe(0)
+  expect(await members(elena, nonni)).toEqual(["Elena", "Paolo"])
+  expect((await rows(elena, nonni)).answer.filter((a) => a.plant === aloe).map((a) => a.kind)).toEqual(["watered"])
+  expect(await bruno.page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual(["potsy"])
+  // the last adult cannot
+  await open(elena, nonni, "Nonni"); await elena.goto("/family/edit")
+  await button(elena, "Esci dalla famiglia").click(); await sheet(elena, "Esci da Nonni?").getByRole("button", { name: "Esci", exact: true }).click()
+  await elena.getByText("Qui sei l'ultimo adulto. Invitane prima un altro, o elimina la famiglia.").waitFor()
+  // a young person has nothing to edit, but may leave
+  await open(paolo, nonni, "Nonni"); await paolo.goto("/family")
+  await paolo.getByRole("heading", { name: "Nonni", exact: true }).waitFor()
+  expect(await button(paolo, "Modifica").count()).toBe(0)
+  expect(await button(paolo, "Elimina la famiglia").count()).toBe(0)
+  await button(paolo, "Esci dalla famiglia").click(); await sheet(paolo, "Esci da Nonni?").getByRole("button", { name: "Esci", exact: true }).click()
+  await inside(paolo)
+  expect(await members(elena, nonni)).toEqual(["Elena"])
+  // so that the next test starts with one
+  await elena.request.delete("/api/family", at(nonni))
+})
+
+test("a family goes to the bin, says until when, and comes back with everything", async () => {
+  const mare = await made("Mare", "Bruno"), felce = id()
+  await tellIn(elena, mare, add("plant", { name: "Felce", pot: "small" }, felce))
+  await open(elena, mare, "Mare"); await elena.goto("/family/edit")
+  await button(elena, "Elimina la famiglia").click()
+  await sheet(elena, "Elimini Mare?").getByText("Resta nel cestino una settimana. Poi spariscono per tutti le sue piante, le foto e la storia, anche dalla copia.").waitFor()
+  await sheet(elena, "Elimini Mare?").getByRole("button", { name: "Elimina", exact: true }).click()
+  await inside(elena)
+  // with one family left there is no list: it is where one more is added
+  expect(await elena.getByRole("button", { name: /Le tue famiglie/ }).count()).toBe(0)
+  await elena.goto("/family")
+  const row = bin(elena).locator(".row").filter({ hasText: "Mare" })
+  await row.getByText("Sparisce tra 7 giorni").waitFor()
+  await row.getByRole("button", { name: "Rimetti" }).click()
+  await above(elena, "Mare").waitFor({ state: "detached" })
+  await elena.getByRole("heading", { name: "Casa nostra", exact: true }).waitFor()
+  await elena.goto("/"); await above(elena, "Casa nostra").click()
+  await sheet(elena, "Le tue famiglie").getByRole("radio", { name: /Mare/ }).click()
+  await above(elena, "Mare").waitFor()
+  await elena.getByRole("button", { name: "Annaffiata, Felce" }).waitFor()
+  await elena.request.delete("/api/family", at(mare))
+})
+
+test("what waits on a phone for a family in the bin is not lost: it leaves when the family is back", async () => {
+  const lago = await made("Lago", "Bruno"), menta = id(), { page, context } = bruno
+  await tellIn(elena, lago, add("plant", { name: "Menta", pot: "small" }, menta))
+  await open(page, lago, "Lago"); await page.getByRole("button", { name: "Annaffiata, Menta" }).waitFor()
+  await context.route("**/api/**", (r) => r.abort("internetdisconnected")); await context.setOffline(true)
+  await page.getByRole("button", { name: "Annaffiata, Menta" }).click()
+  await elena.request.delete("/api/family", at(lago))
+  await context.unroute("**/api/**"); await context.setOffline(false)
+  await inside(page)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("open"))).toBe("home")
+  await elena.request.post("/api/family/back", { data: { id: lago } })
+  await page.reload(); await above(page, "Casa nostra").waitFor()
+  await sent(page, DB(lago))
+  await expect.poll(async () => (await rows(elena, lago)).answer.filter((a) => a.plant === menta).map((a) => a.kind)).toEqual(["watered"])
+  await elena.request.delete("/api/family", at(lago))
+})
+
+test("with no family open: an adult takes it back, the others wait or make their own", async () => {
+  const monti = await made("Monti"); anna = await only(monti, "Anna", "adult"); const luca = await only(monti, "Luca", "young")
+  await elena.request.delete("/api/family", at(monti))
+  for (const p of [anna, luca]) {
+    await p.goto("/plants")
+    await p.getByRole("heading", { name: "Nessuna famiglia aperta" }).waitFor()
+    await p.getByText("Creane una, o chiedi un invito a chi ne ha già una.").waitFor()
+    expect(await p.locator("nav").count()).toBe(0)
+  }
+  expect(await bin(luca).count()).toBe(0)
+  await button(luca, "Crea la famiglia").click()
+  await luca.getByLabel("Come la chiami").fill("Luca e basta")
+  expect(await luca.getByRole("switch").count()).toBe(0)
+  await button(luca, "Crea la famiglia").click()
+  await inside(luca)
+  await luca.goto("/family"); await button(luca, "Invita qualcuno").waitFor()
+  await bin(anna).getByRole("button", { name: "Rimetti" }).click()
+  await inside(anna)
+  // he is in both now, and may sign out from the empty screen too
+  await elena.request.delete("/api/family", at(monti))
+  await anna.goto("/"); await anna.getByRole("heading", { name: "Nessuna famiglia aperta" }).waitFor()
+  await button(anna, "Esci").click()
+  await anna.waitForURL("**/enter")
+  expect((await anna.request.get("/api/me")).status()).toBe(401)
+})

@@ -190,7 +190,7 @@ export function everyScreen(langs: readonly string[]): void {
       await tap(".bad"); await sheet("remove a person")
       await tap("button.second"); await page.locator(".pin").waitFor(); await check(page, `${locale} a pin for someone`)
       await open("/family")
-      await page.locator("button.second").last().click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
+      await page.getByRole("button", { name: t.otherPin, exact: true }).click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
       await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)
       await tap("form button:not([role])"); await page.locator(".link").waitFor(); await check(page, `${locale} link`)
       await open("/add")
@@ -316,13 +316,21 @@ export function everyScreen(langs: readonly string[]): void {
     await inEach(async (locale, who) => {
       const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } }), { tap, open, sheet, seen } = on(page, locale)
       const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }, name = page.getByRole("button", { name: t.inFamily(t.families.yours, LONG) })
-      await page.goto(`/?family=${nonni}`); await name.waitFor(); await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
+      await page.goto(`/?family=${nonni}`); await name.waitFor()
+      const [above, title] = await Promise.all([name.locator("span"), page.locator("h1")].map(async (e) => (await e.boundingBox())!))
+      if (above!.y + above!.height > title!.y + 1) faults.push(`${locale}: the name of the family is over the title`)
+      await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
       for (const path of ["/plants", "/home", "/add"]) { await open(path, `${path} of a family`); expect(await name.count()).toBe(1) }
       await name.click(); await page.getByRole("radio", { checked: false }).getByText(/\p{L}/u).nth(1).waitFor(); await sheet("families"); await name.click(); await page.locator("dialog[open]").waitFor(); await onComputer(page, `${locale} families`)
-      await open("/family", "a family"); await open("/family/edit"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")
+      await open("/family", "a family"); await open("/family/edit"); await tap(".bad", 0); await sheet("leave a family"); await tap(".bad", 1); await sheet("delete a family"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")
       await open("/family/new"); await tap("form > .half > button:last-of-type, form button:not([type])"); await page.getByRole("alert").waitFor(); await seen("a family without a name")
       await open("/settings", "settings of a family")
       await page.goto("/?family=home"); await page.locator("nav").waitFor()
+      // as if there were only that one, and then none: the server says so
+      const me = (await (await page.request.get("/api/me")).json()) as { families: { id: string }[] }, only = async (open: boolean) => { await page.route("**/api/me", (r) => r.fulfill({ json: { ...me, ...(open ? {} : { home: null, role: null }), families: me.families.filter((f) => !open || f.id === "home" || f.id === nonni).map((f) => ({ ...f, removed: open && f.id === "home" ? 0 : Date.now() })) } })) }
+      await only(true); await page.goto("/family"); await page.getByText(t.bin, { exact: true }).waitFor(); await seen("a family in the bin"); await onComputer(page, `${locale} a family in the bin`); await page.unroute("**/api/me")
+      await only(false); await page.goto("/"); await page.getByText(t.families.none, { exact: true }).waitFor(); await seen("no family open"); await page.unroute("**/api/me")
+      await page.goto("/"); await page.locator("nav").waitFor()
       if (who !== "Paolo") { await open(`/family/${idOf("Carla")}`, "someone with a family of their own"); await page.getByText(t.families.own).waitFor() }
       await page.goto(link); await page.getByText(t.families.notNow, { exact: true }).waitFor(); await seen("invited into one more")
       expect(errors, locale).toEqual([])

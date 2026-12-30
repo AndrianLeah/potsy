@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router"
 import Button from "../parts/Button.vue"
 import Field from "../parts/Field.vue"
 import Pot from "../parts/Pot.vue"
+import { none } from "../store/families.ts"
 import { api, join, joinToo, refresh, session } from "../store/session.ts"
 import { useSend } from "../store/send.ts"
 import { changeFamily } from "../store/sync.ts"
@@ -51,7 +52,7 @@ const { wrong, busy, send } = useSend(async () => {
       <Button class="part" :busy="busy">{{ t.families.join }}</Button>
       <Button type="button" second @click="router.replace('/')">{{ t.families.notNow }}</Button>
       <p v-if="wrong" role="alert">{{ wrong }}</p>
-      <p>{{ t.families.stays }}</p>
+      <p v-if="!none">{{ t.families.stays }}</p>
     </div>
     <div v-else class="half">
       <Field v-model="name" class="part" above :label="t.yourName" icon="family" :wrong="wrong" autocomplete="given-name" maxlength="40" @input="wrong = ''" />

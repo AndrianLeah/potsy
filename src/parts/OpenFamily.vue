@@ -17,9 +17,9 @@ const asked = ref(false)
 </template>
 
 <style scoped>
-/* as high as a finger needs, and yet right above the title */
-button { display: flex; align-items: center; gap: var(--space-4); min-width: 44px; max-width: 100%; min-height: 44px; margin: calc(-1 * var(--space-16)) 0 calc(-1 * var(--space-12)); color: var(--act); font: var(--strong); text-align: left; }
+/* as high as a finger needs, and yet right above the title, also when a long name takes two lines */
+button { display: flex; align-items: center; gap: var(--space-4); min-width: 44px; max-width: 100%; min-height: 44px; margin: calc(-1 * var(--space-16)) 0 calc(-1 * var(--space-12)); padding-block: var(--space-12); color: var(--act); font: var(--strong); text-align: left; }
 span { min-width: 0; overflow-wrap: anywhere; }
 .icon { flex: none; width: 16px; height: 16px; }
-.bar { flex: 0 1 auto; min-width: 44px; max-width: 208px; margin: 0 var(--space-8) 0 0; }
+.bar { flex: 0 1 auto; min-width: 44px; max-width: 208px; margin: 0 var(--space-8) 0 0; padding: 0; }
 </style>

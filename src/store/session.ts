@@ -19,15 +19,15 @@ const kept = JSON.parse(localStorage.getItem(KEPT) ?? "null") as Kept | null
 
 /**
  * Whoever is signed in, remembered so that the app opens without a network, and their families. `home` is false only when no home exists yet.
- * `other`: the server says that the open family is not one of theirs, and which one is: see sync.ts.
+ * `other`: the server says that the open family is not one of theirs, and which one is: see sync.ts. `binned`: the open one is in the bin.
  */
-export const session = reactive<{ me: Me | null; families: Families; home: boolean; other: { family: string; path: string } | null }>({ me: meIn(kept), families: familiesOf(kept), home: true, other: null })
+export const session = reactive<{ me: Me | null; families: Families; home: boolean; other: { family: string; path: string; binned: boolean } | null }>({ me: meIn(kept), families: familiesOf(kept), home: true, other: null })
 
 /** With another family to open, whoever called waits: the page is on its way out. */
 async function keep(a: Kept | null, path = "/"): Promise<void> {
   if (a) localStorage.setItem(KEPT, JSON.stringify(a))
   else localStorage.removeItem(KEPT)
-  if (a?.home && a.home !== open) { session.other = { family: a.home, path }; await new Promise(() => {}) }
+  if (a?.home && a.home !== open) { session.other = { family: a.home, path, binned: familiesOf(a).some((f) => f.id === open) }; await new Promise(() => {}) }
   session.families = familiesOf(a); session.me = meIn(a)
 }
 

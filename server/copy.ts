@@ -38,6 +38,10 @@ const names = async (env: Env, home: string | null) => { const only = home === n
 /** The last change the repository has. None, where it is not as we left it: another one, an older version of it, someone wrote there; and none where a plant has to go, which can be in any file. A photo that has to go is noted when it goes: see `sweep`. */
 const SINCE = `(SELECT CASE WHEN copied_head IS ?1 AND NOT EXISTS (SELECT 1 FROM plant WHERE ${GONE} AND rev > copied_rev ${NIGHTLY}) THEN copied_rev ELSE 0 END FROM counter)`
 const owe = (what: string, where: string) => `INSERT OR REPLACE INTO owed (file, rev) SELECT DISTINCT ${what}, (SELECT rev FROM counter) ${where}`
+/** Before a family is deleted: the files its rows are in are to be written again, its photos to go, and all of it from the older versions too. */
+export const oweFamily = (env: Env, home: string): D1PreparedStatement[] => [
+  ...[owe(MONTH, "FROM answer WHERE home = ?"), owe(YEAR, "FROM weather WHERE home = ?")].map((sql) => env.DB.prepare(sql).bind(home)), ...["'all'", "'history'"].map((what) => env.DB.prepare(owe(what, ""))),
+]
 /** Writes down what the repository misses, with what was left from the last run. All in one step: whatever changes after it is seen by the next one. */
 async function plan(env: Env, head: string): Promise<{ rev: number; owed: string[] }> {
   const done = await env.DB.batch<{ rev: number; file: string }>([
@@ -132,12 +136,15 @@ function isTime(home: Home, at: number): boolean {
   const now = localTime(new Date(at), home.tz)
   return now.minutes >= NIGHT && localTime(new Date(home.copied), home.tz).day !== now.day
 }
+/** With the last family gone, what it left there still has to go. */
+const NOBODY: Home = { tz: "UTC", copied: null, photos: 0 }
+const toClear = async (env: Env) => ((await env.DB.prepare("SELECT 1 FROM owed LIMIT 1").first()) ? NOBODY : undefined)
 /** In one run, files of text and photos: more would take longer than the free 10 ms. */
 const FILES = 5, AT_ONCE = 3
 /** Never fails: what did not work is tried again in half an hour. The phones hear only of a copy that is whole. */
 export async function copy(env: Env, at: number): Promise<void> {
   try {
-    const home = await env.DB.prepare(`SELECT tz, copied, photos FROM home ORDER BY rowid LIMIT 1 ${NIGHTLY}`).first<Home>()
+    const home = await env.DB.prepare(`SELECT tz, copied, photos FROM home ORDER BY rowid LIMIT 1 ${NIGHTLY}`).first<Home>() ?? (await toClear(env))
     if (!home) return
     await measure(env, home)
     if (!env.COPY_REPO || !env.COPY_KEY || !isTime(home, at)) return

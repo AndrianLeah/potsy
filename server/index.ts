@@ -4,6 +4,7 @@ import { talk } from "./clock.ts"
 import { copy } from "./copy.ts"
 import type { Env } from "./env.ts"
 import { Refused } from "./http.ts"
+import { clear } from "./leave.ts"
 import { routes } from "./routes.ts"
 import { look } from "./version.ts"
 import { refresh } from "./weather.ts"
@@ -40,6 +41,7 @@ export default {
     await refresh(env, event.scheduledTime)
     await talk(env, event.scheduledTime)
     await tidy(env, event.scheduledTime)
+    await clear(env, event.scheduledTime)
     await copy(env, event.scheduledTime)
     await look(env, event.scheduledTime)
   },

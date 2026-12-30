@@ -5,7 +5,7 @@ import Button from "../parts/Button.vue"
 import Field from "../parts/Field.vue"
 import Group from "../parts/Group.vue"
 import Switch from "../parts/Switch.vue"
-import { makeFamily } from "../store/families.ts"
+import { makeFamily, none } from "../store/families.ts"
 import { home, members } from "../store/home.ts"
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
@@ -13,7 +13,7 @@ import { t } from "../words/index.ts"
 
 const id = crypto.randomUUID(), name = ref(""), first = ref(""), people = ref<string[]>([]), missing = ref<"name" | "first">()
 /** With two of them the open one needs a name too: only an adult of it can give one. */
-const nameless = computed(() => home.value?.name === null && session.me?.role === "adult"), others = computed(() => members.value.filter((m) => m.id !== session.me?.id))
+const nameless = computed(() => !none.value && home.value?.name === null && session.me?.role === "adult"), others = computed(() => (none.value ? [] : members.value).filter((m) => m.id !== session.me?.id))
 const toggle = (who: string) => { people.value = people.value.includes(who) ? people.value.filter((p) => p !== who) : [...people.value, who] }
 const { wrong, busy, send } = useSend(async () => {
   missing.value = !name.value.trim() ? "name" : nameless.value && !first.value.trim() ? "first" : undefined

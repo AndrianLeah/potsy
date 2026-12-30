@@ -7,6 +7,7 @@ import { familyRoutes } from "./family.ts"
 import { houseRoutes } from "./house.ts"
 import type { Handler } from "./http.ts"
 import { inviteRoutes } from "./invite.ts"
+import { leaveRoutes } from "./leave.ts"
 import { passkeyRoutes } from "./passkey.ts"
 import { photoRoutes } from "./photos.ts"
 import { pinRoutes } from "./pin.ts"
@@ -25,6 +26,7 @@ export const routes: Record<string, Handler> = {
   ...familyRoutes,
   ...houseRoutes,
   ...inviteRoutes,
+  ...leaveRoutes,
   ...passkeyRoutes,
   ...photoRoutes,
   ...pinRoutes,

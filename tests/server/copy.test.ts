@@ -479,3 +479,32 @@ test("photos of before they had folders stay where they are in the repository, a
   expect(Object.keys(github.files)).toEqual(expect.arrayContaining(photos.flatMap((p) => [`photos/${p}.jpg`, `photos/${p}.small.jpg`])))
   expect(await last()).toBe(Date.parse("2027-04-14T01:00:00Z"))
 })
+
+test("a family that is gone for good is gone from there too, and from the older versions", async () => {
+  const theirs = await another()
+  await full()
+  for (const when of ["2027-04-14T01:30Z", "2027-04-14T02:00Z", "2027-04-14T02:30Z"]) await at(when)
+  expect(written()).toContain(theirs.plant); expect(Object.keys(github.files)).toContain(where(theirs.photo))
+  expect((await call("/api/family", { method: "DELETE", headers: { cookie: elena, ...of(theirs.nonni) } })).status).toBe(200)
+  // in the bin it is still there
+  await at("2027-04-15T01:30Z")
+  expect(written()).toContain(theirs.plant)
+  await at("2027-04-23T01:30Z"); await at("2027-04-23T02:00Z")
+  for (const gone of [theirs.nonni, theirs.plant, theirs.photo]) expect(written()).not.toContain(gone)
+  expect(Object.keys(github.files).filter((f) => f.includes(theirs.photo))).toEqual([])
+  expect(github.messages).toHaveLength(1)
+  expect(await env.DB.prepare("SELECT count(*) AS n FROM owed").first()).toEqual({ n: 0 })
+})
+
+test("with the last family the copy empties itself, and then nothing more is asked", async () => {
+  const { plants, photos } = await full()
+  await at("2027-04-14T01:30Z"); await at("2027-04-14T02:00Z")
+  expect(written()).toContain(plants[0])
+  expect((await call("/api/family", { method: "DELETE", headers: { cookie: elena } })).status).toBe(200)
+  await at("2027-04-23T01:30Z"); await at("2027-04-23T02:00Z"); await at("2027-04-23T02:30Z")
+  for (const gone of [...plants, ...photos, "Elena"]) expect(written()).not.toContain(gone)
+  expect(Object.keys(github.files).filter((f) => f.startsWith("photos/"))).toEqual([])
+  expect(github.messages).toHaveLength(1)
+  github.asked = []; await at("2027-04-24T01:30Z")
+  expect(github.asked).toEqual([])
+})

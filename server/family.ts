@@ -1,8 +1,9 @@
 // The families: making one, its name, who is in, on which phones, and how to take one out. Only the screen that shows it asks: it is nobody else's business.
 import type { Family } from "../shared/types.ts"
 import { closeDoors, COUNT } from "./auth.ts"
-import { alive, everywhere } from "./families.ts"
+import { everywhere } from "./families.ts"
 import { account, adult, type Call, type Handler, read, Refused, signedIn, words } from "./http.ts"
+import { shutOut } from "./leave.ts"
 import { isId } from "./sync.ts"
 
 const idOf = async (c: Call) => String((await read(c)).id ?? "")
@@ -68,8 +69,7 @@ const remove: Handler = async (c) => {
   const [, gone] = await DB.batch([
     DB.prepare(COUNT),
     DB.prepare("UPDATE member SET removed = 1, rev = (SELECT rev FROM counter) WHERE home = ?3 AND id = ?1 AND id <> ?2 AND removed = 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?3 AND id = ?2 AND removed = 0)").bind(id, me.id, me.home),
-    DB.prepare("DELETE FROM told WHERE home = ?1 AND endpoint IN (SELECT p.endpoint FROM push p JOIN member m ON m.home = ?1 AND m.id = p.person AND m.removed = 1 WHERE p.person = ?2)").bind(me.home, id),
-    ...["push", "passkey", "pin", "session"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE person = ?1 AND NOT ${alive("?1")}`).bind(id)),
+    ...shutOut(DB, me.home, id),
   ])
   if (!gone?.meta.changes) throw new Refused(404, "unknown")
   return Response.json({ ok: true })

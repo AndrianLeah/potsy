@@ -3,6 +3,7 @@ import App from "./App.vue"
 import { installed } from "./device.ts"
 import { onward, router } from "./router.ts"
 import { loadNames } from "./store/catalogue.ts"
+import { none } from "./store/families.ts"
 import { unknown } from "./store/home.ts"
 import { openHouse } from "./store/house.ts"
 import { mine, open } from "./store/open.ts"
@@ -39,6 +40,8 @@ function start(): void {
     // signed in, but this app did not remember it: a new icon on an iPhone may start like this
     else if (router.currentRoute.value.path === "/enter") void router.replace(onward())
   })
+  // the last family went to the bin, or came back
+  watch(none, (is) => { if (is) void router.replace("/none"); else if (router.currentRoute.value.path === "/none") void router.replace("/") })
   watch(() => session.me !== null, (isIn) => { if (isIn) void lookAtReminders() })
   watch([left, unknown, () => session.me], number)
   // a message was tapped while the app was open; never away from something half written

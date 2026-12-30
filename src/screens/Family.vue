@@ -6,6 +6,8 @@ import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
 import Choice from "../parts/Choice.vue"
 import Field from "../parts/Field.vue"
+import LeaveFamily from "../parts/LeaveFamily.vue"
+import MoreFamilies from "../parts/MoreFamilies.vue"
 import PinBox from "../parts/PinBox.vue"
 import Row from "../parts/Row.vue"
 import Sheet from "../parts/Sheet.vue"
@@ -68,7 +70,8 @@ const { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend(async () => { 
       <Button second :busy="pinBusy" @click="makePin">{{ t.otherPin }}</Button>
       <p v-if="pinWrong" role="alert">{{ pinWrong }}</p>
       <p>{{ t.linkAndPin }}</p>
-      <Button v-if="!many" second class="part" @click="router.push('/family/new')">{{ t.families.add }}</Button>
+      <MoreFamilies v-if="!many" />
+      <LeaveFamily v-else-if="!adult" />
       <Sheet v-if="guest" :title="guest.name" @close="asked = ''">
         <p>{{ t.oldLink }}</p>
         <Button :busy="againBusy" @click="again">{{ t.newLink }}</Button>

@@ -16,6 +16,7 @@ import Month from "./screens/Month.vue"
 import Names from "./screens/Names.vue"
 import NewFamily from "./screens/NewFamily.vue"
 import NewHome from "./screens/NewHome.vue"
+import NoFamily from "./screens/NoFamily.vue"
 import Person from "./screens/Person.vue"
 import Place from "./screens/Place.vue"
 import PlaceForm from "./screens/PlaceForm.vue"
@@ -30,6 +31,7 @@ import Trouble from "./screens/Trouble.vue"
 import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
 import Year from "./screens/Year.vue"
+import { none } from "./store/families.ts"
 import { session } from "./store/session.ts"
 
 declare module "vue-router" {
@@ -80,6 +82,7 @@ export const router = createRouter({
     { path: "/new", component: NewHome },
     { path: "/i/:token", component: Join },
     { path: "/install", component: Install },
+    { path: "/none", component: NoFamily },
     { path: "/:rest(.*)", redirect: "/" },
   ],
   scrollBehavior: (_to, _from, before) => before ?? { top: 0 },
@@ -87,11 +90,12 @@ export const router = createRouter({
 
 /** Where to go on after signing in: to the invitation someone came with, or to the first screen. */
 export const onward = (): string => { const { invite } = router.currentRoute.value.query; return typeof invite === "string" ? `/i/${encodeURIComponent(invite)}` : "/" }
-const outside = new Set(["/enter", "/new"])
+const outside = new Set(["/enter", "/new"]), withNone = new Set(["/none", "/family/new"])
 router.beforeEach((to) => {
   // an invitation is for whoever is in already too: into one more family
   if (to.path.startsWith("/i/")) return true
-  if (session.me) return outside.has(to.path) || (to.path === "/install" && (installed || device === "computer")) ? "/" : true
+  if (none.value) return withNone.has(to.path) ? true : "/none"
+  if (session.me) return to.path === "/none" || outside.has(to.path) || (to.path === "/install" && (installed || device === "computer")) ? "/" : true
   return outside.has(to.path) ? true : "/enter"
 })
 

@@ -65,8 +65,8 @@ export async function changeFamily(family: string): Promise<void> {
   if (!saved.value) await exchange()
   await openFamily(family)
 }
-// out of the open family, or never in it: its copy goes, and one of theirs opens
-watch(() => session.other, async (other) => { if (!other) return; closeKeep(); await drop(open); await openFamily(other.family, other.path) }, { flush: "sync" })
+// out of the open family, or never in it: its copy goes, and one of theirs opens. From the bin it may come back, and with it what waits here
+watch(() => session.other, async (other) => { if (!other) return; closeKeep(); if (!other.binned) await drop(open); await openFamily(other.family, other.path) }, { flush: "sync" })
 
 /** One thing the person did, or several that belong together. Settles when it is safe on this phone. */
 export async function change(...changes: Change[]): Promise<void> {

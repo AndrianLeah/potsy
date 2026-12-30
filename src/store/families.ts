@@ -5,9 +5,13 @@ import { waitsIn } from "./copies.ts"
 import { home } from "./home.ts"
 import { copies, open } from "./open.ts"
 import { api, refresh, session } from "./session.ts"
-import { changeFamily } from "./sync.ts"
+import { changeFamily, exchange } from "./sync.ts"
 
 export const families = computed(() => session.families.filter((f) => !f.removed))
+/** Those that an adult can still take back. */
+export const binnedFamilies = computed(() => session.families.filter((f) => f.removed))
+/** Signed in, but the last one is in the bin. */
+export const none = computed(() => session.me !== null && !families.value.length)
 /** With only one, no screen speaks of families. */
 export const many = computed(() => families.value.length > 1)
 const named = (name: string | null | undefined): string => name ?? t.tabs.home
@@ -33,4 +37,10 @@ export async function makeFamily(id: string, name: string, people: string[], fir
   await api("POST", "family", { id, name, people, ...(first !== undefined && { first }) })
   await changeFamily(id)
 }
+
+/** Another one of theirs opens then, or the screen for who has none. What was done here goes first: it is for those who stay. */
+async function out(how: () => Promise<unknown>): Promise<void> { await exchange(); await how(); await refresh() }
+export const leaveFamily = () => out(() => api("POST", "leave-family", {}))
+export const removeFamily = () => out(() => api("DELETE", "family"))
+export async function putBack(family: string): Promise<void> { await api("POST", "family/back", { id: family }); await refresh() }
 export async function renameFamily(name: string): Promise<void> { await api("PUT", "family", { name }) }

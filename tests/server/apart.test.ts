@@ -2,51 +2,9 @@
 import { env } from "cloudflare:workers"
 import { beforeEach, expect, test, vi } from "vitest"
 import { routes } from "../../server/routes.ts"
-import type { Account, Exchange } from "../../shared/types.ts"
-import { browser } from "./browser.ts"
 import { call } from "./call.ts"
-import { family, home, invite, me, of, person, post } from "./people.ts"
-
-const id = () => crypto.randomUUID(), idOf = async (cookie: string) => ((await me(cookie)) as Account).id
-const jpeg = (mark: number) => new Blob([Uint8Array.from([0xff, 0xd8, 0xff, ...Array.from({ length: 40 }, () => mark)])])
-const form = (plant: string, mark: number) => { const f = new FormData(); f.set("plant", plant); f.set("at", String(Date.now())); f.set("small", jpeg(mark)); f.set("full", jpeg(mark)); return f }
-
-/** A family with something in every table. The names in it are said nowhere else. */
-async function fill(cookie: string, at: string | undefined, name: string, mark: number) {
-  const has = { member: await idOf(cookie), place: id(), plant: id(), binned: id(), answer: id(), photo: id(), endpoint: `https://push.example/${name}`, name }
-  const changes = [
-    { table: "place", id: has.place, add: true, set: { name: `${name} place`, kind: "room", position: 1 } },
-    ...[has.plant, has.binned].map((p) => ({ table: "plant", id: p, add: true, set: { name: `${name} plant`, pot: "small", place: has.place } })),
-    { table: "plant", id: has.binned, set: { removed: 1 } },
-    { table: "answer", id: has.answer, add: true, set: { plant: has.plant, kind: "watered", at: Date.now() - 1000 } },
-    { table: "home", id: "home", set: { have: "feed.green" } },
-  ]
-  expect((await (await post("/api/sync", { since: 0, changes }, cookie, of(at))).json<Exchange>()).refused).toEqual([])
-  expect((await call(`/api/photo/${has.photo}`, { method: "PUT", body: form(has.plant, mark), headers: { cookie, ...of(at) } })).status).toBe(200)
-  await invite(cookie, `${name} guest`, "adult", at)
-  const { subscription } = await browser(name)
-  expect((await call("/api/push", { method: "PUT", body: JSON.stringify(subscription), headers: { cookie } })).status).toBe(200)
-  await post("/api/push/later", { endpoint: subscription.endpoint }, cookie, of(at))
-  await post("/api/pin", {}, cookie)
-  const h = at ?? "home"
-  await env.DB.batch([
-    env.DB.prepare("UPDATE home SET town = ?, lat = 45.46, lon = 9.19 WHERE id = ?").bind(`${name} town`, h),
-    env.DB.prepare("INSERT INTO weather (home, id, rev, et0, rain, radiation, tmin, tmax) VALUES (?, '2027-04-12', 1, ?, 0, 13, 9, 19)").bind(h, mark / 100),
-    env.DB.prepare("INSERT INTO warning (home, id, day, at) VALUES (?, ?, 1, ?)").bind(h, has.plant, mark),
-    env.DB.prepare("INSERT INTO passkey (id, person, public_key, counter, transports, device, created) VALUES (?, ?, x'00', 0, '', 'x', 1)").bind(`finger-${name}`, has.member),
-  ])
-  return has
-}
-type Has = Awaited<ReturnType<typeof fill>>
-
-/** Everything that is kept of a family and of its people, row by row. */
-async function kept(h: string, who: string): Promise<unknown> {
-  const DB = async (table: string, where: string, value: string) => [table, (await env.DB.prepare(`SELECT * FROM ${table} WHERE ${where} = ? ORDER BY 1, 2`).bind(value).all()).results]
-  return Promise.all([
-    ...["member", "place", "plant", "answer", "invite", "told", "weather", "warning"].map((t) => DB(t, "home", h)), DB("home", "id", h), DB("person", "id", who), ...["session", "pin", "passkey", "push"].map((t) => DB(t, "person", who)),
-    env.PHOTOS.prepare("SELECT id, home, plant, at, member, hex(small), hex(full), copied, listed FROM photo WHERE home = ?").bind(h).all().then((r) => r.results),
-  ])
-}
+import { fill, form, type Has, id, idOf, kept } from "./full.ts"
+import { family, home, of, person, post } from "./people.ts"
 
 let elena: string, nonni: string, ours: Has, theirs: Has, invited: string, device: string
 beforeEach(async () => {
@@ -76,7 +34,7 @@ const tries = (): Record<string, [rest: string, body?: unknown][]> => ({
   "PUT /api/photo/": [[id(), form(theirs.plant, 0x22)], [theirs.photo, form(ours.plant, 0x22)], [theirs.photo, form(theirs.plant, 0x22)]],
   "POST /api/sync": [["", { since: 0, changes: [] }], ["", { since: 0, changes: edits(theirs) }]], "POST /api/changes": [["", { changes: edits(theirs) }]],
   "POST /api/invite": [["", { again: invited }]], "GET /api/invite/": [["made-up"]], "DELETE /api/invite": [["", { id: invited }]],
-  "POST /api/join": [["", { invite: invited, name: "X" }]], "POST /api/family": [["", { name: "Mine", people: [theirs.member] }]], "PUT /api/family": [["", { name: "Mine" }]],
+  "POST /api/join": [["", { invite: invited, name: "X" }]], "POST /api/family": [["", { name: "Mine", people: [theirs.member] }]], "PUT /api/family": [["", { name: "Mine" }]], "DELETE /api/family": [[""]], "POST /api/family/back": [["", { id: nonni }]], "POST /api/leave-family": [[""]],
   "DELETE /api/device": [["", { id: device }]], "DELETE /api/member": [["", { id: theirs.member }]], "DELETE /api/bin": [["", { plants: [theirs.plant, theirs.binned] }]],
   "POST /api/pin": [["", { member: theirs.member }]], "DELETE /api/push": [["", { endpoint: theirs.endpoint }]], "POST /api/push/later": [["", { endpoint: theirs.endpoint }]],
   "POST /api/passkey/remove": [["", { id: "finger-Theirs" }]], "PUT /api/town": [["", { name: "Roma", lat: 41.9, lon: 12.5, tz: "Europe/Rome" }]], "PUT /api/water": [["", { hardness: 10 }]],
@@ -99,7 +57,7 @@ test("with every id of another family, nothing of it is seen or changed", async 
     // the ids that were sent come back when they are refused: they are no news
     const asked = `${rest} ${body instanceof FormData ? "" : JSON.stringify(body)}`
     for (const s of secrets) if (told.includes(s) && !asked.includes(s)) said.push(`${route} ${rest} as ${at ? "theirs" : "ours"}: ${s}`)
-    if (at) expect([route, r.status === 403 || ["GET /api/me", "GET /api/push", "DELETE /api/push", "POST /api/join", "GET /api/invite/", "POST /api/family", "POST /api/passkey/remove"].includes(route)]).toEqual([route, true])
+    if (at) expect([route, r.status === 403 || ["GET /api/me", "GET /api/push", "DELETE /api/push", "POST /api/join", "GET /api/invite/", "POST /api/family", "POST /api/family/back", "POST /api/passkey/remove"].includes(route)]).toEqual([route, true])
   }
   expect(said).toEqual([])
   expect(await kept(nonni, theirs.member)).toEqual(before)
