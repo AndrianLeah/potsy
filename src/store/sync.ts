@@ -3,10 +3,10 @@ import { computed, ref, watch } from "vue"
 import { AT_ONCE, type Change, type Exchange, isGone } from "../../shared/types.ts"
 import { forgetAdding } from "./adding.ts"
 import { drop, lookOver } from "./copies.ts"
-import { photosOf } from "./home.ts"
+import { photosOf, unknown } from "./home.ts"
 import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
 import { closeKeep, mend, saved, settle } from "./keep.ts"
-import { copies, open, openFamily } from "./open.ts"
+import { before, copies, open, openFamily } from "./open.ts"
 import { discard, forgetPhotos, photosKept, sendPhotos, toSend } from "./photos.ts"
 import { api, refresh, session } from "./session.ts"
 import { newAsks } from "./today.ts"
@@ -65,11 +65,18 @@ export function visit(all = false): Promise<boolean> {
   // the one on its way may leave out what other windows have open
   if (visiting && all) return visiting.then(() => visit(true))
   visiting ??= refresh().then(async (account) => {
+    if (!account) await elsewhere()
     const clear = account !== undefined && (await lookOver(account, all))
     owed = !clear && copies().some((f) => f !== open)
     return clear
   }).finally(() => { visiting = null })
   return visiting
+}
+/** The server does not answer, and of the open family this phone has nothing, not even that it is theirs: an old message named it. One of theirs opens, not an empty app. */
+async function elsewhere(): Promise<void> {
+  await running
+  const theirs = session.families.filter((f) => !f.removed).map((f) => f.id)
+  if (session.me && theirs.length && !theirs.includes(open) && unknown.value && !unread) session.other = { family: theirs.includes(before) ? before : theirs[0]!, path: "/", binned: false }
 }
 /** Changes family, once everything done in this one is on the phone or with the server. While it is only in memory it fails: loading again would lose it. */
 export async function changeFamily(family: string): Promise<void> {

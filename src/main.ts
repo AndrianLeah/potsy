@@ -3,14 +3,14 @@ import App from "./App.vue"
 import { installed } from "./device.ts"
 import { onward, router } from "./router.ts"
 import { loadNames } from "./store/catalogue.ts"
-import { none } from "./store/families.ts"
+import { none, openTold } from "./store/families.ts"
 import { unknown } from "./store/home.ts"
 import { openHouse } from "./store/house.ts"
 import { mine, open } from "./store/open.ts"
 import { recognise } from "./store/recognise.ts"
 import { lookAtReminders } from "./store/push.ts"
 import { session } from "./store/session.ts"
-import { belongs, changeFamily, exchange, keepInStep, visit } from "./store/sync.ts"
+import { belongs, exchange, keepInStep, visit } from "./store/sync.ts"
 import { left } from "./store/today.ts"
 import "./style.css"
 import { loadWords } from "./words/index.ts"
@@ -47,7 +47,9 @@ function start(): void {
   // a message was tapped while the app was open; never away from something half written
   navigator.serviceWorker?.addEventListener("message", ({ data }) => {
     const { tab, form } = router.currentRoute.value.meta, { family = open } = data as { family?: string }
-    if (tab && !form) void (family === open ? router.push("/") : changeFamily(family))
+    if (!tab || form) return
+    if (family === open) void router.push("/")
+    else openTold(family).catch(() => router.push("/"))
   })
   opened()
   keepInStep()

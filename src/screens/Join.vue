@@ -4,10 +4,9 @@ import { useRoute, useRouter } from "vue-router"
 import Button from "../parts/Button.vue"
 import Field from "../parts/Field.vue"
 import Pot from "../parts/Pot.vue"
-import { none } from "../store/families.ts"
+import { none, openNew } from "../store/families.ts"
 import { api, join, joinToo, refresh, session } from "../store/session.ts"
 import { useSend } from "../store/send.ts"
-import { changeFamily } from "../store/sync.ts"
 import { errorText, t } from "../words/index.ts"
 
 const router = useRouter(), token = String(useRoute().params.token)
@@ -20,8 +19,8 @@ async function look(): Promise<void> {
     const is = await api<Invite>("GET", `invite/${encodeURIComponent(token)}`)
     // Safari forgets who is in after a week away, not the sign-in itself: they go on with the account they have
     if (!session.me) await refresh(`/i/${token}`)
-    // or they came in with this very link
-    if (is.in) return void changeFamily(is.in)
+    // in that family already, perhaps by this very link
+    if (is.in) return await openNew(is.in, is.family)
     name.value = is.name; invite.value = is; waiting.value = false
   } catch (e) {
     waiting.value = (e as Error).message === "offline"
@@ -35,7 +34,7 @@ addEventListener("online", look)
 onUnmounted(() => removeEventListener("online", look))
 
 const { wrong, busy, send } = useSend(async () => {
-  if (session.me) await changeFamily(await joinToo(token))
+  if (session.me) await openNew(await joinToo(token), invite.value!.family)
   else { await join(token, name.value); await router.replace("/install") }
 })
 </script>

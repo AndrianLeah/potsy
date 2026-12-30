@@ -3,8 +3,10 @@ import { FIRST, ownName } from "../../shared/families.ts"
 
 const OPEN = "open", COPIES = "copies"
 const wanted = new URLSearchParams(location.search).get("family"), asked = wanted && /^[\w-]{1,40}$/.test(wanted) ? wanted : null
+/** The one that was open before this opening. */
+export const before = sessionStorage.getItem(OPEN) ?? localStorage.getItem(OPEN) ?? FIRST
 /** Read once: a window changes family only by loading again, so what is done in it can never go to another one. A second window may have another. */
-export const open = asked ?? sessionStorage.getItem(OPEN) ?? localStorage.getItem(OPEN) ?? FIRST
+export const open = asked ?? before
 /** What the phone keeps of a family has the family in its name. */
 export const mine = (what: string, family = open): string => ownName(what, family)
 

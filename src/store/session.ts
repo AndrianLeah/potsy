@@ -33,6 +33,12 @@ async function keep(a: Kept | null, path = "/"): Promise<void> {
   session.families = familiesOf(a); session.binned = binnedOf(a); session.me = meIn(a)
 }
 
+/** One more of theirs, before the server's list says it: the network may go right now, and then only what is in the list opens. */
+export function addFamily(id: string, name: string | null, role: Me["role"] = "young"): void {
+  const me = JSON.parse(localStorage.getItem(KEPT) ?? "null") as Kept | null, all = familiesOf(me)
+  if (me && !all.some((f) => f.id === id && !f.removed)) localStorage.setItem(KEPT, JSON.stringify({ ...me, families: [...all.filter((f) => f.id !== id), { id, name, role, removed: 0 }] }))
+}
+
 /** Calls the server, about the open family unless another is named. Fails with an Error whose message is the server's code, or "offline". */
 export async function api<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown, family = open): Promise<T> {
   const sent = body === undefined ? {} : body instanceof FormData ? { body } : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }

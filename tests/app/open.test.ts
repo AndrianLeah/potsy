@@ -1,8 +1,8 @@
 // Which family opens on this phone: only one it knows something of, and never at the price of what was just done in another.
-import type { Page } from "playwright-core"
+import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { breakNow, fragile } from "./fragile.ts"
-import { add, button, cut, type House, kept, openHouse, picture, rejoin, tab, tell, tellIn } from "./house.ts"
+import { add, button, cut, type House, inside, kept, openHouse, picture, rejoin, tab, tell, tellIn } from "./house.ts"
 
 let house: House, elena: Page
 const id = () => crypto.randomUUID(), at = (family: string) => ({ headers: { "x-home": family } }), basilico = id()
@@ -16,6 +16,8 @@ async function made(name: string, plant: string, ...with_: string[]): Promise<st
   await tellIn(elena, family, add("plant", { name: plant, pot: "small" }))
   return family
 }
+const invite = async (family: string, name: string) => new URL(((await (await elena.request.post("/api/invite", { data: { name, role: "adult" }, ...at(family) })).json()) as { link: string }).link).pathname
+const remembered = (p: Page) => p.evaluate(() => [localStorage.getItem("open"), ...(JSON.parse(localStorage.getItem("copies")!) as string[])])
 /** Both have been open on this phone, the first one last. */
 async function both(p: Page, family: string, plant: string): Promise<void> {
   await p.goto(`/?family=${family}`); await title(p, plant).waitFor()
@@ -24,6 +26,18 @@ async function both(p: Page, family: string, plant: string): Promise<void> {
 }
 const choose = async (p: Page, name: string) => { await p.getByRole("dialog").getByRole("radio", { name }).click() }
 const doneBy = async (name: string) => { const { answer, member } = await rows("home"), who = member.find((m) => m.name === name)!.id; return answer.filter((a) => a.member === who).map((a) => a.kind) }
+
+/** The server hears this one request, and with its answer the network goes. */
+async function last(context: BrowserContext, path: string): Promise<void> {
+  let gone = false
+  await context.route("**/api/**", async (r) => {
+    if (gone) return r.abort("internetdisconnected")
+    if (!new URL(r.request().url()).pathname.startsWith(path)) return r.fallback()
+    const response = await r.fetch()
+    gone = true; await context.setOffline(true)
+    await r.fulfill({ response })
+  })
+}
 
 beforeAll(async () => { house = await openHouse(); elena = (await house.person("Elena")).page; await tell(elena, add("plant", { name: "Basilico", pot: "small" }, basilico)) }, 60_000)
 afterAll(async () => { await house?.close() })
@@ -72,4 +86,56 @@ test("nor while a photo is only in memory", async () => {
   const [photo] = (await rows("home")).answer.filter((a) => a.plant === basilico && a.kind === "photo")
   expect((await elena.request.get(`/api/photo/${photo!.id}`)).status()).toBe(200)
   await context.close()
+})
+
+test("an old message of a family one has left, tapped without a network, opens one of theirs", async () => {
+  const { page, context } = await house.person("Nora"), monte = await made("Monte", "Rosa", "Nora")
+  await both(page, monte, "Rosa")
+  await page.request.post("/api/leave-family", { data: {}, ...at(monte) })
+  await page.goto("/"); await expect.poll(() => remembered(page)).toEqual(["home", "home"])
+  await cut(context)
+  await page.goto(`/?family=${monte}`)
+  await title(page, "Basilico").waitFor()
+  expect(await remembered(page)).toEqual(["home", "home"])
+  // and where it was already remembered
+  await page.evaluate((monte) => { localStorage.setItem("open", monte); sessionStorage.setItem("open", monte) }, monte)
+  await page.goto("/"); await title(page, "Basilico").waitFor()
+  expect(await remembered(page)).toEqual(["home", "home"])
+  // the same message, with the app open: nothing moves
+  const tapped = (family: string) => page.evaluate((family) => { Object.assign(window, { still: true }); navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { family } })) }, family)
+  await page.goto("/plants"); await tapped(monte)
+  await inside(page)
+  expect([await page.evaluate(() => "still" in window), await remembered(page)]).toEqual([true, ["home", "home"]])
+  // one they joined on another phone: the server says so
+  await rejoin(context)
+  const isola = await made("Isola", "Edera", "Nora")
+  await tapped(isola)
+  await title(page, "Edera").waitFor()
+  await context.close()
+}, 40_000)
+
+test("a family just joined, or just made, opens also if the network goes right then", async () => {
+  const { page, context } = await house.person("Luca"), valle = await made("Valle", "Menta")
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await page.goto(await invite(valle, "Luca")); await title(page, "Entri anche in Valle?").waitFor()
+  await last(context, "/api/join"); await button(page, "Entra").click()
+  await above(page, "Valle").waitFor()
+  await page.goto("/"); await above(page, "Valle").waitFor()
+  expect((await remembered(page))[0]).toBe(valle)
+  await rejoin(context); await page.goto("/"); await title(page, "Menta").waitFor()
+  await page.goto("/family/new"); await page.getByLabel("Come la chiami").fill("Bosco"); await last(context, "/api/family"); await button(page, "Crea la famiglia").click()
+  await above(page, "Bosco").waitFor()
+  await page.goto("/"); await above(page, "Bosco").waitFor()
+  await context.close()
+}, 40_000)
+
+test("with a used link of a family joined on another phone, that family opens also if the network goes right then", async () => {
+  const { page, context } = await house.person("Carlo"), costa = await made("Costa", "Lavanda"), other = await house.person("Carlo"), link = await invite(costa, "Carlo")
+  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  await other.page.goto(link); await button(other.page, "Entra").click(); await title(other.page, "Lavanda").waitFor()
+  // the list does not get here in time
+  await context.route("**/api/me", (r) => r.abort("internetdisconnected")); await last(context, "/api/invite/")
+  await page.goto(link)
+  await above(page, "Costa").waitFor()
+  await other.context.close(); await context.close()
 })

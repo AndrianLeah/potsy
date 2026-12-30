@@ -4,7 +4,7 @@ import { t } from "../words/index.ts"
 import { waitsIn } from "./copies.ts"
 import { home } from "./home.ts"
 import { copies, open } from "./open.ts"
-import { api, refresh, session } from "./session.ts"
+import { addFamily, api, type Me, refresh, session } from "./session.ts"
 import { changeFamily, exchange } from "./sync.ts"
 
 export const families = computed(() => session.families.filter((f) => !f.removed))
@@ -32,10 +32,19 @@ export async function lookAtOthers(): Promise<void> {
   await Promise.all(families.value.filter((f) => f.id !== open).map(async ({ id }) => { if (!states.has(id)) states.set(id, "asked"); states.set(id, await stateOf(id)) }))
 }
 
+/** Opens one that the list on this phone may not have yet. */
+export async function openNew(id: string, name: string | null, role?: Me["role"]): Promise<void> { addFamily(id, name, role); await changeFamily(id) }
+/** Opens the one a message speaks of. If this phone does not know it, only the server can say whether it is theirs: they may have joined on another phone, or left it since. */
+export async function openTold(id: string): Promise<void> {
+  const theirs = () => families.value.some((f) => f.id === id)
+  if (!theirs()) await refresh()
+  if (!theirs()) throw new Error("not-in-family")
+  await changeFamily(id)
+}
 /** One more, with these people of the open one, and opens it. `id` stays the same when it is tried again. `first`: the name of the open one, which had none while it was alone. */
 export async function makeFamily(id: string, name: string, people: string[], first?: string): Promise<void> {
   await api("POST", "family", { id, name, people, ...(first !== undefined && { first }) })
-  await changeFamily(id)
+  await openNew(id, name.trim(), "adult")
 }
 
 /** Another one of theirs opens then, or the screen for who has none. What was done here goes first: it is for those who stay. */
