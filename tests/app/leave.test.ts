@@ -1,7 +1,7 @@
 // Out of a family on the phone: leaving, the bin for a week, and what is shown to someone who has none open.
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { add, button, DB, type Device, type House, inside, openHouse, sent, tellIn } from "./house.ts"
+import { add, button, cut, DB, type Device, type House, inside, kept, look, openHouse, picture, rejoin, sent, tellIn } from "./house.ts"
 
 let house: House, elena: Page, bruno: Device, anna: Page, paolo: Page
 const id = () => crypto.randomUUID(), at = (family: string) => ({ headers: { "x-home": family } })
@@ -85,10 +85,10 @@ test("what waits on a phone for a family in the bin is not lost: it leaves when 
   const lago = await made("Lago", "Bruno"), menta = id(), { page, context } = bruno
   await tellIn(elena, lago, add("plant", { name: "Menta", pot: "small" }, menta))
   await open(page, lago, "Lago"); await page.getByRole("button", { name: "Annaffiata, Menta" }).waitFor()
-  await context.route("**/api/**", (r) => r.abort("internetdisconnected")); await context.setOffline(true)
+  await cut(context)
   await page.getByRole("button", { name: "Annaffiata, Menta" }).click()
   await elena.request.delete("/api/family", at(lago))
-  await context.unroute("**/api/**"); await context.setOffline(false)
+  await rejoin(context)
   await inside(page)
   await expect.poll(() => page.evaluate(() => localStorage.getItem("open"))).toBe("home")
   await elena.request.post("/api/family/back", { data: { id: lago } })
@@ -122,4 +122,48 @@ test("with no family open: an adult takes it back, the others wait or make their
   await button(anna, "Esci").click()
   await anna.waitForURL("**/enter")
   expect((await anna.request.get("/api/me")).status()).toBe(401)
+})
+
+/** One more family with one plant, open on this phone, where it is watered without a network; then an adult puts the family in the bin. */
+async function watered(p: Page, family: string, name: string): Promise<string> {
+  const plant = id(), context = p.context()
+  await tellIn(elena, family, add("plant", { name, pot: "small" }, plant))
+  await p.goto(`/?family=${family}`); await p.getByRole("button", { name: `Annaffiata, ${name}` }).waitFor()
+  await p.evaluate(async () => { await navigator.serviceWorker.ready })
+  await cut(context)
+  await p.getByRole("button", { name: `Annaffiata, ${name}` }).click()
+  await expect.poll(async () => (await kept(p, DB(family))).waiting).toBe(1)
+  await elena.request.delete("/api/family", at(family))
+  await rejoin(context)
+  return plant
+}
+const done = async (family: string, plant: string) => (await rows(elena, family)).answer.filter((a) => a.plant === plant).map((a) => a.kind)
+
+test("a young person hears nothing of a family in the bin, but what waits for it on their phone leaves when it is back", async () => {
+  const fiume = await made("Fiume", "Paolo"), plant = await watered(paolo, fiume, "Salvia")
+  await expect.poll(() => paolo.evaluate(() => localStorage.getItem("open"))).toBe("home")
+  await inside(paolo)
+  expect((await kept(paolo, DB(fiume))).waiting).toBe(1)
+  await paolo.goto("/family"); await paolo.getByRole("heading", { name: "Famiglia", exact: true }).waitFor()
+  expect([await bin(paolo).count(), await paolo.getByText("Fiume").count()]).toEqual([0, 0])
+  // looked over at each opening, and still there
+  await paolo.goto("/"); await inside(paolo); await look(paolo)
+  expect((await kept(paolo, DB(fiume))).waiting).toBe(1)
+  await elena.request.post("/api/family/back", { data: { id: fiume } })
+  await paolo.goto("/")
+  await expect.poll(() => done(fiume, plant)).toEqual(["watered"])
+  await elena.request.delete("/api/family", at(fiume))
+})
+
+test("a young person whose only family is in the bin: what waits leaves when it is back; the list an older app kept says nothing of the bin", async () => {
+  const bosco = await made("Bosco"), page = await only(bosco, "Dario", "young"), plant = await watered(page, bosco, "Rosa"), errors: string[] = []
+  page.on("pageerror", (e) => errors.push(String(e)))
+  await page.getByRole("heading", { name: "Nessuna famiglia aperta" }).waitFor()
+  await page.evaluate(() => { const { closed: _, ...me } = JSON.parse(localStorage.getItem("me")!) as { closed: string[] }; localStorage.setItem("me", JSON.stringify(me)) })
+  await page.goto("/"); await page.getByRole("heading", { name: "Nessuna famiglia aperta" }).waitFor()
+  await elena.request.post("/api/family/back", { data: { id: bosco } })
+  await look(page); await inside(page)
+  await expect.poll(() => done(bosco, plant)).toEqual(["watered"])
+  expect(errors).toEqual([])
+  await elena.request.delete("/api/family", at(bosco))
 })

@@ -4,7 +4,7 @@ import { AT_ONCE } from "../../shared/types.ts"
 import { within } from "./keep.ts"
 import { copies, forgetCopy, mine, open } from "./open.ts"
 import { sendPhotosOf, stands, toSend } from "./photos.ts"
-import { api } from "./session.ts"
+import { api, session } from "./session.ts"
 
 const got = <T>(r: IDBRequest<T>) => new Promise<T>((done, fail) => { r.onsuccess = () => { done(r.result) }; r.onerror = () => { fail(r.error!) } })
 
@@ -22,10 +22,11 @@ function openCopy(family: string): Promise<IDBDatabase | undefined> {
   })
 }
 
-/** Whether something done in one that is not open has not reached the server yet. */
-export async function waitsIn(family: string): Promise<boolean> {
-  const db = await within(openCopy(family).catch(() => undefined), undefined)
-  try { return toSend(family).length > 0 || (db !== undefined && await waits(db) > 0) } catch { return false } finally { db?.close() }
+/** Whether something done in one that is not open has not reached the server yet. `unsure`: what to say when its copy cannot be read. */
+export async function waitsIn(family: string, unsure = false): Promise<boolean> {
+  if (toSend(family).length) return true
+  const db = await within<IDBDatabase | null | undefined>(openCopy(family).catch(() => null), null)
+  try { return db === null ? unsure : db !== undefined && (await waits(db)) > 0 } catch { return unsure } finally { db?.close() }
 }
 
 /** Takes everything of a family off this phone. */
@@ -77,10 +78,11 @@ const unlessOpen = (family: string, work: () => Promise<boolean>): Promise<boole
 export async function lookOver({ id, families }: Account, all = false): Promise<boolean> {
   let done = true
   for (const family of copies().filter((f) => f !== open)) {
-    const is = families.find((f) => f.id === family), work = () => within(empty(family, id).catch(() => false), false, 60_000)
-    if (!is) await drop(family)
     // in the bin nothing is taken, and it may come back
-    else if (!is.removed) done = (await (all ? work() : unlessOpen(family, work))) && done
+    if (session.binned.includes(family)) continue
+    const work = () => within(empty(family, id).catch(() => false), false, 60_000)
+    if (families.some((f) => f.id === family)) done = (await (all ? work() : unlessOpen(family, work))) && done
+    else await drop(family)
   }
   return done
 }

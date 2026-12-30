@@ -13,22 +13,24 @@ type Kept = Pick<Account, "id" | "name"> & Partial<Account>
 
 const KEPT = "me"
 const familiesOf = (a: Kept | null): Families => a?.families ?? (a?.role ? [{ id: FIRST, name: null, role: a.role, removed: 0 }] : [])
+/** Those in the bin, from which they may come back: an adult has them in the list, a young person only knows their ids, and an app of before kept none of these. */
+const binnedOf = (a: Kept | null): string[] => [...familiesOf(a).filter((f) => f.removed).map((f) => f.id), ...(a?.closed ?? [])]
 /** Who that is in the open family. In one this phone has not heard of yet, someone who may do little. */
 const meIn = (a: Kept | null): Me | null => a && { id: a.id, name: a.name, role: familiesOf(a).find((f) => f.id === open)?.role ?? "young" }
 const kept = JSON.parse(localStorage.getItem(KEPT) ?? "null") as Kept | null
 
 /**
- * Whoever is signed in, remembered so that the app opens without a network, and their families. `home` is false only when no home exists yet.
+ * Whoever is signed in, remembered so that the app opens without a network, and their families, with the ids of all those in the bin apart. `home` is false only when no home exists yet.
  * `other`: the server says that the open family is not one of theirs, and which one is: see sync.ts. `binned`: the open one is in the bin.
  */
-export const session = reactive<{ me: Me | null; families: Families; home: boolean; other: { family: string; path: string; binned: boolean } | null }>({ me: meIn(kept), families: familiesOf(kept), home: true, other: null })
+export const session = reactive<{ me: Me | null; families: Families; binned: string[]; home: boolean; other: { family: string; path: string; binned: boolean } | null }>({ me: meIn(kept), families: familiesOf(kept), binned: binnedOf(kept), home: true, other: null })
 
 /** With another family to open, whoever called waits: the page is on its way out. */
 async function keep(a: Kept | null, path = "/"): Promise<void> {
   if (a) localStorage.setItem(KEPT, JSON.stringify(a))
   else localStorage.removeItem(KEPT)
-  if (a?.home && a.home !== open) { session.other = { family: a.home, path, binned: familiesOf(a).some((f) => f.id === open) }; await new Promise(() => {}) }
-  session.families = familiesOf(a); session.me = meIn(a)
+  if (a?.home && a.home !== open) { session.other = { family: a.home, path, binned: binnedOf(a).includes(open) }; await new Promise(() => {}) }
+  session.families = familiesOf(a); session.binned = binnedOf(a); session.me = meIn(a)
 }
 
 /** Calls the server, about the open family unless another is named. Fails with an Error whose message is the server's code, or "offline". */
