@@ -51,6 +51,8 @@ export interface Account {
   id: string; name: string; lang: string
   home: string | null; role: Member["role"] | null
   families: { id: string; name: string | null; role: Member["role"]; /** 0, or when it went to the bin: only its adults hear of it. */ removed: number }[]
+  /** For a young person, theirs that are in the bin: the phone keeps its copy, with what waits there, since they may come back within the week. */
+  closed: string[]
 }
 /** Who is on the way in, and on which devices everyone is: only for the screen that shows it. */
 export interface Family {

@@ -62,6 +62,24 @@ test("in the bin a family is closed to everyone, and only its adults know that i
   expect(await said(remove(bruno, nonni))).toEqual([403, "not-in-family"])
 })
 
+test("the phone of a young person hears that theirs is only closed, so that it keeps what waits for it", async () => {
+  const paolo = await person(elena, "Paolo", "young", nonni), start = Date.now(), closed = async (cookie: string, at?: string) => (await account(cookie, at)).closed
+  expect(await closed(paolo)).toEqual([])
+  await remove(bruno, nonni)
+  // its number and nothing else; an adult finds it among theirs
+  expect(await closed(paolo)).toEqual([nonni])
+  expect(JSON.stringify(await account(paolo))).not.toContain("Nonni")
+  expect([await closed(elena), await closed(bruno)]).toEqual([[], []])
+  // also for whoever has another one open, where they are an adult
+  const sua = await family(paolo, "Mare")
+  expect([await closed(paolo, sua), await names(paolo)]).toEqual([[nonni], [["Mare", false]]])
+  await back(elena, nonni)
+  expect(await closed(paolo)).toEqual([])
+  await remove(elena, nonni)
+  vi.setSystemTime(start + 7 * DAY)
+  expect(await closed(paolo)).toEqual([])
+})
+
 test("an adult of it takes it back as it was, also with no other family", async () => {
   const anna = await person(elena, "Anna", "adult", nonni), paolo = await person(elena, "Paolo", "young", nonni), carla = await person(elena, "Carla")
   await fill(anna, nonni, "Theirs", 1)

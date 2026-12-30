@@ -79,13 +79,15 @@ const showMe: Handler = async (c) => {
   if (!c.person) return Response.json({ error: "signed-out", home: (await DB.prepare(`SELECT 1 FROM home ${every("whether anybody is here yet")}`).first()) !== null }, { status: 401 })
   const [who, found] = await DB.batch([
     DB.prepare("SELECT id, name, lang FROM person WHERE id = ?").bind(c.person.id),
-    DB.prepare(`SELECT h.id, h.name, h.removed, m.role, m.name AS mine, m.remind, m.remind_at FROM member m JOIN home h ON h.id = m.home WHERE m.id = ? AND m.removed = 0 AND (h.removed = 0 OR (m.role = 'adult' AND h.removed > ?)) ${every("the list of those one is in")} ORDER BY h.rowid`).bind(c.person.id, binnedAfter(Date.now())),
+    DB.prepare(`SELECT h.id, h.name, h.removed, m.role, m.name AS mine, m.remind, m.remind_at FROM member m JOIN home h ON h.id = m.home WHERE m.id = ? AND m.removed = 0 AND (h.removed = 0 OR h.removed > ?) ${every("the list of those one is in")} ORDER BY h.rowid`).bind(c.person.id, binnedAfter(Date.now())),
   ])
-  const all = found!.results as (Account["families"][number] & { mine: string; remind: number; remind_at: string })[]
+  const known = found!.results as (Account["families"][number] & { mine: string; remind: number; remind_at: string })[]
+  // of one in the bin a young person only hears that it is closed
+  const shown = (f: Account["families"][number]) => !f.removed || f.role === "adult", all = known.filter(shown)
   const here = all.find((f) => f.id === c.me?.home) ?? all.find((f) => !f.removed)
   return Response.json({
     ...(who!.results[0] as { id: string; name: string; lang: string }), home: null, role: null, ...(here && { home: here.id, name: here.mine, role: here.role, remind: here.remind, remind_at: here.remind_at }),
-    families: all.map(({ id, name, role, removed }) => ({ id, name, role, removed })),
+    families: all.map(({ id, name, role, removed }) => ({ id, name, role, removed })), closed: known.filter((f) => !shown(f)).map((f) => f.id),
   } satisfies Account)
 }
 
