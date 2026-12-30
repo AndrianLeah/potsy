@@ -90,13 +90,15 @@ The free 10 ms are the tight limit here, and I have not measured it with three f
 ## The phone
 
 - **One copy per family:** `potsy` stays that of `home`, the others are `potsy-<id>`. The same for what lies beside it: who I am, photos to send, the photos themselves, half-added plants. Today these are shared by all, and would end up in the wrong family.
-- **Changing family** waits for what is still being written, keeps the choice and loads the app again at Today, as changing the language does. It works without a network for a family opened once on this phone.
+- **Changing family** waits for what is still being written, keeps the choice and loads the app again at Today, as changing the language does. It works without a network for a family opened once on this phone. While something is only in memory, because the phone cannot write and nobody answers, it says so and does not change.
+- **Without an answer from the server** the app opens only a family it has a copy of or has in its list; one just joined or made is in the list at once. A message may name one that was left long ago.
 - **One place adds `x-home`**, also for photos, the download and the service worker, which today call the server on their own. The page reads it once when it loads, so a second window cannot send to the wrong family.
-- **Answers and photos that wait** for a family that is not open are sent too, as soon as there is a network.
+- **Answers and photos that wait** for a family that is not open are sent too, as soon as there is a network. Photos go last. One whose plant the server does not know waits as long as the plant may still come; it is dropped when one more exchange shows that nobody has it.
 - **Messages** carry their family: the buttons answer for that one, a tap opens it. Each family has its own message, so one does not replace the other. The number on the icon is that of the last message or of the open family, as today.
 - **Out of a family:** at the first `not-in-family` its copy leaves the phone, and the app opens another of one's families.
 - **Another person on the same phone:** what waits in a copy goes only as the person who owns it; the copy of anyone else is emptied.
-- **Signing out** sends and empties every family on the phone.
+- **In the bin:** the copy stays, for a young person too, and what waits in it is sent when the family is back.
+- **Signing out** sends and empties every family on the phone. What cannot be sent, plants half added and what waits for a family in the bin, is named once; a second tap signs out.
 - **iPhone:** a link opens in Safari, which does not know who is in the app. "I already use Potsy" there takes a PIN or the finger, then joins; the app finds the new family by itself.
 
 ## Screens
@@ -107,7 +109,7 @@ The free 10 ms are the tight limit here, and I have not measured it with three f
 | The sheet "Your families" | All of them, with how many plants wait; "Add a family" |
 | Another family | Its name, the name of today's the first time, who else looks after it |
 | Family | The family's name as the title; Edit: name, leave, delete |
-| The invitation | Names the family; "I already use Potsy"; for who is in already, just "Join" |
+| The invitation | Names the family; "I already use Potsy"; for who is in already, just "Join"; one that is over says why, to whoever opens it |
 | Settings | Reminders of the open family, and says so |
 
 About 30 new sentences, in 15 languages. "Is out of every device" when removing someone becomes "no longer sees this family". Sentences are built so that any name fits: "Family: Grandparents", never "of the Grandparents".
