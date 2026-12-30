@@ -100,7 +100,7 @@ The free 10 ms are the tight limit here, and I have not measured it with three f
 - **Another person on the same phone:** what waits in a copy goes only as the person who owns it; the copy of anyone else is emptied.
 - **In the bin:** the copy stays, for a young person too, and what waits in it is sent when the family is back.
 - **Signing out** sends and empties every family on the phone. What cannot be sent, plants half added and what waits for a family in the bin, is named once; a second tap signs out.
-- **iPhone:** a link opens in Safari, which does not know who is in the app. "I already use Potsy" there takes a PIN or the finger, then joins; the app finds the new family by itself.
+- **iPhone:** a link opens in Safari, which does not know who is in the app. "I already use Potsy" there takes a PIN or the finger, then joins; the app finds the new family by itself, unless someone who is not in it had made its PIN: then it is signed out, and one makes a PIN for it in Safari.
 
 ## Screens
 
