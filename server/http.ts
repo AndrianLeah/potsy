@@ -1,7 +1,7 @@
 import type { Env } from "./env.ts"
 
 /** Someone with an account, whichever families they are in. */
-export interface Person { id: string; /** The mark of the device that asks. */ session: string; /** Who made the PIN this device came in with, when it was someone else. */ by: string | null }
+export interface Person { id: string; /** The mark of the device that asks. */ session: string }
 /** The same person in the family the request is about. */
 export interface Me extends Person { home: string; role: "adult" | "young" }
 

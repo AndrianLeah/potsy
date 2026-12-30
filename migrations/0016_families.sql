@@ -4,7 +4,7 @@ PRAGMA defer_foreign_keys = ON;
 CREATE TABLE person (id TEXT PRIMARY KEY, name TEXT NOT NULL, lang TEXT NOT NULL DEFAULT 'it');
 INSERT INTO person (id, name, lang) SELECT id, name, lang FROM member;
 
--- Whoever signs in is the person, whichever families they are in. `by`: who made the PIN this began with, when it was someone else.
+-- Whoever signs in is the person, whichever families they are in. `by`: who else may hold this device, this PIN or this finger, a JSON list of their ids, or NULL for one of their own. See server/doors.ts.
 CREATE TABLE session_new (
   hash TEXT PRIMARY KEY,
   person TEXT NOT NULL REFERENCES person (id),
@@ -82,16 +82,17 @@ INSERT INTO home_new SELECT id, rev, NULL, town, lat, lon, tz, hardness, away_fr
 DROP TABLE home;
 ALTER TABLE home_new RENAME TO home;
 
+-- `by` is whoever sends it; `held` who else may hold the device it was made on, a list as above.
 CREATE TABLE invite_new (
   hash TEXT PRIMARY KEY,
   home TEXT NOT NULL REFERENCES home (id),
   name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('adult', 'young')),
-  "by" TEXT NOT NULL REFERENCES person (id),
+  "by" TEXT NOT NULL REFERENCES person (id), held TEXT,
   created INTEGER NOT NULL, expires INTEGER NOT NULL,
   used INTEGER, person TEXT
 );
-INSERT INTO invite_new SELECT hash, 'home', name, role, "by", created, expires, used, member FROM invite;
+INSERT INTO invite_new SELECT hash, 'home', name, role, "by", NULL, created, expires, used, member FROM invite;
 DROP TABLE invite;
 ALTER TABLE invite_new RENAME TO invite;
 

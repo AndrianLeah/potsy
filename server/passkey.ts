@@ -53,8 +53,8 @@ const save: Handler = async (c) => {
   const { registrationInfo } = await verifyRegistrationResponse({ response: answer, expectedChallenge, ...here(c) }).catch(() => { throw no() })
   if (!registrationInfo) throw no()
   const { id, publicKey, counter, transports } = registrationInfo.credential
-  const made = await c.env.DB.prepare('INSERT INTO passkey (id, person, public_key, counter, transports, device, created, session, "by") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING')
-    .bind(id, me.id, publicKey, counter, (transports ?? []).join(" "), deviceOf(body.device), Date.now(), me.session, me.by).run()
+  const made = await c.env.DB.prepare('INSERT INTO passkey (id, person, public_key, counter, transports, device, created, session, "by") SELECT ?, person, ?, ?, ?, ?, ?, hash, "by" FROM session WHERE hash = ? ON CONFLICT DO NOTHING')
+    .bind(id, publicKey, counter, (transports ?? []).join(" "), deviceOf(body.device), Date.now(), me.session).run()
   if (!made.meta.changes) throw no()
   return Response.json({ id })
 }

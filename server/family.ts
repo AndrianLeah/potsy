@@ -1,10 +1,9 @@
 // The families: making one, its name, who is in, on which phones, and how to take one out. Only the screen that shows it asks: it is nobody else's business.
 import type { Family } from "../shared/types.ts"
-import { closeDoors } from "./auth.ts"
 import { COUNT, REV } from "./count.ts"
+import { cameIn, lost, wentOut } from "./doors.ts"
 import { everywhere } from "./families.ts"
 import { account, adult, type Call, type Handler, read, Refused, signedIn, words } from "./http.ts"
-import { shutOut } from "./leave.ts"
 import { isId } from "./sync.ts"
 
 const idOf = async (c: Call) => String((await read(c)).id ?? "")
@@ -26,7 +25,7 @@ const create: Handler = async (c) => {
     DB.prepare(`INSERT INTO member (home, id, rev, name, role, remind, remind_at, cold) SELECT ?1, id, ${REV}, name, CASE id WHEN ?2 THEN 'adult' ELSE role END, remind, remind_at, cold FROM member WHERE home = ?3 AND removed = 0 AND id IN (SELECT value FROM json_each(?4))`).bind(id, me, open, JSON.stringify(all)),
     // someone who has none open
     DB.prepare(`INSERT INTO member (home, id, rev, name, role) SELECT ?, id, ${REV}, name, 'adult' FROM person WHERE id = ? ON CONFLICT DO NOTHING`).bind(id, me),
-    ...closeDoors(DB, id, all, session),
+    ...cameIn(DB, id, session),
   ])
   return Response.json({ id })
 }
@@ -56,11 +55,7 @@ const signOut: Handler = async (c) => {
   const s = await DB.prepare(`SELECT s.person FROM session s WHERE s.hash = ?1 AND (s.person = ?2 OR (?3 AND s.person IN (SELECT id FROM member WHERE home = ?4 AND removed = 0) AND ${everywhere("s.person", "?2")}))`)
     .bind(id, me.id, me.role === "adult" ? 1 : 0, me.home).first<{ person: string }>()
   if (!s) throw new Refused(404, "unknown")
-  // where we do not know which device it was, or it left by itself, it goes too: the phones still in register again when they open, and a finger is asked for again
-  await DB.batch([
-    ...["push", "passkey"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE session = ? OR (person = ? AND (session IS NULL OR session NOT IN (SELECT hash FROM session)))`).bind(id, s.person)),
-    DB.prepare("DELETE FROM session WHERE hash = ?").bind(id),
-  ])
+  await DB.batch(lost(DB, id, s.person))
   return Response.json({ ok: true })
 }
 
@@ -70,7 +65,7 @@ const remove: Handler = async (c) => {
   const [, gone] = await DB.batch([
     DB.prepare(COUNT),
     DB.prepare(`UPDATE member SET removed = 1, rev = ${REV} WHERE home = ?3 AND id = ?1 AND id <> ?2 AND removed = 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?3 AND id = ?2 AND removed = 0)`).bind(id, me.id, me.home),
-    ...shutOut(DB, me.home, id),
+    ...wentOut(DB, me.home, me.session),
   ])
   if (!gone?.meta.changes) throw new Refused(404, "unknown")
   return Response.json({ ok: true })

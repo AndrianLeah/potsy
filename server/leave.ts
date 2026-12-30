@@ -2,17 +2,10 @@
 import { BIN } from "../shared/types.ts"
 import { oweFamily } from "./copy.ts"
 import { COUNT, REV } from "./count.ts"
+import { outEverywhere, wentOut } from "./doors.ts"
 import type { Env } from "./env.ts"
-import { alive, every } from "./families.ts"
+import { every } from "./families.ts"
 import { account, adult, type Handler, read, Refused, signedIn } from "./http.ts"
-
-const DOORS = ["push", "passkey", "pin", "session"] as const
-
-/** After someone was taken out: their devices forget what they were told of this family, and with their last one they are signed out everywhere. */
-export const shutOut = (DB: D1Database, home: string, who: string): D1PreparedStatement[] => [
-  DB.prepare("DELETE FROM told WHERE home = ?1 AND endpoint IN (SELECT p.endpoint FROM push p JOIN member m ON m.home = ?1 AND m.id = p.person AND m.removed = 1 WHERE p.person = ?2)").bind(home, who),
-  ...DOORS.map((t) => DB.prepare(`DELETE FROM ${t} WHERE person = ?1 AND NOT ${alive("?1")}`).bind(who)),
-]
 
 /** While another adult remains: also when two leave at the same moment, one of them stays. */
 const leave: Handler = async (c) => {
@@ -20,7 +13,7 @@ const leave: Handler = async (c) => {
   const [, gone] = await DB.batch([
     DB.prepare(COUNT),
     DB.prepare(`UPDATE member SET removed = 1, rev = ${REV} WHERE home = ?1 AND id = ?2 AND removed = 0 AND EXISTS (SELECT 1 FROM member WHERE home = ?1 AND id <> ?2 AND role = 'adult' AND removed = 0)`).bind(me.home, me.id),
-    ...shutOut(DB, me.home, me.id),
+    ...wentOut(DB, me.home, me.session),
   ])
   if (!gone?.meta.changes) throw new Refused(409, "last-adult")
   return Response.json({ ok: true })
@@ -53,7 +46,7 @@ async function forget(env: Env, home: string): Promise<void> {
     DB.prepare(COUNT), ...oweFamily(env, home),
     ...["answer", "plant", "place", "weather", "warning", "told", "invite", "member"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE home = ?`).bind(home)),
     DB.prepare("DELETE FROM home WHERE id = ?").bind(home),
-    ...[...DOORS, "challenge"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE person IS NOT NULL AND NOT ${alive(`${t}.person`)}`)),
+    ...outEverywhere(DB),
     DB.prepare(`DELETE FROM person WHERE NOT EXISTS (SELECT 1 FROM member WHERE id = person.id ${every("whoever was once in one still has a name there")})`),
   ])
 }

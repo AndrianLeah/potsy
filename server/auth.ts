@@ -2,6 +2,7 @@
 import { FIRST } from "../shared/families.ts"
 import { LANGS, pickLang } from "../shared/langs.ts"
 import { COUNT, REV } from "./count.ts"
+import { signedOut } from "./doors.ts"
 import type { Env } from "./env.ts"
 import { alive, every } from "./families.ts"
 import type { Account } from "../shared/types.ts"
@@ -19,17 +20,17 @@ export async function who(request: Request, env: Env): Promise<{ person: Person 
   if (!token) return nobody
   const now = Date.now(), key = await hash(token), home = request.headers.get("x-home") ?? FIRST
   const s = await env.DB.prepare(
-    `SELECT s.person AS id, s."by", s.seen, (SELECT m.role FROM member m JOIN home h ON h.id = m.home AND h.removed = 0 WHERE m.home = ?3 AND m.id = s.person AND m.removed = 0) AS role
+    `SELECT s.person AS id, s.seen, (SELECT m.role FROM member m JOIN home h ON h.id = m.home AND h.removed = 0 WHERE m.home = ?3 AND m.id = s.person AND m.removed = 0) AS role
      FROM session s WHERE s.hash = ?1 AND s.expires > ?2 AND ${alive("s.person")}`,
-  ).bind(key, now, home).first<{ id: string; by: string | null; seen: number; role: Me["role"] | null }>()
+  ).bind(key, now, home).first<{ id: string; seen: number; role: Me["role"] | null }>()
   if (!s) return nobody
-  const person: Person = { id: s.id, session: key, by: s.by }, asking = { person, me: s.role && { ...person, home, role: s.role } }
+  const person: Person = { id: s.id, session: key }, asking = { person, me: s.role && { ...person, home, role: s.role } }
   if (now - s.seen <= DAY) return asking
   await env.DB.prepare("UPDATE session SET seen = ?, expires = ? WHERE hash = ?").bind(now, now + YEAR, key).run()
   return { ...asking, renewed: cookie(token) }
 }
 
-/** Opens a session and gives its cookie. `finger`: the key it came in with, which now belongs to this session. `by`: see `Person`. */
+/** Opens a session and gives its cookie. `finger`: the key it came in with, which now belongs to this session. `by`: who else may hold the device, see doors.ts. */
 export async function signIn(env: Env, person: string, device: string, { finger, by = null }: { finger?: string; by?: string | null } = {}): Promise<string> {
   const token = newToken(), now = Date.now(), key = await hash(token)
   await env.DB.batch([
@@ -37,19 +38,6 @@ export async function signIn(env: Env, person: string, device: string, { finger,
     ...(finger ? [env.DB.prepare("UPDATE passkey SET session = ? WHERE id = ?").bind(key, finger)] : []),
   ])
   return cookie(token)
-}
-/**
- * These people have just entered a family. Whoever made a PIN for one of them may hold the device that came in with it, or the PIN itself,
- * and would now see that family too: unless they are an adult there, both go. The device that asks stays.
- */
-export function closeDoors(DB: D1Database, home: string, people: string[], here: string): D1PreparedStatement[] {
-  const from = (table: string) => `FROM ${table} WHERE person IN (SELECT id FROM member WHERE home = ?1 AND removed = 0 AND id IN (SELECT value FROM json_each(?2))) AND "by" NOT IN (SELECT id FROM member WHERE home = ?1 AND role = 'adult' AND removed = 0)`
-  const ids = JSON.stringify(people)
-  return [
-    DB.prepare(`DELETE ${from("pin")}`).bind(home, ids),
-    ...["push", "passkey"].map((t) => DB.prepare(`DELETE FROM ${t} WHERE session IN (SELECT hash ${from("session")} AND hash <> ?3)`).bind(home, ids, here)),
-    DB.prepare(`DELETE ${from("session")} AND hash <> ?3`).bind(home, ids, here),
-  ]
 }
 
 /**
@@ -102,7 +90,7 @@ const showMe: Handler = async (c) => {
 
 const leave: Handler = async (c) => {
   const token = tokenOf(c.request)
-  if (token) await c.env.DB.prepare("DELETE FROM session WHERE hash = ?").bind(await hash(token)).run()
+  if (token) await c.env.DB.batch(signedOut(c.env.DB, await hash(token)))
   return Response.json({ ok: true }, { headers: { "set-cookie": cookie("", 0) } })
 }
 

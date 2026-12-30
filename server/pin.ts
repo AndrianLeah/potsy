@@ -1,4 +1,5 @@
 import { signIn, takeTry } from "./auth.ts"
+import { holders } from "./doors.ts"
 import { alive, everywhere } from "./families.ts"
 import { account, adult, type Handler, read, Refused } from "./http.ts"
 import { hash, MINUTE, newPin } from "./token.ts"
@@ -11,8 +12,6 @@ const createPin: Handler = async (c) => {
     if (!found) throw new Refused(404, "unknown-person")
     if (!found.open) throw new Refused(403, "other-family")
   }
-  // one made on a device that came in with someone else's PIN is still theirs
-  const by = person === me.id ? me.by : me.id
   const now = Date.now(), expires = now + 15 * MINUTE
   // Someone else may hold the same six digits: theirs are only taken over once they are spent.
   for (let i = 0; i < 5; i++) {
@@ -20,7 +19,7 @@ const createPin: Handler = async (c) => {
     const [, , made] = await c.env.DB.batch([
       c.env.DB.prepare("DELETE FROM pin WHERE person = ?").bind(person),
       c.env.DB.prepare("DELETE FROM pin WHERE used IS NOT NULL OR expires <= ?").bind(now - 60 * MINUTE),
-      c.env.DB.prepare('INSERT INTO pin (hash, person, created, expires, "by") VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(await hash(pin), person, now, expires, by),
+      c.env.DB.prepare(`INSERT INTO pin (hash, person, created, expires, "by") SELECT ?1, ?2, ?3, ?4, ${holders("?2")} FROM session s WHERE s.hash = ?5 ON CONFLICT DO NOTHING`).bind(await hash(pin), person, now, expires, me.session),
     ])
     if (made?.meta.changes) return Response.json({ pin, expires })
   }

@@ -50,7 +50,7 @@ test("what was there before there were families becomes the first of them, and n
   expect(await rows("SELECT id, person, hex(public_key) AS key, counter, transports, device, created, used, session, \"by\" FROM passkey")).toEqual([{ id: "k", person: "e", key: "0102", counter: 5, transports: "internal", device: "iPhone", created: 1, used: 2, session: "s", by: null }])
   expect(await rows("SELECT * FROM push")).toEqual([{ endpoint: "https://x", person: "e", p256dh: "a", auth: "b", origin: "o", created: 1, session: "s", lang: "fr" }])
   expect(await rows("SELECT * FROM told")).toEqual([{ endpoint: "https://x", home: "home", reminded: "2027-04-12", warned: 21, later: 22 }])
-  expect(await rows("SELECT * FROM invite")).toEqual([{ hash: "i", home: "home", name: "Bruno", role: "adult", by: "e", created: 1, expires: 2, used: null, person: null }])
+  expect(await rows("SELECT * FROM invite")).toEqual([{ hash: "i", home: "home", name: "Bruno", role: "adult", by: "e", held: null, created: 1, expires: 2, used: null, person: null }])
   for (const [table, id] of [["place", "l"], ["plant", "t"], ["answer", "a"], ["weather", "2027-04-12"], ["warning", "heat"]]) expect(await rows(`SELECT home, id FROM ${table}`)).toEqual([{ home: "home", id }])
   expect((await env.PHOTOS.prepare("SELECT id, home, hex(small) AS small, copied, listed FROM photo").all()).results).toEqual([{ id: "f", home: "home", small: "FF", copied: 1, listed: 1 }])
   expect(await rows("PRAGMA foreign_key_check")).toEqual([])
