@@ -10,6 +10,7 @@ import Button from "../parts/Button.vue"
 import Group from "../parts/Group.vue"
 import type { IconName } from "../parts/icons.ts"
 import Mosaic from "../parts/Mosaic.vue"
+import OpenFamily from "../parts/OpenFamily.vue"
 import Row from "../parts/Row.vue"
 import { phase, trip } from "../store/away.ts"
 import { describe, home, members, places, plants, plantsIn, when } from "../store/home.ts"
@@ -29,7 +30,7 @@ onMounted(() => {
 <template>
   <div ref="page" class="page full">
     <div class="half">
-      <h1>{{ t.tabs.home }}</h1>
+      <header class="top"><div><OpenFamily /><h1>{{ t.tabs.home }}</h1></div></header>
       <Group class="cards" :title="t.places" :action="places.length ? t.newOne : undefined" @action="router.push('/place/new')">
         <Row v-for="p in places" :key="p.id" :icon="p.kind" :data-icon="p.kind" :title="p.name" :detail="describe(p)" :to="`/place/${p.id}`" @click="left = `/place/${p.id}`"><template v-if="wide && photos(p.id).length" #picture><Mosaic :photos="photos(p.id)" /></template></Row>
         <Button v-if="!places.length" second @click="router.push('/place/new')">{{ t.newPlace }}</Button>

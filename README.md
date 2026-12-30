@@ -17,6 +17,7 @@ Created by [Andrian Leah](https://github.com/AndrianLeah). If it saved a plant, 
 - **Warns of frost and strong heat**, while there's still time to bring the plants in.
 - **Finds what's wrong.** Yellow leaves, dry tips, spots: touch what you see, and it gives the likeliest cause and what to do.
 - **Knows the plants.** Names from a photo, how to water, when to repot, prune, feed and sow, and what is poisonous for cats and dogs.
+- **Looks after more than one family.** Your home, your parents', your in-laws': one account, each with its own people, plants and reminders.
 - **Gets you ready for a holiday.** Say when you leave, and it tells you who won't last and what to do first.
 - **Works without a network**, on iPhone, Android and computer, in 15 languages.
 
@@ -87,7 +88,9 @@ It lives in your own Cloudflare account, and in your private repository if you t
 
 **Download everything**, in Settings, gives you plants, answers and photos in one file.
 
-A family uses a small part of the free plans. If a limit is ever reached, the service pauses until the next day, and never sends a bill: [the limits, one by one](docs/stack.md#free-limits-against-real-use).
+Whoever runs the server can read what every family on it writes, in Cloudflare and in the backup. In the app, each person sees only the families they are in.
+
+A family uses a small part of the free plans, and all the families on your server [share them](docs/stack.md#with-more-than-one-family). If a limit is ever reached, the service pauses until the next day, and never sends a bill: [the limits, one by one](docs/stack.md#free-limits-against-real-use).
 
 ## Help and ideas
 

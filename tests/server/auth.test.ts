@@ -52,7 +52,7 @@ test("looking at an invitation does not use it, joining does", async () => {
   for (let i = 0; i < 3; i++) {
     const r = await call(`/api/invite/${token}`)
     expect(r.status).toBe(200)
-    expect(await r.json()).toEqual({ from: "Elena", name: "Bruno" })
+    expect(await r.json()).toEqual({ from: "Elena", name: "Bruno", family: null })
   }
   const joined = await post("/api/join", { invite: token, name: "Bruno B", device: "iPhone" })
   expect(joined.status).toBe(200)
@@ -189,4 +189,7 @@ test("the invitations of someone who was removed no longer work", async () => {
   await env.DB.prepare("UPDATE member SET removed = 1 WHERE name = 'Bruno'").run()
   expect((await call(`/api/invite/${link}`)).status).toBe(404)
   expect((await post("/api/join", { invite: link, name: "Bruno again", device: "iPhone" })).status).toBe(404)
+  // nor when they are back, and young: only an adult invites
+  await env.DB.prepare("UPDATE member SET removed = 0, role = 'young' WHERE name = 'Bruno'").run()
+  expect((await call(`/api/invite/${link}`)).status).toBe(404)
 })

@@ -7,19 +7,18 @@ import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
 import Fact from "../parts/Fact.vue"
 import Group from "../parts/Group.vue"
-import Link from "../parts/Link.vue"
 import Pick from "../parts/Pick.vue"
 import Reminders from "../parts/Reminders.vue"
 import Row from "../parts/Row.vue"
+import SignOut from "../parts/SignOut.vue"
 import Switch from "../parts/Switch.vue"
 import Wishes from "../parts/Wishes.vue"
-import { adding } from "../store/adding.ts"
 import { download, packed, progress, saveFile } from "../store/download.ts"
+import { many, openName } from "../store/families.ts"
 import { home, now, when } from "../store/home.ts"
 import { addPasskey, canUseFinger, finger, removePasskey } from "../store/passkey.ts"
 import { useSend } from "../store/send.ts"
 import { session } from "../store/session.ts"
-import { signOut } from "../store/sync.ts"
 import { MINE, newest, UPDATE } from "../store/version.ts"
 import { first } from "../when.ts"
 import { chosen, lang, setLang, t } from "../words/index.ts"
@@ -32,9 +31,6 @@ void canUseFinger().then((yes) => { reader.value = yes })
 const { send: turn, wrong: turnWrong } = useSend(() => (finger.value ? removePasskey() : addPasskey()))
 const { wrong: packWrong, busy: packing, send: pack } = useSend(download), adult = session.me?.role === "adult"
 const share = new Intl.NumberFormat(lang, { style: "percent" })
-const { wrong, busy, send: leave } = useSend(signOut), warned = ref(false)
-/** Plants without a name yet would be lost: said once, then it is up to the person. */
-function out(): void { if (adding.plants.length && !warned.value) warned.value = true; else void leave() }
 </script>
 
 <template>
@@ -43,7 +39,7 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
       <Bar to="/home" />
       <h1>{{ t.settings }}</h1>
       <p class="lead">{{ session.me?.name }}</p>
-      <Group :title="t.alerts"><Reminders /><Wishes /></Group>
+      <Group :title="many ? t.inFamily(t.alerts, openName) : t.alerts"><Reminders /><Wishes /><p v-if="many">{{ t.families.each }}</p></Group>
     </div>
     <div class="half">
       <Group :title="t.app">
@@ -65,11 +61,10 @@ function out(): void { if (adding.plants.length && !warned.value) warned.value =
           <Fact :label="t.photoRoom" :value="share.format(home.photos / 100)" />
         </div>
         <p v-if="home.photos >= 80">{{ t.photosFull }}</p>
-        <Row icon="save" :title="t.downloadAll" :detail="packing ? progress : t.downloadAbout" :button="!packing" @click="pack"><Button v-if="packed" type="button" small @click.stop="saveFile">{{ t.saveFile }}</Button></Row>
+        <Row icon="save" :title="many ? t.inFamily(t.downloadAll, openName) : t.downloadAll" :detail="packing ? progress : t.downloadAbout" :button="!packing" @click="pack"><Button v-if="packed" type="button" small @click.stop="saveFile">{{ t.saveFile }}</Button></Row>
         <p v-if="packWrong" role="alert">{{ packWrong }}</p>
       </Group>
-      <Link class="part" :disabled="busy" @click="out">{{ t.signOut }}</Link>
-      <p v-if="wrong || warned" role="alert">{{ wrong || t.leaveLoses(t.count.unfinished(adding.plants.length)) }}</p>
+      <SignOut />
     </div>
   </div>
 </template>

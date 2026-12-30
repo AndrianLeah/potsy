@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
+import { hash } from "../../server/token.ts"
 import { type House, inside, openHouse, SETUP } from "./house.ts"
 
 let house: House, elena: Page
@@ -87,6 +88,25 @@ test("opening the used link again on the same phone just opens the app, elsewher
   await other.getByText("Questo invito è già stato usato. Chiedine uno nuovo.").waitFor()
   await button(other, "Ho un PIN").click()
   await other.getByLabel("PIN di 6 cifre").waitFor()
+})
+
+test("someone who is in reads why an invitation is over, and goes on into the app", async () => {
+  const { page } = await house.device("android"), other = (await house.device("iphone")).page, [used, withdrawn] = [await invite("Nora"), await invite("Nora")]
+  await page.goto(await invite("Luca")); await button(page, "Entra").click(); await page.getByRole("heading", { name: "Metti l'app tra le altre" }).waitFor()
+  await other.goto(used); await button(other, "Entra").click(); await other.getByRole("heading", { name: "Vuoi gli avvisi?" }).waitFor()
+  await elena.request.delete("/api/invite", { data: { id: await hash(withdrawn.split("/").pop()!) } })
+  const reads = async (link: string, why: string) => {
+    await page.goto(link)
+    await page.getByRole("alert").getByText(why).waitFor()
+    expect(await button(page, "Ho un PIN").count()).toBe(0)
+    await button(page, "Apri l'app").click()
+    expect([await inside(page), path(page)]).toEqual(["Luca", "/"])
+  }
+  await reads(used, "Questo invito è già stato usato. Chiedine uno nuovo.")
+  await reads(withdrawn, "Questo invito non esiste. Chiedine uno nuovo.")
+  // the browser has forgotten who is in, the server has not
+  await page.evaluate(() => { localStorage.clear() })
+  await reads(used, "Questo invito è già stato usato. Chiedine uno nuovo.")
 })
 
 test("an expired or broken link says so, in the phone's language", async () => {

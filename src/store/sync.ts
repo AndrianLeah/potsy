@@ -1,12 +1,15 @@
 // The exchange with the server: after each change, on opening, when the network returns, and every minute while someone looks.
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { AT_ONCE, type Change, type Exchange, isGone } from "../../shared/types.ts"
 import { forgetAdding } from "./adding.ts"
-import { photosOf } from "./home.ts"
+import { drop, lookOver } from "./copies.ts"
+import { photosOf, unknown } from "./home.ts"
 import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
-import { mend } from "./keep.ts"
-import { discard, forgetPhotos, sendPhotos, toSend } from "./photos.ts"
-import { api, leave, session } from "./session.ts"
+import { closeKeep, mend, saved, settle } from "./keep.ts"
+import { before, copies, open, openFamily } from "./open.ts"
+import { discard, forgetPhotos, photosKept, sendPhotos, toSend } from "./photos.ts"
+import { forgetOld } from "./picture.ts"
+import { api, refresh, session } from "./session.ts"
 import { newAsks } from "./today.ts"
 
 /** Whether the server could be reached the last time, and whether it was reached but did not do its part. */
@@ -26,28 +29,70 @@ export function exchange(): Promise<void> {
     .finally(() => { running = null; if (again) { again = false; if (online.value) void exchange() } })
   return running
 }
-async function go(): Promise<void> {
-  void mend()
+/** What was done here goes, and what the others did comes, until nothing is left. False when nobody is in, or somebody else came in meanwhile: then what waits goes on waiting. */
+async function trade(): Promise<boolean> {
+  if (!session.me) return false
   for (let more = true; more && session.me;) {
     await belongs()
     const me = seen.me, sent = waiting.slice(0, AT_ONCE)
     const answer = await api<Exchange>("POST", "sync", { since: seen.rev, changes: sent.map((s) => s.change) })
-    if (seen.me !== me) return
+    if (seen.me !== me) return false
     // of a plant that is gone for good all of them, and those that someone took away
     const gone = [...answer.rows.plant.flatMap((p) => (isGone(p) ? [house.plant.get(p.id)?.photo ?? [], photosOf(p.id).map((a) => a.id)].flat() : [])), ...answer.rows.answer.flatMap((a) => (a.kind === "photo" && a.undone ? a.id : []))]
+    forgetOld(answer.rows.member, (id) => house.member.get(id))
     take(answer, sent)
     for (const photo of gone) void discard(photo)
     more = answer.more || answer.refused.length > 0 || waiting.length > 0
   }
+  return true
+}
+async function go(): Promise<void> {
+  void mend()
+  if (!(await trade())) return
   heard.value = Date.now()
+  // the server takes no photo of a plant it does not know, and that one may wait in the copy: not read on opening, or left there by a window that was closed
+  if (unread || toSend().length) { await gather(); if (waiting.length && !(await trade())) return }
   await sendPhotos()
-  if (unread) await gather()
   // now that this phone knows what the others know, it tells the server when each plant is due
   const asks = waiting.length ? [] : newAsks()
   if (asks.length) await record(asks)
-  // that, or something left there, or a photo was gone and its plant has to say so
+  // that, or something done meanwhile, or a photo was gone and its plant has to say so
   if (waiting.length) again = true
+  if (owed) void visit()
 }
+
+/** Something may still wait in the copy of a family that is not open. */
+let owed = false, visiting: Promise<boolean> | null = null
+/** Who is in and in which families, and what waits in those that are not open. Only once the server has said who that is: nothing leaves in the name of someone else. True when all of it has left. */
+export function visit(all = false): Promise<boolean> {
+  // the one on its way may leave out what other windows have open
+  if (visiting && all) return visiting.then(() => visit(true))
+  visiting ??= refresh().then(async (account) => {
+    if (!account) await elsewhere()
+    const clear = account !== undefined && (await lookOver(account, all))
+    owed = !clear && copies().some((f) => f !== open)
+    return clear
+  }).finally(() => { visiting = null })
+  return visiting
+}
+/** The server does not answer, and an old message named a family that is in the bin, or of which this phone has nothing, not even that it is theirs. One of theirs opens, not an empty app or plants nobody looks after. */
+async function elsewhere(): Promise<void> {
+  await running
+  const theirs = session.families.filter((f) => !f.removed).map((f) => f.id), binned = session.binned.includes(open)
+  if (session.me && theirs.length && !theirs.includes(open) && (binned || (unknown.value && !unread))) session.other = { family: theirs.includes(before) ? before : theirs[0]!, path: "/", binned }
+}
+/** Changes family, once everything done in this one is on the phone or with the server. While it is only in memory it fails: loading again would lose it. */
+export async function changeFamily(family: string): Promise<void> {
+  await settle()
+  // an exchange that was already running goes without the last thing done: hence twice
+  for (let left = 2; !((saved.value || !waiting.length) && (await photosKept())); left--) {
+    if (!left) throw new Error("unsaved")
+    await exchange()
+  }
+  await openFamily(family)
+}
+// out of the open family, or never in it: its copy goes, and one of theirs opens. From the bin it may come back, and with it what waits here
+watch(() => session.other, async (other) => { if (!other) return; closeKeep(); if (!other.binned) await drop(open); await openFamily(other.family, other.path) }, { flush: "sync" })
 
 /** One thing the person did, or several that belong together. Settles when it is safe on this phone. */
 export async function change(...changes: Change[]): Promise<void> {
@@ -59,21 +104,9 @@ export async function change(...changes: Change[]): Promise<void> {
 export async function belongs(): Promise<void> {
   if (session.me && session.me.id !== seen.me) await empty(session.me.id)
 }
-async function empty(me = ""): Promise<void> {
+export async function empty(me = ""): Promise<void> {
   forgetAdding()
   await Promise.all([emptyHouse(me), forgetPhotos()])
-}
-
-/** Signs out once everything has left this phone, and leaves nothing on it. */
-export async function signOut(): Promise<void> {
-  await gather()
-  await exchange()
-  // one was already running, without the last thing done
-  const left = () => waiting.length + toSend().length
-  if (left()) await exchange()
-  if (left()) throw new Error(online.value ? "other" : "offline")
-  await leave()
-  await empty()
 }
 
 export function keepInStep(): void {

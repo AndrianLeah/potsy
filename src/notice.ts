@@ -1,5 +1,5 @@
 /** What comes with a message, for the worker: which it is, and what can be answered from it. */
-export interface Data { tag?: string; count?: number; sent?: number; plants?: string[]; all?: string; later?: string }
+export interface Data { /** Which one it is about; a message of before several families says none, and the server takes that for the first. */ family?: string; tag?: string; count?: number; sent?: number; plants?: string[]; all?: string; later?: string }
 interface Said { title?: string; body?: string | null; lang?: string; data?: Data | null }
 /** A message as it reaches the worker: Android gives the text, an iPhone a notification it has already read. */
 export interface Arrived { data: { json(): unknown } | null; notification?: Said | null }

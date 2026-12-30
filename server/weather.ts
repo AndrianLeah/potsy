@@ -1,8 +1,10 @@
 // The town and its weather, from Open-Meteo. Only this server asks it: it never sees a phone, nor who is asking.
 import { LANGS } from "../shared/langs.ts"
 import type { Weather } from "../shared/types.ts"
+import { COUNT, REV } from "./count.ts"
 import type { Env } from "./env.ts"
-import { type Handler, read, Refused, signedIn, words } from "./http.ts"
+import { every } from "./families.ts"
+import { adult, type Handler, read, Refused, signedIn, words } from "./http.ts"
 
 type Day = Omit<Weather, "rev">
 /** Our name for each value, theirs, and what a day on Earth can give. */
@@ -52,7 +54,7 @@ export function frosts(time: readonly string[], lowest: readonly (number | null)
   return { last: last && back(last), late: last && back(late), first: start === 366 ? 0 : back(start) }
 }
 /** Asked once for each town, and again at the next weather if it does not answer. */
-async function learnFrost(env: Env, home: { lat: number; lon: number; tz: string }, now: number): Promise<void> {
+async function learnFrost(env: Env, home: { id: string; lat: number; lon: number; tz: string }, now: number): Promise<void> {
   try {
     const before = new Date(now).getUTCFullYear(), { daily } = await ask<{ daily?: { time?: unknown; temperature_2m_min?: unknown } }>("archive-api", "archive", {
       latitude: String(home.lat), longitude: String(home.lon), start_date: `${before - YEARS}-01-01`, end_date: `${before - 1}-12-31`, daily: "temperature_2m_min", timezone: home.tz,
@@ -61,17 +63,22 @@ async function learnFrost(env: Env, home: { lat: number; lon: number; tz: string
     if (!Array.isArray(daily?.time) || !Array.isArray(daily.temperature_2m_min) || daily.time.length < YEARS * 365 || daily.temperature_2m_min.filter((t) => typeof t === "number").length < YEARS * 330) return
     const { last, late, first } = frosts(daily.time as string[], daily.temperature_2m_min as (number | null)[], home.lat < 0)
     await env.DB.batch([
-      env.DB.prepare("UPDATE counter SET rev = rev + 1"),
-      env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), frost_last = ?, frost_late = ?, frost_first = ? WHERE lat = ? AND lon = ?").bind(last, late, first, home.lat, home.lon),
+      env.DB.prepare(COUNT),
+      env.DB.prepare(`UPDATE home SET rev = ${REV}, frost_last = ?, frost_late = ?, frost_first = ? WHERE id = ? AND lat = ? AND lon = ?`).bind(last, late, first, home.id, home.lat, home.lon),
     ])
   } catch (e) { console.warn("frost", String(e)) }
 }
 
-/** Brings the weather up to date, if a town was chosen and the last one is six hours old. It never fails: without it the phones go on with the season. */
+interface Town { id: string; lat: number; lon: number; tz: string; weather_at: number | null; frost_last: number | null }
+const TOWN = "SELECT id, lat, lon, tz, weather_at, frost_last FROM home WHERE removed = 0 AND lat IS NOT NULL AND lon IS NOT NULL"
+/** One family a run, whose weather is six hours old: the one that has waited longest since it was last tried, so that a town without an answer does not hold up the others. A run may come some seconds early. */
 export async function refresh(env: Env, now: number): Promise<void> {
-  const home = await env.DB.prepare("SELECT lat, lon, tz, weather_at, frost_last FROM home").first<{ lat: number | null; lon: number | null; tz: string; weather_at: number | null; frost_last: number | null }>()
-  // a scheduled run may come some seconds early
-  if (!home || home.lat === null || home.lon === null || (home.weather_at !== null && now - home.weather_at < 6 * HOUR - 60_000)) return
+  const home = await env.DB.prepare(`${TOWN} AND (weather_at IS NULL OR weather_at <= ?) ORDER BY weather_tried, weather_at, id LIMIT 1 ${every("whose turn it is")}`).bind(now - 6 * HOUR + 60_000).first<Town>()
+  if (home) await bring(env, home, now)
+}
+/** Brings the weather of a family up to date. It never fails: without it the phones go on with the season. */
+async function bring(env: Env, home: Town, now: number): Promise<void> {
+  await env.DB.prepare("UPDATE home SET weather_tried = ? WHERE id = ?").bind(now, home.id).run()
   try {
     const days = daysOf(await ask("api", "forecast", {
       latitude: String(home.lat), longitude: String(home.lon), daily: VALUES.map(([, theirs]) => theirs).join(","),
@@ -79,16 +86,16 @@ export async function refresh(env: Env, now: number): Promise<void> {
     }))
     const names = VALUES.map(([name]) => name)
     if (days.length) await env.DB.batch([
-      env.DB.prepare("UPDATE counter SET rev = rev + 1"),
+      env.DB.prepare(COUNT),
       // the same value again is not news: it would travel to every phone
       ...days.map((d) => env.DB.prepare(
-        `INSERT INTO weather (id, rev, ${names.join(", ")}) VALUES (?, (SELECT rev FROM counter), ?, ?, ?, ?, ?)
-         ON CONFLICT (id) DO UPDATE SET rev = excluded.rev, ${names.map((n) => `${n} = excluded.${n}`).join(", ")} WHERE ${names.map((n) => `${n} IS NOT excluded.${n}`).join(" OR ")}`,
-      ).bind(d.id, ...names.map((n) => d[n]))),
-      env.DB.prepare("UPDATE home SET weather_at = ?").bind(now),
+        `INSERT INTO weather (home, id, rev, ${names.join(", ")}) VALUES (?, ?, ${REV}, ?, ?, ?, ?, ?)
+         ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, ${names.map((n) => `${n} = excluded.${n}`).join(", ")} WHERE ${names.map((n) => `${n} IS NOT excluded.${n}`).join(" OR ")}`,
+      ).bind(home.id, d.id, ...names.map((n) => d[n]))),
+      env.DB.prepare("UPDATE home SET weather_at = ? WHERE id = ?").bind(now, home.id),
     ])
   } catch (e) { console.warn("weather", String(e)) }
-  if (home.frost_last === null) await learnFrost(env, { lat: home.lat, lon: home.lon, tz: home.tz }, now)
+  if (home.frost_last === null) await learnFrost(env, home, now)
 }
 
 const search: Handler = async (c) => {
@@ -102,27 +109,25 @@ const search: Handler = async (c) => {
 
 const isZone = (tz: unknown): tz is string => { try { return typeof tz === "string" && Boolean(new Intl.DateTimeFormat("en", { timeZone: tz })) } catch { return false } }
 const choose: Handler = async (c) => {
-  if (signedIn(c).role !== "adult") throw new Refused(403, "adults-only")
-  const body = await read(c), name = words(body.name, "name", 100)
+  const me = adult(c), body = await read(c), name = words(body.name, "name", 100)
   const degrees = (v: unknown, most: number) => { if (typeof v !== "number" || !(Math.abs(v) <= most)) throw new Refused(400, "broken"); return Math.round(v * 100) / 100 }
   const lat = degrees(body.lat, 90), lon = degrees(body.lon, 180), { tz } = body
   if (!isZone(tz)) throw new Refused(400, "broken")
   await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE counter SET rev = rev + 1"),
-    c.env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), town = ?, lat = ?, lon = ?, tz = ?, weather_at = NULL, frost_last = NULL, frost_late = NULL, frost_first = NULL").bind(name, lat, lon, tz),
+    c.env.DB.prepare(COUNT),
+    c.env.DB.prepare(`UPDATE home SET rev = ${REV}, town = ?, lat = ?, lon = ?, tz = ?, weather_at = NULL, frost_last = NULL, frost_late = NULL, frost_first = NULL WHERE id = ?`).bind(name, lat, lon, tz, me.home),
   ])
-  await refresh(c.env, Date.now())
+  await bring(c.env, (await c.env.DB.prepare(`${TOWN} AND id = ?`).bind(me.home).first<Town>())!, Date.now())
   return Response.json({ ok: true })
 }
 
 /** How hard the tap water is, in French degrees; null when nobody knows any more. */
 const water: Handler = async (c) => {
-  if (signedIn(c).role !== "adult") throw new Refused(403, "adults-only")
-  const { hardness } = await read(c)
+  const me = adult(c), { hardness } = await read(c)
   if (hardness !== null && !(typeof hardness === "number" && hardness >= 0 && hardness <= 100)) throw new Refused(400, "hardness")
   await c.env.DB.batch([
-    c.env.DB.prepare("UPDATE counter SET rev = rev + 1"),
-    c.env.DB.prepare("UPDATE home SET rev = (SELECT rev FROM counter), hardness = ?").bind(hardness === null ? null : Math.round(hardness * 10) / 10),
+    c.env.DB.prepare(COUNT),
+    c.env.DB.prepare(`UPDATE home SET rev = ${REV}, hardness = ? WHERE id = ?`).bind(hardness === null ? null : Math.round(hardness * 10) / 10, me.home),
   ])
   return Response.json({ ok: true })
 }

@@ -40,6 +40,8 @@ function offline(): Plugin {
       handler(_, bundle) {
         const sw = bundle["sw.js"]
         if (sw?.type !== "chunk") throw new Error("sw.js is missing")
+        // a browser does not start it with an import, and the app would no longer open without a network
+        if (sw.imports.length) throw new Error(`sw.js has to be one file: what it shares with the app went to ${sw.imports.join(", ")}`)
         const mark = createHash("sha256").update(sw.code), files = ["/"]
         for (const [name, f] of Object.entries(bundle)) if (f !== sw && !name.startsWith("species/")) { mark.update(name).update(f.type === "chunk" ? f.code : f.source); if (name !== "index.html") files.push(`/${name}`) }
         for (const f of readdirSync(folder, { recursive: true, withFileTypes: true })) {

@@ -7,13 +7,17 @@ import Away from "./screens/Away.vue"
 import Bin from "./screens/Bin.vue"
 import Enter from "./screens/Enter.vue"
 import Family from "./screens/Family.vue"
+import FamilyForm from "./screens/FamilyForm.vue"
+import Frame from "./screens/Frame.vue"
 import Growth from "./screens/Growth.vue"
 import Home from "./screens/Home.vue"
 import Install from "./screens/Install.vue"
 import Join from "./screens/Join.vue"
 import Month from "./screens/Month.vue"
 import Names from "./screens/Names.vue"
+import NewFamily from "./screens/NewFamily.vue"
 import NewHome from "./screens/NewHome.vue"
+import NoFamily from "./screens/NoFamily.vue"
 import Person from "./screens/Person.vue"
 import Place from "./screens/Place.vue"
 import PlaceForm from "./screens/PlaceForm.vue"
@@ -28,6 +32,7 @@ import Trouble from "./screens/Trouble.vue"
 import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
 import Year from "./screens/Year.vue"
+import { none } from "./store/families.ts"
 import { session } from "./store/session.ts"
 
 declare module "vue-router" {
@@ -69,23 +74,31 @@ export const router = createRouter({
     { path: "/away", component: Away, meta: home },
     { path: "/area", component: Area, meta: home },
     { path: "/family", component: Family, meta: home },
+    { path: "/family/new", component: NewFamily, meta: { ...home, form: true } },
+    { path: "/family/edit", component: FamilyForm, meta: { ...home, form: true } },
     { path: "/family/:id", component: Person, props: true, meta: home },
+    { path: "/family/:id/photo", component: Frame, props: true, meta: { ...home, form: true } },
     { path: "/settings", component: Settings, meta: home },
     { path: "/sources", component: Sources, meta: home },
     { path: "/enter", component: Enter },
     { path: "/new", component: NewHome },
     { path: "/i/:token", component: Join },
     { path: "/install", component: Install },
+    { path: "/none", component: NoFamily },
     { path: "/:rest(.*)", redirect: "/" },
   ],
   scrollBehavior: (_to, _from, before) => before ?? { top: 0 },
 })
 
-const open = new Set(["/enter", "/new"])
+/** Where to go on after signing in: to the invitation someone came with, or to the first screen. */
+export const onward = (): string => { const { invite } = router.currentRoute.value.query; return typeof invite === "string" ? `/i/${encodeURIComponent(invite)}` : "/" }
+const outside = new Set(["/enter", "/new"]), withNone = new Set(["/none", "/family/new"])
 router.beforeEach((to) => {
-  const outside = open.has(to.path) || to.path.startsWith("/i/")
-  if (session.me) return outside || (to.path === "/install" && (installed || device === "computer")) ? "/" : true
-  return outside ? true : "/enter"
+  // an invitation is for whoever is in already too: into one more family
+  if (to.path.startsWith("/i/")) return true
+  if (none.value) return withNone.has(to.path) ? true : "/none"
+  if (session.me) return to.path === "/none" || outside.has(to.path) || (to.path === "/install" && (installed || device === "computer")) ? "/" : true
+  return outside.has(to.path) ? true : "/enter"
 })
 
 /** Between a list and a plant's page, the photo grows from one place to the other. */

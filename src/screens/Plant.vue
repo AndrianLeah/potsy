@@ -136,7 +136,7 @@ const { wrong, send: add } = useSend(async () => {
       </div>
       <Care :plant="plant" @light="asked = 'light'" />
       <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">
-        <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" /></div>
+        <div class="facts checks"><Fact v-for="a in checks.slice(0, whole ? 30 : 3)" :key="a.id" :label="when.day(a.at, now)" :value="who(a)" :who="house.member.get(a.member)" /></div>
       </Group>
     </div>
     <Repot v-if="asked === 'pot'" :plant="plant" :same="pot?.icon === 'slower'" @close="asked = undefined" @done="told" />

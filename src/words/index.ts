@@ -24,5 +24,6 @@ export async function loadWords(): Promise<void> {
 
 export function errorText(e: unknown): string {
   const code = e instanceof Error ? e.message : ""
+  if (code === "unsaved") return t.keepOpen
   return code in t.errors ? t.errors[code as keyof Words["errors"]] : t.errors.other
 }

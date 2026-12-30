@@ -5,6 +5,7 @@ import { play } from "../moves.ts"
 import { wide } from "../wide.ts"
 import { t } from "../words/index.ts"
 import Icon from "./Icon.vue"
+import OpenFamily from "./OpenFamily.vue"
 import Pot from "./Pot.vue"
 
 defineProps<{ on: "today" | "plants" | "home" | "add" }>()
@@ -16,6 +17,7 @@ function tapped(e: MouseEvent, name: (typeof TABS)[number][0]): void { buzz(6); 
   <nav>
     <div>
       <b v-if="wide"><Pot :step="2" viewBox="12 26 38 56" />Potsy</b>
+      <OpenFamily bar />
       <RouterLink v-for="[name, to] in TABS" :key="name" :to="to" :aria-current="on === name ? 'page' : undefined" @click="tapped($event, name)"><Icon :name="name" />{{ t.tabs[name] }}</RouterLink>
     </div>
   </nav>

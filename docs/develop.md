@@ -18,7 +18,7 @@ Node 22.18 or later. The tests also need Chrome, and the mockup needs [Git LFS](
 | `npm run check` | Types, build and tests: everything that has to pass before a commit |
 | `npm run setup` | Puts Potsy online on your own Cloudflare account, and later updates it |
 | `npm run restore -- <folder>` | Puts a backup into an empty home |
-| `npm run pin -- <name>` | Gives a PIN to someone who has lost every device |
+| `npm run pin -- <name>` | Gives a PIN to someone who has lost every device. If two people have that name it lists them, and `--which=2` takes the second |
 
 With `--local` at the end, `restore` and `pin` work on this computer's own data instead of what is online.
 
@@ -61,7 +61,7 @@ It can be run again at any time: it keeps what is there and goes on from where i
 
 ## Restore a backup
 
-It goes into an empty home: a new installation where nobody has made one yet. The folder is the repository with the backups, downloaded, or what "Download everything" gave, unpacked.
+It goes into an empty installation, where nobody has made a home yet, and brings back every family that is in it. The folder is the repository with the backups, downloaded, or what "Download everything" gave, unpacked, which holds only the family that was open. No device is signed in afterwards: at the end it says for whom to make the first PIN, an adult of each family.
 
 ```
 npm run restore -- <folder>

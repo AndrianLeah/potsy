@@ -8,6 +8,7 @@ import Button from "../parts/Button.vue"
 import Camera from "../parts/Camera.vue"
 import Group from "../parts/Group.vue"
 import Icon from "../parts/Icon.vue"
+import OpenFamily from "../parts/OpenFamily.vue"
 import Search from "../parts/Search.vue"
 import { adding, addPhotos, draft, is, making, photoWrong } from "../store/adding.ts"
 import { become, exactly, type Match } from "../store/catalogue.ts"
@@ -36,8 +37,7 @@ function byName(type: Plant["type"] = null): void {
 <template>
   <div class="page">
     <div class="half">
-      <h1>{{ t.tabs.add }}</h1>
-      <p class="lead">{{ t.addAbout }}</p>
+      <header class="top"><div><OpenFamily /><h1>{{ t.tabs.add }}</h1><p class="lead">{{ t.addAbout }}</p></div></header>
       <Camera ref="camera" from="camera" @photos="chosen" />
       <Camera ref="album" from="album" @photos="chosen" />
       <Button v-if="adding.plants.length" class="part" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>

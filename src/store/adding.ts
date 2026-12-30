@@ -4,6 +4,7 @@ import type { Change, Plant } from "../../shared/types.ts"
 import { errorText, t } from "../words/index.ts"
 import { become, exactly, type Match } from "./catalogue.ts"
 import { freeName, plants } from "./home.ts"
+import { copies, mine } from "./open.ts"
 import { give, keepPhoto } from "./photos.ts"
 
 export interface Draft extends Pick<Plant, "id" | "name" | "type" | "species" | "wild" | "photo"> { 
@@ -16,9 +17,11 @@ export interface Draft extends Pick<Plant, "id" | "name" | "type" | "species" | 
   guesses: Match[]
 }
 interface Adding { plants: Draft[]; /** Added to the home before their photo was looked at. */ later: { id: string; photo: string; /** What its name hinted at. */ hint?: string | null }[]; /** Until then an opening of the app does not look at photos by itself: nobody could tell the names. */ rest: number; /** What was chosen the last time. */ place: string; pot: Plant["pot"] }
-const KEPT = "adding", blank = (): Adding => ({ plants: [], later: [], rest: 0, place: "", pot: "medium" })
+const KEPT = mine("adding"), blank = (): Adding => ({ plants: [], later: [], rest: 0, place: "", pot: "medium" })
 export const adding = reactive<Adding>({ ...blank(), ...(JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Partial<Adding>) })
 watch(adding, () => { localStorage.setItem(KEPT, JSON.stringify(adding)) }, { flush: "sync" })
+/** How many are half added on this phone, in any family. */
+export const unfinished = (): number => copies().reduce((n, family) => n + ((JSON.parse(localStorage.getItem(mine("adding", family)) ?? "{}") as Partial<Adding>).plants?.length ?? 0), 0)
 export function forgetAdding(): void { Object.assign(adding, blank()); localStorage.removeItem(KEPT) }
 
 export function draft(more: Partial<Draft> = {}): Draft {

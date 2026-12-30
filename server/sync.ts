@@ -1,6 +1,7 @@
 import { dayNumber, isoDay } from "../shared/day.ts"
 import { isSpecies, isWild } from "../shared/species.ts"
 import { ANSWERS, AT_ONCE, type Exchange, FACES, KINDS, POTS, NEARS, RAINS, SOILS, type Table, type Tables, TYPES } from "../shared/types.ts"
+import { COUNT, REV } from "./count.ts"
 import { type Handler, type Me, read, Refused, signedIn } from "./http.ts"
 
 type Check = (v: unknown) => boolean
@@ -34,7 +35,6 @@ export const GONE = "removed = 1 AND name = ''"
 const PHOTO = "kind = 'photo'"
 export const TAKEN = `${PHOTO} AND undone = 1`
 
-const REV = "(SELECT rev FROM counter)"
 /** The statement for one change, or nothing when it cannot be accepted. */
 function statement(db: D1Database, me: Me, change: unknown, now: number): D1PreparedStatement | undefined {
   const { table, id, add, set } = (change ?? {}) as Record<string, unknown>
@@ -57,13 +57,15 @@ function statement(db: D1Database, me: Me, change: unknown, now: number): D1Prep
       : [`${k} = ?`, [v]])
     // neither does a plant that is gone for good; and a young person takes away only their own photos
     const [where, who] = table === "plant" ? [` AND NOT (${GONE})`, []] : table === "answer" && me.role !== "adult" ? [` AND (NOT (${PHOTO}) OR member = ?)`, [me.id]] : ["", []]
-    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${sets.map(([sql]) => sql).join(", ")} WHERE id = ?${where}`).bind(...sets.flatMap(([, v]) => v), id, ...who)
+    // to a phone the family it has open is always called "home"
+    const [whose, which] = table === "home" ? ["id = ?", [me.home]] : ["home = ? AND id = ?", [me.home, id]]
+    return db.prepare(`UPDATE ${table} SET rev = ${REV}, ${sets.map(([sql]) => sql).join(", ")} WHERE ${whose}${where}`).bind(...sets.flatMap(([, v]) => v), ...which, ...who)
   }
   if (!known.must || !Object.keys(known.must).every((k) => k in set)) return
-  const row: Record<string, unknown> = { ...set, id }
+  const row: Record<string, unknown> = { ...set, id, home: me.home }
   if (table === "answer") { row.member = me.id; row.at = Math.min(row.at as number, now) }
   const columns = Object.keys(row)
-  return db.prepare(`INSERT INTO ${table} (rev, ${columns.join(", ")}) SELECT ${REV}, ${columns.map(() => "?").join(", ")} WHERE ${table === "answer" ? `NOT EXISTS (SELECT 1 FROM plant WHERE id = ? AND ${GONE})` : "true"} ON CONFLICT DO NOTHING`).bind(...Object.values(row), ...(table === "answer" ? [row.plant] : []))
+  return db.prepare(`INSERT INTO ${table} (rev, ${columns.join(", ")}) SELECT ${REV}, ${columns.map(() => "?").join(", ")} WHERE ${table === "answer" ? `EXISTS (SELECT 1 FROM plant WHERE home = ? AND id = ? AND NOT (${GONE}))` : "true"} ON CONFLICT DO NOTHING`).bind(...Object.values(row), ...(table === "answer" ? [me.home, row.plant] : []))
 }
 
 /** What can be written of these changes, and the ids of those that cannot. */
@@ -77,11 +79,10 @@ function sort(db: D1Database, me: Me, changes: unknown): { accepted: D1PreparedS
   }
   return { accepted, refused }
 }
-const COUNT = "UPDATE counter SET rev = rev + 1"
 
-/** What a phone shows of each table. Not where exactly the home is: that is only for the weather. */
+/** What a phone shows of each table. Not where exactly the home is: that is only for the weather. Someone's picture is that of their account, and only while they are in the family. */
 const COLUMNS: Record<Table, string> = {
-  home: "town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have, newest", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed",
+  home: "name, town, lat, tz, hardness, copied, photos, away_from, away_to, frost_last, frost_late, frost_first, looked, have, newest", weather: "et0, rain, radiation, tmin, tmax", member: "name, role, remind, remind_at, cold, removed, CASE removed WHEN 0 THEN (SELECT picture FROM person WHERE person.id = member.id) END AS picture",
   place: "name, kind, faces, sun, winter, rain, soil, position, removed", plant: "name, type, species, wild, place, near, pot, photo, ask, still, amount, ended, removed", answer: "plant, member, kind, at, undone, note",
 }
 const NAMES = Object.keys(COLUMNS) as Table[]
@@ -101,7 +102,7 @@ const sync: Handler = async (c) => {
   const results = (await db.batch<unknown>([
     ...writes,
     db.prepare("SELECT rev FROM counter"),
-    ...NAMES.map((t) => db.prepare(`SELECT id, rev, ${COLUMNS[t]} FROM ${t} WHERE rev > ${from}${t === "answer" ? ` ORDER BY rev LIMIT ${PAGE + 1}` : ""}`).bind(since)),
+    ...NAMES.map((t) => t === "home" ? db.prepare(`SELECT 'home' AS id, rev, ${COLUMNS[t]} FROM ${t} WHERE id = ?2 AND rev > ${from}`).bind(since, me.home) : db.prepare(`SELECT id, rev, ${COLUMNS[t]} FROM ${t} WHERE home = ?2 AND rev > ${from} ORDER BY ${t === "answer" ? `rev LIMIT ${PAGE + 1}` : "rowid"}`).bind(since, me.home)),
   ])).slice(writes.length).map((r) => r.results)
 
   const [[counter], ...found] = results as [[{ rev: number }], ...unknown[][]], { rev } = counter

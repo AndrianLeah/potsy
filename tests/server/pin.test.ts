@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers"
 import { expect, test, vi } from "vitest"
-import { pinSql } from "../../server/token.ts"
+import { calledSql, pinSql } from "../../server/token.ts"
 import { call } from "./call.ts"
-import { cookieOf, home, me, MINUTE, person, post } from "./people.ts"
+import { MINUTE, cookieOf, family, home, me, person, post } from "./people.ts"
 
 const later = (ms: number) => vi.setSystemTime(Date.now() + ms)
 const use = (pin: string) => post("/api/pin/use", { pin, device: "Computer" })
@@ -55,7 +55,7 @@ test("a new PIN cancels the older one of the same person only", async () => {
 
 test("spaces do not matter and zeros at the start count", async () => {
   const elena = await home(), id = await idOf(elena)
-  const known = async () => env.DB.exec((await pinSql("Elena", "004217", Date.now())).replaceAll("\n", " "))
+  const known = async () => env.DB.exec((await pinSql(id, "004217", Date.now())).replaceAll("\n", " "))
   await known()
   expect((await use("4217")).status).toBe(403)
   expect((await use("4217  ")).status).toBe(403)
@@ -96,7 +96,8 @@ test("after 10 wrong tries even the right PIN waits, while whoever is in stays i
 
 test("the PIN written from the owner's PC lets that person in", async () => {
   await person(await home(), "Zoë D'Amico")
-  await env.DB.exec((await pinSql("zoë d'amico", "120934", Date.now())).replaceAll("\n", " "))
+  const [zoe] = (await env.DB.prepare(calledSql("Zoë d'amico")).all<{ id: string }>()).results
+  await env.DB.exec((await pinSql(zoe!.id, "120934", Date.now())).replaceAll("\n", " "))
   expect(await me(cookieOf(await use("120934")))).toMatchObject({ name: "Zoë D'Amico" })
   await env.DB.exec((await pinSql("Nobody", "555555", Date.now())).replaceAll("\n", " "))
   expect((await use("555555")).status).toBe(403)
@@ -105,4 +106,14 @@ test("the PIN written from the owner's PC lets that person in", async () => {
 test("PINs are not written in clear", async () => {
   const pin = await pinOf(await home())
   expect(JSON.stringify((await env.DB.prepare("SELECT * FROM pin").all()).results)).not.toContain(pin)
+})
+
+test("with every device lost: who has this name, and in which families, so that of two with the same name the right one is chosen", async () => {
+  const elena = await home(), nonni = await family(elena, "Nonni", { first: "Casa nostra" }), anna = await idOf(await person(elena, "Anna")), other = await idOf(await person(elena, "Anna", "young", nonni))
+  const called = async (name: string) => (await env.DB.prepare(calledSql(name)).all()).results
+  expect(await called("anna")).toEqual([{ id: anna, families: "Casa nostra" }, { id: other, families: "Nonni" }])
+  expect(await called("Elena")).toEqual([{ id: await idOf(elena), families: "Casa nostra, Nonni" }])
+  expect(await called("O'Hara")).toEqual([])
+  await env.DB.prepare("UPDATE member SET removed = 1 WHERE id = ?").bind(other).run()
+  expect(await called("Anna")).toHaveLength(1)
 })

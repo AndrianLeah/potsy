@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core"
+import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page, type Locator } from "playwright-core"
 import { unstable_startWorker } from "wrangler"
 import { newKeys } from "../../scripts/keys.ts"
 import { dayNumber, isoDay, localTime } from "../../shared/day.ts"
@@ -127,20 +127,26 @@ export const tab = (p: Page, name: string) => p.locator("nav").getByRole("link",
 export async function look(p: Page): Promise<void> {
   await Promise.all([p.waitForResponse("**/api/sync"), p.evaluate(() => dispatchEvent(new Event("online")))])
 }
+/** Without a network. After a change of page Chrome lets a request through now and then, so the server is out of reach as well. */
+export const cut = async (c: BrowserContext) => { await c.route("**/api/**", (r) => r.abort("internetdisconnected")); await c.setOffline(true) }
+export const rejoin = async (c: BrowserContext) => { await c.unroute("**/api/**"); await c.setOffline(false) }
+/** What the copy of a family that is not the first is called on the phone. */
+export const DB = (family: string) => `potsy-${family.replaceAll("-", "").slice(0, 24)}`
 /** How many rows this phone keeps, by kind. */
-export const kept = (p: Page) => p.evaluate(() => new Promise<Record<string, number>>((done) => {
-  const asked = indexedDB.open("potsy")
+export const kept = (p: Page, name = "potsy") => p.evaluate((name) => new Promise<Record<string, number>>((done) => {
+  const asked = indexedDB.open(name)
   asked.onsuccess = async () => {
     const db = asked.result, out: Record<string, number> = {}
     for (const s of db.objectStoreNames) await new Promise<void>((next) => { const r = db.transaction(s).objectStore(s).count(); r.onsuccess = () => { out[s] = r.result; next() } })
     db.close(); done(out)
   }
-}))
+}), name)
 /** Waits until everything done on this phone has reached the server. */
-export async function sent(p: Page): Promise<void> { while ((await kept(p)).waiting) await p.waitForTimeout(50) }
+export async function sent(p: Page, name = "potsy"): Promise<void> { while ((await kept(p, name)).waiting) await p.waitForTimeout(50) }
 /** Puts rows in the home as another phone would. */
-export async function tell(p: Page, ...changes: object[]): Promise<void> {
-  const r = await p.request.post("/api/sync", { data: { since: 0, changes } }), { refused } = (await r.json()) as { refused: string[] }
+export const tell = (p: Page, ...changes: object[]): Promise<void> => tellIn(p, "home", ...changes)
+export async function tellIn(p: Page, family: string, ...changes: object[]): Promise<void> {
+  const r = await p.request.post("/api/sync", { data: { since: 0, changes }, headers: { "x-home": family } }), { refused } = (await r.json()) as { refused: string[] }
   if (refused.length) throw new Error(`refused: ${refused.join(", ")}`)
 }
 export const add = (table: string, set: object, id: string = crypto.randomUUID()) => ({ table, id, add: true, set })
@@ -153,11 +159,20 @@ export async function picture(p: Page, colour = "#3a3"): Promise<{ name: string;
   }, colour)
   return { name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) }
 }
+/** What a circle shows: the colour in the middle of a photo, the name of a drawing, or a letter. */
+export const shows = (where: Locator) => where.locator(".avatar").first().evaluate(async (e) => {
+  const img = e.querySelector("img")
+  if (!img) return e.querySelector<SVGElement>("svg")?.dataset.drawing ?? e.textContent
+  await img.decode()
+  const pen = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d")!
+  pen.drawImage(img, img.naturalWidth / 2, img.naturalHeight / 2, 1, 1, 0, 0, 1, 1)
+  return `#${[...pen.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => Math.round(v / 17).toString(16)).join("")}`
+})
 /** What the server says of the nightly copies and of a newer version, from now on, to this phone. */
 export async function copies(p: Page, set: { copied?: number | null; photos?: number; newest?: string | null }): Promise<void> {
   await p.unroute("**/api/sync")
   await p.route("**/api/sync", async (r) => {
-    const all = (await (await r.fetch()).json()) as Exchange, whole = (await (await p.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange
+    const family = r.request().headers()["x-home"], all = (await (await r.fetch()).json()) as Exchange, whole = (await (await p.request.post("/api/sync", { data: { since: 0, changes: [] }, ...(family && { headers: { "x-home": family } }) })).json()) as Exchange
     // a test that has moved on has closed this request already
     await r.fulfill({ json: { ...all, rows: { ...all.rows, home: whole.rows.home.map((h) => ({ ...h, ...set })) } } }).catch(() => {})
   })

@@ -45,7 +45,7 @@ No free source has ready care advice for every plant, so the app builds it in la
 
 ## Free limits against real use
 
-Counted for 3 people, 25 plants, 30 answers a day, the app opened 10 times a day each, one new photo per plant every week.
+Counted for one family of 3 people, 25 plants, 30 answers a day, the app opened 10 times a day each, one new photo per plant every week.
 
 | Limit | Free | The family | Used | When it runs out |
 |---|---|---|---|---|
@@ -62,6 +62,23 @@ Counted for 3 people, 25 plants, 30 answers a day, the app opened 10 times a day
 | The website of Potsy | no published limit | 2 a day | – | Nobody hears of a new version, until it answers |
 
 One photo database fills in about 3 years; adding the next is part of a normal update.
+
+### With more than one family
+
+All the families of one installation share these limits. Three of them, each like the one above:
+
+| Limit | Free | Three families |
+|---|---|---|
+| Worker requests | 100,000 a day | about 630 |
+| D1 rows read, written | 5 million, 100,000 a day | about 51,000 and 750 |
+| Forecast | one family every half hour, each needs it every 6 hours | 12 families fit |
+| Pl@ntNet | 500 photos a day | 75 on the first day, if all start together |
+| Space of the photos | 500 MB in one database | up to 450 MB a year: full in a little over a year |
+| Computing of one half-hourly run | 10 ms | 9 to 12 ms on a PC, when all of them hear their reminder in the same half hour; 4 ms with one family |
+
+- **The photos come first.** The app warns at 80%; the second photo database has to be there before then. The pictures of people stand in the main database: one of at most 40 KB each, so 20 people are less than 1 MB.
+- **The computing is at the limit** only when many reminders leave together, and two thirds of it is their encryption. A run that is cut short goes on at the next one, from another family: a reminder can come half an hour late, and none is lost.
+- **The copy on GitHub** gets each photo once and keeps it. GitHub recommends at most 10 GB for a repository, refuses a file over 100 MB, and advises at most 3,000 files in a folder: at 450 MB a year that is some 20 years, and the photos lie in folders by the first two characters of their name.
 
 The Cloudflare limits are per account, so One AI Memory shares the requests and the scheduled runs. It uses a different store (KV), whose 1,000 writes a day this app leaves alone.
 
@@ -83,7 +100,7 @@ A domain of our own (about 10 euros a year) would keep the address the same thro
 
 1. **On each phone:** all the plants and answers, and the photos already seen.
 2. **At Cloudflare:** the database can go back to any minute of the last 7 days.
-3. **On GitHub, every night at 3:** plants, answers and settings as readable text, plus the day's new photos. A plant in the bin is there too; once it is gone for good, the next copy starts again without it, older versions included.
+3. **On GitHub, every night at 3:** plants, answers and settings as readable text, plus the day's new photos and pictures of people. A plant in the bin is there too; once it is gone for good, the next copy starts again without it, older versions included. The same goes for the picture of someone who changes it, or is in no family any more.
 4. **By hand:** "Download everything" in the settings makes one file with data and photos.
 
 To take the data elsewhere: the text and photos open with any program, and one command loads them into an empty database. That restore is one of the automatic tests, because a copy never tried is not a copy. GitHub itself says Git is not meant as a backup tool; at this size it works, and copy 4 does not depend on it.
@@ -94,6 +111,8 @@ To take the data elsewhere: the text and photos open with any program, and one c
 |---|---|
 | Cloudflare | Everything: it holds the database |
 | GitHub | Everything, in a private repository |
+| Whoever runs the server | Everything of every family, in Cloudflare and in the copy. The app shows them only the families they are in |
+| Another family on the same server | Nothing. Someone who is in both sees both, and has the same picture in both |
 | Open-Meteo | The town, rounded to about 1 km; no names |
 | Pl@ntNet | The photo, with its hidden position and date removed; no names |
 | The website of Potsy, on GitHub | That some server asks for the number of the newest version, twice a day; nothing of the home |
@@ -103,10 +122,10 @@ The owner types the keys straight into Cloudflare. They are never in the code, t
 
 ## Sign-in
 
-- **The link** is for the first time. An adult sends it; it works once, for 7 days. Whoever opens it writes their name and has their own account.
-- **The PIN** is for a person who already has an account: a new phone, the computer, or the app just added to the iPhone's Home Screen. Six digits, works once, for 15 minutes. Everyone can make one for themselves, an adult for anyone.
+- **The link** is for the first time. An adult sends it; it works once, for 7 days, and lets into one family. Whoever opens it writes their name and has their own account; whoever has one joins with it. For the one who used it, it goes on opening that family. One not used yet ends when whoever sent it goes out of the family.
+- **The PIN** is for a person who already has an account: a new phone, the computer, or the app just added to the iPhone's Home Screen. Six digits, works once, for 15 minutes. Everyone can make one for themselves, an adult for anyone who is only in families where that adult is one too: a PIN opens the whole account. Whoever made it may have kept the device, so it is signed out, with its finger, when that person comes into a family where the maker is not an adult, or when the maker goes out of one of theirs. Nobody is shut out that way by what someone else does: whoever would be out of every device is invited with a link instead, and whoever set up the phones of all the other adults does not leave by themselves, one of the others takes them out.
 - **Fingerprint or face, on Android,** is switched on after that first sign-in and replaces the PIN on that phone from then on. The phone does the check: the server never receives a fingerprint or a face. If it fails, the PIN still works. It works in the installed web app, with no separate Android app.
-- **Afterwards** each device stays signed in for a year, renewed by use. An adult can remove a lost phone.
+- **Afterwards** each device stays signed in for a year, renewed by use. An adult can remove a lost phone. Coming into another family signs out the devices that someone from outside may hold, never the one that asks.
 - **Every device lost:** the owner makes a PIN from their own PC, through the Cloudflare account.
 
 Six digits are enough because the server stops after 10 wrong tries in 10 minutes: about one chance in 50,000 for whoever tries during the whole life of a PIN.

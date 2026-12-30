@@ -1,8 +1,9 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
+import { ownName } from "../../shared/families.ts"
 import { ASKED, type Symptom } from "../../shared/trouble.ts"
 import type { Words } from "../../src/words/it.ts"
-import { add, copies, type House, look, openHouse, tell, town, picture } from "./house.ts"
+import { add, copies, cut, type House, look, openHouse, tell, tellIn, town, picture } from "./house.ts"
 
 /** Every screen, in these languages. Half of them in each of two files, which run side by side. */
 export function everyScreen(langs: readonly string[]): void {
@@ -45,7 +46,8 @@ export function everyScreen(langs: readonly string[]): void {
   async function onComputer(page: Page, where: string): Promise<void> {
     for (const [name, size] of [["a tablet", { width: 720, height: 1000 }], ["a computer", { width: 1160, height: 700 }]] as const) {
       await page.setViewportSize(size)
-      await page.waitForFunction(() => document.querySelector("nav b") && document.querySelector("h1, form"))
+      // with no family open there is no bar
+      await page.waitForFunction(() => (document.querySelector("nav b") || !document.querySelector("nav")) && document.querySelector("h1, form"))
       faults.push(...(await measure(page)).map((w) => `${where}, on ${name}: ${w}`))
     }
     await page.setViewportSize(small)
@@ -189,8 +191,15 @@ export function everyScreen(langs: readonly string[]): void {
       await tap(".row .act button"); await sheet("disconnect a phone")
       await tap(".bad"); await sheet("remove a person")
       await tap("button.second"); await page.locator(".pin").waitFor(); await check(page, `${locale} a pin for someone`)
+      // one's own: with a drawing, so that the letter can be chosen too
+      expect((await page.request.put("/api/picture", { data: { picture: "frog" } })).ok()).toBe(true)
+      await page.goto("/family"); await page.locator("a.open", { hasText: who }).locator("svg[data-drawing]").waitFor(); await page.locator("a.open", { hasText: who }).click()
+      await page.getByRole("button", { name: t.picture.change, exact: true }).click(); await page.getByText(t.picture.letter, { exact: true }).waitFor(); await check(page, `${locale} pictures`); await onComputer(page, `${locale} pictures`)
+      const file = page.locator("dialog input[type=file]:not([capture])")
+      await file.setInputFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: Buffer.from("none") }); await page.getByText(t.errors.photo).waitFor(); await check(page, `${locale} no photo`)
+      await file.setInputFiles(await picture(page)); await page.getByRole("application").locator("img").waitFor(); await check(page, `${locale} a photo to move`); await onComputer(page, `${locale} a photo to move`)
       await open("/family")
-      await page.locator("button.second").last().click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
+      await page.getByRole("button", { name: t.otherPin, exact: true }).click(); await page.locator("output, .pin").first().waitFor(); await check(page, `${locale} pin`)
       await tap("button.second"); await page.locator("form input").fill("Sara"); await check(page, `${locale} invite`)
       await tap("form button:not([role])"); await page.locator(".link").waitFor(); await check(page, `${locale} link`)
       await open("/add")
@@ -306,4 +315,51 @@ export function everyScreen(langs: readonly string[]): void {
       })
     } finally { await spring.close() }
   }, 150_000)
+  test("more than one family, with the longest names", async () => {
+    const LONG = "Appartamento dei nonni a San Bartolomeo", at = (family: string) => ({ headers: { "x-home": family } })
+    const make = async (p: Page, data: object) => ((await (await p.request.post("/api/family", { data })).json()) as { id: string }).id
+    const carla = (await house.person("Carla", { kind: "computer" })).page
+    const { rows } = (await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { member: { id: string; name: string }[] } }, idOf = (name: string) => rows.member.find((m) => m.name === name)!.id
+    const nonni = await make(elena, { name: LONG, first: "Casa in campagna vicino a Castelfranco", people: PEOPLE.slice(1).map(idOf) }), theirs = await make(carla, { name: "Suoceri di Massimiliano e Bartolomea" })
+    await tellIn(elena, nonni, add("plant", { name: "Rincospermo vicino al cancello", pot: "small" }))
+    const link = new URL(((await (await carla.request.post("/api/invite", { data: { name: "Elena", role: "adult" }, ...at(theirs) })).json()) as { link: string }).link).pathname
+    await inEach(async (locale, who) => {
+      const { page, context, errors } = await house.person(who, { kind: "iphone", more: { locale, viewport: small } }), { tap, open, sheet, seen } = on(page, locale)
+      const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }, name = page.getByRole("button", { name: t.inFamily(t.families.yours, LONG) })
+      /** The server refuses this once, and the page says why. */
+      const says = async (first: string, path: string, json: object, then: string, why: string) => { await page.route(path, (r) => (r.request().method() === "POST" ? r.fulfill({ status: 409, json }) : r.fallback())); if (first) await tap(first); await page.locator(`${then}:not([aria-disabled])`).last().click(); await page.getByRole("alert").getByText(why).waitFor(); await page.unroute(path) }
+      await page.goto(`/?family=${nonni}`); await name.waitFor()
+      const [above, title] = await Promise.all([name.locator("span"), page.locator("h1")].map(async (e) => (await e.boundingBox())!))
+      if (above!.y + above!.height > title!.y + 1) faults.push(`${locale}: the name of the family is over the title`)
+      await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
+      for (const path of ["/plants", "/home", "/add"]) { await open(path, `${path} of a family`); expect(await name.count()).toBe(1) }
+      await name.click(); await page.getByRole("radio", { checked: false }).getByText(/\p{L}/u).nth(1).waitFor(); await sheet("families"); await name.click(); await page.locator("dialog[open]").waitFor(); await onComputer(page, `${locale} families`)
+      await open("/family", "a family"); await open("/family/edit"); await tap(".bad", 0); await sheet("leave a family"); await says(".bad", "**/api/leave-family", { error: "others-out" }, "dialog .yes", t.errors["others-out"]); await sheet("the others would be out"); await tap(".bad", 1); await sheet("delete a family"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")
+      await open("/family/new"); await tap("form > .half > button:last-of-type, form button:not([type])"); await page.getByRole("alert").waitFor(); await seen("a family without a name")
+      await page.locator("form input").first().fill(LONG); await says("", "**/api/family", { error: "by-link", who: PEOPLE.map(idOf) }, "form button:not([type])", t.families.byLink("").split(/[:：]/)[0]!); await seen("they come with a link"); await onComputer(page, `${locale} they come with a link`)
+      await open("/settings", "settings of a family")
+      await page.goto("/?family=home"); await page.locator("nav").waitFor()
+      // as if there were only that one, and then none: the server says so
+      const me = (await (await page.request.get("/api/me")).json()) as { families: { id: string }[] }, only = async (open: boolean) => { await page.route("**/api/me", (r) => r.fulfill({ json: { ...me, ...(open ? {} : { home: null, role: null }), families: me.families.filter((f) => !open || f.id === "home" || f.id === nonni).map((f) => ({ ...f, removed: open && f.id === "home" ? 0 : Date.now() })) } })) }
+      await only(true); await page.goto("/family"); await page.getByText(t.bin, { exact: true }).waitFor(); await seen("a family in the bin"); await onComputer(page, `${locale} a family in the bin`)
+      // something waits there on this phone, and a plant is half added
+      const loses = async (name: string) => { await page.getByRole("button", { name: t.signOut, exact: true }).click(); await page.getByRole("alert").getByText(t.families.inBin).waitFor(); await seen(name); await onComputer(page, `${locale} ${name}`) }
+      await page.evaluate((photos) => { localStorage.setItem(photos, JSON.stringify([{ id: "one", plant: "one", at: 0 }])); localStorage.setItem("adding", JSON.stringify({ plants: [{ id: "one", name: "", photo: null, guesses: [] }] })) }, ownName("photos", nonni))
+      await page.goto("/settings"); await loses("leaving with a family in the bin"); await page.evaluate(() => { localStorage.removeItem("adding") }); await page.unroute("**/api/me")
+      await only(false); await page.goto("/"); await page.getByText(t.families.none, { exact: true }).waitFor(); await seen("no family open"); await loses("leaving with no family open"); await page.evaluate((photos) => { localStorage.removeItem(photos) }, ownName("photos", nonni)); await page.unroute("**/api/me")
+      await page.goto("/"); await page.locator("nav").waitFor()
+      if (who !== "Paolo") { await open(`/family/${idOf("Carla")}`, "someone with a family of their own"); await page.getByText(t.families.own).waitFor() }
+      await page.goto(link); await page.getByText(t.families.notNow, { exact: true }).waitFor(); await seen("invited into one more")
+      for (const why of ["invite-expired", "invite-used", "invite-unknown"] as const) {
+        await page.route("**/api/invite/*", (r) => r.fulfill({ status: 410, json: { error: why } }))
+        await page.goto(link); await page.getByText(t.errors[why]).waitFor(); await page.getByRole("button", { name: t.openApp }).waitFor(); await seen(`in, and ${why}`); await page.unroute("**/api/invite/*")
+      }
+      // nothing can be written and nobody answers: what is done stays in memory, and the family does not change
+      await page.goto(`/?family=${nonni}`); const water = page.getByRole("button", { name: t.pair(t.watered, "Rincospermo"), exact: false }).first(); await water.waitFor()
+      await page.evaluate(() => { IDBDatabase.prototype.transaction = () => { throw new DOMException("full", "QuotaExceededError") } }); await cut(context)
+      await water.click(); await name.click(); await tap("dialog [role=radio][aria-checked=false]"); await page.locator("dialog [role=alert]").getByText(t.keepOpen).waitFor(); await seen("the family cannot change"); await onComputer(page, `${locale} the family cannot change`)
+      expect(errors, locale).toEqual([])
+      await context.close()
+    })
+  }, 120_000)
 }

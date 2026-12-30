@@ -1,6 +1,7 @@
 """The design system of the app: variables, text styles, icons and components. Its values come from the app itself, through app.json: see app.ts."""
 import re
 from kit import Fig, FONT
+from shapes import shapes
 
 NUMBERS = {"corner": 12, "space/4": 4, "space/8": 8, "space/12": 12, "space/16": 16, "space/24": 24}
 WORDS = [("Umida", "Moist"), ("Annaffiata", "Watered"), ("Annulla", "Undo"), ("Oggi", "Today"), ("Piante", "Plants"), ("Casa", "Home"), ("Aggiungi", "Add")]
@@ -55,6 +56,21 @@ class System(Fig):
             for px, py in ((31, 5.5), (38, 10.6), (35.4, 18.6), (26.6, 18.6), (24, 10.6)): dot(px, py, 5, "bloom")
             dot(31, 12.8, 4.4, "sun")
         self.shape(a, at("M14 57 L48 57 L45.4 76.6 C45 79.2 43 81 40.5 81 L21.5 81 C19 81 17 79.2 16.6 76.6 Z"), "pot"); dot(25.5, 67, 1.9, "potInk"); dot(36.5, 67, 1.9, "potInk"); self.line(a, at("M28.2 71.2 C30 73 32 73 33.8 71.2"), "potInk", 1.7*k)
+    def drawn(self, a, *what):
+        """Shapes of the app in a frame: see shapes.py."""
+        for d, fill, stroke, w in shapes(*what): self.line(a, d, stroke, w) if stroke else self.shape(a, d, fill)
+    def pictures(self, y):
+        """The pictures of people, one component for each and for each size it has on a screen."""
+        def all(n): return [n]+[m for k in n.get("in", []) for m in all(k)]
+        size = {"row": 36, "fact": 20}; seen = {(n.get("who") or n.get("of"), round(n["w"]) if n["k"] == "avatar" else size[n["k"]]) for b in self.app["boards"] for r in b["rows"] for s in r["screens"] for n in all(s["tree"]) if n["k"] == "avatar" or n["k"] in size and n.get("who")}
+        self.who = {}
+        for i, (of, s) in enumerate(sorted(seen | {("E", 36), ("E", 20)}, key=lambda one: (one[1], one[0]))):
+            d = self.app["drawings"].get(of); a = self.add("frame", None, f"Person/{of}/{s}", i % 24*90, y+i//24*90, s, s, fill=d["ground"] if d else "act2", clip=True, cornerRadius=s/2)
+            if d: self.drawn(a, d["shapes"], s/72, 0, 0, d.get("move"))
+            elif of == "photo": f = self.app["face"]; k = s/f["side"]; self.drawn(a, self.app["person"], k, s/2-f["x"]*k, s/2-f["y"]*k)
+            else: st = "Title" if s > 50 else "Strong" if s > 30 else "Tab"; self.text(a, of, st, "onAct2", w=s, align="center", x=0, y=(s-self.styles[st][1])/2)
+            self.who[of, s] = self.comp(a)
+        return y+90*(1+(len(self.who)-1)//24)+30
     def components(self):
         c = self.c; y = 0
         for t, tone in enumerate(("act", "ink2")):   # one component per icon and tone
@@ -93,16 +109,17 @@ class System(Fig):
         for i, on in enumerate((0, 1)):
             a = self.add("frame", None, f"Switch/{'On' if on else 'Off'}", 1700+i*70, y+6, 52, 32, fill="act" if on else "ink2", cornerRadius=16); self.dot(a, 36 if on else 16, 16, 12, "ground"); c["switch"+str(on)] = self.comp(a)
         y += 100
-        # the one kind of row: a photo, an icon or a letter; what can be done with it at the end
+        y = self.pictures(y)
+        # the one kind of row: a photo, an icon or a person; what can be done with it at the end
         items, self.row = [], {}
-        for i, (pic, end) in enumerate([("Photo", e) for e in ("None", "Link", "Two links", "Answers")]+[("Icon", e) for e in ("None", "Link", "Two links")]+[("Letter", e) for e in ("None", "Link")]):
+        for i, (pic, end) in enumerate([("Photo", e) for e in ("None", "Link", "Two links", "Answers")]+[("Icon", e) for e in ("None", "Link", "Two links")]+[("Person", e) for e in ("None", "Link")]):
             wide = 56 if pic == "Photo" else 36
             a = self.box(None, f"Picture={pic}, End={end}", "horizontal", 12, [12, 0, 12, 0], w=358, h="hug", cross="center", x=i % 4*400, y=y+i//4*110, minHeight=80 if pic == "Photo" else 68)
             ln = self.rect(a, wide+12, 0, 358-wide-12, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "top"}); L = {"Divider": ln}
             pw = self.add("frame", a, "picture", 0, 0, wide, wide, clip=False)
             if pic == "Photo": L["Photo"] = self.use(pw, c["p:"], x=0, y=0); L["Watered"] = self.use(pw, c["sprout"], x=31, y=-17); L["Moist"] = self.use(pw, c["nap"], x=41, y=-10)
             elif pic == "Icon": L["Icon"] = self.use(pw, c["i:area:act"], x=0, y=5)
-            else: q = self.box(pw, "circle", w=36, h=36, main="center", cross="center", fill="act2", cornerRadius=18); L["Letter"] = self.text(q, "E", "Strong", "onAct2")
+            else: L["Person"] = self.use(pw, self.who["E", 36], x=0, y=0)
             t = self.box(a, "words", w="fill"); L["Title"] = self.text(t, "Rosmarino", "Name", w="fill"); L["Detail"] = self.text(t, "Forse asciutta", "Small", "ink2", w="fill"); L["Has detail"] = L["Detail"]
             if end != "None":
                 b = self.box(a, "act", "horizontal", 8 if end == "Answers" else 16, h=44, cross="center")
@@ -110,7 +127,7 @@ class System(Fig):
                 else:
                     for n in ("Other", "Action")[0 if end == "Two links" else 1:]: L[n] = self.text(b, "Fatto" if n == "Action" else "Trovati", "Strong", "act")
             items.append((a, L)); self.row[pic, end] = a
-        self.variants("Row", items, [("Title", "text"), ("Detail", "text"), ("Has detail", "boolean"), ("Photo", "instanceSwap"), ("Icon", "instanceSwap"), ("Letter", "text"), ("Divider", "boolean"), ("Watered", "boolean", False), ("Moist", "boolean", False), ("Action", "text"), ("Other", "text")]); y += 360
+        self.variants("Row", items, [("Title", "text"), ("Detail", "text"), ("Has detail", "boolean"), ("Photo", "instanceSwap"), ("Icon", "instanceSwap"), ("Person", "instanceSwap"), ("Divider", "boolean"), ("Watered", "boolean", False), ("Moist", "boolean", False), ("Action", "text"), ("Other", "text")]); y += 360
         # on a tablet and a computer: what stands below a photo
         items, self.cards = [], {}
         for i, end in enumerate(("None", "Link", "Answers")):
@@ -123,23 +140,24 @@ class System(Fig):
         self.variants("Card", items, [("Title", "text"), ("Detail", "text"), ("Has detail", "boolean"), ("Action", "text")]); y += 160
         # facts, switches and lists to choose from
         items, self.fact = [], {}
-        for i, end in enumerate(("Value", "Not said", "Go", "Go when not said", "On", "Off", "Pick")):
-            a = self.box(None, "End="+end, "horizontal", 12, [4, 0, 4, 0] if end == "Pick" else [8, 0, 8, 0], w=358, h="hug", main="spaceBetween", cross="center", x=i*400, y=y, minHeight=36 if end in ("Value", "Not said") else 52); ln = self.rect(a, 0, 0, 358, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "top"})
+        for i, end in enumerate(("Value", "Not said", "Go", "Go when not said", "On", "Off", "Pick", "Person")):
+            a = self.box(None, "End="+end, "horizontal", 12, [4, 0, 4, 0] if end == "Pick" else [8, 0, 8, 0], w=358, h="hug", main="spaceBetween", cross="center", x=i*400, y=y, minHeight=36 if end in ("Value", "Not said", "Person") else 52); ln = self.rect(a, 0, 0, 358, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "top"})
             l = self.text(a, "Luce", "Body", "ink2"); L = {"Label": l, "Divider": ln}
             if end[0] in "VNG":
                 b = self.box(a, "value", "horizontal", 4, w="fill", main="max", cross="center"); L["Value"] = self.text(b, "Sole pieno", "Body", "ink2" if "ot said" in end else "ink", w="fill", align="right")
                 if end[0] == "G": e = self.add("frame", b, "end", 0, 0, 14, 22, clip=False); self.use(e, c["end"], x=0, y=0)
+            elif end == "Person": b = self.box(a, "value", "horizontal", 8, cross="center"); L["Person"] = self.use(b, self.who["E", 20]); L["Value"] = self.text(b, "Annaffiata, Elena", "Body")
             elif end == "Pick": b = self.box(a, "list", "horizontal", 4, [0, 12, 0, 12], h=44, cross="center", fill="act2", r=12); L["Value"] = self.text(b, "08:00", "Strong", "onAct2")
             else: self.use(a, c["switch1" if end == "On" else "switch0"])
             items.append((a, L)); self.fact[end] = a
-        for i, end in enumerate(("Value, below", "Not said, below", "Go, below", "Go when not said, below", "On, beside", "Off, beside")):   # in columns, on a tablet and a computer
+        for i, end in enumerate(("Value, below", "Not said, below", "Go, below", "Go when not said, below", "On, beside", "Off, beside", "Person, below")):   # in columns, on a tablet and a computer
             down = "below" in end; a = self.box(None, "End="+end, "vertical" if down else "horizontal", 0 if down else 12, w=250, h="hug" if down else 44, cross="min" if down else "center", x=i*290, y=y+80); ln = self.rect(a, 0, 0, 250, 1, "line", absolute=True, name="divider"); L = {"Label": self.text(a, "Luce", "Small" if down else "Body", "ink2"), "Divider": ln}
             if down:
-                b = self.box(a, "value", "horizontal", 4, w="fill", cross="center"); L["Value"] = self.text(b, "Sole pieno", "Name", "ink2" if "ot said" in end else "ink")
+                b = self.box(a, "value", "horizontal", 8 if end[0] == "P" else 4, w="fill", cross="center"); L.update({"Person": self.use(b, self.who["E", 20])} if end[0] == "P" else {}); L["Value"] = self.text(b, "Sole pieno", "Name", "ink2" if "ot said" in end else "ink")
                 if end[0] == "G": e = self.add("frame", b, "end", 0, 0, 14, 22, clip=False); self.use(e, c["end"], x=0, y=0)
             else: self.use(a, c["switch1" if end[:2] == "On" else "switch0"])
             items.append((a, L)); self.fact[end] = a
-        self.variants("Fact", items, [("Label", "text"), ("Value", "text"), ("Divider", "boolean")]); y += 180
+        self.variants("Fact", items, [("Label", "text"), ("Value", "text"), ("Person", "instanceSwap"), ("Divider", "boolean")]); y += 180
         # what a group is called, what goes back, a field, one of a list
         items, self.head = [], {}
         for i, end in enumerate(("None", "Link", "Link beside", "Close")):
@@ -187,11 +205,12 @@ class System(Fig):
             a = self.box(None, f"Place=Top, On={on}", "horizontal", 0, w=1440, h=64, main="center", fill="ground", x=520, y=y+130+i*84); self.rect(a, 0, 63, 1440, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "bottom"})
             r = self.box(a, "as wide as the page", "horizontal", 4, [0, 24, 0, 24], w="fill", h=64, cross="center", maxWidth=1248)
             b = self.box(r, "name", "horizontal", 8, [0, 16, 0, 0], h=44, cross="center"); q = self.add("frame", b, "pot", 0, 0, 24, 36, clip=False); self.little(q, 2, 36/56, -12.3, -26); self.text(b, "Potsy", "Heading")
+            fam = self.box(r, "family", "horizontal", 4, [0, 16, 0, 0], h=44, cross="center"); which = self.text(fam, "Nonni", "Strong", "act"); go = self.add("frame", fam, "go", 0, 0, 16, 16, clip=False); self.glyph(go, "go", "act", 16, w=1.6)
             for k, w in tabs:
                 if k == "add": self.box(r, "space", w="fill", h=44)
                 lit = k in (on, "add"); b = self.box(r, w, "horizontal", 8, [0, 16, 0, 12], h=44, cross="center", r=12, fill="act2" if lit else None); self.use(b, c[f"i:{k}:{'act' if lit else 'ink2'}"]); self.text(b, w, "Button", "onAct2" if lit else "ink2", shared=True)
-            items.append((a, {})); self.tabs["computer", on] = self.tabs["tablet", on] = a
-        self.variants("Navigation", items); y += 560
+            items.append((a, {"Family": which, "Has family": fam})); self.tabs["computer", on] = self.tabs["tablet", on] = a
+        self.variants("Navigation", items, [("Family", "text"), ("Has family", "boolean", False)]); y += 560
         a = self.add("frame", None, "Status bar", 0, y, 390, 47, clip=False); self.text(a, "9:12", "Button", "ink", x=34, y=14); self.rect(a, 330, 20, 25, 12, None, 3.5, stroke="ink", strokeWeight=1.2); self.rect(a, 332, 22, 17, 8, "ink", 1.8)
         for i in range(4): self.rect(a, 304+i*5, 30-i*2.6, 3.2, 3+i*2.6, "ink", 1)
         c["status"] = self.comp(a)

@@ -75,7 +75,7 @@ test("one's own page has the devices one is in with, and the one in the hand can
   await row(elena, "Elena").getByRole("link").click()
   await row(elena, "Android").getByText("Quello che stai usando").waitFor()
   expect(await button(elena, "Scollega").count()).toBe(0)
-  expect(await button(elena, "Togli dalla casa").count()).toBe(0)
+  expect(await button(elena, "Togli dalla famiglia").count()).toBe(0)
   expect(await button(elena, "PIN per un altro telefono").count()).toBe(1)
 })
 
@@ -86,7 +86,7 @@ test("a young person sees everyone, but opens only themselves", async () => {
   expect(await button(paolo, "Invita qualcuno").count()).toBe(0)
   await row(paolo, "Paolo").getByRole("link").click()
   await row(paolo, "iPhone").getByText("Quello che stai usando").waitFor()
-  expect(await button(paolo, "Togli dalla casa").count()).toBe(0)
+  expect(await button(paolo, "Togli dalla famiglia").count()).toBe(0)
   const { id } = (await (await elena.request.get("/api/me")).json()) as { id: string }
   await paolo.goto(`/family/${id}`)
   await expect.poll(() => path(paolo)).toBe("/family")
@@ -103,7 +103,7 @@ test("without a network it says so, and everyone is still in the list", async ()
 test("a removed person is out, and gone from every list", async () => {
   await family(elena)
   await row(elena, "Bruno").getByRole("link").click()
-  await button(elena, "Togli dalla casa").click()
+  await button(elena, "Togli dalla famiglia").click()
   await elena.getByText("Togliere Bruno?").waitFor()
   await elena.getByText("Quello che ha fatto resta.", { exact: false }).waitFor()
   await elena.waitForTimeout(600)
