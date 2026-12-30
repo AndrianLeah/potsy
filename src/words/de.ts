@@ -222,6 +222,7 @@ export default {
     removeYes: "Löschen",
     none: "Keine Familie geöffnet",
     noneAbout: "Lege eine an, oder bitte jemanden, der schon eine hat, um eine Einladung.",
+    inBin: "was du in einer Familie getan hast, die im Papierkorb ist",
   },
   leaving: "Morgen fahrt ihr weg",
   limit: (hour: string) => `Die anderen sehen es nach ${hour} Uhr`,

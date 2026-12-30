@@ -221,6 +221,7 @@ export default {
     removeYes: "Supprimer",
     none: "Aucune famille ouverte",
     noneAbout: "Crées-en une, ou demande une invitation à quelqu'un qui en a une.",
+    inBin: "ce que tu as fait dans une famille qui est dans la corbeille",
   },
   leaving: "Vous partez demain",
   limit: (hour: string) => `Les autres le verront après ${hour}`,

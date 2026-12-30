@@ -218,6 +218,7 @@ export default {
     removeYes: "删除",
     none: "没有打开的家庭",
     noneAbout: "创建一个，或者向已有家庭的人要一个邀请。",
+    inBin: "你在回收站里的家庭中做过的事",
   },
   leaving: "明天你们出门",
   limit: (hour: string) => `其他人在 ${hour} 之后才能看到`,

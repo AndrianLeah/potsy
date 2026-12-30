@@ -221,6 +221,7 @@ export default {
     removeYes: "Usuń",
     none: "Żadna rodzina nie jest otwarta",
     noneAbout: "Utwórz ją albo poproś o zaproszenie kogoś, kto już ją ma.",
+    inBin: "to, co zrobione w rodzinie, która jest w koszu",
   },
   leaving: "Jutro wyjeżdżacie",
   limit: (hour: string) => `Inni zobaczą to po ${hour}`,

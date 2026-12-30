@@ -218,6 +218,7 @@ export default {
     removeYes: "削除する",
     none: "開いている家族がありません",
     noneAbout: "新しく作るか、すでに家族がある人に招待してもらってください。",
+    inBin: "ゴミ箱にある家族で記録した分",
   },
   leaving: "明日から留守にします",
   limit: (hour: string) => `ほかの人に見えるのは${hour}以降`,

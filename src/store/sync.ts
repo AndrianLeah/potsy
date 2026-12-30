@@ -2,13 +2,13 @@
 import { computed, ref, watch } from "vue"
 import { AT_ONCE, type Change, type Exchange, isGone } from "../../shared/types.ts"
 import { forgetAdding } from "./adding.ts"
-import { drop, dropOthers, lookOver } from "./copies.ts"
+import { drop, lookOver } from "./copies.ts"
 import { photosOf } from "./home.ts"
 import { emptyHouse, gather, house, record, seen, take, unread, waiting } from "./house.ts"
 import { closeKeep, mend, saved } from "./keep.ts"
 import { copies, open, openFamily } from "./open.ts"
 import { discard, forgetPhotos, sendPhotos, toSend } from "./photos.ts"
-import { api, leave, refresh, session } from "./session.ts"
+import { api, refresh, session } from "./session.ts"
 import { newAsks } from "./today.ts"
 
 /** Whether the server could be reached the last time, and whether it was reached but did not do its part. */
@@ -59,10 +59,16 @@ async function go(): Promise<void> {
 }
 
 /** Something may still wait in the copy of a family that is not open. */
-let owed = false, visiting: Promise<void> | null = null
-/** Who is in and in which families, and what waits in those that are not open. Only once the server has said who that is: nothing leaves in the name of someone else. */
-export function visit(all = false): Promise<void> {
-  visiting ??= refresh().then(async (account) => { owed = account ? !(await lookOver(account, all)) : copies().some((f) => f !== open) }).finally(() => { visiting = null })
+let owed = false, visiting: Promise<boolean> | null = null
+/** Who is in and in which families, and what waits in those that are not open. Only once the server has said who that is: nothing leaves in the name of someone else. True when all of it has left. */
+export function visit(all = false): Promise<boolean> {
+  // the one on its way may leave out what other windows have open
+  if (visiting && all) return visiting.then(() => visit(true))
+  visiting ??= refresh().then(async (account) => {
+    const clear = account !== undefined && (await lookOver(account, all))
+    owed = !clear && copies().some((f) => f !== open)
+    return clear
+  }).finally(() => { visiting = null })
   return visiting
 }
 /** Changes family, once everything done in this one is on the phone or with the server. */
@@ -84,23 +90,9 @@ export async function change(...changes: Change[]): Promise<void> {
 export async function belongs(): Promise<void> {
   if (session.me && session.me.id !== seen.me) await empty(session.me.id)
 }
-async function empty(me = ""): Promise<void> {
+export async function empty(me = ""): Promise<void> {
   forgetAdding()
   await Promise.all([emptyHouse(me), forgetPhotos()])
-}
-
-/** Signs out once everything has left this phone, and leaves nothing on it. */
-export async function signOut(): Promise<void> {
-  await gather()
-  await exchange()
-  // one was already running, without the last thing done
-  const left = () => waiting.length + toSend().length
-  if (left()) await exchange()
-  await visiting; await visit(true)
-  if (left() || owed) throw new Error(online.value ? "other" : "offline")
-  await leave()
-  await dropOthers()
-  await empty()
 }
 
 export function keepInStep(): void {

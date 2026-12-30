@@ -221,6 +221,7 @@ export default {
     removeYes: "Excluir",
     none: "Nenhuma família aberta",
     noneAbout: "Crie uma, ou peça um convite a quem já tem uma.",
+    inBin: "o que você fez em uma família que está na lixeira",
   },
   leaving: "Amanhã vocês viajam",
   limit: (hour: string) => `Os outros vão ver depois ${/^0?1:/.test(hour) ? "da" : "das"} ${hour}`,

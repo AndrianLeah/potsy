@@ -219,6 +219,7 @@ export default {
     removeYes: "Sil",
     none: "Açık aile yok",
     noneAbout: "Bir tane oluştur ya da ailesi olan birinden davet iste.",
+    inBin: "çöp kutusundaki bir ailede yaptıkların",
   },
   leaving: "Yarın yola çıkıyorsunuz",
   limit: (hour: string) => `Diğerleri bunu saat ${hour} sonrası görecek`,

@@ -221,6 +221,7 @@ export default {
     removeYes: "Eliminar",
     none: "Ninguna familia abierta",
     noneAbout: "Crea una, o pide una invitación a quien ya tenga una.",
+    inBin: "lo que has hecho en una familia que está en la papelera",
   },
   leaving: "Mañana os vais",
   limit: (hour: string) => `Los demás lo verán después de ${/^0?1:/.test(hour) ? "la" : "las"} ${hour}`,

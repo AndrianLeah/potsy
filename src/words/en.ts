@@ -221,6 +221,7 @@ export default {
     removeYes: "Delete",
     none: "No family open",
     noneAbout: "Create one, or ask someone who has one for an invitation.",
+    inBin: "what you did in a family that is in the bin",
   },
   leaving: "You leave tomorrow",
   limit: (hour: string) => `Others will see this after ${hour}`,

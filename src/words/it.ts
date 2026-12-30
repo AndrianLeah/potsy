@@ -222,6 +222,7 @@ const it = {
     removeYes: "Elimina",
     none: "Nessuna famiglia aperta",
     noneAbout: "Creane una, o chiedi un invito a chi ne ha già una.",
+    inBin: "quello che hai fatto in una famiglia nel cestino",
   },
   leaving: "Domani partite",
   limit: (hour: string) => `Gli altri vedranno dopo le ${hour}`,

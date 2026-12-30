@@ -222,6 +222,7 @@ export default {
     removeYes: "Verwijderen",
     none: "Geen familie geopend",
     noneAbout: "Maak er een aan, of vraag een uitnodiging aan iemand die er al een heeft.",
+    inBin: "wat je deed in een familie die in de prullenbak zit",
   },
   leaving: "Morgen gaan jullie weg",
   limit: (hour: string) => `De anderen zien het na ${hour} uur`,

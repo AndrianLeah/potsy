@@ -138,6 +138,7 @@ async function watered(p: Page, family: string, name: string): Promise<string> {
   return plant
 }
 const done = async (family: string, plant: string) => (await rows(elena, family)).answer.filter((a) => a.plant === plant).map((a) => a.kind)
+const LOSES = "Se esci si perde: quello che hai fatto in una famiglia nel cestino. Tocca ancora per uscire."
 
 test("a young person hears nothing of a family in the bin, but what waits for it on their phone leaves when it is back", async () => {
   const fiume = await made("Fiume", "Paolo"), plant = await watered(paolo, fiume, "Salvia")
@@ -167,3 +168,42 @@ test("a young person whose only family is in the bin: what waits leaves when it 
   expect(errors).toEqual([])
   await elena.request.delete("/api/family", at(bosco))
 })
+
+test("signing out while something waits for the only family, which is in the bin: it says once what is lost", async () => {
+  for (const [name, role] of [["Carlo", "adult"], ["Nora", "young"]] as const) {
+    const valle = await made("Valle"), page = await only(valle, name, role), plant = await watered(page, valle, "Edera")
+    await page.getByRole("heading", { name: "Nessuna famiglia aperta" }).waitFor()
+    await button(page, "Esci").click()
+    await page.getByRole("alert").getByText(LOSES).waitFor()
+    expect((await page.request.get("/api/me")).status(), name).toBe(200)
+    await button(page, "Esci").click()
+    await page.waitForURL("**/enter")
+    expect((await page.request.get("/api/me")).status(), name).toBe(401)
+    expect((await kept(page, DB(valle))).waiting, name).toBe(0)
+    await elena.request.post("/api/family/back", { data: { id: valle } })
+    expect(await done(valle, plant)).toEqual([])
+    await elena.request.delete("/api/family", at(valle))
+  }
+}, 40_000)
+
+test("signing out from another family says it too, with the plants half added, and only if something waits", async () => {
+  const { page, context } = await house.person("Marta"), isola = await made("Isola", "Marta")
+  await page.goto("/add"); await page.locator("input[type=file][multiple]").setInputFiles(await picture(page)); await page.getByLabel("Nome della pianta").fill("Da finire")
+  await watered(page, isola, "Timo")
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("open"))).toBe("home")
+  await page.goto("/settings")
+  await button(page, "Esci").click()
+  await page.getByRole("alert").getByText("Se esci si perde: 1 pianta da finire, quello che hai fatto in una famiglia nel cestino. Tocca ancora per uscire.").waitFor()
+  await button(page, "Esci").click()
+  await page.waitForURL("**/enter")
+  expect(await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))).toEqual(["potsy"])
+  await context.close()
+  // nothing waits there: nothing to say
+  const luca = await house.person("Luca"), baita = await made("Baita", "Luca")
+  await luca.page.goto(`/?family=${baita}`); await above(luca.page, "Baita").waitFor()
+  await elena.request.delete("/api/family", at(baita)); await luca.page.goto("/settings")
+  await expect.poll(() => luca.page.evaluate(() => localStorage.getItem("open"))).toBe("home")
+  await luca.page.goto("/settings"); await button(luca.page, "Esci").click()
+  await luca.page.waitForURL("**/enter")
+  await luca.context.close()
+}, 40_000)

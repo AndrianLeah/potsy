@@ -218,6 +218,7 @@ export default {
     removeYes: "삭제",
     none: "열린 가족이 없어요",
     noneAbout: "새로 만들거나, 이미 가족이 있는 사람에게 초대를 부탁하세요.",
+    inBin: "휴지통에 있는 가족에서 기록한 것",
   },
   leaving: "내일 집을 비워요",
   limit: (hour: string) => `다른 사람은 ${hour} 이후에 볼 수 있어요`,
