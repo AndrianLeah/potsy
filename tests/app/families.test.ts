@@ -1,10 +1,10 @@
 // More than one family on the same phone: each with its own copy, and nothing goes to the wrong one.
 import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { add, button, type House, kept, look, openHouse, picture, sent, tab, tell, tellIn } from "./house.ts"
+import { add, button, cut, DB, type House, kept, look, openHouse, picture, rejoin, sent, tab, tell, tellIn } from "./house.ts"
 
 let house: House, elena: Page, context: BrowserContext, nonni: string
-const id = () => crypto.randomUUID(), basilico = id(), aloe = id(), DB = (family: string) => `potsy-${family.replaceAll("-", "").slice(0, 24)}`
+const id = () => crypto.randomUUID(), basilico = id(), aloe = id()
 const row = (p: Page, title: string) => p.getByRole("link").filter({ has: p.getByText(title, { exact: true }) })
 const open = async (p: Page, family: string) => { await p.goto(`/?family=${family}`); await p.locator("nav").waitFor() }
 const names = (p: Page) => p.evaluate(async () => [...(await indexedDB.databases()).map((d) => d.name!), ...(await caches.keys()).filter((k) => !k.startsWith("app-"))].sort())
@@ -13,9 +13,6 @@ const all = async (p: Page, family: string) => ((await (await p.request.post("/a
 /** What the server knows was done to one plant of the second family, and by whom. */
 const doneTo = async (plant: string) => { const { answer, member } = await all(elena, nonni); return answer.filter((a) => a.plant === plant).map((a) => `${a.kind}, ${member.find((m) => m.id === a.member)?.name}`) }
 const made = async (p: Page, name: string, more: object = {}) => ((await (await p.request.post("/api/family", { data: { name, ...more } })).json()) as { id: string }).id
-/** Without a network. After a change of page Chrome lets a request through now and then, so the server is out of reach as well. */
-const cut = async (c: BrowserContext) => { await c.route("**/api/**", (r) => r.abort("internetdisconnected")); await c.setOffline(true) }
-const join = async (c: BrowserContext) => { await c.unroute("**/api/**"); await c.setOffline(false) }
 /** Someone new, in this family alone or in the first one too. */
 async function into(family: string, name: string, first = false): Promise<Awaited<ReturnType<House["person"]>>> {
   const d = first ? await house.person(name) : await house.device("android"), r = await elena.request.post("/api/invite", { data: { name, role: "adult" }, headers: { "x-home": family } })
@@ -47,7 +44,7 @@ test("each family has its own copy: it opens again where it was, also without a 
   await open(elena, "home")
   await row(elena, "Basilico").waitFor()
   expect(await row(elena, "Aloe").count()).toBe(0)
-  await join(context)
+  await rejoin(context)
   expect([await kept(elena), await kept(elena, DB(nonni))].map((k) => k.plant)).toEqual([1, 1])
 })
 
@@ -61,7 +58,7 @@ test("what was done without a network in a family that is no longer open leaves 
   await button(elena, "Annulla").waitFor()
   await open(elena, "home")
   await row(elena, "Basilico").waitFor()
-  await join(context)
+  await rejoin(context)
   await expect.poll(async () => (await all(elena, nonni)).answer.map((a) => a.kind).sort()).toEqual(["photo", "watered"])
   const photo = (await all(elena, nonni)).answer.find((a) => a.kind === "photo")!.id
   await expect.poll(async () => (await elena.request.get(`/api/photo/${photo}`, { headers: { "x-home": nonni } })).status()).toBe(200)
@@ -69,17 +66,18 @@ test("what was done without a network in a family that is no longer open leaves 
   await expect.poll(async () => (await kept(elena, DB(nonni))).waiting).toBe(0)
 })
 
-test("a photo that the server cannot place does not hold up the one after it", async () => {
+test("a photo that the server cannot place yet does not hold up the one after it", async () => {
   await open(elena, "home")
   const lost = id(), photograph = async (colour: string, key: string) => { await elena.goto(`/plant/${key}`); await elena.locator("input[type=file]").setInputFiles(await picture(elena, colour)); await elena.locator(".photo.large img").waitFor() }
   await tell(elena, add("plant", { name: "Timo", pot: "small" }, lost)); await look(elena)
   await cut(context)
   await photograph("#a33", lost); await photograph("#3a3", basilico)
-  const first = await elena.evaluate(() => (JSON.parse(localStorage.getItem("photos")!) as { id: string }[])[0]!.id)
+  const waits = () => elena.evaluate(() => (JSON.parse(localStorage.getItem("photos")!) as { id: string }[]).map((w) => w.id)), first = (await waits())[0]!
   await context.route(`**/api/photo/${first}`, (r) => r.fulfill({ status: 404, json: { error: "unknown" } }))
-  await join(context)
-  await expect.poll(() => elena.evaluate(() => localStorage.getItem("photos"))).toBe("[]")
-  await context.unroute(`**/api/photo/${first}`)
+  await rejoin(context)
+  await expect.poll(waits).toEqual([first])
+  await context.unroute(`**/api/photo/${first}`); await look(elena)
+  await expect.poll(waits).toEqual([])
   await tell(elena, { table: "plant", id: lost, set: { removed: 1 } })
 })
 
@@ -126,7 +124,7 @@ test("someone else signs in on the same phone: what waited there does not go in 
   await open(page, "home")
   expect(await doneTo(edera)).toEqual([])
   await context.clearCookies(); await context.addCookies(await ugo.context.cookies())
-  await join(context)
+  await rejoin(context)
   await page.goto("/")
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("me") ?? "null") as { name: string } | null)?.name)).toBe("Ugo")
   await expect.poll(() => names(page)).not.toContain(DB(nonni))
@@ -146,7 +144,7 @@ test("signing out sends what waits in every family, and leaves nothing of any", 
   // not while the server cannot be reached: it would be lost
   await button(page, "Esci").click()
   await page.getByText(/rete/).first().waitFor()
-  await join(context)
+  await rejoin(context)
   await page.goto("/settings")
   await button(page, "Esci").click()
   await page.waitForURL("**/enter")

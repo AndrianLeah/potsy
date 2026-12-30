@@ -1,12 +1,15 @@
 // The copies on this phone of the families that are not open: what still waits in them leaves, and what is no longer one's own goes.
-import type { Account, Answer, Change } from "../../shared/types.ts"
+import type { Account, Answer, Change, Plant } from "../../shared/types.ts"
 import { AT_ONCE } from "../../shared/types.ts"
 import { within } from "./keep.ts"
 import { copies, forgetCopy, mine, open } from "./open.ts"
-import { sendPhotosOf, toSend } from "./photos.ts"
+import { sendPhotosOf, stands, toSend } from "./photos.ts"
 import { api } from "./session.ts"
 
 const got = <T>(r: IDBRequest<T>) => new Promise<T>((done, fail) => { r.onsuccess = () => { done(r.result) }; r.onerror = () => { fail(r.error!) } })
+
+/** How many things done there have not left. */
+const waits = (db: IDBDatabase) => got(db.transaction("waiting").objectStore("waiting").count())
 
 /** Nothing when there is none: looking does not make one. */
 function openCopy(family: string): Promise<IDBDatabase | undefined> {
@@ -22,7 +25,7 @@ function openCopy(family: string): Promise<IDBDatabase | undefined> {
 /** Whether something done in one that is not open has not reached the server yet. */
 export async function waitsIn(family: string): Promise<boolean> {
   const db = await within(openCopy(family).catch(() => undefined), undefined)
-  try { return toSend(family).length > 0 || (db !== undefined && await got(db.transaction("waiting").objectStore("waiting").count()) > 0) } catch { return false } finally { db?.close() }
+  try { return toSend(family).length > 0 || (db !== undefined && await waits(db) > 0) } catch { return false } finally { db?.close() }
 }
 
 /** Takes everything of a family off this phone. */
@@ -55,7 +58,8 @@ async function empty(family: string, me: string): Promise<boolean> {
     const owner = await got(db.transaction("about").objectStore("about").get("me") as IDBRequest<string | undefined>) ?? localStorage.getItem(mine("owner", family))
     if (owner !== me) { await drop(family); return true }
     await sendChanges(db, family)
-    await sendPhotosOf(family, async (id) => !(await got(db.transaction("answer").objectStore("answer").get(id) as IDBRequest<Answer | undefined>))?.undone)
+    const row = <T>(table: string, id: string) => got(db.transaction(table).objectStore(table).get(id) as IDBRequest<T | undefined>)
+    await sendPhotosOf(family, async (id) => Boolean((await row<Answer>("answer", id))?.undone), async (plant) => stands(await row<Plant>("plant", plant)) || (await waits(db)) > 0)
     return true
   } finally { db.close() }
 }

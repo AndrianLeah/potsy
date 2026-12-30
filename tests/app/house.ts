@@ -127,6 +127,11 @@ export const tab = (p: Page, name: string) => p.locator("nav").getByRole("link",
 export async function look(p: Page): Promise<void> {
   await Promise.all([p.waitForResponse("**/api/sync"), p.evaluate(() => dispatchEvent(new Event("online")))])
 }
+/** Without a network. After a change of page Chrome lets a request through now and then, so the server is out of reach as well. */
+export const cut = async (c: BrowserContext) => { await c.route("**/api/**", (r) => r.abort("internetdisconnected")); await c.setOffline(true) }
+export const rejoin = async (c: BrowserContext) => { await c.unroute("**/api/**"); await c.setOffline(false) }
+/** What the copy of a family that is not the first is called on the phone. */
+export const DB = (family: string) => `potsy-${family.replaceAll("-", "").slice(0, 24)}`
 /** How many rows this phone keeps, by kind. */
 export const kept = (p: Page, name = "potsy") => p.evaluate((name) => new Promise<Record<string, number>>((done) => {
   const asked = indexedDB.open(name)

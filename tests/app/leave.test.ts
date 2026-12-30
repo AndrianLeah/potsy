@@ -1,10 +1,10 @@
 // Out of a family on the phone: leaving, the bin for a week, and what is shown to someone who has none open.
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { add, button, type Device, type House, inside, openHouse, sent, tellIn } from "./house.ts"
+import { add, button, DB, type Device, type House, inside, openHouse, sent, tellIn } from "./house.ts"
 
 let house: House, elena: Page, bruno: Device, anna: Page, paolo: Page
-const id = () => crypto.randomUUID(), at = (family: string) => ({ headers: { "x-home": family } }), DB = (family: string) => `potsy-${family.replaceAll("-", "").slice(0, 24)}`
+const id = () => crypto.randomUUID(), at = (family: string) => ({ headers: { "x-home": family } })
 const above = (p: Page, name: string) => button(p, `Le tue famiglie: ${name}`)
 const sheet = (p: Page, name: string) => p.getByRole("dialog", { name })
 const rows = async (p: Page, family: string) => ((await (await p.request.post("/api/sync", { data: { since: 0, changes: [] }, ...at(family) })).json()) as { rows: Record<"answer" | "member", { id: string; name: string; plant: string; kind: string; removed: number }[]> }).rows

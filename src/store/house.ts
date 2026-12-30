@@ -17,7 +17,7 @@ const rowsOf = (t: Table) => house[t] as unknown as Map<string, Tables[Table]>
 export const waiting: Waiting[] = []
 /** Places in that order: later than everything an earlier opening of the app left there. */
 let start = Date.now(), n = 0
-/** The copy could not be read on opening: something may be waiting there. */
+/** The copy could not be read: something may be waiting there. */
 export let unread = false
 /** The last exchange this phone has seen, and whose copy this is. */
 export const seen = shallowReactive({ rev: 0, me: "" })
@@ -35,14 +35,15 @@ export async function openHouse(): Promise<void> {
   waiting.push(...kept.waiting); seen.rev = kept.rev; single = kept.single
   start = Math.max(start, ...kept.waiting.map((w) => w.key[0] + 1))
 }
+/** What has left from here. Where nothing can be written the copy still has it, and once more it would undo what came after. */
+const left = new Set<string>()
 /** Takes along what waits on the phone and not here: left by another window, or not read on opening. */
 export async function gather(): Promise<void> {
   if (unread) await openKeep()
   const kept = await readKeep(), here = new Set(waiting.map((w) => String(w.key)))
-  if (!kept) return
-  unread = false
-  if (kept.me !== seen.me) return
-  waiting.push(...kept.waiting.filter((w) => !here.has(String(w.key))))
+  unread = !kept
+  if (kept?.me !== seen.me) return
+  waiting.push(...kept.waiting.filter(({ key }) => !here.has(String(key)) && !left.has(String(key))))
   waiting.sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1])
 }
 
@@ -72,7 +73,7 @@ function put(of: (s: Table) => IDBObjectStore, t: Table, id: string): void { con
 
 /** Takes in what the server answered; `sent` are the changes it has dealt with. */
 export function take(answer: Exchange, sent: Waiting[]): void {
-  for (const item of sent) waiting.splice(waiting.indexOf(item), 1)
+  for (const item of sent) { waiting.splice(waiting.indexOf(item), 1); left.add(String(item.key)) }
   const mine = waiting.map((w) => w.change)
   if (answer.fresh) {
     for (const t of TABLES) house[t].clear()

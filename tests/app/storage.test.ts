@@ -1,40 +1,19 @@
 // The phone's own storage fails, as it does on iPhones after a while in the background. Nothing done may be lost for it.
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { add, button, type Device, type House, kept, look, openHouse, picture, sent, tell } from "./house.ts"
+import { breakAt, breakNow, fragile, type Hands } from "./fragile.ts"
+import { add, button, cut, type House, kept, look, openHouse, picture, rejoin, sent, tell } from "./house.ts"
 
 let house: House, elena: Page
 beforeAll(async () => { house = await openHouse(); elena = (await house.person("Elena")).page }, 60_000)
 afterAll(async () => { await house?.close() })
 
-type Failing = "open" | "read" | "write" | ""
-interface Hands { db?: IDBDatabase; failing: Failing }
-/** A phone whose storage this test can break: at the next opening, or now. */
-async function fragile(name: string): Promise<Device> {
-  const d = await house.person(name)
-  await d.context.addInitScript(() => {
-    const w = window as unknown as Hands, open = IDBFactory.prototype.open, getAll = IDBObjectStore.prototype.getAll, begin = IDBDatabase.prototype.transaction
-    w.failing = (sessionStorage.getItem("failing") ?? "") as Failing
-    IDBFactory.prototype.open = function (...a) {
-      if (w.failing === "open") return {} as IDBOpenDBRequest
-      const r = open.apply(this, a)
-      r.addEventListener("success", () => { w.db ??= r.result })
-      return r
-    }
-    IDBObjectStore.prototype.getAll = function (...a) { if (w.failing === "read") throw new DOMException("Connection to Indexed Database server lost", "UnknownError"); return getAll.apply(this, a) }
-    IDBDatabase.prototype.transaction = function (...a) { if (w.failing === "write" && a[1] === "readwrite") throw new DOMException("full", "QuotaExceededError"); return begin.apply(this, a) }
-  })
-  await d.page.evaluate(async () => { await navigator.serviceWorker.ready })
-  return d
-}
-const breakAt = (p: Page, how: Failing) => p.evaluate((how) => { sessionStorage.setItem("failing", how) }, how)
-const breakNow = (p: Page, how: Failing) => p.evaluate((how) => { (window as unknown as Hands).failing = how }, how)
 const all = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: Record<"plant" | "answer", { id: string; plant: string; name: string; photo: string | null; kind: string; undone: number }[]> }).rows
 async function plant(name: string): Promise<string> { const id = crypto.randomUUID(); await tell(elena, add("plant", { name, pot: "small" }, id)); return id }
 
 for (const how of ["open", "read"] as const) {
   test(`the storage cannot be ${how === "open" ? "opened" : "read"} when the app starts: what had not left yet is still there`, async () => {
-    const id = await plant(`Menta ${how}`), { page, context } = await fragile(how === "open" ? "Marta" : "Nora")
+    const id = await plant(`Menta ${how}`), { page, context } = await fragile(house, how === "open" ? "Marta" : "Nora")
     await context.setOffline(true)
     await page.goto(`/plant/${id}`)
     await page.locator("input[type=file]").setInputFiles(await picture(page))
@@ -61,7 +40,7 @@ for (const how of ["open", "read"] as const) {
 }
 
 test("the storage can be read again while the app is open: what waited there leaves then, not after something newer", async () => {
-  const id = await plant("Origano"), { page, context } = await fragile("Pia"), called = async () => (await all()).plant.find((p) => p.id === id)!.name
+  const id = await plant("Origano"), { page, context } = await fragile(house, "Pia"), called = async () => (await all()).plant.find((p) => p.id === id)!.name
   // not setOffline: Chrome lets go of it for an instant while the page changes
   await context.route("**/api/sync", (r) => r.abort())
   await page.goto(`/plant/${id}/edit`)
@@ -87,7 +66,7 @@ test("the storage can be read again while the app is open: what waited there lea
 })
 
 test("the storage is lost while the app is open: it is opened again, nothing is missing and nothing old comes back", async () => {
-  const id = await plant("Timo"), { page, context } = await fragile("Ugo")
+  const id = await plant("Timo"), { page, context } = await fragile(house, "Ugo")
   const rename = async (name: string) => { await page.getByRole("button", { name: "Modifica" }).click(); await page.getByLabel("Nome della pianta").fill(name); await button(page, "Salva").click(); await page.getByRole("heading", { name }).waitFor() }
   await context.setOffline(true)
   await page.goto(`/plant/${id}`)
@@ -110,7 +89,7 @@ test("the storage is lost while the app is open: it is opened again, nothing is 
 })
 
 test("nothing can be saved and there is no network: the list says to keep the app open, until it can", async () => {
-  const id = await plant("Alloro"), { page, context } = await fragile("Sara")
+  const id = await plant("Alloro"), { page, context } = await fragile(house, "Sara")
   await page.goto("/")
   await context.setOffline(true)
   await breakNow(page, "write")
@@ -128,6 +107,24 @@ test("nothing can be saved and there is no network: the list says to keep the ap
   await page.goto("/")
   await context.setOffline(false)
   await expect.poll(async () => (await all()).answer.filter((a) => a.plant === id).length).toBe(1)
+  await context.close()
+})
+
+test("nothing can be written: what has left does not go once more from the old copy, over something newer", async () => {
+  const id = await plant("Cedro"), { page, context } = await fragile(house, "Dario"), called = async () => (await all()).plant.find((p) => p.id === id)!.name
+  const rename = async (name: string) => { await page.goto(`/plant/${id}/edit`); await page.getByLabel("Nome della pianta").fill(name); await button(page, "Salva").click(); await page.getByRole("heading", { name }).waitFor() }
+  // a photo that does not get through: as long as it waits, every exchange looks at what the copy still has
+  await context.route("**/api/photo/*", (r) => r.fulfill({ status: 503, json: { error: "other" } }))
+  await cut(context)
+  await rename("Uno")
+  await page.locator("input[type=file]").setInputFiles(await picture(page)); await page.locator(".photo.large img").waitFor()
+  await breakNow(page, "write")
+  await rejoin(context)
+  await expect.poll(called).toBe("Uno")
+  await button(page, "Modifica").click(); await page.getByLabel("Nome della pianta").fill("Due"); await button(page, "Salva").click()
+  await expect.poll(called).toBe("Due")
+  for (let i = 0; i < 3; i++) { await look(page); await page.waitForTimeout(150) }
+  expect(await called()).toBe("Due")
   await context.close()
 })
 

@@ -1,8 +1,8 @@
 // Photos on the phone: made small here, kept in the browser's own cache, sent when there is a network.
-import type { Change } from "../../shared/types.ts"
+import { type Change, isGone, type Plant } from "../../shared/types.ts"
 import { shrink } from "../photo.ts"
 import { photosOf } from "./home.ts"
-import { house, record } from "./house.ts"
+import { house, record, seen, unread, waiting } from "./house.ts"
 import { ask, mine, open } from "./open.ts"
 import { api } from "./session.ts"
 
@@ -45,11 +45,28 @@ export function without(plant: string, id: string): Change[] {
   return [{ table: "answer", id, set: { undone: 1 } }, ...(house.plant.get(plant)?.photo === id ? [{ table: "plant" as const, id: plant, set: { photo: before?.id ?? null } }] : [])]
 }
 
-async function send({ id, plant, at }: Waiting, small: Blob, full: Blob, family = open): Promise<void> {
+/** False when the server does not know its plant. One that it will never take counts as gone: it does not hold up the others. */
+async function send({ id, plant, at }: Waiting, small: Blob, full: Blob, family = open): Promise<boolean> {
   const form = new FormData()
   form.append("plant", plant); form.append("at", String(at)); form.append("small", small); form.append("full", full)
-  // one that the server will never take, or whose plant is gone, does not hold up the others
-  try { await api("PUT", `photo/${id}`, form, family) } catch (e) { if (!["photo", "broken", "unknown"].includes((e as Error).message)) throw e }
+  try { await api("PUT", `photo/${id}`, form, family) } catch (e) {
+    const { message } = e as Error
+    if (message === "unknown") return false
+    if (message !== "photo" && message !== "broken") throw e
+  }
+  return true
+}
+/** Whether this is a plant, and not what is left of one that is gone for good. */
+export const stands = (plant?: Plant): boolean => plant !== undefined && !isGone(plant)
+/** Photos whose plant the server did not know the last time. */
+const doubted = new Set<string>()
+/** Whether that plant may still get there. All that waited in the copy has just left, if it could be read; and between two exchanges another window may be adding one: only the second no counts. */
+function mayCome({ id, plant }: Waiting): boolean {
+  const first = !doubted.has(id), here = stands(house.plant.get(plant))
+  doubted.add(id)
+  // it is here and nothing waits: this phone believes in something that is no longer there, and asks for everything again
+  if (here && !waiting.length) seen.rev = 0
+  return first || here || unread
 }
 /** Sends what waits, one at a time. Without a network it stays for the next exchange. */
 export async function sendPhotos(): Promise<void> {
@@ -60,23 +77,24 @@ export async function sendPhotos(): Promise<void> {
     const both = await Promise.all([bytes(id, true), bytes(id, false)]).catch(() => null)
     if (!both) continue
     const [small, full] = both
-    if (small && full) await send(photo, small, full)
     // the phone threw it away to make room: the plant goes back to the one before
-    else await record(without(plant, id))
+    if (!small || !full) await record(without(plant, id))
+    else if (!(await send(photo, small, full))) { if (mayCome(photo)) continue; await discard(id) }
     sent(id)
     made.delete(path(id, true)); made.delete(path(id, false))
   }
 }
-/** The same for a family that is not open. `stands`: it was not taken away meanwhile. One the phone threw away waits until that family is open, which knows what its plant had before. */
-export async function sendPhotosOf(family: string, stands: (id: string) => Promise<boolean>): Promise<void> {
+/** The same for a family that is not open. `undone`: it was taken away meanwhile; `known`: its copy has the plant, or something waits there. One the phone threw away, or whose plant only the phone knows, waits until that family is open. */
+export async function sendPhotosOf(family: string, undone: (id: string) => Promise<boolean>, known: (plant: string) => Promise<boolean>): Promise<void> {
   const kept = toSend(family).length ? await cache(family) : null
   if (!kept) return
   for (const photo of toSend(family)) {
-    const [small, full] = await Promise.all([true, false].map(async (size) => (await kept.match(path(photo.id, size)))?.blob()))
+    const { id, plant } = photo, [small, full] = await Promise.all([true, false].map(async (size) => (await kept.match(path(id, size)))?.blob()))
     if (!small || !full) continue
-    if (await stands(photo.id)) await send(photo, small, full, family)
-    else for (const size of [true, false]) await kept.delete(path(photo.id, size))
-    sent(photo.id, family)
+    const off = await undone(id), there = !off && (await send(photo, small, full, family))
+    if (!off && !there && (await known(plant))) continue
+    if (!there) for (const size of [true, false]) await kept.delete(path(id, size))
+    sent(id, family)
   }
 }
 /** A photo nobody uses any more. */

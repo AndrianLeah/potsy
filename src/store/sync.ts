@@ -28,26 +28,32 @@ export function exchange(): Promise<void> {
     .finally(() => { running = null; if (again) { again = false; if (online.value) void exchange() } })
   return running
 }
-async function go(): Promise<void> {
-  void mend()
+/** What was done here goes, and what the others did comes, until nothing is left. False when somebody else came in meanwhile. */
+async function trade(): Promise<boolean> {
   for (let more = true; more && session.me;) {
     await belongs()
     const me = seen.me, sent = waiting.slice(0, AT_ONCE)
     const answer = await api<Exchange>("POST", "sync", { since: seen.rev, changes: sent.map((s) => s.change) })
-    if (seen.me !== me) return
+    if (seen.me !== me) return false
     // of a plant that is gone for good all of them, and those that someone took away
     const gone = [...answer.rows.plant.flatMap((p) => (isGone(p) ? [house.plant.get(p.id)?.photo ?? [], photosOf(p.id).map((a) => a.id)].flat() : [])), ...answer.rows.answer.flatMap((a) => (a.kind === "photo" && a.undone ? a.id : []))]
     take(answer, sent)
     for (const photo of gone) void discard(photo)
     more = answer.more || answer.refused.length > 0 || waiting.length > 0
   }
+  return true
+}
+async function go(): Promise<void> {
+  void mend()
+  if (!(await trade())) return
   heard.value = Date.now()
+  // the server takes no photo of a plant it does not know, and that one may wait in the copy: not read on opening, or left there by a window that was closed
+  if (unread || toSend().length) { await gather(); if (waiting.length && !(await trade())) return }
   await sendPhotos()
-  if (unread) await gather()
   // now that this phone knows what the others know, it tells the server when each plant is due
   const asks = waiting.length ? [] : newAsks()
   if (asks.length) await record(asks)
-  // that, or something left there, or a photo was gone and its plant has to say so
+  // that, or something done meanwhile, or a photo was gone and its plant has to say so
   if (waiting.length) again = true
   if (owed) void visit()
 }
