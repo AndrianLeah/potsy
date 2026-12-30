@@ -1,7 +1,7 @@
 // Which family opens on this phone: only one it knows something of, and never at the price of what was just done in another.
 import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { breakNow, fragile } from "./fragile.ts"
+import { breakNow, fragile, noted } from "./fragile.ts"
 import { add, button, cut, type House, inside, kept, openHouse, picture, rejoin, tab, tell, tellIn } from "./house.ts"
 
 let house: House, elena: Page
@@ -81,7 +81,7 @@ test("what left while nothing could be written does not go again from the other 
   await page.goto(`/plant/${plant}/edit`); await page.getByLabel("Nome della pianta").waitFor(); await cut(context)
   await page.getByLabel("Nome della pianta").fill("Lentisco uno"); await button(page, "Salva").click(); await page.getByRole("heading", { name: "Lentisco uno" }).waitFor()
   await expect.poll(async () => (await kept(page)).waiting).toBe(1)
-  await breakNow(page, "write"); await rejoin(context); await expect.poll(called).toBe("Lentisco uno")
+  await breakNow(page, "write"); await rejoin(context); await noted(page); await expect.poll(called).toBe("Lentisco uno")
   await tell(elena, { table: "plant", id: plant, set: { name: "Lentisco due" } })
   await tab(page, "Oggi").click(); await above(page, "Casa nostra").click(); await choose(page, "Baia"); await title(page, "Mirto").waitFor()
   await expect.poll(async () => (await kept(page)).waiting).toBe(0)
@@ -97,7 +97,7 @@ test("nor does what the other family sends by itself, when it cannot write down 
   await page.goto(`/plant/${plant}/edit`); await page.getByLabel("Nome della pianta").waitFor(); await cut(context)
   await page.getByLabel("Nome della pianta").fill("Ligustro uno"); await button(page, "Salva").click(); await page.getByRole("heading", { name: "Ligustro uno" }).waitFor()
   await tab(page, "Oggi").click(); await above(page, "Casa nostra").click(); await choose(page, "Foce"); await title(page, "Tuia").waitFor()
-  await breakNow(page, "write"); await rejoin(context); await expect.poll(called).toBe("Ligustro uno")
+  await breakNow(page, "write"); await rejoin(context); await noted(page); await expect.poll(called).toBe("Ligustro uno")
   await tell(elena, { table: "plant", id: plant, set: { name: "Ligustro due" } })
   for (let n = 0; n < 3; n++) { await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForTimeout(400) }
   expect([await called(), (await kept(page)).waiting]).toEqual(["Ligustro due", 1])

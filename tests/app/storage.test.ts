@@ -1,7 +1,7 @@
 // The phone's own storage fails, as it does on iPhones after a while in the background. Nothing done may be lost for it.
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { breakAt, breakNow, fragile, type Hands } from "./fragile.ts"
+import { breakAt, breakNow, fragile, type Hands, noted } from "./fragile.ts"
 import { add, button, cut, type House, kept, look, openHouse, picture, rejoin, sent, tell } from "./house.ts"
 
 let house: House, elena: Page
@@ -213,7 +213,7 @@ test("nothing could be written and the app was closed: what had left does not go
   await page.goto(`/plant/${id}/edit`); await page.getByLabel("Nome della pianta").fill("Cisto bianco"); await button(page, "Salva").click(); await page.getByRole("heading", { name: "Cisto bianco" }).waitFor()
   await expect.poll(async () => (await kept(page)).waiting).toBe(1)
   await breakNow(page, "write"); await breakAt(page, "write")
-  await rejoin(context); await expect.poll(called).toBe("Cisto bianco")
+  await rejoin(context); await noted(page); await expect.poll(called).toBe("Cisto bianco")
   // someone else goes on from there
   await tell(elena, { table: "plant", id, set: { name: "Cisto rosa" } })
   await page.goto("/"); await page.getByText("Cisto rosa", { exact: true }).waitFor(); await look(page)
@@ -230,7 +230,7 @@ async function leaves(p: Page, id: string, name: string, how: "write" | "hang"):
   await p.goto(`/plant/${id}/edit`); await p.getByLabel("Nome della pianta").waitFor(); await cut(p.context())
   await p.getByLabel("Nome della pianta").fill(name); await button(p, "Salva").click(); await p.getByRole("heading", { name }).waitFor()
   await expect.poll(async () => (await kept(p)).waiting).toBe(1)
-  await breakNow(p, how); await rejoin(p.context()); await expect.poll(async () => (await all()).plant.find((x) => x.id === id)!.name).toBe(name)
+  await breakNow(p, how); await rejoin(p.context()); await noted(p); await expect.poll(async () => (await all()).plant.find((x) => x.id === id)!.name).toBe(name)
 }
 const called = async (id: string) => (await all()).plant.find((p) => p.id === id)!.name
 
