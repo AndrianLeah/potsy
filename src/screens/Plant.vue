@@ -33,6 +33,7 @@ import { lookingAt } from "../store/recognise.ts"
 import { repotOf } from "../store/repot.ts"
 import { looks, today } from "../store/today.ts"
 import { casesOf, nameOf, nextText } from "../store/trouble.ts"
+import { shut } from "../router.ts"
 import { justChanged } from "../taps.ts"
 import { first, inside } from "../when.ts"
 import { wide } from "../wide.ts"
@@ -133,7 +134,7 @@ const { wrong, send: add } = useSend(async () => {
         <Row v-if="nextJob(plant)" icon="month" :title="t.year.title" :detail="nextJob(plant)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/year`" />
         <Row v-if="photosOf(id).length" icon="pictures" :title="t.growth.title" :detail="t.growth.count(photosOf(id).length)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/photos`" />
         <Row v-for="c in treated" :key="c.id" icon="insect" :title="troubles!.inCure(inside(lang, nameOf(c.cause)))" :detail="nextText(plant, c)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help?cure=${c.cause}`" />
-        <Row v-if="!plant.ended" icon="help" :title="treated.length ? troubles!.wrongElse : t.wrong" :detail="t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
+        <Row v-if="!plant.ended" icon="help" :title="treated.length ? troubles!.wrongElse : t.wrong" :detail="shut ? t.errors[shut] : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
       </div>
       <Care :plant="plant" @light="asked = 'light'" />
       <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">

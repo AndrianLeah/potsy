@@ -16,12 +16,12 @@ import Option from "../Option.vue"
 import Beside from "./Beside.vue"
 import Cause from "./Cause.vue"
 
-const { plant, is, first, failed, signs, again } = defineProps<{ plant: Plant; about: string; parent: string; is: ReturnType<typeof causes>; first: Guess; signs: Signs; /** What was tried before, and did not help. */ failed?: Key; /** And it got worse. */ worse: boolean; /** Others were said not to be it. */ again: boolean; early: boolean }>()
+const { plant, is, first, failed, signs, again } = defineProps<{ plant: Plant; about: string; parent: string; is: ReturnType<typeof causes>; first: Guess; signs: Signs; /** What was tried before, and did not help. */ failed?: Key; /** And it is plainly still there. */ still: boolean; /** And it got worse. */ worse: boolean; /** Others were said not to be it. */ again: boolean; early: boolean }>()
 const emit = defineEmits<{ start: [cause: Key]; none: []; change: [] }>(), w = troubles.value!
 /** Half as likely as the first, or less: ours. */
 const LESS = 0.5
 const all = computed(() => [first, ...is.others]), side = computed(() => wide.value && is.others.length > 0)
-const levelOf = (g: Guess) => (g !== first ? (g.much < first.much * LESS ? w.levels.less : w.levels.maybe) : CURES[g.cause].fast ? w.levels.fast : failed || again ? w.levels.now : w.levels.first)
+const levelOf = (g: Guess) => (g !== first ? (g.much < first.much * LESS ? w.levels.less : w.levels.maybe) : CURES[g.cause].fast && (g.said.length || g.seen.includes("streaks")) ? w.levels.fast : failed || again ? w.levels.now : w.levels.first)
 const open = ref<Key[]>([])
 const turn = (cause: Key) => { open.value = open.value.includes(cause) ? open.value.filter((c) => c !== cause) : [...open.value, cause] }
 </script>
@@ -30,9 +30,10 @@ const turn = (cause: Key) => { open.value = open.value.includes(cause) ? open.va
   <div class="page" :class="{ full: side }">
     <div class="half">
       <Bar :to="parent" />
-      <h1>{{ failed ? w.maybeElse : w.canBe }}</h1>
+      <h1>{{ still ? w.still : failed ? w.maybeElse : w.canBe }}</h1>
       <p class="lead">{{ about }}</p>
-      <p v-if="failed">{{ w.maybeElseWhy(nameOf(failed)) }}</p>
+      <p v-if="failed">{{ still ? w.stillWhy(nameOf(failed)) : w.maybeElseWhy(nameOf(failed)) }}</p>
+      <p v-if="still && CURES[failed!].quit">{{ w.quits[CURES[failed!].quit!] }}</p>
       <p v-if="worse">{{ w.worseWhy }}</p>
       <Cause v-if="!side" class="part" :title="w.causes[first.cause][0]" :level="levelOf(first)" likeliest :why="whyText(first, signs)" :sure="checkText(first.cause, plant)">
         <Button :aria-disabled="early || undefined" @click="emit('start', first.cause)">{{ w.start }}</Button>

@@ -206,6 +206,79 @@ test("still the same goes on with the next cause, without asking again what was 
   await heading(elena, "Allora forse è altro"); await elena.getByText("Intanto tienila lontana dalle altre e guarda le radici.").waitFor()
 })
 
+test("a pest that is still there can be treated again, and says when to give up; said twice, it is not that", async () => {
+  await clear()
+  await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "webs.crawl.mites", at: NOW - 29 * DAY }), ...[28, 21, 14, 7].map((d) => add("answer", { plant: pothos, kind: "cured", note: "mites.rinse", at: NOW - d * DAY })))
+  await context.clock.setSystemTime(NOW + 180_000); await elena.goto("/")
+  await row(elena, "Potos sta meglio?").getByRole("button", { name: "Come prima, Potos sta meglio?" }).click()
+  await heading(elena, "Non è ancora passato"); await heading(elena, "Ragnetto rosso"); await elena.getByText(/^Se dopo sei settimane è ancora piena/).waitFor(); await settle(elena)
+  const here = elena.url()
+  await press(elena, "Comincia la cura"); await heading(elena, "Ogni settimana, 4 volte"); await elena.getByText("1ª volta su 4").waitFor()
+  expect((await notes()).slice(-2)).toEqual(["same mites", "trouble webs.crawl.mites"])
+  await clear(); await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "webs.crawl.mites", at: NOW - 29 * DAY }), add("answer", { plant: pothos, kind: "same", note: "mites", at: NOW - DAY }))
+  await elena.goto(here); await heading(elena, "Non è ancora passato"); await settle(elena); await press(elena, "Nessuna di queste")
+  await elena.waitForURL(/not=mites\.mites/); await settle(elena); expect(await elena.getByText("Ragnetto rosso", { exact: true }).count()).toBe(0)
+})
+
+test("whoever comes back to a page in the middle still goes out where one came in", async () => {
+  await clear(); await elena.goto(`/plant/${tomatoes}`); await elena.getByRole("link").filter({ hasText: "Qualcosa non va?" }).click()
+  await through("Arricciate", "Continua con 1 segno", "Le più vecchie, in basso", "Appena umida"); await heading(elena, "Va bene così")
+  await elena.getByRole("navigation").getByText("Oggi").click(); await elena.waitForURL((u) => u.pathname === "/"); await settle(elena)
+  await elena.goBack(); await heading(elena, "Va bene così"); await settle(elena)
+  await press(elena, "Bene"); await elena.waitForURL((u) => u.pathname === `/plant/${tomatoes}`)
+  // loaded again at the second question, a cure begun and said to be over: no question of before shows the cure of another cause
+  await elena.goto(`/plant/${pothos}`); await elena.getByRole("link").filter({ hasText: "Qualcosa non va?" }).click()
+  await through("Mosce", "Continua con 1 segno"); await heading(elena, "Com'è la terra?"); await press(elena, "Bagnata"); await settle(elena)
+  await elena.reload(); await elena.locator("h1").waitFor(); await settle(elena)
+  while (await elena.getByText(/^Domanda \d(, al massimo| di) \d$/).count()) await through((await elena.getByText("Chiare e sode").count()) ? "Chiare e sode" : "Niente di questo")
+  await press(elena, "Comincia la cura"); await heading(elena, "Tra una settimana"); await settle(elena)
+  await press(elena, "È già passato"); await elena.waitForURL((u) => u.pathname === `/plant/${pothos}`)
+  await expect.poll(async () => (await notes()).at(-1)).toBe("better wet")
+})
+
+test("from its cure to the question, and the same as before: on with the others, and back to the plant", async () => {
+  await clear(); await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "yellow.wetsoil.firm.wet", at: NOW - 15 * DAY }))
+  await elena.goto(`/plant/${pothos}`); await row(elena, "In cura: troppa acqua").getByRole("link").click(); await heading(elena, "Troppa acqua"); await settle(elena)
+  await elena.locator('a[href*="better=wet"]').first().click(); await heading(elena, "Potos sta meglio?"); await settle(elena)
+  await press(elena, "Come prima"); await heading(elena, "Allora forse è altro"); await settle(elena); await heading(elena, "Allora forse è altro")
+  await elena.goBack(); await elena.waitForURL((u) => u.pathname === `/plant/${pothos}`)
+})
+
+test("another phone says that it is over: the page of the cure goes back to the plant", async () => {
+  await clear(); await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "webs.crawl.mites", at: NOW - 2 * DAY }))
+  await elena.goto(`/plant/${pothos}/help?cure=mites`); await heading(elena, "Ragnetto rosso")
+  await tell(elena, add("answer", { plant: pothos, kind: "better", note: "mites", at: NOW })); await look(elena)
+  await elena.waitForURL((u) => u.pathname === `/plant/${pothos}` && !u.search)
+})
+
+test("feed, water and a new pot given for a cure count for the rest of the app, and are taken back with it", async () => {
+  const facts = async () => { await sent(elena); return ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange).rows }
+  const of = async (plant: string, kind: string) => (await facts()).answer.filter((a) => a.plant === plant && a.kind === kind && !a.undone).map((a) => a.note)
+  const now = Date.parse("2026-06-10T10:00:00Z"), cold = Date.parse("2026-12-10T10:00:00Z")
+  await clear(); await context.clock.setSystemTime(now)
+  await tell(elena, add("answer", { plant: fern, kind: "trouble", note: "faded.feed", at: now - 1000 }), add("answer", { plant: fern, kind: "trouble", note: "limp.drysoil.dry", at: now - 900 }), add("answer", { plant: fern, kind: "trouble", note: "slow.circling.pot", at: now - 800 }))
+  for (const [cure, title, kind, note] of [["feed", "Dalle il concime", "fed", null], ["dry", "Bagna tutta la terra", "watered", null], ["pot", "Spostala in un vaso più grande", "repotted", "medium.large"]] as const) {
+    await elena.goto(`/plant/${fern}/help?cure=${cure}`); const step = row(elena, title).getByRole("button"); await step.waitFor(); await settle(elena)
+    await step.click(); await expect.poll(() => of(fern, kind)).toEqual([note]); await settle(elena)
+    if (cure === "pot") expect((await facts()).plant.find((p) => p.id === fern)!.pot).toBe("large")
+    await step.click(); await expect.poll(() => of(fern, kind)).toEqual([])
+  }
+  expect((await facts()).plant.find((p) => p.id === fern)!.pot).toBe("medium")
+  // in the winter it waits for the months in which it grows
+  await clear(); await context.clock.setSystemTime(cold)
+  await tell(elena, add("answer", { plant: fern, kind: "trouble", note: "faded.feed", at: cold - 1000 })); await elena.goto(`/plant/${fern}/help?cure=feed`)
+  await row(elena, "Dalle il concime").waitFor(); expect(await row(elena, "Dalle il concime").getByRole("button").count()).toBe(0); expect(await elena.getByRole("heading", { name: "Oggi", exact: true }).count()).toBe(0)
+  await clear(); await context.clock.setSystemTime(NOW + 240_000)
+})
+
+test("the soil and the steps are those of that plant", async () => {
+  await clear(); const orchid = id()
+  await tell(elena, add("plant", { name: "Orchidea", type: "orchid", species: "Phalaenopsis", place: room, pot: "medium" }, orchid), add("answer", { plant: orchid, kind: "trouble", note: "wrinkled.rotten.rot", at: NOW }), add("answer", { plant: roses, kind: "trouble", note: "lanky.nobloom.light", at: NOW }))
+  await elena.goto(`/plant/${orchid}/help?cure=rot`); await row(elena, "Mettila in terra nuova").getByText("Corteccia per orchidee, in un vaso pulito").waitFor(); expect(await elena.getByText("Tieni una talea").count()).toBe(0)
+  await elena.goto(`/plant/${roses}/help?cure=light`); await row(elena, "Dalle più sole").waitFor(); expect(await elena.getByText("Avvicinala alla finestra").count()).toBe(0)
+  await tell(elena, { table: "plant", id: orchid, set: { removed: 1 } })
+})
+
 test("a note of the version before still opens", async () => {
   await clear()
   await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "yellow.all.wet", at: NOW - 15 * DAY }))
@@ -246,5 +319,17 @@ test("after a new version the part that loads apart opens by loading the app aga
   await other.addInitScript(() => { Object.defineProperty(navigator, "serviceWorker", { value: undefined }) })
   await page.goto(`/plant/${pothos}/help`); await heading(page, "Che cosa vedi?")
   expect(times).toBe(2)
+  await other.close()
+})
+
+test("when it cannot be opened at all, one stands on the plant's page, which says so", async () => {
+  await clear()
+  const { page, context: other } = await house.person("Ada")
+  await other.addInitScript(() => { Object.defineProperty(navigator, "serviceWorker", { value: undefined }) })
+  let broken = true
+  await other.route("**/assets/Trouble-*.js", (r) => (broken ? r.fulfill({ status: 503, body: "" }) : r.continue()))
+  await page.goto(`/plant/${pothos}/help`)
+  await page.waitForURL((u) => u.pathname === `/plant/${pothos}`); await row(page, "Qualcosa non va?").getByText("Qualcosa non va. Riprova tra poco.").waitFor()
+  broken = false; await page.reload(); await row(page, "Qualcosa non va?").getByRole("link").click(); await heading(page, "Che cosa vedi?")
   await other.close()
 })

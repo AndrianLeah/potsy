@@ -2,10 +2,10 @@
 // All that one sees on the plant, by the part where it is.
 import { computed, ref } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { signsFor, tagsOf } from "../../../shared/diagnose.ts"
+import { signsFor } from "../../../shared/diagnose.ts"
 import { isSign, type Sign } from "../../../shared/trouble.ts"
 import type { Plant } from "../../../shared/types.ts"
-import { placeOf } from "../../store/home.ts"
+import { tagsFor } from "../../store/trouble.ts"
 import { first } from "../../when.ts"
 import { troubles } from "../../words/index.ts"
 import Bar from "../Bar.vue"
@@ -15,7 +15,7 @@ import Group from "../Group.vue"
 const { plant } = defineProps<{ plant: Plant; about: string; parent: string }>()
 const emit = defineEmits<{ go: [seen: Sign[]] }>(), w = troubles.value!, route = useRoute(), router = useRouter()
 /** From "insects found" on Today those come first. */
-const parts = computed(() => { const all = signsFor(tagsOf(plant, placeOf(plant), "")); return route.query.part === "insects" ? [...all.filter(([part]) => part === "insects"), ...all.filter(([part]) => part !== "insects")] : all })
+const parts = computed(() => { const all = signsFor(tagsFor(plant)); return route.query.part === "insects" ? [...all.filter(([part]) => part === "insects"), ...all.filter(([part]) => part !== "insects")] : all })
 /** In the address, so that it is still there when one comes back. What the plant can no longer have is left out. */
 const seen = ref(String(route.query.on ?? "").split(".").filter((s): s is Sign => isSign(s) && parts.value.some(([, all]) => all.includes(s))))
 function tick(sign: Sign): void {

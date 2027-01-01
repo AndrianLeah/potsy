@@ -30,7 +30,8 @@ test("the app's notice leads to how to update, and to what is new, told in the r
     expect(part).toContain("Sync fork")
     expect(part).toContain("Update branch")
   }
-  expect(/^## (\S+)/m.exec(readFileSync("CHANGELOG.md", "utf8"))?.[1]).toBe(version)
+  // what is ready but not out yet stands above it, without a number
+  expect([...readFileSync("CHANGELOG.md", "utf8").matchAll(/^## (.+)$/gm)].map((m) => m[1]!).find((h) => h !== "Not released yet")?.split(" ")[0]).toBe(version)
 })
 
 test("each language says what it is, and where the other one is", () => {

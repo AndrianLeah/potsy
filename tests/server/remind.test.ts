@@ -74,6 +74,11 @@ test("the feed goes with the water: a second line, only for plants of the list w
   await env.DB.prepare("UPDATE told SET reminded = NULL").run()
   await at("2027-04-13T17:00:00Z")
   expect((await said()).body).toMatch(/\nDa concimare: Orchidea$/)
+  // nor one that is well again of something else, while that lasts
+  await change(elena, ...(["trouble", "better"] as const).map((kind, i) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant: ids.Potos, kind, at: Date.now() + i, note: kind === "trouble" ? "gnats.gnats" : "gnats" } })))
+  await env.DB.prepare("UPDATE told SET reminded = NULL").run()
+  await at("2027-04-13T17:30:00Z")
+  expect((await said()).body).toMatch(/\nDa concimare: Orchidea$/)
   // in winter it is of no use
   await env.DB.prepare("UPDATE told SET reminded = NULL").run()
   await at("2027-12-13T17:30:00Z")

@@ -1,3 +1,4 @@
+import { shallowRef } from "vue"
 import { createRouter, createWebHistory } from "vue-router"
 import { device, installed } from "./device.ts"
 import { calm } from "./effects.ts"
@@ -105,12 +106,17 @@ router.beforeEach((to) => {
   return outside.has(to.path) ? true : "/enter"
 })
 
-/** A part of the app that loads apart is gone once there is a new version: the same address then opens with that one. Only once: if it does not help, one stays where one was. */
+/** What is wrong could not be opened: on the page of the plant, why, until it can. */
+export const shut = shallowRef<"offline" | "other">()
+/** A part of the app that loads apart is gone once there is a new version: the same address then opens with that one. Only once: if that does not help, or there is no network to fetch it, one goes to the plant's page, which says so. */
 router.onError((_, to) => {
-  const tried = Number(sessionStorage.getItem("again") ?? 0)
-  if (Date.now() - tried < 60_000 || (!navigator.onLine && !navigator.serviceWorker?.controller)) return
-  sessionStorage.setItem("again", String(Date.now())); location.assign(to.fullPath)
+  const tried = Number(sessionStorage.getItem("again") ?? 0), off = !navigator.onLine
+  if (Date.now() - tried >= 60_000 && !(off && !navigator.serviceWorker?.controller)) { sessionStorage.setItem("again", String(Date.now())); location.assign(to.fullPath); return }
+  if (!to.path.endsWith("/help")) return
+  shut.value = off ? "offline" : "other"
+  void router.replace(to.path.replace(/\/help$/, ""))
 })
+router.afterEach((to, _, failure) => { if (!failure && to.path.endsWith("/help")) shut.value = undefined })
 
 /** Between a list and a plant's page, the photo grows from one place to the other. */
 router.beforeResolve((to, from) => {

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest"
 import { dayNumber as d, isoDay } from "../../shared/day.ts"
-import { alone, askOf, causes, isSaid, type Known, nextQuestion, QUESTIONS, type Said, signsFor, signsOf, type Signs, tagsOf } from "../../shared/diagnose.ts"
+import { alone, askOf, causes, isSaid, isThere, type Known, nextQuestion, QUESTIONS, type Said, signsFor, signsOf, type Signs } from "../../shared/diagnose.ts"
+import { tagsOf } from "../../shared/tags.ts"
 import { replay } from "../../shared/pot.ts"
 import { sky } from "../../shared/sky.ts"
 import { CURES, type Cause, CAUSES, isSign, noteOf, type Sign, toldOf } from "../../shared/trouble.ts"
@@ -111,7 +112,7 @@ test("what the app knows moves the causes, and says why", () => {
   expect(first("yellow", "old", know({ waters: 4, late: 3 }))).toMatchObject({ cause: "dry", clue: "late" })
   expect(first("yellow", "all", know({ looks: 5, moist: 4 }))).toMatchObject({ cause: "wet", clue: "moist" })
   expect(first("yellow", "all", know({ cold: 3, out: true }))).toMatchObject({ cause: "cold", clue: "cold" })
-  expect(first("yellow", "new", know({ lime: true }))).toMatchObject({ cause: "lime", clue: "hard" })
+  expect(first("yellow", "new", know({ lime: true }, named("Phalaenopsis")))).toMatchObject({ cause: "lime", clue: "hard" })
   // of a plant that bears it nobody blames the fluoride, and it turns no leaf yellow
   expect(listed("tips", "nonear", know({ lime: true }))).not.toContain("fluor"); expect(listed("yellow", "new", know({ fluor: true }))).not.toContain("fluor")
   expect(first("tips", "", know({ faster: true }))).toMatchObject({ cause: "pot", clue: "faster" })
@@ -182,4 +183,29 @@ test("that it does not spread is said only of what nothing living brings", () =>
   // those whose neighbours are to be looked at, or that are kept apart, are never among them; nor is a mould, a rot or an insect
   for (const c of said) expect(CURES[c].steps.map((s) => s.do)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(neighbours|apart|tools|bin)$/)]))
   for (const c of ["gnats", "greymould", "topmould", "rot", "fusarium", "clubroot", "slugs", "blackspot"] as const) expect(alone(c)).toBe(false)
+})
+
+test("hard water is blamed only for a plant that minds it, known or not how hard it is", () => {
+  for (const species of ["Epipremnum aureum", "Salvia rosmarinus", "Olea europaea", "Goeppertia"]) for (const signs of [{}, { lime: false }] as Partial<Signs>[]) expect(listed("yellow", "new moistsoil firm", know(signs, named(species))), species).not.toContain("lime")
+  // yellow between the veins: on a lemon that is iron or magnesium, and which leaves show it tells them apart
+  const lemon = named("Citrus"), which = nextQuestion(["yellow"], [], know({ out: true }, lemon))!
+  expect(which.answers).toContain("veins"); expect(listed("yellow", "veins", know({ out: true }, lemon)).slice(0, 2)).toEqual(["lime", "magnesium"])
+  expect(first("yellow", "veins", know({ out: true }, named("Rosa")))!.cause).toBe("magnesium")
+})
+
+test("what feed would kill is never hungry, and nothing is in the season in which it rests", () => {
+  const trap = tagsOf(plant({ species: "Dionaea muscipula", type: null }), place(), ROME)
+  for (const [sign, said] of [["faded", ""], ["slow", "lit firm"], ["yellow", "new"]] as const) { expect(all(sign, said, know({}, trap)).first, sign).toBeDefined(); expect(listed(sign, said, know({}, trap)), sign).not.toContain("feed") }
+  const much = (signs: Partial<Signs>) => { const { first, others } = all("faded", "", know(signs)); return [first!, ...others].find((g) => g.cause === "feed")?.much ?? 0 }
+  expect(much({ winter: true })).toBeLessThan(much({ winter: false }))
+})
+
+test("the worst is not what is left when nothing was recognised", () => {
+  for (const signs of [{}, { rainy: 5 }]) { const known = know({ out: true, ...signs }, TOMATO); expect(first("fruitspots", "nopatch", known)!.cause).toBe("endrot"); expect(first("spots", "nolook", known)!.cause).not.toBe("lateblight") }
+  expect(first("fruitspots", "spreads", know({ out: true }, TOMATO))!.cause).toBe("lateblight")
+})
+
+test("an insect that is still there is still what it is; what was only likely is not", () => {
+  expect(isThere("mites", ["webs"], [])).toBe(true); expect(isThere("mites", ["spots"], ["crawl"])).toBe(true); expect(isThere("scale", ["bumps", "sticky"], [])).toBe(true); expect(isThere("endrot", ["endrot"], [])).toBe(true)
+  expect(isThere("mites", ["spots", "faded"], [])).toBe(false); expect(isThere("wet", ["yellow"], ["wetsoil"])).toBe(false); expect(isThere("scale", ["sticky"], [])).toBe(false); expect(isThere("light", ["lanky"], [])).toBe(false)
 })

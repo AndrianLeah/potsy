@@ -1,5 +1,5 @@
 // What may be wrong with a plant, in words: what is known of it, and why each cause is suspected.
-import { askOf, type Guess, isSkip, type Known, type Signs, signsOf, tagsOf } from "../../shared/diagnose.ts"
+import { askOf, type Guess, isSkip, isThere, type Known, type Said, type Signs, signsOf } from "../../shared/diagnose.ts"
 import { DAY } from "../../shared/day.ts"
 import { type Cause, ruled, SIGNS, type Part, type Sign } from "../../shared/trouble.ts"
 import type { Plant } from "../../shared/types.ts"
@@ -7,17 +7,17 @@ import { said } from "../when.ts"
 import { t, troubles } from "../words/index.ts"
 import { answers, home, now, placeOf, sky, when } from "./home.ts"
 import { looks } from "./today.ts"
-import { inPot } from "./trouble.ts"
+import { inPot, tagsFor } from "./trouble.ts"
 
 /** What did not help so long ago may help now: ours. */
 const SEASON = 120 * DAY
 /** What was tried for one of these signs, and did not help. */
 export const triedOf = (plant: Plant, seen: readonly Sign[]): Cause[] => ruled((answers.value.get(plant.id) ?? []).filter((a) => now.value - a.at < SEASON), seen)
-/** `not`: what someone has just said it is not. */
-export const knownOf = (plant: Plant, seen: readonly Sign[], not: readonly Cause[]): Known => ({
-  tags: tagsOf(plant, placeOf(plant), home.value?.tz ?? Intl.DateTimeFormat().resolvedOptions().timeZone),
+/** `not`: what someone has just said it is not. What did not help is out, unless it is plainly there again. */
+export const knownOf = (plant: Plant, seen: readonly Sign[], told: readonly Said[], not: readonly Cause[]): Known => ({
+  tags: tagsFor(plant),
   signs: signsOf(plant, placeOf(plant), answers.value.get(plant.id) ?? [], looks.value.get(plant.id)!.soil, sky.value, home.value, now.value),
-  not: [...triedOf(plant, seen), ...not],
+  not: [...triedOf(plant, seen).filter((c) => !isThere(c, seen, told)), ...not],
 })
 
 /** What is worked out for these days is "about 3 hours". */

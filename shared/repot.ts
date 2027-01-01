@@ -36,6 +36,7 @@ export function repotting(plant: Plant, answers: readonly Answer[], past: number
 const SIZES = ["small", "medium", "large"] as const
 /** One size more, never two: around few roots the soil stays wet. */
 export const largerPot = (pot: Plant["pot"]): Plant["pot"] => SIZES[Math.min(2, SIZES.indexOf(pot as "small") + 1)]!
+export const smallerPot = (pot: Plant["pot"]): Plant["pot"] => SIZES[Math.max(0, SIZES.indexOf(pot as "small") - 1)]!
 /** What the answer keeps of the two pots. */
 export const potNote = (before: Plant["pot"], after: Plant["pot"]): string => `${before}.${after}`
 /** Of a new pot, the one it was in before, if someone said it. */

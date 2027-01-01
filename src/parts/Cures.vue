@@ -34,7 +34,7 @@ function ended({ plant, is }: Due, how: "same" | "better"): void {
     <template v-for="d in rows" :key="keyOf(d)">
       <Row v-if="madeOf(d)" :icon="madeOf(d)!.icon" :title="madeOf(d)!.text" :detail="t.done"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, madeOf(d)!.text)" @click="undo(madeOf(d)!)">{{ t.undo }}</Link></Row>
       <Row v-else-if="d.next" :icon="is(d).icon" :title="is(d).text" :detail="detail(d)" :to="`/today/${d.plant.id}/help?cure=${d.is.cause}`"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, is(d).text)" @click="tell({ ...is(d), of: d })">{{ t.done }}</Link></Row>
-      <Row v-else class="ask" icon="help" :title="troubles.isBetter(d.plant.name)" :detail="sinceText(d.is)" :to="`/today/${d.plant.id}/help?better=${d.is.cause}`"><Link :aria-disabled="early || undefined" @click="ended(d, 'same')">{{ troubles.same }}</Link><Link :aria-disabled="early || undefined" @click="ended(d, 'better')">{{ troubles.better }}</Link></Row>
+      <Row v-else class="ask" icon="help" :title="troubles.isBetter(d.plant.name)" :detail="sinceText(d.is)" :to="`/today/${d.plant.id}/help?better=${d.is.cause}`"><Link :aria-disabled="early || undefined" :aria-label="t.pair(troubles.same, troubles.isBetter(d.plant.name))" @click="ended(d, 'same')">{{ troubles.same }}</Link><Link :aria-disabled="early || undefined" :aria-label="t.pair(troubles.better, troubles.isBetter(d.plant.name))" @click="ended(d, 'better')">{{ troubles.better }}</Link></Row>
     </template>
   </template>
 </template>

@@ -7,23 +7,9 @@ import { asksOf, PLANNED, type Soil } from "./pot.ts"
 import { sooner } from "./predict.ts"
 import { reaches, type Sky, wear } from "./sky.ts"
 import { sunAt } from "./sun.ts"
+import { fits, list, type Tags, type Where } from "./tags.ts"
 import { type Cause, CAUSES, type Part, type Sign, SIGNS } from "./trouble.ts"
 import type { Answer, Home, Place, Plant } from "./types.ts"
-
-/** Which plants something is for: one of `who`, all of `must`, none of `not`, as words with spaces between. */
-interface Where { who?: string; must?: string; not?: string }
-type Tags = ReadonlySet<string>
-const words = new Map<string, string[]>(), list = (s: string) => words.get(s) ?? words.set(s, s.split(" ")).get(s)!
-const fits = (tags: Tags, { who, must, not }: Where): boolean => (!who || list(who).some((w) => tags.has(w))) && (!must || list(must).every((w) => tags.has(w))) && !(not && list(not).some((w) => tags.has(w)))
-
-const NAMED: Record<string, string> = { "Solanum lycopersicum": "tomato", "Solanum tuberosum": "potato", "Solanum melongena": "aubergine", "Capsicum annuum": "pepper", "Salvia rosmarinus": "rosemary" }
-const KIN: Record<string, string> = { cucurbita: "cucurbit", cucumis: "cucurbit", citrullus: "cucurbit", brassica: "cabbage", eruca: "cabbage", raphanus: "cabbage", mammillaria: "cactus", opuntia: "cactus", kroenleinia: "cactus", schlumbergera: "cactus", rhipsalis: "cactus" }
-/** What a plant is, as far as its troubles go: its type, its genus, and where it stands. */
-export function tagsOf(plant: Plant, place: Place | undefined, tz: string): Set<string> {
-  const { type } = careOf(plant), species = plant.species ?? "", genus = species.split(" ")[0]!.toLowerCase(), ground = plant.pot === "ground" || plant.pot === "bed"
-  const tags = [type, genus, NAMED[species], KIN[genus], type?.endsWith("veg") && "veg", outside(place) ? "out" : "in", ground ? "ground" : "pot", !ground && plant.pot !== "large" && "small", tz.startsWith("Europe/") && "europe"]
-  return new Set(tags.filter((t): t is string => !!t))
-}
 
 /** The signs that not every plant can have. */
 const ONLY: Partial<Record<Sign, Where>> = {
@@ -46,7 +32,7 @@ const ASKS = {
     ring: { not: "cucurbit rosa" }, target: { who: "tomato potato olea" }, blackish: { who: "rosa" }, orange: { who: "rosa mentha pelargonium phaseolus allium" }, angular: { who: "cucurbit ocimum lactuca" }, oily: { who: "vitis" }, argent: { who: "cucurbita" },
     watery: { not: "rosa olea buxus" }, bleached: { not: "veg" }, drops: { must: "in" }, powder: {}, dots: {}, silvery: { not: "cucurbita" }, corky: { who: "succulent pelargonium tropical climber", must: "pot" }, mosaic: {}, nolook: {},
   },
-  which: { old: {}, new: {}, all: {}, veins: { who: "veg rosa" }, nowhich: {} },
+  which: { old: {}, new: {}, all: {}, veins: { who: "veg rosa limy" }, nowhich: {} },
   patch: { spreads: { who: "tomato" }, papery: {}, furry: { who: "cucurbit fragaria" }, nopatch: {} },
   chew: { trail: { must: "out" }, pinholes: { who: "cabbage aubergine tomato" }, notches: { who: "shrub flowers fragaria" }, lace: { who: "rosa" }, bored: { who: "pelargonium" }, ragged: {}, nochew: {} },
   bug: { tufts: {}, striped: { who: "rosemary salvia lavandula thymus" }, hops: { who: "cabbage aubergine tomato" }, nobug: {} },
@@ -127,9 +113,10 @@ const RULES: Record<Cause, Weights & { for?: Where }> = {
   heat: { limp: 2.2, buds: 1, curl: 1, drysoil: -2, wetsoil: -2, rotten: NO },
   air: { for: { must: "in", not: "succulent" }, tips: 2.5, curl: 2, buds: 1.5, heater: 3, nonear: -0.5, draught: -1, sunny: -1 },
   draught: { for: { must: "in" }, tips: 1, yellow: 0.8, fall: 1.5, curl: 1, draught: 6, nonear: -1, heater: -2 },
-  lime: { yellow: 1, tips: 2, faded: 1.5, crust: 1, new: 2, old: -2, all: -1, heater: -2, sunny: -2 },
+  // of a plant of which nobody wrote that it minds lime, it is not said
+  lime: { for: { who: "limy" }, yellow: 1, tips: 2, faded: 1.5, crust: 1, new: 2, veins: 5, old: -2, all: -1, heater: -2, sunny: -2 },
   fluor: { for: { must: "pot" }, tips: 2, heater: -2, sunny: -2 },
-  feed: { yellow: 1.8, slow: 2.5, faded: 2.5, nobloom: 1.5, new: 0.7, circling: 0.5, gloomy: -1, newpot: -2, wetsoil: -0.5, veins: -0.5 },
+  feed: { for: { not: "little" }, yellow: 1.8, slow: 2.5, faded: 2.5, nobloom: 1.5, new: 0.7, circling: 0.5, gloomy: -1, newpot: -2, wetsoil: -0.5, veins: -0.5 },
   salt: { for: { must: "pot" }, crust: 6, tips: 1.5, slow: 0.5 },
   pot: { for: { must: "pot" }, yellow: 0.8, tips: 1, slow: 2, limp: 1.5, fall: 0.5, circling: 8, firm: -1, few: NO, rotten: -2, drysoil: 1, newpot: NO },
   bigpot: { for: { must: "pot" }, yellow: 1, tips: 0.2, slow: 1, limp: 1, fall: 1, few: 9, wetsoil: 1.5, drysoil: -3, firm: -1, circling: NO, rotten: 0.5, newpot: 1 },
@@ -144,7 +131,7 @@ const RULES: Record<Cause, Weights & { for?: Where }> = {
   mildew: { spots: 1.5, mould: 2, curl: 0.5, powder: 6, whitedust: 6, ring: -2, dots: -1, bleached: -2, onsoil: NO, greyfur: NO, underleaf: NO, whitefuzz: -2, argent: NO, orange: NO, blackish: -3, angular: -2, silvery: -3, greyfuzz: NO },
   oedema: { for: { who: "succulent pelargonium tropical climber", must: "pot" }, spots: 0.8, corky: 7 },
   virus: { spots: 0.6, curl: 0.8, faded: 0.5, slow: 0.3, mosaic: 7 },
-  coolrest: { for: { who: "phalaenopsis dendrobium cymbidium cactus clivia", must: "in" }, nobloom: 2.8, lit: 3, gloomy: -1.5 },
+  coolrest: { for: { who: "phalaenopsis cymbidium schlumbergera clivia", must: "in" }, nobloom: 2.8, lit: 3, gloomy: -1.5 },
   gnats: { gnats: 6 },
   whitefly: { white: 6, sticky: 2, flies: 6, curl: 0.3 },
   mealybugs: { cotton: 6, sticky: 2.2, fluff: 6, slow: 0.3, curl: 0.3 },
@@ -153,11 +140,11 @@ const RULES: Record<Cause, Weights & { for?: Where }> = {
   mites: { for: { not: "buxus" }, webs: 6, spots: 1.2, faded: 2, fall: 0.3, yellow: 0.3, tips: 0.3, curl: 0.3, dots: 5, crawl: 6, dash: -3, still: -4, silvery: 0.5, powder: -1, argent: NO },
   thrips: { spots: 0.8, faded: 1, curl: 1, buds: 1, silvery: 6, dots: 1.5, dash: 6, crawl: -3, still: -4, argent: NO },
   rootbugs: { for: { must: "pot", not: "orchid" }, slow: 0.5, tips: 0.2, stem: 0.2, wrinkled: 0.2, yellow: 0.3, limp: 0.3, fall: 0.3, waxy: 14 },
-  lateblight: { for: { who: "tomato potato" }, spots: 2, streaks: 4, fruitspots: 3, mould: 2, limp: 0.5, watery: 5, whitefuzz: 6, underleaf: 6, spreads: 3, target: -2, ring: -1, nofuzz: -1.5, papery: -3, powder: NO, dots: NO, silvery: NO, mosaic: NO, onsoil: NO },
+  lateblight: { for: { who: "tomato potato" }, spots: 2, streaks: 4, fruitspots: 3, mould: 2, limp: 0.5, watery: 5, whitefuzz: 6, underleaf: 6, spreads: 3, target: -2, ring: -1, nofuzz: -1.5, nolook: -3, nopatch: -4, papery: -3, powder: NO, dots: NO, silvery: NO, mosaic: NO, onsoil: NO },
   earlyblight: { for: { who: "tomato potato" }, spots: 2.5, yellow: 1, fruitspots: 0.5, target: 5, ring: 1.5, old: 1, new: -2, watery: -2, whitefuzz: NO, underleaf: NO, powder: NO, dots: NO, silvery: NO, mosaic: NO, nofuzz: 0.5 },
-  endrot: { endrot: 8 },
+  endrot: { for: { who: "tomato aubergine pepper cucurbit" }, endrot: 8, fruitspots: 1, nopatch: 1.5 },
   splitting: { split: 8 },
-  scald: { for: { who: "tomato aubergine pepper cucurbit" }, fruitspots: 1.5, papery: 6 },
+  scald: { for: { who: "tomato aubergine pepper cucurbit" }, fruitspots: 1.5, papery: 6, nopatch: -1 },
   setfail: { for: { who: "fruitveg citrus" }, blossoms: 3, nofruit: 3.5 },
   pollen: { for: { who: "cucurbit" }, nofruit: 4.5, blossoms: 2 },
   leafroll: { for: { who: "tomato" }, curl: 4, old: 2, new: -3, all: -1, mosaic: NO },
@@ -181,7 +168,7 @@ const RULES: Record<Cause, Weights & { for?: Where }> = {
   beetles: { for: { must: "out" }, beetle: 2.5, holes: 0.3, striped: NO, hops: NO },
   rosemary: { for: { who: "rosemary salvia lavandula thymus", must: "out" }, beetle: 3, holes: 1.5, striped: 7, tufts: NO, hops: NO, nobug: -3 },
   bolt: { for: { who: "leafveg" }, bolts: 8 },
-  magnesium: { for: { who: "veg rosa" }, yellow: 1, veins: 5, new: -2 },
+  magnesium: { for: { who: "veg rosa citrus" }, yellow: 1, veins: 5, new: -2 },
   fusarium: { for: { who: "ocimum" }, streaks: 6, stem: 2, limp: 1.5, slow: 0.5, fall: 1 },
 }
 
@@ -199,7 +186,8 @@ function heard(cause: Cause, s: Signs): [number, Clue?] {
     case "lime": return s.lime ? [4, "hard"] : [s.lime === false ? -1.5 : 0]
     // of a plant of which nobody wrote it, it is not said
     case "fluor": return s.fluor ? [1.5, "fluor"] : [NO]
-    case "feed": return [s.repotted === undefined ? 0 : -2]
+    // new soil has food, and what does not grow needs none
+    case "feed": return [(s.repotted === undefined ? 0 : -2) - (s.winter ? 1.5 : 0)]
     case "pot": return s.faster ? [5, "faster"] : [s.repotted === undefined ? 0 : -3]
     case "moved": return s.repotted === undefined ? [0] : [4, "repotted"]
     case "rest": return s.winter ? [5, "winter"] : [s.winter === false ? NO : 0]
@@ -275,6 +263,10 @@ export const askOf = (word: Said): Ask => QUESTIONS.find((q) => Object.hasOwn(AS
 /** Of the water, the light, the air or the pot: nothing that the plants around it could catch. Of all the others the app does not say so. */
 const ALONE = "wet dry light sun cold heat air draught lime fluor feed salt pot bigpot moved splash oedema coolrest endrot splitting scald setfail pollen bolt magnesium"
 export const alone = (cause: Cause): boolean => list(ALONE).includes(cause)
+/** Of these, three are plain all the same. */
+const SHOWN = "endrot splitting bolt", PROOF = 5
+/** It is there for whoever looks: an insect, a mould, a rotten root. A cure that did not help does not mean that it was something else. */
+export const isThere = (cause: Cause, seen: readonly Sign[], said: readonly Said[]): boolean => (!alone(cause) || list(SHOWN).includes(cause)) && [...seen, ...said].some((w) => (RULES[cause][w] ?? 0) >= PROOF)
 
 /** How far back each sign goes. */
 const LOOKS = 5, SOME_WEEKS = 35 * DAY, MONTHS = 60 * DAY
