@@ -276,4 +276,6 @@ export default {
   same: "Zoals eerst",
   worse: "Gaat slechter",
   worseWhy: "Houd hem intussen weg van de andere en bekijk de wortels.",
+  // the photo of a problem, then and now
+  photo: "Fotografeer het probleem", photoWhy: "Van dichtbij: later zie je of het beter gaat", photoOf: "Foto van het probleem", began: "Toen het begon", retake: "Opnieuw",
 } satisfies TroubleWords

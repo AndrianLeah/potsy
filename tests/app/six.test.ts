@@ -122,6 +122,25 @@ test("a photo and what is asked of it: beside each other where there is room, an
   }
 })
 
+test("then and now stand side by side and whole on the screen, with the three answers", async () => {
+  const shots: string[] = [], better = `/plant/${ids.Ficus}/help?better=scale`, began = crypto.randomUUID()
+  await tell(page, add("answer", { plant: ids.Ficus, kind: "trouble", at: NOW - 22 * DAY, note: "sticky.scale" }, began))
+  for (const at of [NOW - 22 * DAY + 60_000, NOW - 60_000]) {
+    const shot = crypto.randomUUID(), { name, mimeType, buffer } = await picture(page, "#a52"), jpeg = { name, mimeType, buffer }; shots.push(shot)
+    await tell(page, add("answer", { plant: ids.Ficus, kind: "photo", note: "scale", at }, shot)); expect((await page.request.put(`/api/photo/${shot}`, { multipart: { plant: ids.Ficus!, at: String(at), small: jpeg, full: jpeg } })).ok()).toBe(true)
+  }
+  await look(page)
+  for (const is of Object.keys(SIX) as Format[]) {
+    await open(better, is); await page.locator(".shot img").nth(1).waitFor()
+    const [then, now] = [await box(".shot:first-child .photo"), await box(".shot:nth-child(2) .photo")], three = await Promise.all((await page.locator(".half button").all()).map(async (b) => (await b.boundingBox())!))
+    expect([is, then.y === now.y, then.width === now.width, now.x - then.x - then.width, three.length]).toEqual([is, true, true, 12, 3])
+    expect([is, Math.max(...[then, now, ...three].map((b) => b.y + b.height)) <= SIX[is][1]]).toEqual([is, true])
+    // beside the photos on its side, and in one line under them on a large screen upright
+    expect([is, three[0]!.x > now.x + now.width, three.every((b) => b.y === three[0]!.y)]).toEqual([is, is.endsWith("-H"), is === "tablet-V" || is === "pc-V"])
+  }
+  await tell(page, ...[began, ...shots].map((id) => ({ table: "answer", id, set: { undone: 1 } })))
+})
+
 test("no page is wider than its screen, in any of the six", async () => {
   const wrong: string[] = [], plant = `/plant/${ids.Monstera}`, sick = `/plant/${ids.Potos}/help`
   for (const path of ["/", "/plants", "/home", "/add", "/add/names", "/add/where", "/month", "/shopping", "/settings", "/family", "/area", "/away", "/bin", "/sources", "/place/new", `/place/${ids.Balcone}`, `/place/${ids.Balcone}/edit`, `/place/${ids.Orto}/sow`, plant, `${plant}/edit`, `${plant}/year`, `${plant}/photos`, sick, `${sick}?see=yellow.fall`, `${sick}?see=yellow.fall.gnats&said=wetsoil.firm`, `${sick}?cure=mites`, `${sick}?better=mites`, `/today/${ids.Basilico}`]) {

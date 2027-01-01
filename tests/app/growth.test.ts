@@ -90,3 +90,15 @@ test("the photo of a problem never stands for the plant, nor for the photo of th
   const now = await rows()
   expect([now.plant.find((p) => p.id === basil)!.photo, now.answer.find((a) => a.id === own)!.undone, now.answer.find((a) => a.id === close)!.undone]).toEqual([null, 1, 0])
 })
+
+test("the photo of a problem says what it is of, and is not part of how the plant grew", async () => {
+  const sage = crypto.randomUUID(); await tell(elena, add("plant", { name: "Salvia", pot: "small", type: "herb" }, sage))
+  for (const [days, colour, note] of [[60, "#282", undefined], [30, "#4a4", undefined], [1, "#a52", "mites"]] as const) await kept(sage, NOW - days * DAY, colour, note)
+  await look(elena); await day(elena, NOW, `/plant/${sage}/photos`)
+  await elena.getByRole("status").getByText("13 giugno, ragnetto rosso", { exact: true }).waitFor()
+  expect(await elena.locator(".all button").count()).toBe(3)
+  await elena.getByRole("button", { name: "Guardala crescere" }).click()
+  const seen = new Set<string>(); for (let i = 0; i < 24; i++) { seen.add((await elena.getByRole("status").textContent())!); await elena.waitForTimeout(100) }
+  // the one that was there when it began, and then only its own
+  expect([...seen].slice(-2).every((s) => s.endsWith("Elena"))).toBe(true); expect((await elena.getByRole("status").textContent())!).toMatch(/Elena$/)
+})

@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import type { Exchange } from "../../shared/types.ts"
-import { add, button, cut, type House, look, openHouse, rejoin, sent, tell } from "./house.ts"
+import { add, button, cut, type House, look, openHouse, picture, rejoin, sent, tell } from "./house.ts"
 
 const DAY = 86_400_000, NOW = Date.now(), id = () => crypto.randomUUID(), room = id(), garden = id(), pothos = id(), fern = id(), tomatoes = id(), roses = id()
 let house: House, elena: Page, context: BrowserContext, errors: string[]
@@ -314,6 +314,66 @@ test("without a network it works from the signs to the cure", async () => {
   await heading(elena, "Ogni settimana, 4 volte")
   await rejoin(context); await elena.goto(`/plant/${pothos}`)
   await expect.poll(notes).toEqual(["trouble cotton.mealybugs"])
+})
+
+const photos = async () => { await sent(elena); return ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as Exchange).rows.answer.filter((a) => a.kind === "photo" && !a.undone).sort((a, b) => a.at - b.at) }
+/** The camera opens, and gives this. */
+const shoot = async (name: string | RegExp, colour: string) => { const chooser = elena.waitForEvent("filechooser"); await elena.getByRole("button", { name }).click(); await (await chooser).setFiles(await picture(elena, colour)) }
+const at = async (time: number, path: string) => { await context.clock.setSystemTime(time); await elena.goto(path); await elena.locator("h1").waitFor(); await settle(elena) }
+
+test("a problem is photographed in its cure, taken back, and never is the plant's picture", async () => {
+  await clear(); await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "webs.crawl.mites", at: NOW })); await look(elena)
+  await at(NOW + 200_000, `/plant/${pothos}/help?cure=mites`)
+  await row(elena, "Fotografa il problema").getByText("Da vicino: poi vedi se sta meglio").waitFor()
+  await shoot("Scatta, Fotografa il problema", "#a52")
+  const taken = row(elena, "Foto del problema"); await taken.locator("img").waitFor(); await settle(elena)
+  expect((await photos()).map((a) => a.note)).toEqual(["mites"])
+  await elena.goto(`/plant/${pothos}/photos`); await elena.getByText(/, ragnetto rosso$/).waitFor()
+  await elena.goBack(); await settle(elena)
+  await taken.getByRole("button", { name: "Annulla, Foto del problema" }).click(); await row(elena, "Fotografa il problema").waitFor()
+  expect(await photos()).toEqual([])
+})
+
+test("first taken for another cause: the photo of that day still shows how it began", async () => {
+  await clear(); await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "yellow.wetsoil.wet", at: NOW })); await look(elena)
+  await at(NOW + 210_000, `/plant/${pothos}/help?cure=wet`)
+  await shoot(/^Scatta/, "#25a"); await row(elena, "Foto del problema").waitFor(); await settle(elena)
+  await press(elena, "Non era questo"); await sent(elena)
+  await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "webs.crawl.mites", at: NOW + 1000 })); await look(elena)
+  await at(NOW + 220_000, `/plant/${pothos}/help?cure=mites`); await row(elena, "Foto del problema").waitFor()
+  // one that is there beside it has its own
+  await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "yellow.wetsoil.wet", at: NOW + 2000 })); await look(elena); await elena.reload()
+  await row(elena, "Fotografa il problema").waitFor()
+  await tell(elena, ...(await photos()).map((a) => ({ table: "answer", id: a.id, set: { undone: 1 } })))
+})
+
+test("then and now: side by side when the app asks whether it is better", async () => {
+  await clear(); const began = NOW - 22 * DAY
+  await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "webs.crawl.mites", at: began })); await look(elena)
+  // without a photo of then the page has none at all
+  await at(NOW + 230_000, `/plant/${pothos}/help?better=mites`); expect(await elena.locator("main .photo").count()).toBe(0)
+  await at(began + 60_000, `/plant/${pothos}/help?cure=mites`); await shoot(/^Scatta/, "#a52"); await row(elena, "Foto del problema").waitFor(); await sent(elena)
+  await at(NOW + 230_000, `/plant/${pothos}/help?better=mites`)
+  const shots = elena.locator(".shot img")
+  await elena.getByText("Quando è cominciata").waitFor(); await shots.waitFor(); expect(await elena.getByRole("button", { name: "Rifai" }).count()).toBe(0)
+  for (const name of ["Sta meglio", "Come prima", "Sta peggio"]) expect(await elena.getByRole("button", { name }).isEnabled()).toBe(true)
+  await shoot("Scatta", "#3a3"); await expect.poll(() => shots.count()).toBe(2); await settle(elena)
+  const first = await photos(); expect(first.length).toBe(2)
+  await shoot("Rifai", "#33a"); await expect.poll(async () => (await photos()).at(-1)!.id).not.toBe(first[1]!.id)
+  expect((await photos()).map((a) => [a.note, a.id === first[0]!.id])).toEqual([["mites", true], ["mites", false]])
+  expect(await shots.count()).toBe(2)
+  await press(elena, "Come prima"); await heading(elena, "Non è ancora passato")
+  await tell(elena, ...(await photos()).map((a) => ({ table: "answer", id: a.id, set: { undone: 1 } })))
+})
+
+test("without a network the photo of a problem is there, and leaves later", async () => {
+  await clear(); await tell(elena, add("answer", { plant: pothos, kind: "trouble", note: "webs.crawl.mites", at: NOW })); await look(elena)
+  await at(NOW + 240_000, `/plant/${pothos}/help?cure=mites`)
+  await elena.evaluate(() => navigator.serviceWorker.ready.then(() => 0)); await cut(context)
+  await shoot(/^Scatta/, "#a52"); await row(elena, "Foto del problema").locator("img").waitFor()
+  await rejoin(context); await elena.goto(`/plant/${pothos}`)
+  await expect.poll(async () => { const [one] = await photos(); return one ? [one.note, (await elena.request.get(`/api/photo/${one.id}`)).status()] : [] }, { timeout: 15_000 }).toEqual(["mites", 200])
+  await tell(elena, ...(await photos()).map((a) => ({ table: "answer", id: a.id, set: { undone: 1 } })))
 })
 
 test("after a new version the part that loads apart opens by loading the app again, once", async () => {

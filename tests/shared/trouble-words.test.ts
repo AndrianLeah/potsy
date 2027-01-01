@@ -38,7 +38,8 @@ test.each(LANGS)("%s has every sentence about troubles, none empty, none left in
   for (const [k, s] of mine) {
     expect(s.trim(), k).toBe(s)
     expect(s === "", k).toBe(mayBeEmpty(k) && italian.get(k) === "")
-    if (lang !== "it" && s.length > 14) expect(s, k).not.toBe(italian.get(k))
+    // "Foto del problema" is the same in both
+    if (lang !== "it" && s.length > 14 && !(lang === "es" && k === "photoOf")) expect(s, k).not.toBe(italian.get(k))
     if (lang !== "en" && s.length > 14) expect(s, k).not.toBe(english.get(k))
     if (["isBetter", "inCure", "nextOn", "maybeElseWhy", "clues.cold", "clues.hot", "clues.repotted", "clues.dim", "clues.bright"].includes(k)) expect(s, k).toContain("Elena")
     const [, what, n] = /^(.+)\((\d+)\)$/.exec(k) ?? []

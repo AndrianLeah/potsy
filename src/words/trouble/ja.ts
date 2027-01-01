@@ -273,4 +273,6 @@ export default {
   same: "変わらない",
   worse: "悪くなった",
   worseWhy: "そのあいだは、ほかの植物から離し、根を見てください。",
+  // the photo of a problem, then and now
+  photo: "症状を撮る", photoWhy: "近くから撮ると、あとでよくなったか見比べられます", photoOf: "症状の写真", began: "始まったとき", retake: "撮り直す",
 } satisfies TroubleWords

@@ -267,6 +267,8 @@ export function everyScreen(langs: readonly string[]): void {
         add("place", { name: "Camera dei ragazzi", kind: "room", position: 3 }, bedroom), add("plant", { name: "Orchidea", species: "Phalaenopsis amabilis", type: "orchid", place: bedroom, pot: "small" }, orchid), add("plant", { name: "Rosa della nonna", species: "Rosa", type: "shrub", place: garden, pot: "ground" }, rose),
         ...cures.map((c, i) => add("answer", { plant: basil, kind: "trouble", note: `slow.${c}`, at: at("2026-03-31") + i })))
       await tell(page, { table: "plant", id: over, set: { ended: at("2025-10-10") } })
+      const { name, mimeType, buffer } = await picture(page), shot = { name, mimeType, buffer }
+      for (const day of ["2026-03-31", "2026-04-01"]) { const key = id(); await tell(page, add("answer", { plant: basil, kind: "photo", note: "mites", at: at(day) + 60_000 }, key)); expect((await page.request.put(`/api/photo/${key}`, { multipart: { plant: basil, at: String(at(day) + 60_000), small: shot, full: shot } })).ok()).toBe(true) }
       const visit = async (locale: string, who: string) => {
         const { page, context, errors } = await spring.person(who, { kind: "iphone", more: { locale, viewport: small } })
         await context.clock.setSystemTime(at("2026-04-01"))
@@ -311,6 +313,7 @@ export function everyScreen(langs: readonly string[]): void {
         await open(`/plant/${ficus}/help?see=gnats&not=${CAUSES.join(".")}`, "it does not know"); await title(w.unknown)
         await open(`/plant/${tomatoes}/help?see=curl&said=old.moistsoil`, "nothing wrong"); await title(w.fine)
         await open(`/plant/${basil}`, "plant with every trouble"); await open(`/plant/${basil}/help?cure=mites`, "a cure")
+        await go("?better=mites"); await page.getByText(w.retake, { exact: true }).waitFor(); await page.locator(".shot img").nth(1).waitFor(); await seen("then and now"); await onComputer(page, `${locale} then and now`)
         for (const cure of cures) { await go(`?cure=${cure}`); await title(w.causes[cure][0].replace(/\s*[?？]$/, "")); await upright(`the cure of ${cure}`) }
         for (const [day, text] of [["2026-04-10", t.awayQuiet], ["2026-04-23", t.wereWatered]] as const) { await context.clock.setSystemTime(at(day)); await open("/", `today, ${day}`); await page.getByText(text, { exact: true }).waitFor(); await seen(day) }
         await page.getByText(t.feeding.now, { exact: true }).waitFor()
@@ -372,7 +375,7 @@ export function everyScreen(langs: readonly string[]): void {
       await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
       // the narrowest tablet that has the name in the bar
       await page.setViewportSize({ width: 820, height: 1000 }); await page.locator("nav").getByRole("button").waitFor(); await check(page, `${locale} today of a family on a tablet`); await page.setViewportSize(small)
-      for (const path of ["/plants", "/home", "/add"]) { await open(path, `${path} of a family`); expect(await name.count()).toBe(1) }
+      for (const path of ["/plants", "/home", "/add"]) { await open(path, `${path} of a family`); await expect.poll(() => name.count()).toBe(1) }
       await name.click(); await page.getByRole("radio", { checked: false }).getByText(/\p{L}/u).nth(1).waitFor(); await sheet("families"); await name.click(); await page.locator("dialog[open]").waitFor(); await onComputer(page, `${locale} families`)
       await open("/family", "a family"); await open("/family/edit"); await tap(".bad", 0); await sheet("leave a family"); await says(".bad", "**/api/leave-family", { error: "others-out" }, "dialog .yes", t.errors["others-out"]); await sheet("the others would be out"); await tap(".bad", 1); await sheet("delete a family"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")
       await open("/family/new"); await tap("form > .half > button:last-of-type, form button:not([type])"); await page.getByRole("alert").waitFor(); await seen("a family without a name")

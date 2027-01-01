@@ -226,7 +226,7 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 }
 @media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
   main > .beside.page { grid-template: "bar bar" auto "photo head" auto "photo half" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
-  .beside.page > .photo { margin-top: 0; }
+  .beside.page > :is(.photo, .picture) { margin-top: 0; }
 }
 /* where there are two columns, what belongs to the first stays in it */
 @media (min-width: 720px) and (max-width: 1055px) { .sections.two > .half:last-of-type > :first-child { break-before: column; } }
