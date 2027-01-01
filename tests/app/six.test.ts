@@ -46,6 +46,43 @@ test("no page leaves half of the screen empty: it begins at the left margin and 
   }
 })
 
+const sections = () => [`/plant/${ids.Monstera}/year`, `/plant/${ids.Potos}/help`, `/plant/${ids.Potos}/help?cure=mites`, "/settings"]
+test("what has many small groups stands in columns, and the Tab key goes down one and then the next", async () => {
+  for (const [is, columns] of [["tablet-H", 3], ["tablet-V", 2], ["phone-H", 2]] as const) for (const path of sections()) {
+    await open(path, is)
+    expect([is, path, (await edges(".half > *")).length]).toEqual([is, path, columns])
+    const back = await page.locator("main").evaluate((main) => {
+      const lefts = [...new Set([...main.querySelectorAll(".half > *")].map((e) => Math.round(e.getBoundingClientRect().left)))], column = (r: DOMRect) => lefts.filter((x) => x <= r.left + 1).length
+      const all = [...main.querySelectorAll("button, a, input, select")].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect())
+      // never to a column before, and never up in the same one
+      return all.filter((r, i) => { const b = all[i - 1]; return b && (column(r) < column(b) || (column(r) === column(b) && r.bottom <= b.top)) }).length
+    })
+    expect([is, path, back]).toEqual([is, path, 0])
+  }
+})
+
+test("a group that grows when it is touched does not send the others to another column", async () => {
+  for (const is of ["tablet-H", "tablet-V", "phone-H"] as const) {
+    await open(`/plant/${ids.Monstera}/year`, is)
+    const where = () => page.locator("section").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().left))), before = await where()
+    await page.waitForTimeout(600)
+    for (const name of ["Potata oggi", "Pulite oggi"]) { await page.getByRole("button", { name }).click(); await page.getByRole("button", { name }).waitFor({ state: "detached" }); expect([is, name, await where()]).toEqual([is, name, before]); await page.waitForTimeout(600) }
+    for (const left of [1, 0]) { await page.getByRole("button", { name: "Annulla" }).first().click(); await expect.poll(() => page.getByRole("button", { name: "Annulla" }).count()).toBe(left); await page.waitForTimeout(600) }
+    expect([is, await where()]).toEqual([is, before])
+  }
+})
+
+test("rows that are only to be read stand side by side, under their title", async () => {
+  for (const [is, columns] of [["tablet-H", 3], ["tablet-V", 2], ["phone-H", 2]] as const) for (const [path, what] of [["/shopping", "section:first-of-type > .row"], [`/place/${ids.Orto}/sow`, "section:first-of-type > button"], ["/sources", ".facts > *"]] as const) {
+    await open(path, is)
+    const title = await box("h1"), first = await box(what)
+    expect([is, path, (await edges(what)).length, Math.abs(first.x - title.x) < 13, first.y > title.y + title.height]).toEqual([is, path, columns, true, true])
+    // over the whole page
+    const end = await page.locator(what).evaluateAll((all) => Math.max(...all.map((e) => e.getBoundingClientRect().right)))
+    expect([is, path, SIX[is][0] - end <= 24]).toEqual([is, path, true])
+  }
+})
+
 test("no page is wider than its screen, in any of the six", async () => {
   const wrong: string[] = [], plant = `/plant/${ids.Monstera}`, sick = `/plant/${ids.Potos}/help`
   for (const path of ["/", "/plants", "/home", "/add", "/add/names", "/add/where", "/month", "/shopping", "/settings", "/family", "/area", "/away", "/bin", "/sources", "/place/new", `/place/${ids.Balcone}`, `/place/${ids.Balcone}/edit`, `/place/${ids.Orto}/sow`, plant, `${plant}/edit`, `${plant}/year`, `${plant}/photos`, sick, `${sick}?see=yellow.fall`, `${sick}?see=yellow.fall.gnats&said=wetsoil.firm`, `${sick}?cure=mites`, `${sick}?better=mites`, `/today/${ids.Basilico}`]) {

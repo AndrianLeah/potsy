@@ -4,6 +4,7 @@ import { computed } from "vue"
 import { alone } from "../../../shared/diagnose.ts"
 import { type Case, CURES, quitOf, type Step, stepsOf, timesOf } from "../../../shared/trouble.ts"
 import type { Plant } from "../../../shared/types.ts"
+import { keepColumns } from "../../columns.ts"
 import { buzz } from "../../effects.ts"
 import { now, placeOf, plantsIn, when } from "../../store/home.ts"
 import { change } from "../../store/sync.ts"
@@ -66,11 +67,13 @@ function tap({ step, tap }: Line): void {
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page sections two" @pointerdown.capture="keepColumns" @keydown.capture="keepColumns">
+    <div class="head">
       <Bar :to="parent" />
       <h1>{{ nameOf(is.cause) }}</h1>
       <p class="lead">{{ t.pair(plant.name, t.since(when.date(dayOf(is.at)))) }}</p>
+    </div>
+    <div class="half">
       <Row v-if="ask <= today" class="part" icon="help" :title="w.isBetter(plant.name)" :detail="w.askBetterAbout" :to="better" />
       <Group v-for="g in groups" :key="g.day" :title="g.title">
         <Row v-for="l in g.lines" :key="l.key" :icon="l.icon" :title="l.title" :detail="l.detail"><Link v-if="l.tap" :aria-label="t.pair(l.tap === 'do' ? t.done : t.undo, l.title)" :aria-disabled="soon || early || undefined" @click="tap(l)">{{ l.tap === "do" ? t.done : t.undo }}</Link></Row>

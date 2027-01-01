@@ -136,7 +136,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
   .full .two > :deep(.row) { flex-wrap: wrap; }
   /* what can be done with it is under its words */
   .full .two > :deep(.row) > .open { flex-basis: 100%; }
-  .full .two > :deep(.row) > .act { margin: calc(-1 * var(--space-12)) 0 0 48px; }
+  .full .two > :deep(.row) > .act { margin: calc(-1 * var(--space-12)) 0 0 calc(var(--before) + var(--space-12)); }
 }
 @media (min-width: 1360px) and (min-height: 500px) and (orientation: landscape) { .full { --cols: 5; } }
 </style>

@@ -3,6 +3,7 @@
 import { computed, ref, watchEffect } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import type { Answer } from "../../shared/types.ts"
+import { keepColumns } from "../columns.ts"
 import Bar from "../parts/Bar.vue"
 import Fact from "../parts/Fact.vue"
 import Group from "../parts/Group.vue"
@@ -30,11 +31,13 @@ const next = (all: Job[]) => { const day = Math.min(...all.map((j) => j.day)); r
 </script>
 
 <template>
-  <div v-if="plant" class="page">
-    <div class="half">
+  <div v-if="plant" class="page sections" @pointerdown.capture="keepColumns" @keydown.capture="keepColumns">
+    <div class="head">
       <Bar :to="parent" />
       <h1>{{ t.year.title }}</h1>
       <p class="lead">{{ plant.name }}</p>
+    </div>
+    <div class="half">
       <Group v-if="of('repot').length" :title="t.month.repot" :action="noted('pot') ? undefined : t.repotted" @action="asked = true">
         <Row v-if="noted('pot')" icon="pot" :title="noted('pot')!.text"><Link :aria-disabled="early || undefined" @click="undo(noted('pot')!)">{{ t.undo }}</Link></Row>
         <div class="facts"><Fact :label="t.feeding.last" :value="last('repotted', 'planted')" /><Fact :label="t.feeding.next" :value="next(of('repot'))" /><Fact :label="t.soil" :value="soilOf(plant)" /></div>

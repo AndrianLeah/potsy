@@ -26,20 +26,18 @@ function tick(sign: Sign): void {
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page sections">
+    <div class="head">
       <Bar :to="parent" />
       <h1>{{ w.whatSeen }}</h1>
       <p class="lead">{{ about }}</p>
+      <p>{{ w.tickAll }}</p>
     </div>
-    <div class="half far">
+    <div class="half">
       <Group v-for="[part, all] in parts" :key="part" :title="w.parts[part]">
         <div class="signs"><button v-for="s in all" :key="s" type="button" :aria-pressed="seen.includes(s)" @click="tick(s)">{{ first(w.signs[s]) }}</button></div>
       </Group>
-    </div>
-    <div class="half stay">
-      <Button v-if="seen.length" class="part" @click="emit('go', seen)">{{ w.goOn(seen.length) }}</Button>
-      <p v-else class="part">{{ w.tickAll }}</p>
+      <Button v-if="seen.length" class="part last" @click="emit('go', seen)">{{ w.goOn(seen.length) }}</Button>
     </div>
   </div>
 </template>

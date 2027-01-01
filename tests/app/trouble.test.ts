@@ -168,12 +168,17 @@ test("two troubles at once: each is asked about in its turn, and better ends onl
 })
 
 test("ticking a sign far down leaves the page where it is, and the next page begins at its top", async () => {
-  await clear(); await elena.goto(`/plant/${pothos}/help`); await heading(elena, "Che cosa vedi?")
-  const last = elena.getByRole("button", { name: "Moscerini dalla terra", exact: true }), at = () => elena.evaluate(() => Math.round(scrollY))
-  await elena.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); const before = await at(); expect(before).toBeGreaterThan(50)
-  await last.click(); await elena.waitForURL("**/help?on=gnats"); await settle(elena); expect(await at()).toBeGreaterThanOrEqual(before)
-  await last.click(); await elena.waitForURL("**/help"); await settle(elena); expect(await at()).toBeGreaterThan(50)
-  await last.click(); await press(elena, "Continua con 1 segno"); await elena.waitForURL("**/help?see=gnats*"); await settle(elena); expect(await at()).toBe(0)
+  // the second is a page in columns, on a window so low that it has to be scrolled
+  for (const [width, height] of [[390, 844], [740, 500]] as const) {
+    await elena.setViewportSize({ width, height })
+    await clear(); await elena.goto(`/plant/${pothos}/help`); await heading(elena, "Che cosa vedi?")
+    const last = elena.getByRole("button", { name: "Moscerini dalla terra", exact: true }), at = () => elena.evaluate(() => Math.round(scrollY))
+    await elena.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); const before = await at(); expect(before).toBeGreaterThan(50)
+    await last.click(); await elena.waitForURL("**/help?on=gnats"); await settle(elena); expect(await at()).toBeGreaterThanOrEqual(before)
+    await last.click(); await elena.waitForURL("**/help"); await settle(elena); expect(await at()).toBeGreaterThan(50)
+    await last.click(); await press(elena, "Continua con 1 segno"); await elena.waitForURL("**/help?see=gnats*"); await settle(elena); expect(await at()).toBe(0)
+  }
+  await elena.setViewportSize({ width: 390, height: 844 })
 })
 
 test("insects that are there too have a cure of their own, beside the first", async () => {

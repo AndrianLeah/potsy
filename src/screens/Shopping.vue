@@ -19,11 +19,13 @@ async function send(): Promise<void> { copied.value = (await share(letter())) ==
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page list">
+    <div class="head">
       <Bar to="/month" />
       <h1>{{ t.shopping.title }}</h1>
       <p class="lead">{{ toBuy ? t.shopping.about : t.shopping.nothing }}</p>
+    </div>
+    <div class="half">
       <Group v-if="feeds.length" :title="t.feed">
         <Row v-for="i in feeds" :key="i.code" icon="feed" :title="nameOf(i.code)" :detail="forWhom(i)"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.shopping.have, nameOf(i.code))" @click="mark(i.code, true)">{{ t.shopping.have }}</Link></Row>
       </Group>

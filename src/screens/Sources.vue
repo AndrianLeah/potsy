@@ -16,12 +16,12 @@ const all: { what: string; who: string; at: string }[] = [
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page list">
+    <div class="head">
       <Bar to="/settings" />
       <h1>{{ t.sources }}</h1>
     </div>
-    <div class="half far">
+    <div class="half">
       <div class="facts">
         <div class="own"><b>{{ credits.care }}</b><span>{{ credits.own }}</span></div>
         <a v-for="s in all" :key="s.what" :href="s.at" target="_blank" rel="noopener"><b>{{ s.what }}</b><span>{{ s.who }}</span></a>

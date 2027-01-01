@@ -191,12 +191,12 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
   /* once someone has touched it, what stands at the top of a column stays there (columns.ts) */
   .sections [data-column] { break-before: column; }
 
-  main > .list.page { display: flex; }
+  main > .list.page { display: flex; align-items: stretch; }
   .list > .half > button { max-width: 440px; }
   .list section, .list > .half > .facts { display: grid; grid-template-columns: repeat(var(--few), minmax(0, 1fr)); column-gap: var(--space-24); }
   .list section > :is(header, p) { grid-column: 1 / -1; }
   .list section > button { width: auto; }
-  .list .facts > * { box-shadow: none; }
+  .page.list .facts > * { box-shadow: none; }
 
   main > .page:is(.split, .aside, .beside) { display: grid; gap: var(--space-12) var(--space-24); align-items: start; }
   main > .split.page { grid-template: auto 1fr / repeat(2, minmax(0, 1fr)); row-gap: var(--space-24); }

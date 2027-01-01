@@ -166,7 +166,7 @@ const { wrong, send: add } = useSend(async () => {
 @media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
   .full { --few: 2; display: grid; grid-template-columns: 440px minmax(0, 1fr); column-gap: var(--space-24); align-items: start; }
   .full > .half { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-12); min-width: 0; }
-  .full > .half:not(.now) { padding-top: 40px; }
+  .full > .half:not(.now) { padding-top: calc(var(--space-16) + var(--space-24)); }
   .full > .half:not(.now) > :first-child { margin-top: 0; }
   .picture > .photo { height: 300px; }
   /* the link to add one takes its room from it */
