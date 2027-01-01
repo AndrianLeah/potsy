@@ -2,6 +2,13 @@
 
 How to update is in the [README](README.md#update-it). Your plants stay as they are.
 
+## 0.3.1
+
+1 January 2027
+
+- **The shopping list** holds only what your plants need in the next 30 days, and what is overdue. Before, it held a whole year.
+- **Long names with large text:** the buttons go on a line below the name before a word of it is broken.
+
 ## 0.3.0
 
 30 December 2026
