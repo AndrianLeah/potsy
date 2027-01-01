@@ -129,8 +129,15 @@ const mine = [await (await choosing("phone")).last("Your picture"), await (await
 const phone = await device("phone"), values = await phone.page.evaluate(tokens), rows = []
 await phone.go("/", "Today")
 await phone.go(`/today/${ids.Basilico}`, "Plant"); await phone.go(p("Monstera"), "Plant, to repot"); await phone.go(p("Pomodori"), "Plant in the garden")
-await phone.go(p("Monstera", "/year"), "Through the year"); await phone.go(p("Monstera", "/photos"), "How it has grown"); await phone.go(p("Potos", "/help"), "Something wrong")
-rows.push(phone.row("Today and a plant"))
+await phone.go(p("Monstera", "/year"), "Through the year"); await phone.go(p("Monstera", "/photos"), "How it has grown"); rows.push(phone.row("Today and a plant"))
+/** What is wrong, from the signs to the cure, which is then taken back: no other screen speaks of it. */
+async function wrong(it: Device): Promise<void> {
+  const { page } = it, next = async (name: RegExp) => { await page.getByRole("button", { name }).first().click(); await page.waitForTimeout(700) }
+  await it.go(p("Potos", "/help?on=yellow.fall.gnats"), "Something wrong, what one sees"); await it.go(p("Potos", "/help?see=yellow.fall"), "A question")
+  await it.go(p("Potos", "/help?see=yellow.fall.gnats&said=wetsoil.firm"), "What it can be"); await it.go(p("Potos", "/help?see=gnats&not=gnats"), "It does not know"); await it.go(p("Pomodori", "/help?see=curl&said=old.moistsoil"), "Nothing wrong")
+  await it.open(p("Potos", "/help?see=webs&said=crawl")); await next(/^Comincia la cura/); await it.take("The cure"); await it.go(p("Potos", "/help?better=mites"), "Is it better"); await it.open(p("Potos", "/help?cure=mites")); await next(/^Non era questo/)
+}
+await wrong(phone); rows.push(phone.row("Something wrong"))
 await phone.go("/plants", "Plants"); await phone.go("/add", "Add")
 await phone.go("/home", "Home"); await phone.go("/month", "This month"); await phone.go("/shopping", "What to buy"); await phone.go(`/place/${place.sud}`, "Place"); await phone.go(`/place/${place.orto}`, "Vegetable garden"); await phone.go(`/place/${place.orto}/sow`, "Sow")
 rows.push(phone.row("Plants and home"))
@@ -176,7 +183,7 @@ await both.go("/", "No family open"); far.push(await both.last("The bin"))
 boards.push({ page: "More than one family", rows: far }, { page: "The picture of a person", rows: mine })
 
 const night = await device("phone", true)
-for (const [path, name] of [["/", "Today"], [p("Monstera"), "Plant"], ["/plants", "Plants"], ["/home", "Home"], ["/month", "This month"], ["/shopping", "What to buy"], [p("Monstera", "/year"), "Through the year"], [p("Monstera", "/photos"), "How it has grown"], ["/settings", "Settings"]] as const) await night.go(path, name)
+for (const [path, name] of [["/", "Today"], [p("Monstera"), "Plant"], ["/plants", "Plants"], ["/home", "Home"], ["/month", "This month"], ["/shopping", "What to buy"], [p("Monstera", "/year"), "Through the year"], [p("Monstera", "/photos"), "How it has grown"], [p("Potos", "/help?see=yellow.fall.gnats&said=wetsoil.firm"), "What it can be"], ["/settings", "Settings"]] as const) await night.go(path, name)
 boards.push({ page: "Phone, dark", rows: [await night.last("Dark", { dark: true })] })
 
 const wide = []
@@ -186,6 +193,7 @@ for (const dark of [false, true]) {
   wide.push(await side.last(dark ? "A phone on its side, dark" : "A phone on its side", { dark }))
   const computer = await device("computer", dark)
   for (const [path, name] of [["/", "Today"], ["/plants", "Plants"], [p("Monstera"), "Plant"], ["/home", "Home"], [`/place/${place.sala}`, "Place"], ["/month", "This month"], ["/settings", "Settings"]].slice(0, dark ? 4 : 7) as [string, string][]) await computer.go(path, name)
+  if (!dark) await computer.go(p("Potos", "/help?see=yellow.fall.gnats&said=wetsoil.firm"), "What it can be")
   wide.push(await computer.last(dark ? "Computer, dark" : "Computer", { dark }))
   if (dark) continue
   const tablet = await device("tablet")
