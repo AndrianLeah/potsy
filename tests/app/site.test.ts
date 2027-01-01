@@ -30,8 +30,8 @@ async function open(width: number, height: number, more: BrowserContextOptions =
   await page.goto(url + path); await page.evaluate(() => document.fonts.ready)
   return page
 }
-/** Scrolls until this chapter of the walk stands in front. */
-const walk = async (page: Page, chapter: number) => { await page.evaluate((i) => { const w = document.querySelector<HTMLElement>(".walk")!; scrollTo({ top: w.offsetTop + (w.offsetHeight - innerHeight) * i / 5, behavior: "instant" }) }, chapter); await still(page) }
+/** Scrolls until this chapter of the walk stands in front. The page follows at its next frame, which a busy computer draws late. */
+const walk = async (page: Page, chapter: number) => { await page.evaluate(async (i) => { const w = document.querySelector<HTMLElement>(".walk")!; scrollTo({ top: w.offsetTop + (w.offsetHeight - innerHeight) * i / 5, behavior: "instant" }); for (let n = 0; n < 3; n++) await new Promise(requestAnimationFrame) }, chapter); await still(page) }
 /** Until what grows, rises or turns has done so; what goes on for ever, like the snow, is not waited for. */
 const quick = async (page: Page) => { const c = await page.context().newCDPSession(page); await c.send("Animation.enable"); await c.send("Animation.setPlaybackRate", { playbackRate: 10 }) }
 const still = async (page: Page) => { await page.waitForTimeout(150); await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect!.getComputedTiming().endTime === Infinity)) }
