@@ -102,7 +102,7 @@ export function everyScreen(langs: readonly string[]): void {
     // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
     // a half, or what stands around some of them, may not be there for the eye: its children are then those of the page
     const column = (e: Element): Element => (getComputedStyle(e.parentElement!).display === "contents" ? column(e.parentElement!) : e.parentElement!)
-    const parts = [...document.querySelectorAll<HTMLElement>(".page > *, .half > *, .through > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position) && !column(e).matches(".rows, .cards, .groups"))
+    const parts = [...document.querySelectorAll<HTMLElement>(".page > *, .head > *, .half > *, .through > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position) && !column(e).matches(".rows, .cards, .groups"))
     parts.forEach((e, i) => {
       const at = e.getBoundingClientRect(), above = parts.slice(0, i).filter((u) => { const r = u.getBoundingClientRect(); return column(u) === column(e) && r.left < at.right && r.right > at.left }), up = above.reduce<Element | undefined>((low, u) => (low && low.getBoundingClientRect().bottom > u.getBoundingClientRect().bottom ? low : u), undefined)
       if (!up) return

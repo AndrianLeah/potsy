@@ -41,12 +41,12 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
 @media (min-width: 720px) and (min-height: 500px) {
   :is(.rows, .cards) > .row::before { display: none; }
   /* what can be done is beside the words it is about, not at the far end */
-  .rows > .row { flex-wrap: nowrap; }
-  .rows > .row .open { flex: 0 1 auto; }
-  .rows > .row .act { flex: none; margin-left: 0; }
+  .row { flex-wrap: nowrap; }
+  .open { flex: 0 1 auto; }
+  .act { flex: none; margin-left: 0; }
   /* words on two lines would push it to the far end all the same */
   .rows > .row:has(.act) .words { max-width: 272px; }
-  :is(.rows, .cards) > .row .act > :slotted(button) { text-align: left; }
+  .act > :slotted(button:last-child:not([class])) { text-align: left; }
   /* the photo as wide as its place, and all the rest below it */
   .cards > .row:not(.plain) { flex-flow: column; align-items: stretch; gap: var(--space-12); padding: 0; }
   .cards > .row:not(.plain) .open { flex: 1 0 auto; flex-direction: column; align-items: stretch; min-height: 0; margin: 0; padding: 0; }
@@ -59,5 +59,7 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
   .cards > .row:not(.plain) .act > :slotted(button.small) { flex: 1 1 auto; background: var(--act2); color: var(--onAct2); text-align: center; }
   .cards > .row:not(.plain) .act > :slotted(button.small.second) { flex: 0 1 auto; min-width: 84px; }
 }
+/* in a list they stand side by side, and need no line between them */
+@media (min-width: 720px) { .list .row::before { display: none; } }
 @media (min-width: 1160px) and (min-height: 500px) { .rows.two > .row:has(.act) .words { max-width: 380px; } }
 </style>
