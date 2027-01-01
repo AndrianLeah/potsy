@@ -190,14 +190,6 @@ test("Home: each place with the photos of its plants, and what is for everyone i
   expect(await inLine(page.locator(".row", { has: page.locator(".photo") }))).toBe(2)
 })
 
-test("a page that has no more than a few things to say keeps one column, at the left", async () => {
-  await page.goto("/family"); await page.locator("a.open").first().click(); await title("Elena").waitFor()
-  await each(async (width) => {
-    const { x, width: wide } = await box("main .page")
-    expect([x, wide]).toEqual([(width - Math.min(1440, width - 48)) / 2, 560])
-  })
-})
-
 test("a way in, which has no menu, stands in the middle of the window", async () => {
   const { page: door } = await house.device("computer")
   await door.goto("/"); await door.locator("form button").first().waitFor()

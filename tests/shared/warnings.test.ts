@@ -4,7 +4,7 @@ import { clock, DAY, dayNumber, isoDay } from "../../shared/day.ts"
 import type { Hour, Hours } from "../../shared/hours.ts"
 import { sky } from "../../shared/sky.ts"
 import type { Answer, Place, Plant, Weather } from "../../shared/types.ts"
-import { type Known, type Warning, warnings, type Weathered } from "../../shared/warnings.ts"
+import { type Known, sameStorm, type Warning, warnings, type Weathered } from "../../shared/warnings.ts"
 
 const HOME = { lat: 45.46, tz: "Europe/Rome" }, H = 3_600_000, D = dayNumber("2027-01-12"), c = clock(HOME.tz), at = (h: number) => c.start(D) + h * H
 const place = (p: Partial<Place> = {}): Place => ({ id: "p", rev: 1, name: "Balcone", kind: "balcony", faces: null, sun: null, rain: 1, soil: null, position: 1, removed: 0, ...p })
@@ -160,6 +160,25 @@ test("before they come in for the winter, once for each", () => {
   const cold = (n: number) => ({ weather: days({ [n]: { tmin: 2 } }), plants: [basil, { ...basil, id: "b2", name: "In terra", pot: "ground" as const }, pothos] })
   expect([1, 2, 7, 8].map((n) => find("inside", 12, cold(n))?.plants)).toEqual([undefined, ["Basilico"], ["Basilico"], undefined])
   expect([119, 121].map((n) => find("inside", 12, { ...cold(4), answers: [said(basil, at(12) - n * DAY, "inside")] }) !== undefined)).toEqual([false, true])
+})
+
+test("hours of some days ago, which end before the morning, count as none", () => {
+  const weather = days({ 0: { tmin: 8 }, 1: { tmin: -3 } }), whole = hoursOf((h) => (h < 12 ? { rain: 5 } : {})), old = (until: number): Hours => ({ from: whole.from, ...Object.fromEntries((["t", "code", "gust", "rain", "snow", "wet"] as const).map((k) => [k, whole[k].slice(0, 144 + until)])) }) as Hours
+  expect(find("cold", 20, { weather, hours: old(25) })).toMatchObject({ moment: "night", value: -3 })
+  expect(find("soak", 20, { weather, hours: old(25) })).toBeUndefined()
+  // up to 8 of the morning after is enough
+  expect(find("cold", 20, { weather, hours: old(32) })).toBeUndefined(); expect(find("soak", 20, { weather, hours: old(32) })).toBeDefined()
+})
+
+test("the storm of the next day is another one, unless it is the one that was told", () => {
+  const gusts = (...of: [number, number][]) => hoursOf((h) => (of.some(([a, b]) => h >= a && h < b) ? { gust: 80 } : {}))
+  // told at 15 of the gusts from 18 to 20; calm for 21 hours
+  expect(sameStorm(gusts([18, 20], [41, 43]), at(15), at(41))).toBe(false)
+  expect(sameStorm(gusts([18, 20], [30, 32]), at(15), at(30))).toBe(true)
+  // told at 15 of those of tomorrow at 14, also if the wind of this morning was another
+  expect(sameStorm(gusts([6, 8], [38, 40]), at(15), at(38))).toBe(true)
+  // what was told of never came
+  expect(sameStorm(gusts([41, 43]), at(15), at(41))).toBe(false)
 })
 
 test("without hours it says what it said before, and is silent about the rest", () => {

@@ -114,7 +114,7 @@ async function warn({ env, home, at, house: open }: Turn): Promise<void> {
   for (const w of coming.filter((w) => w.plants.length)) {
     const from = news.length
     if (w.kind === "hail") note("hail", today, (is) => sameHail(is.at, hoursIn(hours!, at, at + HAIL + 1).find((h) => h.code === 96 || h.code === 99)!.at, at, sky.clock))
-    else if (w.kind === "wind") note("wind", today, (is) => sameStorm(hours!, is.at, hoursIn(hours!, at, at + DAY).find((h) => (h.gust ?? 0) >= GUST)!.at, sky.clock))
+    else if (w.kind === "wind") note("wind", today, (is) => sameStorm(hours!, is.at, hoursIn(hours!, at, at + DAY).find((h) => (h.gust ?? 0) >= GUST)!.at))
     else if (w.kind === "heat") note("heat", tomorrow, (is) => goesOn(is.day, tomorrow, sky, (d) => d.tmax >= HOT))
     else for (const p of w.plants) note(p.id, night, (is) => goesOn(is.day, night, sky, (d) => d.tmin < shelterOf(p)))
     for (const n of news.slice(from)) n.at = at + coming.indexOf(w)
@@ -124,12 +124,14 @@ async function warn({ env, home, at, house: open }: Turn): Promise<void> {
 
   for (const p of results) {
     const fresh = (id: string, day: number) => { const w = told.get(id); return w !== undefined && w.day === day && w.at > (p.warned ?? 0) ? w.at : 0 }
-    for (const w of coming) {
+    const next = coming.flatMap((w) => {
       const cold = w.kind === "cold" || w.kind === "chill", of = cold ? w.plants.filter((x) => fresh(x.id, night)) : w.plants, when = cold ? Math.max(0, ...of.map((x) => fresh(x.id, night))) : fresh(w.kind, w.kind === "heat" ? tomorrow : today)
-      if (!of.length || !when) continue
-      const [title, body] = words({ ...w, plants: of }, wordsOf(p.lang), dates(p.lang), listed(p.lang, byName(p.lang, of), wordsOf(p.lang).count.more))
-      await once(env, home.id, p, "warned", p.warned, when, () => about(home, p, { lang: p.lang, tag: "weather", title, body }))
-      break
+      return of.length && when ? [{ w, of, when, tag: cold ? ("weather" as const) : (w.kind as "hail" | "wind" | "heat") }] : []
+    // what has waited longest first: the mark of a newer one would pass it, and it would never be said
+    }).sort((a, b) => a.when - b.when)[0]
+    if (next) {
+      const { w, of, when, tag } = next, [title, body] = words({ ...w, plants: of }, wordsOf(p.lang), dates(p.lang), listed(p.lang, byName(p.lang, of), wordsOf(p.lang).count.more))
+      await once(env, home.id, p, "warned", p.warned, when, () => about(home, p, { lang: p.lang, tag, title, body }))
     }
   }
 }

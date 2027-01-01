@@ -30,15 +30,19 @@ const sum = (list: readonly Hour[], of: "rain" | "snow") => Math.round(list.redu
 
 /** Whether who heard of hail then, or saw to it, knew of this one: it was in the hours that were looked at, or the same night. */
 export const sameHail = (then: number, at: number, now: number, clock: Clock): boolean => at < then + HAIL || now < dawn(then, clock)
-/** Whether the wind of then is the storm of this moment: between them it was never calm for long. */
-export function sameStorm(hours: Hours, then: number, at: number, clock: Clock): boolean {
-  let last = dawn(then, clock)
-  for (const h of hoursIn(hours, then, at + HOUR)) if (gale(h)) { if (h.at - last >= CALM) return false; last = Math.max(last, h.at + HOUR) }
+/** Whether the wind of this moment is the storm that was spoken of then, the first to come within a day: since that one began it was never calm for long. */
+export function sameStorm(hours: Hours, then: number, at: number): boolean {
+  const [one, ...more] = hoursIn(hours, then, at + HOUR).filter(gale)
+  if (one && one.at >= then + DAY) return false
+  let last = (one?.at ?? at) + HOUR
+  for (const h of more) { if (h.at - last >= CALM) return false; last = h.at + HOUR }
   return true
 }
 
 export function warnings(k: Known): Warning[] {
-  const { sky, hours, now } = k, { clock } = sky, today = clock.day(now), day = isoDay(today), until = k.until ?? dawn(now, clock), dark = isNight(now, clock)
+  const { sky, now } = k, { clock } = sky, today = clock.day(now), day = isoDay(today), until = k.until ?? dawn(now, clock), dark = isNight(now, clock)
+  // a phone without a network for days still has the old ones: where they end too early nobody knows what comes, and the days say more
+  const hours = k.hours && k.hours.from + k.hours.t.length * HOUR >= until ? k.hours : undefined
   const placeOf = (p: Plant) => (p.place ? k.places.get(p.place) : undefined)
   const here = k.plants.filter((p) => !p.removed && !p.ended), out = here.filter((p) => { const place = placeOf(p); return !place?.removed && outside(place) }), pots = out.filter((p) => p.pot !== "ground" && p.pot !== "bed")
   /** When someone last said that this was done for it. Without a note it is the cold, as before there were others. */
@@ -75,7 +79,7 @@ export function warnings(k: Known): Warning[] {
       /** Sheltered for this storm, until it has been calm for long. */
       const sheltered = (p: Plant) => {
         const at = doneAt(p, "wind")
-        return at > 0 && sameStorm(hours, at, blow.at, clock)
+        return at > 0 && sameStorm(hours, at, blow.at)
       }
       add({ kind: "wind", moment, value: moment === "now" ? blow.gust! : Math.max(...ahead.map((h) => h.gust ?? 0)), plants: pots.filter((p) => !sheltered(p)), id: `wind ${day}` })
     }

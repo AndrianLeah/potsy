@@ -1,4 +1,4 @@
-// What moves over Today for each warning, drawn on a canvas: the demo that Andrian approved on 2027-01-01, with its numbers.
+// What moves over Today for each warning, drawn on a canvas: the demo that the owner approved on 2027-01-01, with its numbers.
 import { FULL, type Kind } from "../../shared/notices.ts"
 import { BODY, list } from "./mascot.ts"
 

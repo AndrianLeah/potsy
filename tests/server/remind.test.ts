@@ -298,7 +298,7 @@ test("hail this evening: one message from eight on, none at night", async () => 
   expect(sent).toHaveLength(0)
   for (const time of ["06:00", "06:30", "09:00", "15:00"]) await at(`2027-04-13T${time}:00Z`)
   expect(sent).toHaveLength(1)
-  expect(await said()).toMatchObject({ title: "Stasera forse grandina", body: "Porta al riparo o copri: Basilico", data: { tag: "weather" } })
+  expect(await said()).toMatchObject({ title: "Stasera forse grandina", body: "Porta al riparo o copri: Basilico", data: { tag: "hail" } })
 })
 
 test("what the forecast finds out at night waits for the morning", async () => {
@@ -330,10 +330,21 @@ test("already done: no message of hail or wind", async () => {
   expect(sent).toHaveLength(0)
 })
 
+test("hail that the forecast finds out later does not take the turn of the wind", async () => {
+  await plant("Basilico", 0, 9, { place: await balcony() })
+  await weather(() => ({})); await hours((d, h) => (d === 1 && h >= 10 && h < 14 ? { gust: 80 } : {}))
+  answer = 500; await at("2027-04-13T13:00:00Z"); answer = 201; sent.length = 0
+  await hours((d, h) => (d === 0 && h >= 20 ? { code: 96 } : d === 1 && h >= 10 && h < 14 ? { gust: 80 } : {}))
+  for (const time of ["13:30", "14:00", "14:30"]) await at(`2027-04-13T${time}:00Z`)
+  expect((await Promise.all(sent.map((_, n) => said(n)))).map((m) => m.data.tag).sort()).toEqual(["hail", "wind"])
+})
+
 test("several at once: one message in a run, the gravest first, and each once", async () => {
   await plant("Basilico", 0, 9, { place: await balcony(), type: "tropical" })
   await weather((n) => (n === 1 ? { tmin: -2, tmax: 36 } : {})); await hours((d, h) => (d === 0 && h >= 20 ? { t: -2, code: 96, gust: 80 } : {}))
-  const titles: string[] = []
-  for (const time of ["13:00", "13:30", "14:00", "14:30", "15:00"]) { const before = sent.length; await at(`2027-04-13T${time}:00Z`); expect(sent.length - before).toBeLessThan(2); if (sent.length > before) titles.push((await said()).title.replace(/\s/g, " ")) }
+  const titles: string[] = [], tags: unknown[] = []
+  for (const time of ["13:00", "13:30", "14:00", "14:30", "15:00"]) { const before = sent.length; await at(`2027-04-13T${time}:00Z`); expect(sent.length - before).toBeLessThan(2); if (sent.length > before) { const m = await said(); titles.push(m.title.replace(/\s/g, " ")); tags.push(m.data.tag) } }
   expect(titles).toEqual(["Stasera -2 °C", "Stasera forse grandina", "Stasera vento a 80 km/h", "Domani 36 °C"])
+  // the phone keeps one of each: a lesser one does not take the place of a graver one
+  expect(new Set(tags).size).toBe(4)
 })
