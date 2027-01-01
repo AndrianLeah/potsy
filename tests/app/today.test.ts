@@ -292,3 +292,16 @@ test("an answer is on the screen within 100 ms, and with less motion nothing mov
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
   expect(errors).toEqual([])
 })
+
+test("a long word of a name is never broken: what can be done goes on a line below it, and stays beside a name that fits", async () => {
+  const before = elena.viewportSize()!
+  await tell(elena, plant("Schlumbergera russelliana", sala), plant("Felce", sala)); await tell(elena, answer("Schlumbergera russelliana", "watered", 60), answer("Felce", "watered", 60))
+  await elena.setViewportSize({ width: 402, height: 874 }); await look(elena); await tab(elena, "Oggi").click()
+  const long = row(elena, "Schlumbergera russelliana"), short = row(elena, "Felce").filter({ has: watered(elena, "Felce") }), box = async (l: Locator) => (await l.boundingBox())!
+  await watered(elena, "Schlumbergera russelliana").waitFor()
+  // on how many lines the first word stands
+  expect(await long.locator("b").evaluate((b) => { const word = document.createRange(); word.setStart(b.firstChild!, 0); word.setEnd(b.firstChild!, "Schlumbergera".length); return word.getClientRects().length })).toBe(1)
+  expect((await box(long.locator(".act"))).y).toBeGreaterThanOrEqual((await box(long.locator(".words"))).y + (await box(long.locator(".words"))).height)
+  expect((await box(short.locator(".act"))).y).toBeLessThan((await box(short.locator(".words"))).y + (await box(short.locator(".words"))).height)
+  await elena.setViewportSize(before)
+})
