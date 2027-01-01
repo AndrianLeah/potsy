@@ -83,6 +83,29 @@ test("rows that are only to be read stand side by side, under their title", asyn
   }
 })
 
+test("what is asked stands at the right of its title, and is all on the screen", async () => {
+  for (const is of ["tablet-H", "tablet-V", "phone-H"] as const) for (const [path, asked] of [["/away", ".fact"], [`/plant/${ids.Potos}/help?see=yellow.fall`, ".half button"], ["/place/new", "[role=radio]"], [`/place/${ids.Balcone}/edit`, "[role=radio]"]] as const) {
+    await open(path, is)
+    const title = await box("h1"), what = await box(asked)
+    expect([is, path, what.x > title.x + title.width, what.y < title.y + 36]).toEqual([is, path, true, true])
+  }
+  // what is saved with the name is under it
+  for (const is of ["tablet-H", "phone-H"] as const) {
+    await open(`/place/${ids.Balcone}/edit`, is)
+    const name = await box("form label"), save = (await page.getByRole("button", { name: "Salva" }).boundingBox())!
+    expect([save.x, save.width]).toEqual([name.x, name.width]); expect(save.y).toBeGreaterThan(name.y); expect(save.y + save.height).toBeLessThan(SIX[is][1])
+  }
+})
+
+test("the plants that mind the tap water are a column of their own where the screen is on its side", async () => {
+  await open("/area", "tablet-H")
+  expect(await page.locator("main section").nth(0).locator("h2").textContent()).toBe("Milano")
+  const [town, field, mind] = [await box("form"), (await page.locator("form").nth(1).boundingBox())!, await box(".minds .row")]
+  expect(field.x).toBeGreaterThan(town.x + town.width); expect(mind.x).toBeGreaterThan(field.x + field.width)
+  await size("tablet-V")
+  expect((await box(".minds .row")).x).toBe((await page.locator("form").nth(1).boundingBox())!.x)
+})
+
 test("no page is wider than its screen, in any of the six", async () => {
   const wrong: string[] = [], plant = `/plant/${ids.Monstera}`, sick = `/plant/${ids.Potos}/help`
   for (const path of ["/", "/plants", "/home", "/add", "/add/names", "/add/where", "/month", "/shopping", "/settings", "/family", "/area", "/away", "/bin", "/sources", "/place/new", `/place/${ids.Balcone}`, `/place/${ids.Balcone}/edit`, `/place/${ids.Orto}/sow`, plant, `${plant}/edit`, `${plant}/year`, `${plant}/photos`, sick, `${sick}?see=yellow.fall`, `${sick}?see=yellow.fall.gnats&said=wetsoil.firm`, `${sick}?cure=mites`, `${sick}?better=mites`, `/today/${ids.Basilico}`]) {

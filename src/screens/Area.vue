@@ -51,17 +51,17 @@ const days = computed(() => [today.value, today.value + 1].flatMap((day) => {
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page split area">
+    <div class="head">
       <Bar to="/home" />
       <h1>{{ t.area }}</h1>
       <p class="lead">{{ t.areaAbout }}</p>
+    </div>
+    <div class="half">
       <form v-if="session.me?.role === 'adult'" class="part" @submit.prevent="look">
         <Field v-model="text" :label="t.town" icon="area" :wrong="failed || wrong" type="search" enterkeyhint="search" autocomplete="off" maxlength="40" />
       </form>
       <p v-else>{{ t.onlyAdults }}</p>
-    </div>
-    <div class="half">
       <div v-if="found" role="status">
         <Row v-for="town in found" :key="`${town.lat} ${town.lon}`" button icon="area" :title="town.name" :detail="town.where" :aria-busy="busy" @click="choose(town)" />
         <p v-if="!found.length" class="lead">{{ t.noTown }}</p>
@@ -71,7 +71,17 @@ const days = computed(() => [today.value, today.value + 1].flatMap((day) => {
         <div v-if="days.length || frost" class="facts"><Fact v-for="d in days" :key="d.day" :label="first(when.on(d.day, today)[0])" :value="d.value" /><Fact v-if="frost" :label="t.lastFrost" :value="frost" /></div>
         <WeatherBy v-if="days.length || frost" />
       </Group>
+    </div>
+    <div class="half">
       <Tap v-if="!found" />
     </div>
   </div>
 </template>
+
+<style scoped>
+@media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
+  /* the town, the tap water, and the plants that mind it */
+  .page.area { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .area > .half { max-width: none; }
+}
+</style>

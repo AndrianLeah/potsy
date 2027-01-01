@@ -44,11 +44,13 @@ async function send(): Promise<void> {
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
-      <Bar to="/home" />
+  <div class="page aside">
+    <Bar to="/home" />
+    <div class="head">
       <h1>{{ t.away }}</h1>
       <p class="lead">{{ t.awayAbout }}</p>
+    </div>
+    <div class="half">
       <div class="facts">
         <Fact :go="adult" :label="t.goingOn" :value="say(dates.from)" :open="dates.from === undefined" @click="adult && (asked = 'from')" />
         <Fact :go="adult && dates.from !== undefined" :label="t.backOn" :value="say(dates.to)" :open="dates.to === undefined" @click="adult && dates.from !== undefined && (asked = 'to')" />
@@ -56,15 +58,15 @@ async function send(): Promise<void> {
       <Link v-if="adult && dates.from !== undefined" @click="drop">{{ t.dropDates }}</Link>
       <When v-if="asked === 'from'" :title="t.goingOn" :day="dates.from" :min="today" @close="asked = undefined" @choose="choose" />
       <When v-if="asked === 'to' && dates.from !== undefined" :title="t.backOn" :day="dates.to" :min="Math.max(dates.from + 1, today)" @close="asked = undefined" @choose="choose" />
-    </div>
-    <div v-if="trip && phase !== 'back' && plants.length" class="half">
-      <Group :title="thirsty.length ? t.thirstyWill(thirsty.length) : t.noneWill">
-        <PlantRow v-for="p in thirsty" :key="p.plant.id" :plant="p.plant" :detail="about(p)" />
-        <p v-if="others && phase !== 'away'">{{ thirsty.length ? t.othersLast(others, eve) : t.allLast(eve) }}</p>
-      </Group>
-      <Button v-if="thirsty.length" @click="send">{{ copied ? t.copied : t.sendList }}</Button>
-      <Group v-if="phase !== 'away'" :title="t.beforeGoing"><p v-for="tip in t.beforeGoingTips" :key="tip">{{ tip }}</p></Group>
-      <WeatherBy />
+      <template v-if="trip && phase !== 'back' && plants.length">
+        <Group :title="thirsty.length ? t.thirstyWill(thirsty.length) : t.noneWill">
+          <PlantRow v-for="p in thirsty" :key="p.plant.id" :plant="p.plant" :detail="about(p)" />
+          <p v-if="others && phase !== 'away'">{{ thirsty.length ? t.othersLast(others, eve) : t.allLast(eve) }}</p>
+        </Group>
+        <Button v-if="thirsty.length" @click="send">{{ copied ? t.copied : t.sendList }}</Button>
+        <Group v-if="phase !== 'away'" :title="t.beforeGoing"><p v-for="tip in t.beforeGoingTips" :key="tip">{{ tip }}</p></Group>
+        <WeatherBy />
+      </template>
     </div>
   </div>
 </template>

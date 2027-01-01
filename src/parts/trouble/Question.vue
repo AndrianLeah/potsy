@@ -19,18 +19,16 @@ const text = (word: Said) => (isSkip(word) ? (isUnsure(word) ? w.unsure : w.none
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
-      <Bar :to="parent" />
+  <div class="page aside">
+    <Bar :to="parent" />
+    <div class="head">
       <h1>{{ w.asks[is.ask][0] }}</h1>
       <p class="lead">{{ how || about }}</p>
-    </div>
-    <div class="half far">
-      <div class="part"><Option v-for="a in is.answers" :key="a" :title="text(a)" :detail="hint(a)" @click="emit('say', a)" /></div>
+      <p v-if="because">{{ because }}</p>
+      <p class="nth">{{ w.nth(is.nth, is.of) }}</p>
     </div>
     <div class="half">
-      <p v-if="because" class="part">{{ because }}</p>
-      <p class="nth" :class="{ part: !because }">{{ w.nth(is.nth, is.of) }}</p>
+      <div class="part"><Option v-for="a in is.answers" :key="a" :title="text(a)" :detail="hint(a)" @click="emit('say', a)" /></div>
     </div>
   </div>
 </template>

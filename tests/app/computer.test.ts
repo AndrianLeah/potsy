@@ -255,11 +255,13 @@ test("photos dropped on the page are named, and more can be dropped beside them"
 })
 
 test("a tablet turned, or a window made narrow, keeps what is being written", async () => {
-  await page.goto("/place/new")
-  await page.locator("form input").first().fill("Terrazza")
-  for (const [width, height] of [[820, 1180], [1180, 820], [390, 844], [844, 390], [1440, 900]] as const) {
-    await page.setViewportSize({ width, height })
-    expect([width, await page.locator("form input").first().inputValue()]).toEqual([width, "Terrazza"])
+  for (const [path, what] of [["/place/new", "form input"], ["/area", "form input"], ["/add", "input[type=search]"]] as const) {
+    await page.goto(path)
+    await page.locator(what).first().fill("Terrazza")
+    for (const [width, height] of [[820, 1180], [1180, 820], [390, 844], [844, 390], [1440, 900]] as const) {
+      await page.setViewportSize({ width, height })
+      expect([path, width, await page.locator(what).first().inputValue()]).toEqual([path, width, "Terrazza"])
+    }
   }
 })
 

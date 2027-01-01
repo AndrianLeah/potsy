@@ -41,11 +41,13 @@ const { wrong: pinWrong, busy: pinBusy, send: makePin } = useSend(async () => { 
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page split">
+    <div class="head">
       <Bar to="/home" :action="many && adult ? t.edit : undefined" @action="router.push('/family/edit')" />
       <h1>{{ many ? openName : t.family }}</h1>
       <p class="lead">{{ t.everyoneSees }}</p>
+    </div>
+    <div class="half">
       <div>
         <Row v-for="m in members" :key="m.id" :who="m" :title="m.name" :detail="m.role === 'adult' ? t.adult : t.youngAbout" :to="adult || m.id === session.me?.id ? `/family/${m.id}` : undefined" />
         <Row v-for="i in family.invites" :key="i.id" :who="i" :title="i.name" :detail="waits(i.expires)" button @click="asked = i.id" />
