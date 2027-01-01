@@ -19,7 +19,7 @@ export async function houseAt(env: Env, home: { id: string; tz: string; lat: num
     rows<Weather>("SELECT * FROM weather WHERE home = ? AND id > ?", isoDay(Math.floor(now / DAY) - BACK)),
     rows<Place>("SELECT * FROM place WHERE home = ? AND removed = 0"),
     rows<Plant>("SELECT * FROM plant WHERE home = ? AND removed = 0 AND ended IS NULL"),
-    rows<Pick<Answer, "plant" | "id" | "kind" | "note" | "at" | "undone"> & { first: number }>("SELECT a.plant, a.id, a.kind, CASE WHEN a.kind IN ('trouble', 'better', 'same') THEN a.note END AS note, max(a.at) AS at, min(a.at) AS first, 0 AS undone FROM plant p JOIN answer a ON a.plant = p.id AND a.home = p.home WHERE p.home = ? AND a.at > ? AND p.removed = 0 AND p.ended IS NULL AND a.undone = 0 GROUP BY 1, 3, 4", now - BACK * DAY),
+    rows<Pick<Answer, "plant" | "id" | "kind" | "note" | "at" | "undone"> & { first: number }>("SELECT a.plant, a.id, a.kind, CASE WHEN a.kind IN ('trouble', 'better', 'same', 'seen') THEN a.note END AS note, max(a.at) AS at, min(a.at) AS first, 0 AS undone FROM plant p JOIN answer a ON a.plant = p.id AND a.home = p.home WHERE p.home = ? AND a.at > ? AND p.removed = 0 AND p.ended IS NULL AND a.undone = 0 GROUP BY 1, 3, 4", now - BACK * DAY),
   ])
   const sky = skyOf(weather, home), of = new Map<string, typeof answers>()
   for (const a of answers) { const list = of.get(a.plant); if (list) list.push(a); else of.set(a.plant, [a]) }

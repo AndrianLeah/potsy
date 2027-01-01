@@ -245,6 +245,14 @@ test("already brought in, or not wanted: no message of cold", async () => {
   expect((await said()).body).toBe("Porta dentro o copri: Basilico")
 })
 
+test("seen to for the hail is not brought in from the cold", async () => {
+  await weather((n) => (n === 0 || n === 1 ? { tmin: -2 } : {}))
+  await plant("Basilico", 1, 5, { type: "herb", place: await balcony() })
+  await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Basilico, kind: "seen", note: "hail", at: Date.now() } })
+  await at("2027-04-13T13:00:00Z")
+  expect((await said()).body).toBe("Porta dentro o copri: Basilico")
+})
+
 test("strong heat tomorrow, once for the spell, and only with plants outside", async () => {
   await weather((n) => (n >= 1 && n <= 4 ? { tmax: 37 } : {}))
   await plant("Potos", 0, 9)

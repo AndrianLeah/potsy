@@ -1,5 +1,6 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
+import { clock, DAY } from "../../shared/day.ts"
 import { ownName } from "../../shared/families.ts"
 import { type Ask, nextQuestion, QUESTIONS, type Said, signsFor } from "../../shared/diagnose.ts"
 import { tagsOf } from "../../shared/tags.ts"
@@ -356,6 +357,33 @@ export function everyScreen(langs: readonly string[]): void {
       })
     } finally { await spring.close() }
   }, 150_000)
+  test("what the weather asks for, at each hour, and the new plants", async () => {
+    const stormy = await openHouse(), H = 3_600_000, rome = clock("Europe/Rome"), midnight = rome.start(rome.day(Date.now())), at = (h: number) => midnight + h * H, id = () => crypto.randomUUID()
+    try {
+      const page = (await stormy.person("Elena", { kind: "computer" })).page
+      for (const who of PEOPLE.slice(1)) await stormy.person(who, { kind: "computer" })
+      const balcony = id(), there = (name: string, days: number, more: object) => { const plant = id(); return [add("plant", { name, pot: "medium", place: balcony, type: "herb", ...more }, plant), add("answer", { plant, kind: "watered", at: at(9) - days * DAY })] }
+      await tell(page, add("place", { name: "Balcone della cameretta", kind: "balcony", rain: 1, position: 1 }, balcony), ...there("Monstera deliciosa della zia Bartola", 80, { type: "climber", species: "Monstera deliciosa" }), ...there("Ulivo", 70, { type: "tree" }), ...there("Pomodori cuore di bue", 22, { type: "fruitveg", species: "Solanum lycopersicum" }), ...there("Lavanda", 22, { type: "mediterranean" }), 
+        // one of these would be due just today, and the rain lets it wait
+        ...[[1, "small"], [1, "medium"], [2, "medium"], [2, "large"], [3, "large"]].flatMap(([days, pot]) => there(`Menta ${days}`, Number(days) + 0.25, { pot })))
+      Object.assign(stormy.sky, { 0: { tmin: 5, tmax: 36, rain: 30 }, 1: { tmin: 5, tmax: 37 } })
+      // what is over by the morning, and what is to come in the day, in the evening and at night
+      for (const [hour, begins] of [[9.5, 14], [16, 19], [20, 24]] as const) {
+        stormy.hours = (t) => { const h = (t - midnight) / H; return h >= begins && h < begins + 2 ? { t: -12, code: 96, gust: 110, rain: 1 } : h >= 1 && h < 6 ? { rain: 7, snow: 2 } : (hour < 12 ? h >= -6 && h < -4 : h >= 10 && h < 12) ? { code: 96 } : h >= -96 && h < -48 ? { t: 15, wet: 95 } : {} }
+        await town(page)
+        await inEach(async (locale, who) => {
+          const { page, context, errors } = await stormy.person(who, { kind: "iphone", more: { locale, viewport: small } }), { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
+          await context.clock.setSystemTime(at(hour))
+          await page.goto("/"); await page.locator("h1").waitFor(); await look(page)
+          for (const kind of ["cold", "hail", "wind", "heat", "rain", "soak", "snow", "after", "blight", "fresh"]) await page.locator(`[data-warning=${kind}]`).waitFor()
+          await on(page, locale).seen(`warnings at ${hour}`); await onComputer(page, `${locale} warnings at ${hour}`)
+          if (hour === 16) { await page.getByRole("button", { name: t.pair(t.round.found, t.warn.fresh(2)) }).click(); await on(page, locale).sheet("insects on which new plant") }
+          expect(errors).toEqual([]); await context.close()
+        })
+      }
+    } finally { await stormy.close() }
+  }, 150_000)
+
   test("more than one family, with the longest names", async () => {
     const LONG = "Appartamento dei nonni a San Bartolomeo", at = (family: string) => ({ headers: { "x-home": family } })
     const make = async (p: Page, data: object) => ((await (await p.request.post("/api/family", { data })).json()) as { id: string }).id

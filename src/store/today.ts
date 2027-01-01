@@ -1,9 +1,8 @@
 // What is due today and why, worked out on this phone from the answers and the weather: it needs no network.
 import { computed } from "vue"
-import { outside } from "../../shared/base.ts"
 import { asksOf, dueDay, likely, replay, type Soil } from "../../shared/pot.ts"
 import { placeOf as leaning, speed } from "../../shared/predict.ts"
-import { cold, HOT, night as nightAt, reaches, type Sky } from "../../shared/sky.ts"
+import { night as nightAt, reaches, type Sky } from "../../shared/sky.ts"
 import type { Answer, Change, Place, Plant } from "../../shared/types.ts"
 import { answers, home, now, placeOf, places, plants, sky } from "./home.ts"
 import { seen } from "./house.ts"
@@ -92,16 +91,6 @@ export function spared(day: number): Plant[] {
 
 /** The night to come, or the one that is still going on. */
 export const night = computed(() => nightAt(sky.value, now.value))
-/** The night for which someone last brought each plant in. */
-const minded = computed(() => {
-  const out = new Map<string, number>()
-  for (const [plant, list] of answers.value) { const last = list.find((a) => a.kind === "seen"); if (last) out.set(plant, nightAt(sky.value, last.at)) }
-  return out
-})
-export const inCold = computed(() => cold(plants.value, new Map(places.value.map((p) => [p.id, p])), minded.value, sky.value, night.value))
-/** Tomorrow's heat, if it is worth a line. */
-export const heat = computed(() => { const w = sky.value.at(today.value + 1); return w && w.tmax >= HOT && plants.value.some((p) => outside(placeOf(p))) ? w.tmax : undefined })
-
 /** What the server has been told about: once for each state of a pot, so that two versions of the app cannot answer each other for ever. */
 const told = new WeakSet<Soil>(), same = (a: number | null | undefined, b: number | null) => (typeof a === "number" && b !== null ? Math.abs(a - b) <= 0.05 : (a ?? null) === b)
 /** When to ask about each plant, for those where the server does not have it right: it decides whether a reminder leaves. */

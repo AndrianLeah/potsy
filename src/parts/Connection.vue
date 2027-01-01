@@ -9,5 +9,5 @@ import Row from "./Row.vue"
 </script>
 
 <template>
-  <Row v-if="!online || failing" icon="offline" :title="!online ? t.offlineNow : limited ? t.limit(when.time(Math.ceil(now / DAY) * DAY)) : t.serverDown" :detail="!saved ? t.keepOpen : !online ? t.offlineGo : limited ? t.limitAbout : t.goesLater" />
+  <Row v-if="!online || failing" :data-warning="saved ? 'offline' : 'unsaved'" icon="offline" :title="!online ? t.offlineNow : limited ? t.limit(when.time(Math.ceil(now / DAY) * DAY)) : t.serverDown" :detail="!saved ? t.keepOpen : !online ? t.offlineGo : limited ? t.limitAbout : t.goesLater" />
 </template>
