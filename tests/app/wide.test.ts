@@ -37,7 +37,7 @@ test("Today shows four plants at once, each on one line, beside the count", asyn
   expect((await box(".row:has(.photo)")).x).toBeGreaterThan((await box(".top")).x + (await box(".top")).width)
 })
 
-test("a plant shows its photo, both answers and its soil at once, and the answers stay while the rest scrolls", async () => {
+test("a plant shows its photo, both answers and its soil at once, and the photo stays while the rest scrolls", async () => {
   await page.goto(`/plant/${plant}`); await page.locator(".soil").waitFor()
   expect(await whole(".photo.large")).toBe(1)
   expect(await whole(".answers button")).toBe(2)
@@ -45,7 +45,8 @@ test("a plant shows its photo, both answers and its soil at once, and the answer
   await page.setViewportSize({ width: 844, height: 340 })
   await page.evaluate(() => scrollTo(0, 60)); await page.waitForTimeout(50)
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
-  expect((await box("h1")).y).toBeGreaterThan(0)
+  expect((await box(".photo.large")).y).toBeGreaterThanOrEqual(24)
+  expect((await box("h1")).x).toBeGreaterThan((await box(".photo.large")).x + (await box(".photo.large")).width)
   await page.setViewportSize(side)
 })
 

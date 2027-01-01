@@ -19,6 +19,7 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
 </template>
 
 <style scoped>
+/* --second: the least width of the quieter of two answers under a photo */
 /* the width of what stands before the words: a photo, or less for an icon among icons */
 .row { --before: 56px; position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); padding-bottom: var(--space-12); }
 .row + .row::before { content: ""; position: absolute; top: 0; left: calc(var(--before) + var(--space-12)); right: 0; height: 1px; background: var(--line); }
@@ -57,7 +58,7 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
   .cards > .row:not(.plain) .open > :is(.tile, .photo) > :deep(.icon path) { stroke-width: 1.2; }
   .cards > .row:not(.plain) .act { flex-wrap: wrap; margin: 0; }
   .cards > .row:not(.plain) .act > :slotted(button.small) { flex: 1 1 auto; background: var(--act2); color: var(--onAct2); text-align: center; }
-  .cards > .row:not(.plain) .act > :slotted(button.small.second) { flex: 0 1 auto; min-width: 84px; }
+  .cards > .row:not(.plain) .act > :slotted(button.small.second) { flex: 0 1 auto; min-width: var(--second, 84px); }
 }
 /* in a list they stand side by side, and need no line between them */
 @media (min-width: 720px) { .list .row::before { display: none; } }

@@ -126,3 +126,17 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
     </div>
   </div>
 </template>
+
+<style scoped>
+/* where the screen is on its side: what there is to do at the left, one thing under the other, and the plants beside it */
+@media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
+  .full { --cols: 4; --second: 72px; display: grid; grid-template-columns: 296px minmax(0, 1fr); column-gap: var(--space-24); align-items: start; }
+  .full > .half { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+  .full .rows.two { grid-template-columns: minmax(0, 1fr); }
+  .full .two > :deep(.row) { flex-wrap: wrap; }
+  /* what can be done with it is under its words */
+  .full .two > :deep(.row) > .open { flex-basis: 100%; }
+  .full .two > :deep(.row) > .act { margin: calc(-1 * var(--space-12)) 0 0 48px; }
+}
+@media (min-width: 1360px) and (min-height: 500px) and (orientation: landscape) { .full { --cols: 5; } }
+</style>

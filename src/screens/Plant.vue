@@ -101,7 +101,7 @@ const { wrong, send: add } = useSend(async () => {
 
 <template>
   <div v-if="plant" ref="page" class="page full">
-    <div class="half stay">
+    <div class="half now">
       <Bar :to="parent" :action="t.edit" @action="router.push(`/plant/${id}/edit`)" />
       <div class="through picture">
         <Photo :id="plant.photo" large :of="id"><Mark v-if="markOf(id)" :kind="markOf(id)!" /><Looking v-if="lookingAt === id" /></Photo>
@@ -156,14 +156,36 @@ const { wrong, send: add } = useSend(async () => {
 .add { align-self: flex-start; }
 /* the photo, and beside it all that is asked of it today */
 @media (min-width: 720px) and (min-height: 500px) {
-  .stay { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: start; }
-  .stay > .bar { grid-column: 1 / -1; }
+  .now { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: var(--space-12) var(--space-24); align-items: start; }
+  .now > .bar { grid-column: 1 / -1; }
   .picture, .what { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
   .picture > .photo { height: 336px; aspect-ratio: auto; }
   h1 { font: var(--big); }
 }
-@media (min-width: 1000px) and (min-height: 500px) {
-  .stay { grid-template-columns: 520px minmax(0, 1fr); }
-  .picture > .photo { height: 372px; }
+/* on its side: all that is asked of it under the photo, and the rest beside them, from the top of the photo */
+@media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
+  .full { --few: 2; display: grid; grid-template-columns: 440px minmax(0, 1fr); column-gap: var(--space-24); align-items: start; }
+  .full > .half { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-12); min-width: 0; }
+  .full > .half:not(.now) { padding-top: 40px; }
+  .full > .half:not(.now) > :first-child { margin-top: 0; }
+  .picture > .photo { height: 300px; }
+  /* the link to add one takes its room from it */
+  .picture:has(.add) > .photo { height: 244px; }
+}
+@media (min-width: 1360px) and (min-height: 500px) and (orientation: landscape) {
+  .full { grid-template-columns: 520px minmax(0, 1fr); }
+  .picture > .photo { height: 360px; }
+  .picture:has(.add) > .photo { height: 304px; }
+}
+/* a phone on its side: the photo as high as the screen, and it stays while the rest scrolls */
+@media (min-width: 720px) and (height < 500px) {
+  .page.full { grid-template: "bar bar" auto "photo what" auto "photo more" 1fr / minmax(0, 2fr) minmax(0, 3fr); row-gap: var(--space-12); }
+  .page > .half.now { display: contents; }
+  .now > .bar { grid-area: bar; }
+  .picture { grid-area: photo; display: flex; flex-direction: column; gap: var(--space-12); position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
+  .picture > .photo.large { height: calc(100dvh - 104px); }
+  .picture > .photo.large:not(:has(img)) { height: calc(100dvh - 160px); }
+  .what { grid-area: what; display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+  .page > .half:not(.now) { grid-area: more; }
 }
 </style>
