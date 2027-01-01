@@ -10,8 +10,8 @@ const ids: Record<string, string> = {}, plant = (name: string, more: Partial<Pla
 const said = (name: string, kind: Answer["kind"], days: number) => add("answer", { plant: ids[name], kind, at: NOW - days * DAY })
 beforeAll(async () => {
   house = await openHouse(); elena = (await house.person("Elena")).page; ugo = (await house.person("Ugo", { role: "young" })).page
-  await tell(elena, plant("Ficus", { species: "Ficus elastica", type: "tropical" }), plant("Vanda", { type: "orchid" }), plant("Camelia", { species: "Camellia japonica", type: "shrub" }), plant("Dionea", { species: "Dionaea muscipula", type: "tropical" }), plant("Rosa", { species: "Rosa", type: "shrub", pot: "ground" }))
-  await tell(elena, said("Ficus", "watered", 400), said("Ficus", "watered", 1), said("Vanda", "watered", 5), said("Vanda", "repotted", 5), said("Camelia", "repotted", 10), said("Dionea", "watered", 400), said("Rosa", "watered", 3))
+  await tell(elena, plant("Ficus", { species: "Ficus elastica", type: "tropical" }), plant("Vanda", { type: "orchid" }), plant("Camelia", { species: "Camellia japonica", type: "shrub" }), plant("Dionea", { species: "Dionaea muscipula", type: "tropical" }), plant("Rosa", { species: "Rosa", type: "shrub", pot: "ground" }), plant("Felce", { type: "fern" }))
+  await tell(elena, said("Ficus", "watered", 400), said("Ficus", "watered", 1), said("Vanda", "watered", 5), said("Vanda", "repotted", 30), said("Camelia", "repotted", 10), said("Dionea", "watered", 400), said("Rosa", "watered", 3), said("Felce", "repotted", 5))
   for (const p of [elena, ugo]) { await look(p); await p.clock.setSystemTime(NOW); await p.goto("/") }
 }, 60_000)
 afterAll(async () => { await house?.close() })
@@ -19,10 +19,11 @@ const group = (page: Page, title: string) => page.locator("section").filter({ ha
 const rows = async (page: Page, title: string) => (await group(page, title).locator(".row .words").allInnerTexts()).map((s) => s.replace(/\n+/g, " | "))
 const home = async () => ((await (await elena.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { home: Home[] } }).rows.home[0]!
 
-test("what to buy, for whom and by when; what grows in the ground or needs little asks for nothing", async () => {
+// the fern is fed from June and the camellia in March: neither is bought in May, and the fern is not named with the ficus
+test("what to buy this month, for whom and by when; what grows in the ground, needs little or is needed later asks for nothing", async () => {
   await tab(elena, "Casa").click(); await elena.locator(".row", { hasText: "Questo mese" }).click()
   await elena.locator(".row", { hasText: "Cosa comprare" }).click(); await elena.waitForURL("**/shopping")
-  expect(await rows(elena, "Concime")).toEqual(["Concime per piante verdi | Ficus", expect.stringMatching(/^Concime per orchidee \| Vanda, tra \d settimane$/), "Concime per piante acidofile | Camelia, marzo"])
+  expect(await rows(elena, "Concime")).toEqual(["Concime per piante verdi | Ficus", expect.stringMatching(/^Concime per orchidee \| Vanda, tra \d+ giorni$/)])
   expect(await rows(elena, "Terra per i rinvasi")).toEqual(["Terriccio per piante carnivore | Dionea", "Terriccio per piante verdi | Ficus"])
 })
 
@@ -41,5 +42,5 @@ test("the list to send has only what is missing", async () => {
   await look(elena)
   await elena.evaluate(() => { Object.defineProperty(navigator, "share", { configurable: true, value: async (d: { text: string }) => { (window as unknown as { shared: string }).shared = d.text } }) })
   await elena.getByRole("button", { name: "Manda la lista" }).click()
-  expect(await elena.evaluate(() => (window as unknown as { shared: string }).shared)).toBe("Cosa comprare\n\n• Terriccio per piante carnivore: Dionea\n• Concime per piante verdi: Ficus\n• Concime per orchidee: Vanda\n• Concime per piante acidofile: Camelia")
+  expect(await elena.evaluate(() => (window as unknown as { shared: string }).shared)).toBe("Cosa comprare\n\n• Terriccio per piante carnivore: Dionea\n• Concime per piante verdi: Ficus\n• Concime per orchidee: Vanda")
 })

@@ -1,4 +1,4 @@
-// The feed and the soil that all the plants together need in a year, less what is already in the cupboard.
+// The feed and the soil that all the plants together need this month, less what is already in the cupboard.
 import { computed } from "vue"
 import { feedingOf } from "../../shared/feed.ts"
 import { type Mix, MIXES, mixOf } from "../../shared/jobs.ts"
@@ -15,8 +15,8 @@ import { today } from "./today.ts"
 type Code = `feed.${Food}` | `soil.${Mix}`
 export interface Item { code: Code; plants: Plant[]; /** When the first of them needs it. */ day: number }
 const CODES: readonly Code[] = [...FOODS.map((f) => `feed.${f}` as const), ...MIXES.map((m) => `soil.${m}` as const)]
-/** What nobody will need before a year is over is not bought now. */
-const YEAR = 365
+/** The list stands in "This month": what is needed only in a later one is not bought now. What is overdue still is. */
+const thisMonth = (day: number): boolean => isoDay(day).slice(0, 7) <= isoDay(today.value).slice(0, 7)
 
 const needed = computed(() => {
   const all = new Map<Code, Item>(), need = (code: Code, plant: Plant, day: number) => {
@@ -25,8 +25,8 @@ const needed = computed(() => {
   }
   for (const p of plants.value) {
     const feeding = feedingOf(p), fed = feedOn(p), pot = repotOf(p)
-    if (typeof feeding === "object" && fed !== undefined) need(`feed.${feeding.food}`, p, fed)
-    if (pot && pot.day <= today.value + YEAR) for (const mix of mixOf(p)) need(`soil.${mix}`, p, pot.day)
+    if (typeof feeding === "object" && fed !== undefined && thisMonth(fed)) need(`feed.${feeding.food}`, p, fed)
+    if (pot && thisMonth(pot.day)) for (const mix of mixOf(p)) need(`soil.${mix}`, p, pot.day)
   }
   return [...all.values()].sort((a, b) => a.day - b.day)
 })
@@ -37,10 +37,10 @@ export const feeds = computed(() => missing.value.filter((i) => i.code.startsWit
 export const toBuy = computed(() => missing.value.length)
 
 export const nameOf = (code: Code): string => { const [kind, what] = code.split(".") as ["feed" | "soil", string]; return kind === "feed" ? t.foods[what as Food] : t.mixes[what as Mix] }
-/** "Ficus and Monstera, in 3 weeks", or the month when it is far; nothing more when it is time. */
+/** "Ficus and Monstera, in 3 weeks"; nothing more when it is time. */
 export function forWhom({ plants, day }: Item): string {
-  const names = listed(lang, plants.map((p) => p.name), t.count.more), month = Number(isoDay(day).slice(5, 7))
-  return day <= today.value ? names : t.pair(names, day - today.value < 60 ? when.within(day, today.value) : when.during([month, month]))
+  const names = listed(lang, plants.map((p) => p.name), t.count.more)
+  return day <= today.value ? names : t.pair(names, when.within(day, today.value))
 }
 /** What is still to buy, in one line. */
 export const inShort = computed(() => (missing.value.length ? listed(lang, missing.value.map((i) => nameOf(i.code)), t.count.more) : t.shopping.nothing))
