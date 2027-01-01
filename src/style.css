@@ -185,6 +185,8 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
   .sections > .half > :is(section, :has(+ :is(section, .part))) { margin-bottom: var(--space-24); }
   .sections > .half > button { display: block; }
   /* what ends the page stands below all its columns */
+  /* a margin is cut off where a column ends, and what comes after all of them would stand at any distance */
+  .sections > .half:has(> .last) > :is(section, :has(+ :is(section, .part))) { margin-bottom: 0; padding-bottom: var(--space-24); }
   .sections > .half > .last { column-span: all; max-width: var(--column); margin: 0; }
   /* once someone has touched it, what stands at the top of a column stays there (columns.ts) */
   .sections [data-column] { break-before: column; }

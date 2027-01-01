@@ -43,4 +43,6 @@ a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: 
   a:last-child, [aria-current] { background: var(--act2); color: var(--onAct2); }
   :is(a:last-child, [aria-current]) .icon { color: var(--act); }
 }
+/* the name of a family has what the words of the menu leave it: on a tablet upright they stand closer */
+@media (min-width: 720px) and (max-width: 899px) and (min-height: 500px) { a { padding-inline: var(--space-8) var(--space-12); } }
 </style>

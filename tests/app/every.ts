@@ -100,13 +100,14 @@ export function everyScreen(langs: readonly string[]): void {
     if (tablet) for (const e of document.querySelectorAll<HTMLElement>("nav button, nav a")) { const bar = document.querySelector("nav")!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (b.top < bar.top || b.bottom > bar.bottom || b.right > bar.right) out.push(`out of the bar: ${e.textContent}`) }
     if (!tablet) for (const e of document.querySelectorAll<HTMLElement>(".row > .act")) { const up = e.parentElement!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (up.bottom - b.bottom < 11.5) out.push(`on the line below: ${e.textContent}`) }
     // between two things of a screen there are four distances: a title and its line, what goes back, two things alike, two parts
-    // a half, or what stands around some of them, may not be there for the eye: its children are then those of the page
+    // a half, or what stands around some of them, may not be there for the eye: its children are then those of the page. What stays while the rest scrolls is at no distance from it
     const column = (e: Element): Element => (getComputedStyle(e.parentElement!).display === "contents" ? column(e.parentElement!) : e.parentElement!)
-    const parts = [...document.querySelectorAll<HTMLElement>(".page > *, .head > *, .half > *, .through > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed"].includes(getComputedStyle(e).position) && !column(e).matches(".rows, .cards, .groups"))
+    const parts = [...document.querySelectorAll<HTMLElement>(".page > *, .head > *, .half > *, .through > *, .picture > *")].filter((e) => e.getBoundingClientRect().height > 0 && !["absolute", "fixed", "sticky"].includes(getComputedStyle(e).position) && !column(e).matches(".rows, .cards, .groups"))
     parts.forEach((e, i) => {
-      const at = e.getBoundingClientRect(), above = parts.slice(0, i).filter((u) => { const r = u.getBoundingClientRect(); return column(u) === column(e) && r.left < at.right && r.right > at.left }), up = above.reduce<Element | undefined>((low, u) => (low && low.getBoundingClientRect().bottom > u.getBoundingClientRect().bottom ? low : u), undefined)
-      if (!up) return
-      const gap = Math.round((at.top - up.getBoundingClientRect().bottom) * 10) / 10
+      // what goes on in the next column is there twice: it begins with its first piece, and ends in each column with the one that is there
+      const at = e.getClientRects()[0]!, above = parts.slice(0, i).filter((u) => column(u) === column(e)).flatMap((u) => [...u.getClientRects()].filter((r) => r.left < at.right && r.right > at.left).map((r) => ({ u, bottom: r.bottom }))), last = above.reduce<(typeof above)[number] | undefined>((low, x) => (low && low.bottom > x.bottom ? low : x), undefined)
+      if (!last) return
+      const { u: up } = last, gap = Math.round((at.top - last.bottom) * 10) / 10
       if (![0, 8, 12, 24].includes(gap)) out.push(`${gap} between ${up.textContent!.slice(0, 20)} and ${e.textContent!.slice(0, 20)}`) })
     // a field scrolls what is written in it, but its placeholder has to fit
     const pen = document.createElement("canvas").getContext("2d")!
@@ -338,7 +339,8 @@ export function everyScreen(langs: readonly string[]): void {
         const { open, tap, sheet } = on(page, locale)
         await open("/", "today with the jobs"); await page.getByText(t.round.title, { exact: true }).waitFor(); await page.getByText(t.month.title, { exact: true }).waitFor()
         await open("/month")
-        for (const title of [t.month.repot, t.month.prune, t.clean.title, t.month.photos, t.spots.group]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
+        for (const title of [t.month.repot, t.month.prune, t.month.photos, t.spots.group]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
+        await page.getByText(t.clean.title, { exact: true }).waitFor()
         await page.getByText(t.round.found, { exact: true }).click(); await sheet("insects on which plant")
         await open("/shopping"); for (const title of [t.feed, t.shopping.soils, t.shopping.got]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
         await open(`/plant/${monstera}`, "plant in the wrong light"); await page.getByText(t.spots.little, { exact: true }).click(); await sheet("the places")
@@ -369,7 +371,7 @@ export function everyScreen(langs: readonly string[]): void {
       if (above!.y + above!.height > title!.y + 1) faults.push(`${locale}: the name of the family is over the title`)
       await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
       // the narrowest tablet that has the name in the bar
-      await page.setViewportSize({ width: 820, height: 1000 }); await check(page, `${locale} today of a family on a tablet`); await page.setViewportSize(small)
+      await page.setViewportSize({ width: 820, height: 1000 }); await page.locator("nav").getByRole("button").waitFor(); await check(page, `${locale} today of a family on a tablet`); await page.setViewportSize(small)
       for (const path of ["/plants", "/home", "/add"]) { await open(path, `${path} of a family`); expect(await name.count()).toBe(1) }
       await name.click(); await page.getByRole("radio", { checked: false }).getByText(/\p{L}/u).nth(1).waitFor(); await sheet("families"); await name.click(); await page.locator("dialog[open]").waitFor(); await onComputer(page, `${locale} families`)
       await open("/family", "a family"); await open("/family/edit"); await tap(".bad", 0); await sheet("leave a family"); await says(".bad", "**/api/leave-family", { error: "others-out" }, "dialog .yes", t.errors["others-out"]); await sheet("the others would be out"); await tap(".bad", 1); await sheet("delete a family"); await tap("form button:not([type=button])", 0); await page.waitForURL("**/family")
