@@ -16,7 +16,7 @@ export default {
     gnats: "muszki z ziemi", white: "białe muszki", cotton: "biała wata", bumps: "twarde guzki", webs: "pajęczynki", shoots: "dużo małych na pędach", cater: "gąsienice", slugs: "ślimaki", beetle: "chrząszcze",
   },
 
-  nth: (n, of) => `Pytanie ${n} z ${of}`,
+  nth: (n, of) => (n < of ? `Pytanie ${n}, najwyżej ${of}` : `Pytanie ${n} z ${of}`),
   asks: {
     which: ["Które liście?", "", "Które liście"],
     look: ["Jakie są plamy?", "Przyjrzyj się z bliska, także pod liściem", "Plamy"],

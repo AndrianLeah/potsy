@@ -16,7 +16,7 @@ export default {
     gnats: "vliegjes uit de aarde", white: "witte vliegjes", cotton: "witte watten", bumps: "harde bultjes", webs: "webben", shoots: "veel kleintjes op de scheuten", cater: "rupsen", slugs: "slakken", beetle: "kevers",
   },
 
-  nth: (n, of) => `Vraag ${n} van ${of}`,
+  nth: (n, of) => (n < of ? `Vraag ${n}, hooguit ${of}` : `Vraag ${n} van ${of}`),
   asks: {
     which: ["Welke bladeren?", "", "Welke bladeren"],
     look: ["Hoe zien de vlekken eruit?", "Bekijk ze van dichtbij, ook onder het blad", "Vlekken"],

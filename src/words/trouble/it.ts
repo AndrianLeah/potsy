@@ -21,7 +21,8 @@ const it = {
   } satisfies Record<Sign, string>,
 
   // the questions: what is asked, how to look, and what the answer is about
-  nth: (n: number, of: number) => `Domanda ${n} di ${of}`,
+  /** How many there are depends on the answers: before the last one only how many at most is known. */
+  nth: (n: number, of: number) => (n < of ? `Domanda ${n}, al massimo ${of}` : `Domanda ${n} di ${of}`),
   asks: {
     which: ["Quali foglie?", "", "Quali foglie"],
     look: ["Come sono le macchie?", "Guardale da vicino, anche sotto la foglia", "Macchie"],

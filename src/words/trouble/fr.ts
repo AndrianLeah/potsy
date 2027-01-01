@@ -16,7 +16,7 @@ export default {
     gnats: "moucherons de la terre", white: "mouches blanches", cotton: "coton blanc", bumps: "petites bosses dures", webs: "toiles", shoots: "beaucoup de petits sur les pousses", cater: "chenilles", slugs: "limaces ou escargots", beetle: "coléoptères",
   },
 
-  nth: (n, of) => `Question ${n} sur ${of}`,
+  nth: (n, of) => (n < of ? `Question ${n}, ${of} au plus` : `Question ${n} sur ${of}`),
   asks: {
     which: ["Quelles feuilles ?", "", "Quelles feuilles"],
     look: ["Comment sont les taches ?", "Regarde-les de près, sous la feuille aussi", "Taches"],

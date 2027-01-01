@@ -13,7 +13,7 @@ export default {
     gnats: "topraktan çıkan sinekler", white: "beyaz sinekler", cotton: "beyaz pamuk", bumps: "sert kabartılar", webs: "ağlar", shoots: "sürgünlerde bir sürü minik", cater: "tırtıllar", slugs: "salyangoz veya sümüklü böcek", beetle: "kın kanatlılar",
   },
 
-  nth: (n, of) => `Soru ${n} / ${of}`,
+  nth: (n, of) => (n < of ? `Soru ${n}, en fazla ${of}` : `Soru ${n} / ${of}`),
   asks: {
     which: ["Hangi yapraklar?", "", "Hangi yapraklar"],
     look: ["Lekeler nasıl?", "Yakından bak, yaprağın altına da", "Lekeler"],

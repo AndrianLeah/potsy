@@ -16,7 +16,7 @@ export default {
     gnats: "little flies from the soil", white: "white flies", cotton: "white cotton", bumps: "hard bumps", webs: "webs", shoots: "many small ones on the tips", cater: "caterpillars", slugs: "slugs or snails", beetle: "beetles",
   },
 
-  nth: (n, of) => `Question ${n} of ${of}`,
+  nth: (n, of) => (n < of ? `Question ${n}, at most ${of}` : `Question ${n} of ${of}`),
   asks: {
     which: ["Which leaves?", "", "Which leaves"],
     look: ["What are the spots like?", "Look closely, under the leaf too", "Spots"],

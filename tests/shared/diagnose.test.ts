@@ -1,9 +1,9 @@
 import { expect, test } from "vitest"
 import { dayNumber as d, isoDay } from "../../shared/day.ts"
-import { askOf, causes, isSaid, type Known, nextQuestion, QUESTIONS, type Said, signsFor, signsOf, type Signs, tagsOf } from "../../shared/diagnose.ts"
+import { alone, askOf, causes, isSaid, type Known, nextQuestion, QUESTIONS, type Said, signsFor, signsOf, type Signs, tagsOf } from "../../shared/diagnose.ts"
 import { replay } from "../../shared/pot.ts"
 import { sky } from "../../shared/sky.ts"
-import { type Cause, CAUSES, isSign, noteOf, type Sign, toldOf } from "../../shared/trouble.ts"
+import { CURES, type Cause, CAUSES, isSign, noteOf, type Sign, toldOf } from "../../shared/trouble.ts"
 import type { Answer, Home, Place, Plant, Weather } from "../../shared/types.ts"
 
 const DAY = 86_400_000, NOON = Date.parse("2027-04-30T10:00:00Z"), ROME = "Europe/Rome"
@@ -174,4 +174,12 @@ test("the signs come from the answers, the weather, the place and the water", ()
   const soft = (species: string) => signsOf(plant({ species }), place(), [], replay([], plant({ species }), place(), weather()), weather(), { hardness: 8 }, NOON)
   expect([soft("Monstera deliciosa"), soft("Dracaena marginata")]).toMatchObject([{ lime: false }, { lime: false, fluor: true }])
   expect(signs([], plant(), place(), weather(() => ({ radiation: 4, tmax: 7 }))).winter).toBe(true)
+})
+
+test("that it does not spread is said only of what nothing living brings", () => {
+  const said = CAUSES.filter(alone)
+  expect(said).toContain("wet"); expect(said).toHaveLength(25)
+  // those whose neighbours are to be looked at, or that are kept apart, are never among them; nor is a mould, a rot or an insect
+  for (const c of said) expect(CURES[c].steps.map((s) => s.do)).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(neighbours|apart|tools|bin)$/)]))
+  for (const c of ["gnats", "greymould", "topmould", "rot", "fusarium", "clubroot", "slugs", "blackspot"] as const) expect(alone(c)).toBe(false)
 })

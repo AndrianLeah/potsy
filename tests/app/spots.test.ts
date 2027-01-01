@@ -93,6 +93,9 @@ test("near the tropics a wall to the south has more sun in spring than in June: 
   // the leaves dry out, on the side of the sun
   await elena.getByRole("link").filter({ hasText: "Qualcosa non va?" }).click()
   await elena.getByRole("button", { name: "Punte secche", exact: true }).click()
-  await elena.getByRole("button", { name: "Sole forte", exact: true }).click()
+  await elena.getByRole("button", { name: "Continua con 1 segno", exact: true }).click()
+  await elena.getByRole("heading", { name: "Com'è la terra?" }).waitFor(); await elena.waitForTimeout(600); await elena.getByRole("button").filter({ hasText: "Appena umida" }).click()
+  await elena.getByRole("heading", { name: "Come sono le radici?" }).waitFor(); await elena.waitForTimeout(600); await elena.getByRole("button", { name: "Non lo so", exact: true }).click()
+  await elena.getByRole("heading", { name: "Troppo sole", exact: true }).waitFor()
   await elena.getByText("Non ama il sole forte, e lì ne ha circa 9 ore.").waitFor()
 })

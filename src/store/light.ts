@@ -57,7 +57,7 @@ export const misplaced = computed(() => allUnhappy.value.filter((u) => u.better)
 export const called = (s: Spot): string => (s.near ? t.pair(s.place.name, t.near[s.near]) : s.place.name)
 /** "Too little light", "Good, only while nights are warm, it's here now". The best is the first of the list, if it is good. */
 export function verdict(s: Spot, first: boolean): string {
-  const is = s.fit === undefined ? t.spots.unknown : !s.fit.score ? (s.fit.much ? t.causes.sun[0] : t.causes.light[0])! : s.fit.score === 1 ? t.spots.fair : first ? t.spots.best : t.spots.good
+  const is = s.fit === undefined ? t.spots.unknown : !s.fit.score ? (s.fit.much ? t.spots.much : t.spots.little) : s.fit.score === 1 ? t.spots.fair : first ? t.spots.best : t.spots.good
   return [...(s.near ? [t.near[s.near]] : []), ...(s.warm && outside(s.place) ? [t.spots.warm] : []), ...(s.here ? [t.spots.here] : [])].reduce(t.pair, is)
 }
 export function movedTo(plant: Plant, spot: Spot): Done {

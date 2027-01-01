@@ -272,6 +272,10 @@ export function nextQuestion(seen: readonly Sign[], said: readonly Said[], known
 /** The question an answer belongs to. */
 export const askOf = (word: Said): Ask => QUESTIONS.find((q) => Object.hasOwn(ASKS[q], word))!
 
+/** Of the water, the light, the air or the pot: nothing that the plants around it could catch. Of all the others the app does not say so. */
+const ALONE = "wet dry light sun cold heat air draught lime fluor feed salt pot bigpot moved splash oedema coolrest endrot splitting scald setfail pollen bolt magnesium"
+export const alone = (cause: Cause): boolean => list(ALONE).includes(cause)
+
 /** How far back each sign goes. */
 const LOOKS = 5, SOME_WEEKS = 35 * DAY, MONTHS = 60 * DAY
 /** This many times later than the app would have asked: it stood dry. */

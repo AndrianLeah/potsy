@@ -13,7 +13,7 @@ export default {
     gnats: "흙에서 나오는 날벌레", white: "하얀 날벌레", cotton: "하얀 솜", bumps: "딱딱한 혹", webs: "거미줄", shoots: "새순에 작은 벌레가 많음", cater: "애벌레", slugs: "민달팽이나 달팽이", beetle: "딱정벌레",
   },
 
-  nth: (n, of) => `질문 ${n}/${of}`,
+  nth: (n, of) => (n < of ? `질문 ${n} (최대 ${of}개)` : `질문 ${n}/${of}`),
   asks: {
     which: ["어떤 잎인가요?", "", "어떤 잎"],
     look: ["반점이 어떤 모양인가요?", "잎 뒷면까지 가까이에서 보세요", "반점"],

@@ -13,7 +13,7 @@ export default {
     gnats: "从土里飞出的小虫", white: "小白虫", cotton: "白色棉絮", bumps: "硬疙瘩", webs: "蛛网", shoots: "嫩芽上有很多小虫", cater: "毛毛虫", slugs: "蛞蝓或蜗牛", beetle: "甲虫",
   },
 
-  nth: (n, of) => `第 ${n} 个问题，共 ${of} 个`,
+  nth: (n, of) => (n < of ? `第 ${n} 个问题，最多 ${of} 个` : `第 ${n} 个问题，共 ${of} 个`),
   asks: {
     which: ["哪些叶子？", "", "哪些叶子"],
     look: ["斑点是什么样的？", "凑近看，叶子背面也要看", "斑点"],

@@ -16,7 +16,7 @@ export default {
     gnats: "Mücken aus der Erde", white: "weiße Fliegen", cotton: "weiße Watte", bumps: "harte Höcker", webs: "Netze", shoots: "viele kleine an den Trieben", cater: "Raupen", slugs: "Schnecken", beetle: "Käfer",
   },
 
-  nth: (n, of) => `Frage ${n} von ${of}`,
+  nth: (n, of) => (n < of ? `Frage ${n}, höchstens ${of}` : `Frage ${n} von ${of}`),
   asks: {
     which: ["Welche Blätter?", "", "Welche Blätter"],
     look: ["Wie sehen die Flecken aus?", "Sieh sie dir genau an, auch unter dem Blatt", "Flecken"],

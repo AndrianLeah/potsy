@@ -1,92 +1,104 @@
 <script setup lang="ts">
-// "Something wrong?": what one sees, one question about it, and the likeliest cause with what to do. Each step is an address, so that going back is one step.
-import { computed, ref, watch, watchEffect } from "vue"
+// "Something wrong?": all that one sees, the questions that decide, the likeliest causes, and the cure. Each step is an address, so that going back is one step.
+import { computed, nextTick, shallowRef, watch, watchEffect } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { ASKED, type Symptom } from "../../shared/trouble.ts"
-import { goBack } from "../back.ts"
+import { causes, isSaid, nextQuestion, type Said } from "../../shared/diagnose.ts"
+import { type Case, type Cause, CURES, isCause, isSign, noteOf, type Sign } from "../../shared/trouble.ts"
 import { buzz } from "../effects.ts"
-import Bar from "../parts/Bar.vue"
-import Button from "../parts/Button.vue"
-import Group from "../parts/Group.vue"
-import Link from "../parts/Link.vue"
-import Option from "../parts/Option.vue"
+import Alone from "../parts/trouble/Alone.vue"
+import Better from "../parts/trouble/Better.vue"
+import Causes from "../parts/trouble/Causes.vue"
+import Cure from "../parts/trouble/Cure.vue"
+import Question from "../parts/trouble/Question.vue"
+import Signs from "../parts/trouble/Signs.vue"
+import { knownOf, triedOf } from "../store/diagnose.ts"
+import { say } from "../store/done.ts"
 import { placeOf } from "../store/home.ts"
 import { house } from "../store/house.ts"
 import { change, sure } from "../store/sync.ts"
-import { guesses, openOf, signs, signText, tell, triedText } from "../store/trouble.ts"
+import { today } from "../store/today.ts"
+import { casesOf, dayOf, elseQuery } from "../store/trouble.ts"
 import { justChanged } from "../taps.ts"
-import { said } from "../when.ts"
 import { t } from "../words/index.ts"
 
+type Query = Record<string, string>
 const { id } = defineProps<{ id: string }>(), router = useRouter(), route = useRoute(), parent = `${route.meta.tab === "today" ? "/today" : "/plant"}/${id}`
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed || p?.ended ? undefined : p })
 watchEffect(() => { if (sure.value && !plant.value) void router.replace(parent) })
-const about = computed(() => { const place = plant.value && placeOf(plant.value)?.name; return place ? t.pair(plant.value!.name, place) : plant.value?.name })
+const about = computed(() => { const place = plant.value && placeOf(plant.value)?.name; return place ? t.pair(plant.value!.name, place) : plant.value?.name ?? "" })
 
-const SYMPTOMS = Object.keys(ASKED) as Symptom[], known = (x: unknown): x is Symptom => SYMPTOMS.includes(x as Symptom)
-/** What is being tried, unless something else is being looked for. */
-const trying = computed(() => (route.query.see ? undefined : openOf(id)))
-const symptom = computed(() => trying.value?.symptom ?? (known(route.query.see) ? route.query.see : undefined))
-const details = computed(() => (symptom.value ? (Object.entries(t.details[symptom.value]) as [string, string][]) : []))
-const detail = computed(() => trying.value?.detail ?? details.value.find(([k]) => k === route.query.how)?.[0])
-/** Those that someone has just said it is not. */
-const not = ref<string[]>([]), all = computed(() => (plant.value && symptom.value && detail.value ? guesses(plant.value, symptom.value, detail.value, not.value) : []))
-watch(() => `${route.query.see} ${route.query.how}`, () => { not.value = [] })
-const guess = computed(() => (trying.value ? { cause: trying.value.cause } : all.value[0])), early = justChanged(() => `${guess.value?.cause} ${trying.value?.id}`)
-const why = computed(() => (trying.value ? triedText(trying.value) : said(not.value.length ? t.otherCause : t.likelyCause, ...[signText(guess.value!, signs(plant.value!))].filter((x) => x))))
+const text = (key: string) => { const is = route.query[key]; return typeof is === "string" ? is : "" }, words = (key: string) => text(key).split(".").filter((x) => x)
+const seen = computed(() => words("see").filter(isSign)), told = computed(() => words("said").filter(isSaid)), not = computed(() => words("not").filter(isCause))
+/** Said to be over, or not to be it: until the next page is there this one stays as it was. */
+const leaving = shallowRef<Case>()
+const treated = computed(() => leaving.value ?? casesOf(id).find((c) => c.cause === (text("cure") || text("better"))))
+const known = computed(() => (plant.value && seen.value.length ? knownOf(plant.value, seen.value, not.value) : undefined))
+// after something was ruled out nothing is asked again: what was answered still holds
+const question = computed(() => (known.value && !not.value.length ? nextQuestion(seen.value, told.value, known.value) : undefined))
+const found = computed(() => (known.value ? causes(seen.value, told.value, known.value) : undefined))
+/** One of them that has a page of its own: nothing wrong at all, or to be reported. */
+const single = computed(() => { const all = found.value?.first ? [found.value.first, ...found.value.others] : [], is = text("is") ? all.find((g) => g.cause === text("is")) : all[0]; return is && (CURES[is.cause].fine || CURES[is.cause].report) ? is : undefined })
+const failed = computed(() => { const last = not.value.at(-1); return last && plant.value && triedOf(plant.value, seen.value).includes(last) ? last : undefined })
 
-const see = (what: string) => router.push({ query: { see: what } }), how = (what: string) => router.push({ query: { ...route.query, how: what } })
-/** Which screen of this visit was the first: once there is an answer, going back does not lead through the questions again. */
-const at = () => (history.state as { position?: number } | null)?.position ?? 0, first = at()
-function start(): void {
+/** What is on the screen. Ticking a sign is no other page. */
+const step = computed(() => ["cure", "better", "see", "said", "not", "is"].map(text).join(" ")), early = justChanged(() => step.value)
+// whoever hears the page starts again from its top
+watch(step, () => { void nextTick(() => { document.querySelector("main")?.focus({ preventScroll: true }) }) })
+const here = computed((): Query => ({ see: seen.value.join("."), ...(told.value.length && { said: told.value.join(".") }), ...(not.value.length && { not: not.value.join(".") }) }))
+function go(query: Query): void { if (!early.value) void router.push({ query }) }
+const signsAgain = () => { go({ on: seen.value.join(".") }) }
+const answer = (word: Said) => { go({ ...here.value, said: [...told.value, word].join(".") }) }
+const without = (...all: Cause[]) => { go({ ...here.value, not: [...not.value, ...all].join(".") }) }
+
+/** Which page of this visit was the first: once there is a cure, going back does not lead through the questions again. */
+const at = () => (history.state as { position?: number } | null)?.position ?? 0, opened = at(), came = !!(history.state as { back?: string } | null)?.back
+async function settle(query: Query): Promise<void> {
+  const asked = at() - opened
+  if (asked > 0) await new Promise<void>((done) => { const off = router.afterEach(() => { off(); done() }); router.go(-asked) })
+  await router.replace({ query })
+}
+const out = () => { if (came) router.go(opened - at() - 1); else void router.replace(parent) }
+function leave(): void { if (!early.value) out() }
+function start(cause: Cause): void {
+  if (early.value) return
+  if (CURES[cause].fine || (CURES[cause].report && single.value?.cause !== cause)) { go({ ...here.value, is: cause }); return }
+  buzz(12)
+  // one that is being treated already goes on from where it was
+  if (!casesOf(id).some((c) => c.cause === cause)) void change(say(id, "trouble", noteOf(seen.value, told.value, cause))[0])
+  void settle({ cure: cause })
+}
+
+function over(): void {
+  if (early.value) return
+  buzz(24)
+  leaving.value = treated.value
+  void change(say(id, "better", leaving.value!.cause)[0]); out()
+}
+/** It did not help: on to the next cause of the same signs. */
+function same(worse = false): void {
   if (early.value) return
   buzz(12)
-  void change(tell(id, "trouble", `${symptom.value}.${detail.value}.${guess.value!.cause}`))
-  const settle = () => void router.replace({ query: {} }), asked = at() - first
-  if (asked <= 0) { settle(); return }
-  const off = router.afterEach(() => { off(); settle() })
-  router.go(-asked)
+  const is = leaving.value = treated.value!
+  void change(say(id, "same", is.cause)[0]); void settle({ ...elseQuery(is), ...(worse && { worse: "1" }) }).then(() => { leaving.value = undefined })
 }
-function other(): void { if (!early.value) not.value.push(guess.value!.cause) }
-function better(): void { if (early.value) return; buzz(24); void change(tell(id, "better")); goBack(router, parent) }
-/** It did not help: on to the next cause of the same trouble. */
-function same(): void {
+/** On the day it began nothing was tried yet: it is taken back. */
+function wrong(): void {
+  const is = treated.value!
+  if (dayOf(is.at) !== today.value) { same(); return }
   if (early.value) return
-  buzz(12)
-  const query = { see: symptom.value!, how: detail.value! }
-  void change(tell(id, "same")); void router.replace({ query })
+  buzz(6)
+  leaving.value = is
+  void change({ table: "answer", id: is.id, set: { undone: 1 } }); void settle(elseQuery(is)).then(() => { leaving.value = undefined })
 }
-function undo(): void { if (early.value) return; buzz(6); const { id: said, symptom: see, detail: how } = trying.value!; void change({ table: "answer", id: said, set: { undone: 1 } }); void router.replace({ query: { see, how } }) }
 </script>
 
 <template>
-  <div v-if="plant" class="page">
-    <div class="half">
-      <Bar :to="parent" />
-      <h1>{{ symptom ? t.symptoms[symptom] : t.wrong }}</h1>
-      <p class="lead">{{ about }}</p>
-      <Group v-if="!symptom" :title="t.whatSeen"><Option v-for="s in SYMPTOMS" :key="s" :title="t.symptoms[s]" @click="see(s)" /></Group>
-      <Group v-else-if="!detail" :title="t.asks[symptom]"><Option v-for="[key, text] in details" :key="key" :title="text" @click="how(key)" /></Group>
-      <template v-else-if="guess">
-        <Group :title="t.causes[guess.cause][0]!" aria-live="polite">
-          <p>{{ why }}</p>
-          <p>{{ t.causes[guess.cause][1] }}</p>
-          <p>{{ t.askAgain }}</p>
-        </Group>
-        <template v-if="trying">
-          <Button :aria-disabled="early || undefined" @click="better">{{ t.better }}</Button>
-          <Button second :aria-disabled="early || undefined" @click="same">{{ t.same }}</Button>
-          <Link :aria-disabled="early || undefined" @click="undo">{{ t.undo }}</Link>
-        </template>
-        <template v-else>
-          <Button :aria-disabled="early || undefined" @click="start">{{ t.tryIt }}</Button>
-          <Button second :aria-disabled="early || undefined" @click="other">{{ t.notThat }}</Button>
-        </template>
-      </template>
-      <p v-else>{{ t.noMoreCauses }}</p>
-    </div>
-    <div v-if="symptom && detail" class="half">
-      <Group :title="t.seeElse"><Option v-for="s in SYMPTOMS.filter((s) => s !== symptom)" :key="s" :title="t.symptoms[s]" @click="see(s)" /></Group>
-    </div>
-  </div>
+  <template v-if="plant">
+    <Cure v-if="text('cure') && treated" :plant="plant" :about="about" :parent="parent" :is="treated" :better="`${parent}/help?better=${treated.cause}`" :early="early" @not="wrong" @over="over" />
+    <Better v-else-if="text('better') && treated" :plant="plant" :parent="parent" :is="treated" :early="early" @over="over" @same="same" />
+    <Signs v-else-if="!seen.length || !found" :plant="plant" :about="about" :parent="parent" @go="(all: Sign[]) => router.push({ query: { see: all.join('.') } })" />
+    <Question v-else-if="question" :key="question.ask" :plant="plant" :about="about" :parent="parent" :is="question" :seen="seen" :orchid="known!.tags.has('orchid')" @say="answer" />
+    <Alone v-else-if="single || !found.first" :plant="plant" :about="about" :parent="parent" :is="found" :guess="single" :early="early" @start="start(single!.cause)" @not="without(single!.cause)" @leave="leave" @change="signsAgain" />
+    <Causes v-else :plant="plant" :about="about" :parent="parent" :is="found" :first="found.first" :signs="known!.signs" :failed="failed" :worse="!!text('worse')" :again="not.length > 0" :early="early" @start="start" @none="without(found!.first!.cause, ...found!.others.map((g) => g.cause))" @change="signsAgain" />
+  </template>
 </template>

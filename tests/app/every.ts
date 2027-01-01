@@ -1,9 +1,29 @@
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { ownName } from "../../shared/families.ts"
-import { ASKED, type Symptom } from "../../shared/trouble.ts"
+import { type Ask, nextQuestion, QUESTIONS, type Said, signsFor, tagsOf } from "../../shared/diagnose.ts"
+import { CAUSES, CURES, type Sign } from "../../shared/trouble.ts"
+import type { Place, Plant } from "../../shared/types.ts"
 import type { Words } from "../../src/words/it.ts"
+import type { TroubleWords } from "../../src/words/trouble/it.ts"
 import { add, copies, cut, type House, look, openHouse, tell, tellIn, town, picture } from "./house.ts"
+
+/** A way to each question about what is wrong, through the signs of one of these plants. */
+function questions(plants: { key: string; plant: Partial<Plant>; place: Partial<Place> }[]): { ask: Ask; key: string; query: string }[] {
+  const found = new Map<Ask, { ask: Ask; key: string; query: string }>()
+  for (const { key, plant, place } of plants) {
+    const tags = tagsOf(plant as Plant, place as Place, "Europe/Rome"), known = { tags, signs: { looks: 0, moist: 0, waters: 0, late: 0 }, not: [] }
+    const walk = (sign: Sign, said: Said[]): void => {
+      const is = nextQuestion([sign], said, known)
+      if (!is || found.size === QUESTIONS.length) return
+      if (!found.has(is.ask)) found.set(is.ask, { ask: is.ask, key, query: `?see=${sign}${said.length ? `&said=${said.join(".")}` : ""}` })
+      for (const a of is.answers) walk(sign, [...said, a])
+    }
+    for (const [, all] of signsFor(tags)) for (const sign of all) walk(sign, [])
+  }
+  expect([...found.keys()].sort()).toEqual([...QUESTIONS].sort())
+  return plants.flatMap(({ key }) => [...found.values()].filter((f) => f.key === key))
+}
 
 /** Every screen, in these languages. Half of them in each of two files, which run side by side. */
 export function everyScreen(langs: readonly string[]): void {
@@ -233,13 +253,17 @@ export function everyScreen(langs: readonly string[]): void {
       const page = (await spring.person("Elena", { kind: "computer" })).page
       for (const who of PEOPLE.slice(1)) await spring.person(who, { kind: "computer" })
       await town(page); await page.request.put("/api/water", { data: { hardness: 32 } })
-      const garden = id(), balcony = id(), tomatoes = id(), peas = id(), over = id(), basil = id(), ficus = id(), tried = id(), acid = id()
+      const garden = id(), balcony = id(), tomatoes = id(), peas = id(), over = id(), basil = id(), ficus = id(), tried = id(), acid = id(), bedroom = id(), orchid = id(), rose = id()
+      const asked = questions([{ key: orchid, plant: { type: "orchid", species: "Phalaenopsis amabilis", pot: "small" }, place: { kind: "room" } }, { key: ficus, plant: { type: "tropical", species: "Ficus elastica", pot: "medium" }, place: { kind: "balcony" } }, { key: tomatoes, plant: { type: "fruitveg", species: "Solanum lycopersicum", pot: "small" }, place: { kind: "balcony" } }, { key: rose, plant: { type: "shrub", species: "Rosa", pot: "ground" }, place: { kind: "garden" } }])
+      const cures = CAUSES.filter((c) => !CURES[c].fine)
       const crop = (key: string, name: string, species: string, set: object, kind: "sown" | "planted", day: string) => [add("plant", { name, species, type: "fruitveg", place: garden, pot: "ground", ...set }, key), add("answer", { plant: key, kind, at: at(day) })]
       await tell(page, add("place", { name: "Orto dietro la casa della zia", kind: "garden", position: 1, soil: "clay" }, garden), add("place", { name: "Balcone della cameretta", kind: "balcony", faces: "N", sun: 1, position: 2 }, balcony),
         ...crop(tomatoes, "Pomodori cuore di bue", "Solanum lycopersicum", { place: balcony, pot: "small", amount: "12 piante" }, "sown", "2026-02-01"), ...crop(peas, "Piselli rampicanti", "Lathyrus oleraceus", { amount: "2 file" }, "sown", "2025-12-20"), ...crop(over, "Peperoni", "Capsicum annuum", {}, "planted", "2025-05-01"),
         add("plant", { name: "Basilico", species: "Ocimum basilicum", type: "herb", place: balcony, pot: "medium" }, basil), add("plant", { name: "Potos", species: "Epipremnum aureum", type: "tropical", place: balcony, pot: "medium" }, tried), add("plant", { name: "Ficus elastica variegato", species: "Ficus elastica", type: "tropical", place: balcony, pot: "medium" }, ficus),
         add("plant", { name: "Camelia", species: "Camellia japonica", type: "shrub", place: balcony, pot: "large" }, acid), add("answer", { plant: acid, kind: "watered", at: at("2026-01-02") }), add("answer", { plant: ficus, kind: "watered", at: at("2026-01-20") }),
-        ...["2026-03-02", "2026-03-12", "2026-03-22", "2026-03-30"].map((day, i) => add("answer", { plant: ficus, kind: i ? "moist" : "watered", at: at(day) })), add("answer", { plant: tried, kind: "trouble", note: "yellow.all.wet", at: at("2026-03-10") }))
+        ...["2026-03-02", "2026-03-12", "2026-03-22", "2026-03-30"].map((day, i) => add("answer", { plant: ficus, kind: i ? "moist" : "watered", at: at(day) })), add("answer", { plant: tried, kind: "trouble", note: "yellow.all.wet", at: at("2026-03-10") }),
+        add("place", { name: "Camera dei ragazzi", kind: "room", position: 3 }, bedroom), add("plant", { name: "Orchidea", species: "Phalaenopsis amabilis", type: "orchid", place: bedroom, pot: "small" }, orchid), add("plant", { name: "Rosa della nonna", species: "Rosa", type: "shrub", place: garden, pot: "ground" }, rose),
+        ...cures.map((c, i) => add("answer", { plant: basil, kind: "trouble", note: `slow.${c}`, at: at("2026-03-31") + i })))
       await tell(page, { table: "plant", id: over, set: { ended: at("2025-10-10") } })
       const visit = async (locale: string, who: string) => {
         const { page, context, errors } = await spring.person(who, { kind: "iphone", more: { locale, viewport: small } })
@@ -253,8 +277,8 @@ export function everyScreen(langs: readonly string[]): void {
       })
       await tell(page, { table: "home", id: "home", set: { away_from: "2026-04-02", away_to: "2026-04-22" } })
       await inEach(async (locale, who) => {
-        const { page, context, errors, tap, seen, open, sheet } = await visit(locale, who), { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }
-        await open("/", "today, the evening before"); await page.getByText(t.leaving, { exact: true }).waitFor(); await page.getByText(t.isBetter("Potos")).waitFor()
+        const { page, context, errors, tap, seen, open, sheet } = await visit(locale, who), { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }, { default: w } = (await import(`../../src/words/trouble/${locale}.ts`)) as { default: TroubleWords }
+        await open("/", "today, the evening before"); await page.getByText(t.leaving, { exact: true }).waitFor(); await page.getByText(w.isBetter("Potos")).waitFor()
         await open("/away", "a holiday"); await page.getByText(t.dropDates).waitFor()
         await open(`/place/${garden}`, "garden"); await tap("button.fact"); await sheet("soils")
         await open(`/place/${balcony}`, "seedlings on the balcony"); await page.getByText(t.toDo, { exact: true }).waitFor()
@@ -263,19 +287,29 @@ export function everyScreen(langs: readonly string[]): void {
         await open(`/plant/${tomatoes}`, "seedlings"); await tap("button.fact"); await sheet("the day it was sown")
         await open(`/plant/${peas}`, "crop"); await open(`/plant/${peas}/edit`, "crop form"); await open(`/plant/${over}`, "past crop")
         await open("/area", "frost"); await open("/home", "home with a holiday")
-        await open(`/plant/${tried}`, "plant with a trouble"); await open(`/plant/${tried}/help`, "what is being tried"); await page.getByText(t.better, { exact: true }).waitFor()
+        await open(`/plant/${tried}`, "plant with a trouble"); await open(`/today/${tried}/help?better=wet`, "is it better"); await page.getByText(w.worse, { exact: true }).waitFor()
         await open(`/plant/${acid}`, "plant to feed")
         await page.getByText(t.watering.water, { exact: true }).click(); await sheet("how to water"); await page.getByText(t.feeding.now, { exact: true }).click(); await page.getByText(t.foods.acid, { exact: true }).waitFor(); await sheet("the feed")
-        await open(`/plant/${ficus}/help`, "what do you see")
         // by the address, as going back does: without opening the app again
         const go = (query: string) => page.evaluate((q) => { history.pushState(history.state, "", q); dispatchEvent(new PopStateEvent("popstate", { state: history.state })) }, query)
-        // the causes are laid out alike: upright is the narrowest, and the last one is looked at on its side too
+        const title = (text: string) => page.getByRole("heading", { level: 1, name: text, exact: true }).waitFor()
+        // they are laid out alike: upright is the narrowest, and one of each is looked at on its side and on a computer too
         const upright = async (name: string) => { faults.push(...(await measure(page)).map((w) => `${locale} ${name}: ${w}`)) }
-        for (const [see, details] of Object.entries(ASKED)) {
-          await go(`?see=${see}`); await page.getByText(t.asks[see as Symptom], { exact: true }).waitFor(); await seen(see)
-          for (const how of details) { await go(`?see=${see}&how=${how}`); await page.getByText(t.tryIt, { exact: true }).waitFor(); await upright(`${see} ${how}`) }
+        let on = ""
+        for (const { ask, key, query } of asked) {
+          if (key !== on) { await open(`/plant/${key}/help`, `the signs of ${key === orchid ? "an orchid" : key === ficus ? "a ficus" : key === tomatoes ? "a tomato" : "a rose"}`); on = key }
+          await go(query); await title(w.asks[ask][0]); await upright(ask)
         }
-        await seen("a cause"); await onComputer(page, `${locale} a cause`)
+        await seen("a question"); await onComputer(page, `${locale} a question`)
+        await go("?on=beetle.holes.spots"); await page.getByText(w.goOn(3), { exact: true }).waitFor(); await seen("three signs")
+        await go("?see=beetle&said=tufts"); await title(w.causes.japan[0]); await seen("one to report")
+        await open(`/plant/${ficus}/help?see=yellow.fall.gnats&said=wetsoil.firm`, "the causes"); await page.getByText(w.beside, { exact: true }).waitFor(); await page.locator("[aria-expanded]").nth(1).waitFor()
+        for (const other of await page.locator("[aria-expanded]").all()) await other.click()
+        await seen("all the causes, open")
+        await open(`/plant/${ficus}/help?see=gnats&not=${CAUSES.join(".")}`, "it does not know"); await title(w.unknown)
+        await open(`/plant/${tomatoes}/help?see=curl&said=old.moistsoil`, "nothing wrong"); await title(w.fine)
+        await open(`/plant/${basil}`, "plant with every trouble"); await open(`/plant/${basil}/help?cure=mites`, "a cure")
+        for (const cure of cures) { await go(`?cure=${cure}`); await title(w.causes[cure][0].replace(/\s*[?？]$/, "")); await upright(`the cure of ${cure}`) }
         for (const [day, text] of [["2026-04-10", t.awayQuiet], ["2026-04-23", t.wereWatered]] as const) { await context.clock.setSystemTime(at(day)); await open("/", `today, ${day}`); await page.getByText(text, { exact: true }).waitFor(); await seen(day) }
         await page.getByText(t.feeding.now, { exact: true }).waitFor()
         expect(errors, locale).toEqual([])
@@ -306,7 +340,7 @@ export function everyScreen(langs: readonly string[]): void {
         for (const title of [t.month.repot, t.month.prune, t.clean.title, t.month.photos, t.spots.group]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
         await page.getByText(t.round.found, { exact: true }).click(); await sheet("insects on which plant")
         await open("/shopping"); for (const title of [t.feed, t.shopping.soils, t.shopping.got]) await page.getByRole("heading", { name: title, exact: true }).waitFor()
-        await open(`/plant/${monstera}`, "plant in the wrong light"); await page.getByText(t.causes.light[0]!, { exact: true }).click(); await sheet("the places")
+        await open(`/plant/${monstera}`, "plant in the wrong light"); await page.getByText(t.spots.little, { exact: true }).click(); await sheet("the places")
         await page.getByText(t.near.ask, { exact: true }).click(); await sheet("where in the room"); await page.getByText(t.sources, { exact: true }).click(); await page.locator(".basis").nth(5).waitFor(); await sheet("the sources of a plant")
         await open(`/plant/${monstera}/year`, "a plant's year"); await page.getByText(t.repotted, { exact: true }).click(); await sheet("a new pot")
         await open(`/plant/${monstera}/photos`, "photos through time"); await tap(".bad"); await sheet("take a photo away")

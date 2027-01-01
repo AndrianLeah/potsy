@@ -100,7 +100,7 @@ export type Quit = NonNullable<Cured["quit"]>
 export interface Step extends Is { do: StepKey }
 export const CURES = CURED as Record<Cause, Omit<Cured, "steps"> & { steps: readonly Step[] }>
 export const CAUSES = Object.keys(CURES) as Cause[]
-const isCause = (word: string | null | undefined): word is Cause => word != null && Object.hasOwn(CURES, word)
+export const isCause = (word: string | null | undefined): word is Cause => word != null && Object.hasOwn(CURES, word)
 /** What is to be done for a plant in a pot, or for one in the ground. */
 export const stepsOf = (cause: Cause, potted: boolean): readonly Step[] => CURES[cause].steps.filter((s) => (potted ? !s.ground : !s.pot))
 

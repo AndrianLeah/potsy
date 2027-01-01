@@ -16,7 +16,7 @@ export default {
     gnats: "mosquitas de la tierra", white: "moscas blancas", cotton: "algodón blanco", bumps: "bultitos duros", webs: "telarañas", shoots: "muchos pequeños en los brotes", cater: "orugas", slugs: "babosas o caracoles", beetle: "escarabajos",
   },
 
-  nth: (n, of) => `Pregunta ${n} de ${of}`,
+  nth: (n, of) => (n < of ? `Pregunta ${n}, como máximo ${of}` : `Pregunta ${n} de ${of}`),
   asks: {
     which: ["¿Qué hojas?", "", "Qué hojas"],
     look: ["¿Cómo son las manchas?", "Míralas de cerca, también por debajo de la hoja", "Manchas"],
