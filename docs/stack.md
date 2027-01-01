@@ -71,7 +71,7 @@ All the families of one installation share these limits. Three of them, each lik
 |---|---|---|
 | Worker requests | 100,000 a day | about 630 |
 | D1 rows read, written | 5 million, 100,000 a day | about 51,000 and 750 |
-| Forecast | one family every half hour, each needs it every 6 hours | 12 families fit |
+| Forecast | one town every half hour, each needs it every 6 hours; the families of a town share it | 12 towns fit |
 | Pl@ntNet | 500 photos a day | 75 on the first day, if all start together |
 | Space of the photos | 500 MB in one database | up to 450 MB a year: full in a little over a year |
 | Computing of one half-hourly run | 10 ms | 9 to 12 ms on a PC, when all of them hear their reminder in the same half hour; 4 ms with one family |

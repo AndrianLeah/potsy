@@ -143,7 +143,7 @@ test("at the same time of the day it is another one's turn each day, however man
   }
 })
 
-test("the forecast is asked for one family a run, the one that has waited longest", async () => {
+test("the forecast is asked for one town a run, the one that has waited longest", async () => {
   const third = await family(elena, "Suoceri"), long = Date.parse("2027-04-13T01:00:00Z"), forecasts = () => asked.filter((u) => u.hostname === "api.open-meteo.com").map((u) => u.searchParams.get("latitude"))
   // the third has no town: nothing is asked for it, and it holds nobody up
   await town(undefined, 45, long + 1000); await town(nonni, 41, long)
@@ -151,6 +151,57 @@ test("the forecast is asked for one family a run, the one that has waited longes
   expect(forecasts()).toEqual(["41", "45"])
   expect((await env.DB.prepare("SELECT home, count(*) AS n FROM weather GROUP BY home ORDER BY n").all()).results).toEqual(expect.arrayContaining([{ home: "home", n: 2 }, { home: nonni, n: 2 }]))
   expect(third).toBeTruthy()
+})
+
+test("families of the same town have one forecast, asked for once", async () => {
+  const third = await family(elena, "Suoceri"), long = Date.parse("2027-04-13T01:00:00Z"), got = async () => (await env.DB.prepare("SELECT home, count(*) AS n FROM weather GROUP BY home").all<{ home: string; n: number }>()).results
+  // one of them had its own two hours ago: it takes the new one too, and from then on they go together
+  await town(undefined, 45, long); await town(nonni, 45, long + 120 * MINUTE); await town(third, 41, long + 1000)
+  await run("2027-04-13T09:00:00Z")
+  expect(asked.map((u) => u.searchParams.get("latitude"))).toEqual(["45"])
+  expect((await got()).sort((a, b) => a.home.localeCompare(b.home))).toEqual([{ home: "home", n: 2 }, { home: nonni, n: 2 }].sort((a, b) => a.home.localeCompare(b.home)))
+  for (const at of ["09:30", "10:00", "14:30"]) await run(`2027-04-13T${at}:00Z`)
+  expect(asked.map((u) => u.searchParams.get("latitude"))).toEqual(["45", "41"])
+  await run("2027-04-13T15:00:00Z")
+  expect(asked.map((u) => u.searchParams.get("latitude"))).toEqual(["45", "41", "45"])
+})
+
+test("when one of the town has no weather yet, all the days that one misses are asked for", async () => {
+  await town(undefined, 45, Date.parse("2027-04-13T01:00:00Z")); await town(nonni, 45)
+  await run("2027-04-13T09:00:00Z")
+  expect(asked.map((u) => u.searchParams.get("past_days"))).toEqual(["92"])
+  await env.DB.prepare("UPDATE home SET weather_at = ?, weather_tried = ? WHERE id = 'home'").bind(1, 1).run()
+  await run("2027-04-13T09:30:00Z")
+  expect(asked.map((u) => u.searchParams.get("past_days"))).toEqual(["92", "2"])
+})
+
+test("a town that does not answer is tried once, whoever lives there, and one in the bin gets nothing", async () => {
+  const third = await family(elena, "Suoceri")
+  await town(undefined, 41, 1); await town(nonni, 41, 2); await town(third, 45, 3); down = ["41"]
+  await run("2027-04-13T09:00:00Z"); await run("2027-04-13T09:30:00Z")
+  expect(asked.map((u) => u.searchParams.get("latitude"))).toEqual(["41", "45"])
+  down = []; await env.DB.prepare("UPDATE home SET removed = ? WHERE id = ?").bind(Date.now(), nonni).run()
+  await run("2027-04-13T10:00:00Z")
+  expect((await env.DB.prepare("SELECT DISTINCT home FROM weather").all<{ home: string }>()).results.map((r) => r.home).sort()).toEqual(["home", third].sort())
+})
+
+test("the frosts of a town are learnt once, and whoever comes to live there has them at once", async () => {
+  const put = (at?: string) => call("/api/town", { method: "PUT", body: JSON.stringify({ name: "Milano", lat: 45.46, lon: 9.19, tz: "Europe/Rome" }), headers: { cookie: elena, ...of(at) } })
+  const years = () => asked.filter((u) => u.hostname === "archive-api.open-meteo.com").length, frost = async (id: string) => env.DB.prepare("SELECT frost_last, frost_late, frost_first FROM home WHERE id = ?").bind(id).first()
+  await put()
+  expect(years()).toBe(1)
+  await env.DB.prepare("UPDATE home SET frost_last = 80, frost_late = 95, frost_first = 320 WHERE id = 'home'").run()
+  await put(nonni)
+  expect(years()).toBe(1)
+  expect(await frost(nonni)).toEqual({ frost_last: 80, frost_late: 95, frost_first: 320 })
+})
+
+test("one that misses the frosts of its town gets them with the next weather, whoever's turn it is", async () => {
+  await town(undefined, 45, 1); await town(nonni, 45, 2)
+  await env.DB.prepare("UPDATE home SET frost_last = NULL WHERE id = ?").bind(nonni).run()
+  await run("2027-04-13T09:00:00Z")
+  expect(await env.DB.prepare("SELECT frost_last FROM home WHERE id = ?").bind(nonni).first()).toEqual({ frost_last: 80 })
+  expect(asked.map((u) => u.hostname)).toEqual(["api.open-meteo.com"])
 })
 
 test("a family whose forecast does not come lets the others have theirs", async () => {
