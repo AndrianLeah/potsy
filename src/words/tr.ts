@@ -153,6 +153,7 @@ export default {
   sooner: "Daha çabuk kuruyor",
   later: "Daha geç kuruyor",
   repotted: "Saksısı değişti",
+  ok: "Tamam",
   done: "Tamam",
   rainy: "Yağmur",
   hotAbout: "Dışarıdaki saksılar daha çabuk kurur: yarın sabah da bak",

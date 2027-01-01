@@ -155,6 +155,7 @@ export default {
   sooner: "Se seca antes",
   later: "Se seca más tarde",
   repotted: "Trasplantada",
+  ok: "OK",
   done: "Hecho",
   rainy: "Llueve",
   hotAbout: "Las macetas de fuera se secan antes: míralas también mañana por la mañana",

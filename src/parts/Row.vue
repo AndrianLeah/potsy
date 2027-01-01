@@ -24,6 +24,8 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
 .row { --before: 56px; position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); padding-bottom: var(--space-12); }
 .row + .row::before { content: ""; position: absolute; top: 0; left: calc(var(--before) + var(--space-12)); right: 0; height: 1px; background: var(--line); }
 /* never narrower than its longest word: what can be done goes below before a name is broken. --least: where the words want more room than that */
+/* lit for a moment by what is drawn over the page (src/storm) */
+.row[data-warning]::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--space-8)); border-radius: var(--corner); opacity: 0; pointer-events: none; }
 .open { flex: 1 1 var(--least, 0px); min-width: auto; max-width: 100%; display: flex; align-items: center; gap: var(--space-12); min-height: 80px; margin-bottom: calc(-1 * var(--space-12)); padding: var(--space-12) 0; text-align: left; }
 .act { display: flex; align-items: center; gap: var(--space-8); margin-left: auto; min-height: 44px; }
 /* a word shorter than what a finger needs still ends at the edge */

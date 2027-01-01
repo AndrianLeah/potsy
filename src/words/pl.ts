@@ -155,6 +155,7 @@ export default {
   sooner: "Schnie szybciej",
   later: "Schnie wolniej",
   repotted: "Przesadzona",
+  ok: "OK",
   done: "Zrobione",
   rainy: "Deszcz",
   hotAbout: "Doniczki na zewnątrz schną szybciej: zajrzyj też jutro rano",

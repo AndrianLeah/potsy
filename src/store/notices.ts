@@ -2,12 +2,13 @@
 import { computed } from "vue"
 import { waits } from "../../shared/away.ts"
 import { DAY, isoDay } from "../../shared/day.ts"
-import { isNight, type Moment, readHours } from "../../shared/hours.ts"
+import { isNight, readHours } from "../../shared/hours.ts"
 import { type Kind, type Notice, WAITS } from "../../shared/notices.ts"
 import type { Change, Plant } from "../../shared/types.ts"
-import { type Warning, warnings, type Weathered } from "../../shared/warnings.ts"
+import { warnings, type Weathered } from "../../shared/warnings.ts"
 import { device } from "../device.ts"
 import type { IconName } from "../parts/icons.ts"
+import { words } from "../warned.ts"
 import { listed } from "../when.ts"
 import { lang, t } from "../words/index.ts"
 import { asks, phase, trip } from "./away.ts"
@@ -30,24 +31,12 @@ export const names = (of: readonly Plant[]): string => listed(lang, of.map((p) =
 /** Nobody goes out to look at leaves in the dark. */
 export const dark = computed(() => isNight(now.value, sky.value.clock))
 
-const part = (m: Moment) => (m === "morning" || m === "noon" ? "day" : m)
-function words(is: Warning): [title: string, detail: string] {
-  const { kind, moment = "now", past = "day", value = 0, plants: of } = is, w = t.warn, who = names(of), m = part(moment)
-  switch (kind) {
-    case "cold": case "chill": { const n = when.degrees(value); return [m === "night" ? t.tonight(n) : m === "tomorrow" ? t.hotDay(n) : w.cold[m](n), t.shelter(who)] }
-    case "heat": { const n = when.degrees(value); return moment === "tomorrow" ? [t.hotDay(n), t.hotAbout] : [w.cold.day(n), w.heatDo] }
-    case "hail": return [w.hail[moment], w.hailDo(who)]
-    case "wind": return [w.wind[m](when.speed(value)), w.windDo]
-    case "rain": return [m === "now" ? t.rainy : w.rain[m], t.canWait(who)]
-    case "soak": return [past === "night" ? w.soak.night : w.soak.day, w.soakDo(who)]
-    case "snow": return is.moment ? [w.snowing, w.snowingDo] : [w.snow[past === "morning" ? "day" : past], w.snowDo]
-    case "after": return [w.after[past], w.afterDo]
-    case "blight": return [w.blight, w.blightDo(who)]
-    case "fresh": return [w.fresh(of.length), w.freshDo(who, of.length)]
-    case "inside": return [w.inside, w.insideDo(who)]
-  }
-}
 const ICONS: Record<Weathered, IconName> = { cold: "cold", chill: "cold", hail: "hail", wind: "wind", heat: "today", rain: "rain", soak: "rain", snow: "cold", after: "leaf", blight: "leaf", fresh: "insect", inside: "home" }
+
+/** What stands on the whole page: what to do, without the names of the plants, which have their photos there. */
+export interface Said { title: string; lead: string; plants: Plant[] }
+/** Each of those sentences ends with the names. */
+const lead = (of: (names: string) => string) => of("").replace(/[\s:\uFF1A]+$/u, "")
 
 /** One row. `done`: what notes, for everyone, that it was seen to; `found`: what to say when there is something on a leaf, and which part of the signs to open. */
 export interface Warned extends Notice { kind: Weathered; icon: IconName; title: string; detail: string; plants: Plant[]; done?: () => Change[]; found?: { say: string; part?: string } }
@@ -56,7 +45,7 @@ const byPlace = computed(() => new Map(places.value.map((p) => [p.id, p])))
 const all = computed((): Warned[] =>
   warnings({ plants: plants.value, places: byPlace.value, answers: answers.value, sky: sky.value, spared: spared(today.value), now: now.value, ...(hours.value && { hours: hours.value }) })
     .filter((w) => !(dark.value && WAITS.has(w.kind) && hours.value)).map((w) => {
-      const [title, detail] = words(w), { kind } = w, cold = kind === "cold" || kind === "chill"
+      const [title, detail] = words(w, t, when, names(w.plants)), { kind } = w, cold = kind === "cold" || kind === "chill"
       const open = kind === "heat" || kind === "rain" || (kind === "snow" && w.moment !== undefined)
       return {
         kind, id: w.id, icon: ICONS[kind], title, detail, plants: w.plants,
@@ -80,14 +69,14 @@ export const offHere = computed(() => device !== "computer" && reminders.value !
 export const copyStopped = computed(() => adult.value && heard.value > 0 && !!home.value?.copied && heard.value - home.value.copied > 3 * DAY)
 
 /** Each row that is a warning, as it stands on the page: the same again has the same id. The words only for those that cover the page. */
-export const notices = computed((): (Notice & Partial<Pick<Warned, "title" | "detail" | "plants">>)[] => {
+export const notices = computed((): (Notice & Partial<Said>)[] => {
   const day = isoDay(today.value), one = (is: boolean, kind: Kind, id: string | number = "") => (is ? [{ kind, id: `${kind} ${id}`.trim() }] : [])
   const ids = (of: readonly Plant[]) => of.map((p) => p.id).sort().join(" ")
   return [
     ...one(!online.value || failing.value, saved.value ? "offline" : "unsaved", day),
     ...one(wasAway.value, "back", home.value?.away_to ?? ""),
-    ...(!wasAway.value && phase.value === "eve" ? [{ kind: "leave" as const, id: `leave ${day}`, title: t.leaving, detail: dry.value.length ? t.waterBefore(names(dry.value)) : t.awayQuiet, plants: dry.value }] : []),
-    ...weather.value,
+    ...(!wasAway.value && phase.value === "eve" ? [{ kind: "leave" as const, id: `leave ${day}`, title: t.leaving, lead: dry.value.length ? lead(t.waterBefore) : t.awayQuiet, plants: dry.value }] : []),
+    ...weather.value.map(({ kind, id, title, detail, plants }) => { const names = kind === "hail" ? t.warn.hailDo : kind === "cold" || kind === "chill" ? t.shelter : undefined; return { kind, id, title, lead: names ? lead(names) : detail, plants: names ? plants : [] } }),
     ...one(!quiet.value && toFeed.value.length > 0, "feed", ids(toFeed.value)),
     ...crops.value.flatMap((n) => [...one(n.pick.length > 0, "pick", `${n.place.id} ${ids(n.pick)}`), ...one(!n.pick.length, "plant", `${n.place.id} ${ids(n.out)}`)]),
     ...one(!quiet.value && jobs.value !== "", "month", day.slice(0, 7)),

@@ -152,6 +152,7 @@ export default {
   sooner: "더 빨리 말라요",
   later: "더 늦게 말라요",
   repotted: "분갈이했어요",
+  ok: "확인",
   done: "완료",
   rainy: "비",
   hotAbout: "밖에 있는 화분은 더 빨리 말라요. 내일 아침에도 살펴봐 주세요",

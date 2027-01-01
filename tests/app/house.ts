@@ -106,6 +106,9 @@ export async function openHouse(): Promise<House> {
       context.close = async (how) => { await Promise.all(context.pages().map((p) => p.unrouteAll({ behavior: "ignoreErrors" }))); await shut(how) }
       const page = await context.newPage(), errors: string[] = []
       page.setDefaultTimeout(5000)
+      // what covers the page for a warning goes as it does for a person, whenever it stands in the way
+      const storm = page.locator("dialog.storm")
+      await page.addLocatorHandler(storm, () => storm.locator("button").click())
       page.on("pageerror", (e) => errors.push(String(e)))
       page.on("console", (m) => { if (m.type() === "error" && !/status of 4\d\d|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(`${m.text()} ${m.location().url}`) })
       return { page, context, errors }
@@ -122,7 +125,7 @@ export async function openHouse(): Promise<House> {
 
 /** Of the genera that the tests ask for together. */
 const FAMILY: Record<string, string> = { Rosa: "Rosaceae", Rubus: "Rosaceae", Malus: "Rosaceae", Felicia: "Asteraceae", Bellis: "Asteraceae", Aster: "Asteraceae" }
-const MILANO = { name: "Milano", lat: 45.46, lon: 9.19, tz: "Europe/Rome" }
+export const MILANO = { name: "Milano", lat: 45.46, lon: 9.19, tz: "Europe/Rome" }
 const TOWNS = (name: string) => (name.startsWith("Mila") ? { results: [{ id: 1, name: "Milano", latitude: 45.46427, longitude: 9.18951, admin1: "Lombardia", country: "Italia", timezone: "Europe/Rome" }, { id: 2, name: "Milano Marittima", latitude: 44.27, longitude: 12.35, admin1: "Emilia-Romagna", country: "Italia", timezone: "Europe/Rome" }] } : {})
 /** The home is in Milano, and the server asks for its weather now. */
 export async function town(p: Page): Promise<void> { const r = await p.request.put("/api/town", { data: MILANO }); if (!r.ok()) throw new Error(await r.text()) }

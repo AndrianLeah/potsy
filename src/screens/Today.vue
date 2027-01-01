@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUpdate, ref, watch } from "vue"
+import { type Component, computed, nextTick, onBeforeUnmount, onBeforeUpdate, ref, shallowRef, watch } from "vue"
 import { useRouter } from "vue-router"
+import { hourAt } from "../../shared/hours.ts"
+import { FULL, type Notice } from "../../shared/notices.ts"
 import { burst, buzz, cheer, move, POP } from "../effects.ts"
 import CheckRow from "../parts/CheckRow.vue"
 import Connection from "../parts/Connection.vue"
@@ -18,11 +20,12 @@ import Warned from "../parts/Warned.vue"
 import WeatherBy from "../parts/WeatherBy.vue"
 import { back, phase, trip } from "../store/away.ts"
 import { news } from "../store/garden.ts"
-import { home, places, plants, unknown, when } from "../store/home.ts"
+import { home, now, places, plants, sky, unknown, when } from "../store/home.ts"
 import { news as jobs } from "../store/month.ts"
 import { copyStopped, dry, names, offHere, quiet, toMind, wasAway, weather } from "../store/notices.ts"
 import { session } from "../store/session.ts"
-import { change } from "../store/sync.ts"
+import { due, show } from "../store/shown.ts"
+import { change, sure } from "../store/sync.ts"
 import { left, list, type Listed, soon, spared, today, total } from "../store/today.ts"
 import { again } from "../taps.ts"
 import { close, news as version, UPDATE } from "../store/version.ts"
@@ -47,6 +50,24 @@ watch(left, (now, before) => {
   })
 })
 
+/** What is drawn over the page for one of the warnings, when the page has been there for a moment and nobody is touching it. Its part comes only then: without it there is just the row. */
+const over = shallowRef<{ part: Component; notice: Notice; others: Notice[]; day: boolean }>()
+let finger = -Infinity, wait = 0, gone = false
+function pressed(): void { finger = performance.now() }
+const busy = () => document.hidden || document.querySelector("dialog[open]") !== null || performance.now() - finger < 1500
+async function begin(): Promise<void> {
+  const is = due.value
+  if (!is) return
+  const got = await (FULL.has(is.kind) ? import("../storm/Storm.vue") : import("../storm/Peek.vue")).catch(() => undefined)
+  if (!got || gone) return
+  if (busy()) { wait = window.setTimeout(begin, 600); return }
+  const others = show(is), hour = hourAt(now.value, sky.value.clock)
+  if (others) over.value = { part: got.default, notice: is, others, day: hour >= 8 && hour < 18 }
+}
+// not before the server has said what somebody else has already done
+watch(() => sure.value && due.value !== undefined && !over.value, (is) => { clearTimeout(wait); if (is) wait = window.setTimeout(begin, 600) }, { immediate: true })
+onBeforeUnmount(() => { gone = true; clearTimeout(wait) })
+
 const next = computed(() => (total.value ? soon.value.filter((d) => d.day === today.value + 1) : soon.value.slice(0, 2)))
 const rainNext = computed(() => spared(today.value + 1))
 const days = computed(() => (next.value.length || !rainNext.value.length ? next.value : [{ day: today.value + 1, looks: [] }]))
@@ -69,7 +90,7 @@ function returned(watered: boolean): void { buzz(12); void change(...back(watere
 </script>
 
 <template>
-  <div class="page narrow-first" :class="{ full: plants.length }" @click.capture="tap">
+  <div class="page narrow-first" :class="{ full: plants.length }" @click.capture="tap" @pointerdown.capture.passive="pressed">
     <div class="half stay">
       <header class="top">
         <div>
@@ -110,6 +131,7 @@ function returned(watered: boolean): void { buzz(12); void change(...back(watere
       <Row v-if="plants.length && home && !home.town && adult" icon="area" :title="t.tellTown" :detail="t.areaAbout" to="/area" />
       <WeatherBy v-if="forecast" />
     </div>
+    <Teleport to="body"><component :is="over.part" v-if="over" :notice="over.notice" :others="over.others" :day="over.day" @end="over = undefined" /></Teleport>
   </div>
 </template>
 

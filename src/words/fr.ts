@@ -155,6 +155,7 @@ export default {
   sooner: "Elle sèche plus vite",
   later: "Elle sèche moins vite",
   repotted: "Rempotée",
+  ok: "OK",
   done: "Fait",
   rainy: "Pluie",
   hotAbout: "Les pots dehors sèchent plus vite : regarde-les aussi demain matin",

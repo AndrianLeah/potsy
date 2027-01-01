@@ -33,7 +33,7 @@ export function first(list: readonly Hour[], is: (h: Hour) => boolean): Hour[] {
 
 const MORNING = 8, NOON = 12, EVENING = 18, NIGHT = 23
 /** What the clock at home shows, in hours since midnight. */
-const hourAt = (at: number, clock: Clock): number => (at - clock.start(clock.day(at))) / HOUR
+export const hourAt = (at: number, clock: Clock): number => (at - clock.start(clock.day(at))) / HOUR
 /** 8 in the morning at the end of the coming night, or of the one going on. */
 export const dawn = (now: number, clock: Clock): number => clock.start(clock.day(now) + (hourAt(now, clock) < MORNING ? 0 : 1)) + MORNING * HOUR
 /** Nobody goes out to look at leaves in the dark. */

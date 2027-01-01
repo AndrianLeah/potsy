@@ -6,6 +6,9 @@ import { type Ask, nextQuestion, QUESTIONS, type Said, signsFor } from "../../sh
 import { tagsOf } from "../../shared/tags.ts"
 import { CAUSES, CURES, type Sign } from "../../shared/trouble.ts"
 import type { Place, Plant } from "../../shared/types.ts"
+import type { Warning } from "../../shared/warnings.ts"
+import { words } from "../../src/warned.ts"
+import { dates } from "../../src/when.ts"
 import type { Words } from "../../src/words/it.ts"
 import type { TroubleWords } from "../../src/words/trouble/it.ts"
 import { add, copies, cut, type House, look, openHouse, tell, tellIn, town, picture } from "./house.ts"
@@ -81,6 +84,26 @@ export function everyScreen(langs: readonly string[]): void {
     const open = async (path: string, name = path) => { await page.goto(path); await page.locator("h1, form").first().waitFor(); await seen(name); await onComputer(page, `${locale} ${name}`) }
     const sheet = async (name: string) => { await page.locator("dialog[open]").waitFor(); await seen(name); await tap("dialog header button") }
     return { tap, seen, open, sheet }
+  }
+  /** One that covers the page, with everything it may say, on the smallest phone upright and on its side: nothing cut, no word broken, and Ok in sight. */
+  async function covered(page: Page, locale: string, t: Words): Promise<void> {
+    const storm = page.locator("dialog.storm"), when = dates(locale), moments = ["now", "morning", "noon", "evening", "night", "tomorrow"] as const
+    const all = (["cold", "hail", "wind", "heat"] as const).flatMap((kind) => moments.map((moment) => words({ kind, moment, value: kind === "wind" ? 110 : kind === "heat" ? 38 : -12, plants: [], id: "" } satisfies Warning, t, when, "")))
+    const said = [...new Map([...all, [t.leaving, t.waterBefore("")], [t.leaving, t.awayQuiet]].map((s) => [s.join(), s as [string, string]])).values()]
+    await page.removeLocatorHandler(storm); await page.emulateMedia({ reducedMotion: "reduce" }); await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("shown")) localStorage.removeItem(k) }); await page.reload(); await storm.waitFor(); await page.evaluate(() => document.fonts.ready)
+    for (const size of [small, { width: 740, height: 360 }]) {
+      await page.setViewportSize(size)
+      faults.push(...(await page.evaluate((said) => {
+        const out: string[] = [], of = (s: string) => document.querySelector<HTMLElement>(`.storm ${s}`)!, [h2, p, ok, say] = [of("h2"), of("p"), of(".ok"), of(".say")]
+        for (const [title, lead] of said) {
+          h2.textContent = title; p.textContent = lead
+          for (const e of [h2, p, ok]) { e.style.overflowWrap = "normal"; if (e.scrollWidth > e.clientWidth + 1) out.push(`too wide: ${e.textContent}`); e.style.overflowWrap = "" }
+          if (say.scrollWidth > say.clientWidth) out.push(`scrolls aside: ${title}`)
+          const b = ok.getBoundingClientRect(); if (b.bottom > innerHeight - 8 || h2.getBoundingClientRect().top < 8) out.push(`Ok ends at ${Math.round(b.bottom)}: ${title}`)
+        }
+        return out
+      }, said)).map((w) => `${locale} warning over the page, ${size.width} wide: ${w}`))
+    }
   }
   const measure = (page: Page): Promise<string[]> => page.evaluate(() => {
     const out: string[] = [], wide = document.documentElement.clientWidth, tablet = matchMedia("(min-width: 720px) and (min-height: 500px)").matches
@@ -377,7 +400,7 @@ export function everyScreen(langs: readonly string[]): void {
           await page.goto("/"); await page.locator("h1").waitFor(); await look(page)
           for (const kind of ["cold", "hail", "wind", "heat", "rain", "soak", "snow", "after", "blight", "fresh"]) await page.locator(`[data-warning=${kind}]`).waitFor()
           await on(page, locale).seen(`warnings at ${hour}`); await onComputer(page, `${locale} warnings at ${hour}`)
-          if (hour === 16) { await page.getByRole("button", { name: t.pair(t.round.found, t.warn.fresh(2)) }).click(); await on(page, locale).sheet("insects on which new plant") }
+          if (hour === 16) { await page.getByRole("button", { name: t.pair(t.round.found, t.warn.fresh(2)) }).click(); await on(page, locale).sheet("insects on which new plant"); await covered(page, locale, t) }
           expect(errors).toEqual([]); await context.close()
         })
       }

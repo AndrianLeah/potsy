@@ -152,6 +152,7 @@ export default {
   sooner: "干得更快了",
   later: "干得更慢了",
   repotted: "已换盆",
+  ok: "好",
   done: "完成",
   rainy: "有雨",
   hotAbout: "外面的盆干得更快：明天早上也看看",

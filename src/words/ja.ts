@@ -152,6 +152,7 @@ export default {
   sooner: "早く乾くようになった",
   later: "乾くのが遅くなった",
   repotted: "植え替えた",
+  ok: "OK",
   done: "完了",
   rainy: "雨",
   hotAbout: "外の鉢は早く乾きます。明日の朝も見てあげて",

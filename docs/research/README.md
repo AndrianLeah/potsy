@@ -11,6 +11,7 @@ What was found before and while designing the app. Each report gives the source 
 - [garden-trouble.md](garden-trouble.md): what is wrong with vegetables, herbs, roses and shrubs
 - [ways.md](ways.md): how to water each kind of plant, and what to feed it with
 - [year.md](year.md): larger pots, light of each place, pruning, cuttings, clean leaves, insects, soil
+- [warnings.md](warnings.md): from when frost, hail, wind, heavy rain, snow and blight ask for something
 - [catalogue.md](catalogue.md): names and a starting point for almost every plant
 
 ## Checked a second time at the source

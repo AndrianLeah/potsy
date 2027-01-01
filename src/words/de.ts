@@ -156,6 +156,7 @@ export default {
   sooner: "Sie trocknet schneller",
   later: "Sie trocknet langsamer",
   repotted: "Umgetopft",
+  ok: "OK",
   done: "Erledigt",
   rainy: "Regen",
   hotAbout: "Töpfe draußen trocknen schneller: Sieh auch morgen früh nach",

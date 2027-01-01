@@ -156,6 +156,7 @@ const it = {
   sooner: "Asciuga prima",
   later: "Asciuga più tardi",
   repotted: "Rinvasata",
+  ok: "Ok",
   done: "Fatto",
   rainy: "Piove",
   hotAbout: "I vasi fuori asciugano prima: guardali anche domattina",

@@ -155,6 +155,7 @@ export default {
   sooner: "It dries sooner",
   later: "It dries later",
   repotted: "Repotted",
+  ok: "OK",
   done: "Done",
   rainy: "Rain",
   hotAbout: "Pots outside dry sooner: look at them tomorrow morning too",

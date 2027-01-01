@@ -156,6 +156,7 @@ export default {
   sooner: "Droogt sneller",
   later: "Droogt langzamer",
   repotted: "Verpot",
+  ok: "Oké",
   done: "Klaar",
   rainy: "Regen",
   hotAbout: "Potten buiten drogen sneller: kijk ook morgenochtend",
