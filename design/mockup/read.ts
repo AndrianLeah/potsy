@@ -73,6 +73,8 @@ export function read(iconOf: Record<string, string>): Layer {
     if (is("li[data-soil]")) return kind("day", { soil: (e as HTMLElement).dataset.soil, day: words(e), today: is("[aria-current]") })
     if (is("svg")) return kind("shape", { paths: [...e.querySelectorAll("path")].map((p) => p.getAttribute("d")), box: e.getAttribute("viewBox") })
     const inside = layers(e), fill = c.backgroundColor === clear ? null : colour(c.backgroundColor)
+    // over everything, the menu too; what is behind its words is a picture (app.ts)
+    if (is("dialog.storm")) return [{ k: "storm", x: 0, y: 0, w: innerWidth, h: innerHeight, in: [...e.querySelectorAll("h2, p, figure .photo, figcaption, .ok")].flatMap((x) => (x.matches(".ok") ? [{ k: "ok", ...rect(x), text: words(x), on: getComputedStyle(x).color } as Layer] : x.matches(".more") ? [{ k: "more", ...rect(x), text: words(x) } as Layer] : x.matches(".photo") ? layer(x) : [{ ...text(x), color: "#FFFFFF", align: getComputedStyle(x).textAlign === "center" ? "center" : "left" }])) }]
     if (is("dialog")) return [{ k: "shade", x: 0, y: 0, w: innerWidth, h: innerHeight }, { k: "sheet", ...at, in: inside } as Layer]
     const name = is("section") ? "section" : is(".facts") ? "facts" : is(".half") ? "half" : is(".page") ? "page" : is(".pin") ? "pin" : ""
     const line = / 1px 0px 0px 0px inset$/.test(c.boxShadow) ? "left" : / 0px 1px 0px 0px inset$/.test(c.boxShadow) ? "top" : null, colourful = fill && fill !== "ground"

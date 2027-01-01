@@ -1,6 +1,6 @@
 """Draws every screen of the app, built only from the components, out of what app.ts read there.
 python design/mockup/screens.py DIR [photos]: DIR holds app.json; photos builds the version with stand-in pictures, which is never committed."""
-import json, os, sys
+import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE+"/.."]
 from shapes import oval, written
 from system import System
@@ -130,6 +130,7 @@ class App(System):
         self.put(a, k, "hug" if k["k"] == "text" and len(k["lines"]) == 1 and not center and k.get("align") != "center" else "fill" if full else k["w"])
     # ---- a screen, and a row of them
     def screen(self, s, x, y, size, dark, en):
+        if s.get("weather"): return self.storm(s, x, y, dark, en)
         phone = size == "phone"; top = TOP if phone else 0; h = s["h"]+TOP+END if phone else ONE.get(size, s["h"]); self.shots = {}
         f = self.add("frame", None, s["name"], x, y, s["w"], h, fill="ground", clip=True)
         if phone: self.use(f, self.c["status"], x=0, y=0)
@@ -137,10 +138,21 @@ class App(System):
         # the bar comes after the page and stays under a sheet
         self.fit(s["tree"])
         for n in sorted(self.lift(s["tree"]), key=lambda n: {"nav": 1, "shade": 2, "sheet": 3}.get(n["k"], 0)):
-            if n["k"] == "nav": self.use(f, self.tabs[size, TABS[n["on"]]], {"Family": n["family"], "Has family": True} if n.get("family") else None, x=0, y=h-84 if size == "phone" else 0, w=s["w"] if size in ("tablet", "computer") else None, h=h if size == "side" else None); continue
+            if n["k"] == "nav": self.use(f, self.tabs[size if size in ("phone", "side") else "computer", TABS[n["on"]]], {"Family": n["family"], "Has family": True} if n.get("family") else None, x=0, y=h-84 if size == "phone" else 0, w=s["w"] if size not in ("phone", "side") else None, h=h if size == "side" else None); continue
             if n["k"] == "shade": self.rect(f, 0, 0, s["w"], h, "shade", name="shade"); continue
             if n["k"] == "sheet": b = self.box(f, "sheet", w=n["w"], h=n["h"]+(END if phone else 0), x=n["x"], y=n["y"]+top, fill="ground", clip=True, cornerRadius=[12, 12, 0, 0] if phone else 12); self.flow(b, n["in"], n["x"], n["w"]); continue
             if n["k"] != "shape": self.put(f, n, n["w"], round(n["x"], 1), round(n["y"]+top, 1))
+        self.mode(f, dark, en); return f
+    def storm(self, s, x, y, dark, en):
+        """A warning over the whole screen: its weather is a picture, and its words, its photos and Ok lie on it."""
+        n = next(k for k in self.all(s["tree"]) if k["k"] == "storm"); f = self.add("frame", None, s["name"], x, y, s["w"], s["h"], fill="ground", clip=True)
+        g = self.add("rectangle", f, "weather", 0, 0, s["w"], s["h"], fill="ink"); self.cmd("image.place", path=os.path.abspath(s["weather"]), target=self.ref(g), mode="fill")
+        for k in n["in"]:
+            if k["k"] == "ok": b = self.box(f, "Ok", w=k["w"], h=k["h"], main="center", cross="center", fill="#FFFFFF", r=12, x=k["x"], y=k["y"]); self.text(b, k["text"], "Button", "#%02X%02X%02X" % tuple(int(v) for v in re.findall(r"\d+", k["on"])[:3]))
+            elif k["k"] == "photo": self.picture(f, k, x=k["x"], y=k["y"])
+            elif k["k"] == "more": b = self.box(f, "more", w=k["w"], h=k["h"], main="center", cross="center", fill="#FFFFFF29", r=12, x=k["x"], y=k["y"]); self.text(b, k["text"], "Heading", "#FFFFFF")
+            # a little wider than it was: another program must not break its lines elsewhere
+            else: self.say(f, k, k["w"]+16, {"x": k["x"]-(8 if k["align"] == "center" and len(k["lines"]) > 1 else 0), "y": k["y"]})
         self.mode(f, dark, en); return f
     def all(self, n): return [n]+[m for k in n.get("in", []) for m in self.all(k)]
     def fit(self, n):
@@ -159,7 +171,7 @@ class App(System):
         for b in self.app["boards"]:
             self.page(b["page"]); y = 0
             for r in b["rows"]:
-                size = {390: "phone", 844: "side", 820: "tablet", 1440: "computer"}[r["screens"][0]["w"]]; t = self.text(None, r["title"], "Title", "ink", x=0, y=y); x = 0; y += 72
+                size = {390: "phone", 844: "side", 820: "tablet", 1180: "lying", 1440: "computer", 1080: "tall"}[r["screens"][0]["w"]]; t = self.text(None, r["title"], "Title", "ink", x=0, y=y); x = 0; y += 72
                 for s in r["screens"]: self.text(None, s["name"], "Name", "ink2", x=x, y=y); self.screen(s, x, y+36, size, r["dark"], r["en"]); x += s["w"]+60
                 y += max(ONE.get(size, s["h"]) for s in r["screens"])+200
             self.finish()
