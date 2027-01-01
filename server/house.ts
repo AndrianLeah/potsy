@@ -12,7 +12,7 @@ import { type Handler, signedIn } from "./http.ts"
 /** Older answers say nothing any more: no pot takes this long. */
 const BACK = 400
 
-export interface House { sky: Sky; today: number; plants: Plant[]; places: Map<string, Place>; /** Of each plant, the moment of its latest answer of each kind, and of the first. */ last: Map<string, Last> }
+export interface House { sky: Sky; today: number; plants: Plant[]; places: Map<string, Place>; /** Of each plant, the latest answer of each kind and note, the latest first. */ answers: Map<string, Answer[]>; /** Of each plant, the moment of its latest answer of each kind, and of the first. */ last: Map<string, Last> }
 export async function houseAt(env: Env, home: { id: string; tz: string; lat: number | null }, now: number): Promise<House> {
   const rows = async <T>(sql: string, ...values: unknown[]) => (await env.DB.prepare(sql).bind(home.id, ...values).all<T>()).results
   const [weather, places, plants, answers] = await Promise.all([
@@ -21,10 +21,11 @@ export async function houseAt(env: Env, home: { id: string; tz: string; lat: num
     rows<Plant>("SELECT * FROM plant WHERE home = ? AND removed = 0 AND ended IS NULL"),
     rows<Pick<Answer, "plant" | "id" | "kind" | "note" | "at" | "undone"> & { first: number }>("SELECT a.plant, a.id, a.kind, CASE WHEN a.kind IN ('trouble', 'better', 'same', 'seen') THEN a.note END AS note, max(a.at) AS at, min(a.at) AS first, 0 AS undone FROM plant p JOIN answer a ON a.plant = p.id AND a.home = p.home WHERE p.home = ? AND a.at > ? AND p.removed = 0 AND p.ended IS NULL AND a.undone = 0 GROUP BY 1, 3, 4", now - BACK * DAY),
   ])
+  answers.sort((a, b) => b.at - a.at)
   const sky = skyOf(weather, home), of = new Map<string, typeof answers>()
   for (const a of answers) { const list = of.get(a.plant); if (list) list.push(a); else of.set(a.plant, [a]) }
   const last: House["last"] = new Map([...of].map(([plant, list]) => [plant, { ...lastOf(list), first: Math.min(...list.map((a) => a.first)) }]))
-  return { sky, today: sky.clock.day(now), plants, places: new Map(places.map((p) => [p.id, p])), last }
+  return { sky, today: sky.clock.day(now), plants, places: new Map(places.map((p) => [p.id, p])), answers: of as unknown as House["answers"], last }
 }
 
 /** Whether to look at it today, or by a day to come. The phones work out when, from every answer; here only the days since the last one are counted, with their weather. */

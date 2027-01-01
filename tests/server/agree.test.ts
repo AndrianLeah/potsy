@@ -21,7 +21,7 @@ function both(answers: Answer[], of: Partial<Plant>, rain: (day: number) => numb
   const last: House["last"] = new Map([["a", {}]])
   for (const a of answers) last.get("a")![a.kind] = Math.max(last.get("a")![a.kind] ?? 0, a.at)
   let day = today
-  while (day < today + 200 && !isDue({ sky: s, today: day, plants: [plant], places: new Map([["p", balcony]]), last }, plant)) day++
+  while (day < today + 200 && !isDue({ sky: s, today: day, plants: [plant], places: new Map([["p", balcony]]), answers: new Map(), last }, plant)) day++
   return [dueDay(soil, balcony, s, today) - today, day - today]
 }
 const said = (kind: Answer["kind"], day: number): Answer => ({ id: `${kind}${day}`, rev: 1, plant: "a", member: "e", kind, at: START + day * DAY, note: null, undone: 0 })

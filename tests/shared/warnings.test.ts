@@ -75,6 +75,10 @@ test("hail: perhaps, in the next twelve hours, for what no roof covers", () => {
   const answers = [said(basil, at(8), "hail"), said(tomato, at(8), "hail")]
   expect(find("hail", 14, { ...ice(15), answers })).toBeUndefined()
   expect(find("hail", 32, { ...ice(39), answers })).toBeDefined()
+  // before eight it is for the hail of that day, not only until the night is over
+  const early = [said(basil, at(7.5), "hail"), said(tomato, at(7.5), "hail")]
+  expect(find("hail", 9, { ...ice(15), answers: early })).toBeUndefined()
+  expect(find("hail", 9, { ...ice(20), answers: early })).toBeDefined()
   expect(find("hail", 8, { ...ice(15), answers: [said(basil, at(7.5))] })?.plants).toContain("Basilico")
 })
 

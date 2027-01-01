@@ -30,6 +30,11 @@ async function at(iso: string): Promise<void> {
   vi.setSystemTime(scheduledTime)
   await worker.scheduled(createScheduledController({ scheduledTime, cron: "*/30 * * * *" }), env)
 }
+/** The weather hour by hour, from the day before the 13th: what each hour has, by the clock at home. */
+async function hours(of: (day: number, hour: number) => { t?: number; code?: number; gust?: number }): Promise<void> {
+  const from = Date.parse("2027-04-11T22:00:00Z"), list = Array.from({ length: 120 }, (_, i) => ({ t: 12, code: 1, gust: 20, ...of(Math.floor(i / 24) - 1, i % 24) })), none = list.map(() => 0)
+  await env.DB.prepare("UPDATE home SET hours = ?").bind(JSON.stringify({ from, t: list.map((h) => h.t), code: list.map((h) => h.code), gust: list.map((h) => h.gust), rain: none, snow: none, wet: none })).run()
+}
 const said = async (n = -1) => { const m = (await phone.open(sent.at(n)!.clone())).notification as { title: string; body: string; app_badge?: string; data: Record<string, unknown> }; return m }
 const balcony = async () => { const id = crypto.randomUUID(); await change(elena, { table: "place", id, add: true, set: { name: "Balcone sud", kind: "balcony", position: 1, rain: 1 } }); return id }
 
@@ -273,4 +278,62 @@ test("a warning that did not get through is tried again, only there", async () =
   answer = 201
   await at("2027-04-13T13:30:00Z"); await at("2027-04-13T14:00:00Z")
   expect(sent).toHaveLength(2)
+})
+
+test("frost of tomorrow at nine is said this afternoon", async () => {
+  await plant("Basilico", 0, 9, { place: await balcony(), type: "tropical" })
+  await weather((n) => (n === 1 ? { tmin: -1 } : {})); await hours((d, h) => (d === 1 && h === 9 ? { t: -1 } : {}))
+  await at("2027-04-13T12:30:00Z")
+  expect(sent).toHaveLength(0)
+  await at("2027-04-13T13:00:00Z"); await at("2027-04-13T13:30:00Z")
+  expect(sent).toHaveLength(1)
+  const m = await said()
+  expect([m.title.replace(/\s/g, ""), m.body]).toEqual(["Domani-1°C", "Porta dentro o copri: Basilico"])
+})
+
+test("hail this evening: one message from eight on, none at night", async () => {
+  await plant("Basilico", 0, 9, { place: await balcony() })
+  await weather(() => ({})); await hours((d, h) => (d === 0 && h >= 18 && h < 20 ? { code: 96 } : {}))
+  await at("2027-04-13T05:30:00Z")
+  expect(sent).toHaveLength(0)
+  for (const time of ["06:00", "06:30", "09:00", "15:00"]) await at(`2027-04-13T${time}:00Z`)
+  expect(sent).toHaveLength(1)
+  expect(await said()).toMatchObject({ title: "Stasera forse grandina", body: "Porta al riparo o copri: Basilico", data: { tag: "weather" } })
+})
+
+test("what the forecast finds out at night waits for the morning", async () => {
+  await plant("Basilico", 0, 9, { place: await balcony(), type: "tropical" })
+  await weather((n) => (n === 1 ? { tmin: -1 } : {})); await hours((d, h) => (d === 1 && h >= 2 && h < 10 ? { t: -1, code: 99, gust: 90 } : {}))
+  for (const time of ["13T21:00", "13T21:30", "14T00:00", "14T05:30"]) await at(`2027-04-${time}:00Z`)
+  expect(sent).toHaveLength(0)
+  await at("2027-04-14T06:00:00Z")
+  expect((await said()).title).toBe("Adesso forse grandina")
+})
+
+test("wind of the next day from three on, once for the whole storm", async () => {
+  await plant("Basilico", 0, 9, { place: await balcony() })
+  await weather(() => ({})); await hours((d, h) => ((d === 1 && h >= 10) || (d === 2 && h < 12) ? { gust: 70 } : {}))
+  await at("2027-04-13T12:30:00Z")
+  expect(sent).toHaveLength(0)
+  for (const time of ["13T13:00", "13T13:30", "14T13:00", "14T20:00"]) await at(`2027-04-${time}:00Z`)
+  expect(sent).toHaveLength(1)
+  const m = await said()
+  expect([m.title.replace(/\s/g, " "), m.body]).toEqual(["Domani vento a 70 km/h", "Metti al riparo i vasi alti e quelli appesi"])
+})
+
+test("already done: no message of hail or wind", async () => {
+  await plant("Basilico", 0, 9, { place: await balcony() })
+  await weather(() => ({})); await hours((d, h) => (d === 0 && h >= 18 ? { code: 96, gust: 80 } : {}))
+  await at("2027-04-13T05:30:00Z")
+  for (const note of ["hail", "wind"]) await change(elena, { table: "answer", id: crypto.randomUUID(), add: true, set: { plant: ids.Basilico, kind: "seen", note, at: Date.now() } })
+  for (const time of ["06:00", "13:00", "15:00"]) await at(`2027-04-13T${time}:00Z`)
+  expect(sent).toHaveLength(0)
+})
+
+test("several at once: one message in a run, the gravest first, and each once", async () => {
+  await plant("Basilico", 0, 9, { place: await balcony(), type: "tropical" })
+  await weather((n) => (n === 1 ? { tmin: -2, tmax: 36 } : {})); await hours((d, h) => (d === 0 && h >= 20 ? { t: -2, code: 96, gust: 80 } : {}))
+  const titles: string[] = []
+  for (const time of ["13:00", "13:30", "14:00", "14:30", "15:00"]) { const before = sent.length; await at(`2027-04-13T${time}:00Z`); expect(sent.length - before).toBeLessThan(2); if (sent.length > before) titles.push((await said()).title.replace(/\s/g, " ")) }
+  expect(titles).toEqual(["Stasera -2 °C", "Stasera forse grandina", "Stasera vento a 80 km/h", "Domani 36 °C"])
 })

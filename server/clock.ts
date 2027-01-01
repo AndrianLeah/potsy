@@ -1,11 +1,15 @@
-// Every half hour: who hears that a plant needs a look, and that frost or heat is coming.
+// Every half hour: who hears that a plant needs a look, and that frost, hail, wind or heat is coming.
 import { waits } from "../shared/away.ts"
 import { outside, shelterOf } from "../shared/base.ts"
-import { clock, dayNumber, due, isoDay, localTime } from "../shared/day.ts"
+import { clock, DAY, dayNumber, due, isoDay, localTime } from "../shared/day.ts"
 import { feedDay } from "../shared/feed.ts"
+import { hoursIn, readHours } from "../shared/hours.ts"
 import type { Lang } from "../shared/langs.ts"
-import { cold, goesOn, HOT, night as nightAt } from "../shared/sky.ts"
+import { ORDER } from "../shared/notices.ts"
+import { goesOn, HOT, night as nightAt } from "../shared/sky.ts"
 import type { Plant } from "../shared/types.ts"
+import { GUST, HAIL, sameHail, sameStorm, warnings } from "../shared/warnings.ts"
+import { words } from "../src/warned.ts"
 import { dates, listed } from "../src/when.ts"
 import type { Env } from "./env.ts"
 import { every, families, type Home, homeOf } from "./families.ts"
@@ -86,34 +90,47 @@ async function remind({ env, home, at, house: open }: Turn): Promise<void> {
   }
 }
 
-/** From three in the afternoon there is still light to bring the pots in. */
-const AFTERNOON = 15 * 60
-/** Frost tonight or strong heat tomorrow: once for a whole spell, to each phone whose person wants it. */
+/** Hail is of the same day, so it is said from eight on. Of all the rest, from three in the afternoon: there is still light to bring the pots in. Nobody is woken. */
+const MORNING = 8 * 60, AFTERNOON = 15 * 60, NIGHT = 23 * 60
+/** Frost, hail or wind to come, or strong heat tomorrow: once for a whole spell, to each phone whose person wants it. One message in a run, the gravest first. */
 async function warn({ env, home, at, house: open }: Turn): Promise<void> {
-  if (localTime(new Date(at), home.tz).minutes < AFTERNOON) return
+  const { minutes } = localTime(new Date(at), home.tz)
+  if (minutes < MORNING || minutes >= NIGHT) return
+  const hours = readHours(home.hours), late = minutes >= AFTERNOON
+  if (!late && !hours) return
   const { results } = await env.DB.prepare(
     `${devices("t.warned")} AND m.cold = 1`,
   ).bind(home.id).all<Phone & { warned: number | null }>()
   if (!results.length) return
-  const house = await open(), { sky, plants, places, last } = house, night = nightAt(sky, at), tomorrow = house.today + 1
+  const { sky, plants, places, today, answers } = await open(), night = nightAt(sky, at), tomorrow = today + 1, high = sky.at(tomorrow)?.tmax ?? 0
   const told = new Map((await env.DB.prepare("SELECT id, day, at FROM warning WHERE home = ?").bind(home.id).all<{ id: string; day: number; at: number }>()).results.map((w) => [w.id, w]))
-  const minded = new Map([...last].flatMap(([id, l]) => (l.seen ? [[id, nightAt(sky, l.seen)] as const] : [])))
 
-  const inCold = cold(plants, places, minded, sky, night), low = sky.at(night)?.tmin ?? 0, high = sky.at(tomorrow)?.tmax ?? 0
-  const hot = high >= HOT && plants.some((p) => outside(p.place ? places.get(p.place) : undefined))
-  // what nobody has heard of in this spell is written down with its moment
-  const news = [
-    ...inCold.filter((p) => !goesOn(told.get(p.id)?.day, night, sky, (w) => w.tmin < shelterOf(p))).map((p) => ({ id: p.id, day: night, at })),
-    ...(hot && !goesOn(told.get("heat")?.day, tomorrow, sky, (w) => w.tmax >= HOT) ? [{ id: "heat", day: tomorrow, at }] : []),
-  ]
+  const all = warnings({ plants, places, answers, sky, spared: [], now: at, until: at + DAY, ...(hours && { hours }) })
+  const coming = ORDER.flatMap((kind) => all.filter((w) => w.kind === kind && (kind === "hail" || (late && (kind === "cold" || kind === "chill" || kind === "wind")))))
+  if (late && high >= HOT) coming.push({ kind: "heat", moment: "tomorrow", value: high, plants: plants.filter((p) => outside(p.place ? places.get(p.place) : undefined)), id: "heat" })
+
+  // what nobody has heard of in this spell is written down with its moment, the gravest first: whoever heard of one hears of the next in the run after
+  const news: { id: string; day: number; at: number }[] = [], note = (id: string, day: number, was: (w: { day: number; at: number }) => boolean) => { const w = told.get(id); if (!w || !was(w)) news.push({ id, day, at: 0 }) }
+  for (const w of coming.filter((w) => w.plants.length)) {
+    const from = news.length
+    if (w.kind === "hail") note("hail", today, (is) => sameHail(is.at, hoursIn(hours!, at, at + HAIL + 1).find((h) => h.code === 96 || h.code === 99)!.at, at, sky.clock))
+    else if (w.kind === "wind") note("wind", today, (is) => sameStorm(hours!, is.at, hoursIn(hours!, at, at + DAY).find((h) => (h.gust ?? 0) >= GUST)!.at, sky.clock))
+    else if (w.kind === "heat") note("heat", tomorrow, (is) => goesOn(is.day, tomorrow, sky, (d) => d.tmax >= HOT))
+    else for (const p of w.plants) note(p.id, night, (is) => goesOn(is.day, night, sky, (d) => d.tmin < shelterOf(p)))
+    for (const n of news.slice(from)) n.at = at + coming.indexOf(w)
+  }
   if (news.length) await env.DB.batch(news.map((n) => env.DB.prepare("INSERT OR REPLACE INTO warning (home, id, day, at) VALUES (?, ?, ?, ?)").bind(home.id, n.id, n.day, n.at)))
   for (const n of news) told.set(n.id, n)
 
   for (const p of results) {
-    const fresh = (id: string, day: number) => { const w = told.get(id); return w !== undefined && w.day === day && w.at > (p.warned ?? 0) }
-    const names = inCold.filter((x) => fresh(x.id, night)), t = wordsOf(p.lang), { degrees } = dates(p.lang), base = { lang: p.lang, tag: "weather" as const }
-    if (names.length) await once(env, home.id, p, "warned", p.warned, at, () => about(home, p, { ...base, title: t.tonight(degrees(low)), body: t.shelter(listed(p.lang, byName(p.lang, names), t.count.more)) }))
-    else if (hot && fresh("heat", tomorrow)) await once(env, home.id, p, "warned", p.warned, at, () => about(home, p, { ...base, title: t.hotDay(degrees(high)), body: t.hotAbout }))
+    const fresh = (id: string, day: number) => { const w = told.get(id); return w !== undefined && w.day === day && w.at > (p.warned ?? 0) ? w.at : 0 }
+    for (const w of coming) {
+      const cold = w.kind === "cold" || w.kind === "chill", of = cold ? w.plants.filter((x) => fresh(x.id, night)) : w.plants, when = cold ? Math.max(0, ...of.map((x) => fresh(x.id, night))) : fresh(w.kind, w.kind === "heat" ? tomorrow : today)
+      if (!of.length || !when) continue
+      const [title, body] = words({ ...w, plants: of }, wordsOf(p.lang), dates(p.lang), listed(p.lang, byName(p.lang, of), wordsOf(p.lang).count.more))
+      await once(env, home.id, p, "warned", p.warned, when, () => about(home, p, { lang: p.lang, tag: "weather", title, body }))
+      break
+    }
   }
 }
 

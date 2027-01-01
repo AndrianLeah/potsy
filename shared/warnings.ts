@@ -1,20 +1,22 @@
 // What the weather, or the time a plant has been here, asks for today. The limits and where they come from: docs/research/warnings.md.
 import { outside, shelterOf } from "./base.ts"
 import { dawn, first, type Hour, type Hours, hoursIn, isNight, type Moment, momentOf, type Past, pastOf } from "./hours.ts"
-import { isoDay } from "./day.ts"
+import { type Clock, isoDay } from "./day.ts"
 import { cold, goesOn, HOT, night as nightAt, type Sky } from "./sky.ts"
 import type { Answer, Place, Plant } from "./types.ts"
 
 export type Weathered = "cold" | "chill" | "hail" | "wind" | "heat" | "rain" | "soak" | "snow" | "after" | "blight" | "fresh" | "inside"
 /** `moment`: when it begins; `past`: when it was. Both missing: nobody knows. */
 export interface Warning { kind: Weathered; moment?: Moment; past?: Past; /** °C or km/h. */ value?: number; plants: Plant[]; /** Another thing said, another id. */ id: string }
-export interface Known { plants: readonly Plant[]; places: ReadonlyMap<string, Place>; /** Of each plant, the latest first. */ answers: ReadonlyMap<string, readonly Answer[]>; sky: Sky; hours?: Hours; /** Plants that today's rain lets wait. */ spared: readonly Plant[]; now: number }
+export interface Known { plants: readonly Plant[]; places: ReadonlyMap<string, Place>; /** Of each plant, the latest first. */ answers: ReadonlyMap<string, readonly Answer[]>; sky: Sky; hours?: Hours; /** Plants that today's rain lets wait. */ spared: readonly Plant[]; now: number; /** How far to look for cold and wind, where it is not until 8 after the coming night. */ until?: number }
 
 /** Gusts in km/h, rain in mm in a day, snow in cm in a day, days since a plant came. */
 export const GUST = 65, DOWNPOUR = 30, SNOWED = 5, APART = 21
 const HOUR = 3_600_000, DAY = 24 * HOUR
 /** So long without it, and the next is another storm, rain or snow. */
 const CALM = 12 * HOUR
+/** How far ahead hail is looked for. */
+export const HAIL = 12 * HOUR
 /** Nobody hears that a plant is new where the family itself is: days the app was in use before it came, and days it is said. */
 const SETTLED = 30, WEEK = 7
 /** Once for each plant in so many days: one winter. */
@@ -26,8 +28,17 @@ const thunder = (h: Hour) => h.code !== null && h.code >= 95
 const gale = (h: Hour) => h.gust !== null && h.gust >= GUST
 const sum = (list: readonly Hour[], of: "rain" | "snow") => Math.round(list.reduce((n, h) => n + (h[of] ?? 0), 0) * 10) / 10
 
+/** Whether who heard of hail then, or saw to it, knew of this one: it was in the hours that were looked at, or the same night. */
+export const sameHail = (then: number, at: number, now: number, clock: Clock): boolean => at < then + HAIL || now < dawn(then, clock)
+/** Whether the wind of then is the storm of this moment: between them it was never calm for long. */
+export function sameStorm(hours: Hours, then: number, at: number, clock: Clock): boolean {
+  let last = dawn(then, clock)
+  for (const h of hoursIn(hours, then, at + HOUR)) if (gale(h)) { if (h.at - last >= CALM) return false; last = Math.max(last, h.at + HOUR) }
+  return true
+}
+
 export function warnings(k: Known): Warning[] {
-  const { sky, hours, now } = k, { clock } = sky, today = clock.day(now), day = isoDay(today), until = dawn(now, clock), dark = isNight(now, clock)
+  const { sky, hours, now } = k, { clock } = sky, today = clock.day(now), day = isoDay(today), until = k.until ?? dawn(now, clock), dark = isNight(now, clock)
   const placeOf = (p: Plant) => (p.place ? k.places.get(p.place) : undefined)
   const here = k.plants.filter((p) => !p.removed && !p.ended), out = here.filter((p) => { const place = placeOf(p); return !place?.removed && outside(place) }), pots = out.filter((p) => p.pot !== "ground" && p.pot !== "bed")
   /** When someone last said that this was done for it. Without a note it is the cold, as before there were others. */
@@ -55,8 +66,8 @@ export function warnings(k: Known): Warning[] {
 
   if (hours) {
     // only the coming hours: from one day to the next this forecast is a guess
-    const [ice] = hoursIn(hours, now, now + 12 * HOUR + 1).filter(hail)
-    if (ice) add({ kind: "hail", moment: momentOf(ice.at, now, clock), plants: out.filter((p) => placeOf(p)!.rain !== 0 && !(doneAt(p, "hail") > 0 && now < dawn(doneAt(p, "hail"), clock))), id: `hail ${day}` })
+    const [ice] = hoursIn(hours, now, now + HAIL + 1).filter(hail)
+    if (ice) add({ kind: "hail", moment: momentOf(ice.at, now, clock), plants: out.filter((p) => placeOf(p)!.rain !== 0 && !(doneAt(p, "hail") > 0 && sameHail(doneAt(p, "hail"), ice.at, now, clock))), id: `hail ${day}` })
 
     const [blow] = ahead.filter(gale)
     if (blow) {
@@ -64,10 +75,7 @@ export function warnings(k: Known): Warning[] {
       /** Sheltered for this storm, until it has been calm for long. */
       const sheltered = (p: Plant) => {
         const at = doneAt(p, "wind")
-        if (at < 0) return false
-        let last = dawn(at, clock)
-        for (const h of hoursIn(hours, at, blow.at + HOUR)) if (gale(h)) { if (h.at - last >= CALM) return false; last = Math.max(last, h.at + HOUR) }
-        return true
+        return at > 0 && sameStorm(hours, at, blow.at, clock)
       }
       add({ kind: "wind", moment, value: moment === "now" ? blow.gust! : Math.max(...ahead.map((h) => h.gust ?? 0)), plants: pots.filter((p) => !sheltered(p)), id: `wind ${day}` })
     }

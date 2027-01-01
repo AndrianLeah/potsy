@@ -56,7 +56,7 @@ test("each person chooses the hour and which messages, without a network too", a
   const { page, context } = await house.person("Sara")
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.goto("/settings")
-  const daily = page.getByRole("switch", { name: "Un avviso al giorno, se serve" }), cold = page.getByRole("switch", { name: "Gelo e caldo forte" }), hour = page.getByLabel("Ora")
+  const daily = page.getByRole("switch", { name: "Un avviso al giorno, se serve" }), cold = page.getByRole("switch", { name: "Gelo, caldo, grandine e vento" }), hour = page.getByLabel("Ora")
   expect([await daily.getAttribute("aria-checked"), await cold.getAttribute("aria-checked"), await hour.inputValue()]).toEqual(["true", "true", "18:30"])
   await context.setOffline(true)
   await hour.selectOption({ label: "08:00" })
