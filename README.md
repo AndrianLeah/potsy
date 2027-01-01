@@ -14,7 +14,7 @@ Created by [Andrian Leah](https://github.com/AndrianLeah). If it saved a plant, 
 
 - **Asks only when it's time.** It learns how fast each pot dries from your answers, the season and the weather. When it isn't sure, it asks you to feel the soil.
 - **Keeps the family in step.** One reminder a day, at the time each person chooses, and only if a plant needs something. Whoever is at home does it.
-- **Warns of frost and strong heat**, while there's still time to bring the plants in.
+- **Warns of frost, strong heat, hail and strong wind**, while there's still time to bring the plants in.
 - **Finds what's wrong.** Yellow leaves, dry tips, spots: touch what you see, and it gives the likeliest cause and what to do.
 - **Knows the plants.** Names from a photo, how to water, when to repot, prune, feed and sow, and what is poisonous for cats and dogs.
 - **Looks after more than one family.** Your home, your parents', your in-laws': one account, each with its own people, plants and reminders.

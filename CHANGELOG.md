@@ -2,6 +2,17 @@
 
 How to update is in the [README](README.md#update-it). Your plants stay as they are.
 
+## 0.5.0
+
+2 January 2027
+
+- **The weather hour by hour.** Today says when it will freeze, hail or blow hard: this afternoon, this evening, tonight. Before, the frost of a morning was called tonight's. It names the plants to bring in or cover.
+- **And what to do afterwards:** empty the saucers after heavy rain, brush the snow off the branches, look for damage after a storm, check tomatoes and potatoes when the weather is right for late blight.
+- **You can't miss a warning.** Frost, cold, hail, strong wind, great heat and the day before you leave fill the screen until you press Ok. The others pass over the page with a small animation. If your phone asks for less motion, the first stand still and the others are only a line in Today.
+- **Hail and strong wind are notifications too.** Who already gets those for frost and heat gets these as well. They are in Settings, in the same place.
+- **Then and now.** Take a photo of the problem when a cure begins. When the app asks whether the plant is better, the two photos stand side by side.
+- **The whole screen is used,** on a phone, a tablet and a computer, upright or on its side.
+
 ## 0.4.0
 
 1 January 2027
