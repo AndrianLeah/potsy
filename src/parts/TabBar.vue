@@ -6,7 +6,6 @@ import { wide } from "../wide.ts"
 import { t } from "../words/index.ts"
 import Icon from "./Icon.vue"
 import OpenFamily from "./OpenFamily.vue"
-import Pot from "./Pot.vue"
 
 defineProps<{ on: "today" | "plants" | "home" | "add" }>()
 const TABS = [["today", "/"], ["plants", "/plants"], ["home", "/home"], ["add", "/add"]] as const
@@ -16,7 +15,7 @@ function tapped(e: MouseEvent, name: (typeof TABS)[number][0]): void { buzz(6); 
 <template>
   <nav>
     <div>
-      <b v-if="wide"><Pot :step="2" viewBox="12 26 38 56" />Potsy</b>
+      <b v-if="wide"><img src="/icons/192.png" width="32" height="32" alt="" />Potsy</b>
       <OpenFamily bar />
       <RouterLink v-for="[name, to] in TABS" :key="name" :to="to" :aria-current="on === name ? 'page' : undefined" @click="tapped($event, name)"><Icon :name="name" />{{ t.tabs[name] }}</RouterLink>
     </div>
@@ -37,7 +36,7 @@ a { flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; flex-direction: 
   nav { top: 0; bottom: auto; padding: env(safe-area-inset-top) 0 0; box-shadow: inset 0 -1px 0 var(--line); }
   div { align-items: center; gap: var(--space-4); height: var(--tabs); max-width: calc(var(--broad) + 2 * var(--space-24)); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
   b { display: flex; align-items: center; gap: var(--space-8); margin-right: var(--space-16); font: var(--heading); }
-  b .pot { width: 24px; height: 36px; }
+  b img { border-radius: var(--corner-icon); }
   a { flex: none; flex-direction: row; gap: var(--space-8); min-height: 44px; padding-inline: var(--space-12) var(--space-16); border-radius: var(--corner); font: var(--button); }
   a:last-child { margin-left: auto; }
   a:last-child, [aria-current] { background: var(--act2); color: var(--onAct2); }
