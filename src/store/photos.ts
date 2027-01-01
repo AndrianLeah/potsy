@@ -1,7 +1,7 @@
 // Photos on the phone: made small here, kept as in files.ts, sent when there is a network.
 import { type Change, isGone, type Plant } from "../../shared/types.ts"
 import { shrink } from "../photo.ts"
-import { photosOf } from "./home.ts"
+import { growthOf } from "./home.ts"
 import { house, record, seen, unread, waiting } from "./house.ts"
 import { cache, drop, fetched, forgetFiles, inOtherWindow, kept, make, release, safe, urlNow, urlOf } from "./files.ts"
 import { mine, open } from "./open.ts"
@@ -26,14 +26,14 @@ export async function keepPhoto(file: Blob): Promise<string> {
   return id
 }
 /** These photos now belong to a plant, and may leave. Returns what tells everyone, to be noted together with the plant itself. */
-export function give(photos: { id: string; plant: string }[]): Change[] {
+export function give(photos: { id: string; plant: string; /** The problem it is of: see problem.ts. */ note?: string }[]): Change[] {
   const at = Date.now()
-  if (photos.length) setToSend([...toSend(), ...photos.map((p) => ({ ...p, at }))])
-  return photos.map(({ id, plant }) => ({ table: "answer", id, add: true, set: { plant, kind: "photo", at } }))
+  if (photos.length) setToSend([...toSend(), ...photos.map(({ id, plant }) => ({ id, plant, at }))])
+  return photos.map(({ id, plant, note }) => ({ table: "answer", id, add: true, set: { plant, kind: "photo", at, ...(note && { note }) } }))
 }
 /** Takes one away from its plant, which shows the one before again. */
 export function without(plant: string, id: string): Change[] {
-  const before = photosOf(plant).find((a) => a.id !== id)
+  const before = growthOf(plant).find((a) => a.id !== id)
   return [{ table: "answer", id, set: { undone: 1 } }, ...(house.plant.get(plant)?.photo === id ? [{ table: "plant" as const, id: plant, set: { photo: before?.id ?? null } }] : [])]
 }
 

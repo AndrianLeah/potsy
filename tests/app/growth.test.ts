@@ -70,3 +70,23 @@ test("taken away it is gone from everywhere, and the one before stands in front 
   await look(ugo); await expect.poll(() => left(ugo)).toBe(0)
   await elena.goto(`/plant/${fig}`); await elena.locator(".row", { hasText: "1 foto" }).waitFor()
 })
+
+/** A photo that is already on the server, with what it is of. */
+async function kept(plant: string, at: number, colour: string, note?: string): Promise<string> {
+  const id = crypto.randomUUID(), jpeg = { ...(await picture(elena, colour)) }
+  await tell(elena, add("answer", { plant, kind: "photo", at, ...(note && { note }) }, id))
+  expect((await elena.request.put(`/api/photo/${id}`, { multipart: { plant, at: String(at), small: jpeg, full: jpeg } })).status()).toBe(200)
+  return id
+}
+
+test("the photo of a problem never stands for the plant, nor for the photo of the month", async () => {
+  const basil = crypto.randomUUID(), born = add("plant", { name: "Basilico", pot: "small", type: "herb" }, basil)
+  await tell(elena, born); const own = await kept(basil, NOW - 40 * DAY, "#282"), close = await kept(basil, NOW - DAY, "#a52", "mites")
+  await tell(elena, { table: "plant", id: basil, set: { photo: own } }); await look(elena)
+  await day(elena, NOW, "/month"); await elena.getByRole("button", { name: "Scatta, Basilico" }).waitFor()
+  await day(elena, NOW, `/plant/${basil}/photos`); await elena.locator(".all button").nth(1).click()
+  await elena.getByRole("button", { name: "Togli questa foto" }).click(); await elena.waitForTimeout(600)
+  await elena.getByRole("dialog").getByRole("button", { name: "Togli", exact: true }).click(); await settle(elena)
+  const now = await rows()
+  expect([now.plant.find((p) => p.id === basil)!.photo, now.answer.find((a) => a.id === own)!.undone, now.answer.find((a) => a.id === close)!.undone]).toEqual([null, 1, 0])
+})

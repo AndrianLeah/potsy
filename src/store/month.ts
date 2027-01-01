@@ -7,7 +7,7 @@ import type { Answer, Plant } from "../../shared/types.ts"
 import { first, inside, listed, said } from "../when.ts"
 import { lang, t } from "../words/index.ts"
 import { type Done, say } from "./done.ts"
-import { answers, home, photosOf, placeOf, plants, sky, when } from "./home.ts"
+import { answers, growthOf, home, placeOf, plants, sky, when } from "./home.ts"
 import { misplaced } from "./light.ts"
 import { dryFirst, repotMonths, repotOf } from "./repot.ts"
 import { today } from "./today.ts"
@@ -59,7 +59,7 @@ export const summary = computed(() => {
   return what.length ? what.reduce((a, b) => t.pair(a, inside(lang, b))) : t.month.nothing
 })
 /** Those without a photo since the month began: one a month shows how they grow. */
-export const unseen = computed(() => { const { clock } = sky.value, month = isoDay(today.value).slice(0, 7); return plants.value.filter((p) => { const last = photosOf(p.id)[0]; return !last || isoDay(clock.day(last.at)).slice(0, 7) !== month }) })
+export const unseen = computed(() => { const { clock } = sky.value, month = isoDay(today.value).slice(0, 7); return plants.value.filter((p) => { const last = growthOf(p.id)[0]; return !last || isoDay(clock.day(last.at)).slice(0, 7) !== month }) })
 /** For how many days something new stands on Today. */
 const NEWS = 10
 /** "Repotting: Calathea. Pruning: Rose and Hydrangea." */

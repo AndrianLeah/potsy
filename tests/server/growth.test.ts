@@ -73,3 +73,9 @@ test("a young person takes away only their own", async () => {
   const drink = uuid(); await sync(elena, 0, add("answer", { plant, kind: "watered", at: NOW }, drink)); await sync(paolo, 0, undo(drink))
   expect((await sync(elena)).rows.answer.find((a) => a.id === drink)!.undone).toBe(1)
 })
+
+test("the photo of a problem keeps what it is of when its bytes come", async () => {
+  const close = uuid()
+  await sync(elena, 0, add("answer", { plant, kind: "photo", at: NOW, note: "mites" }, close)); await put(elena, close, NOW)
+  expect((await sync(elena)).rows.answer.map((a) => [a.id, a.note])).toEqual([[close, "mites"]])
+})
