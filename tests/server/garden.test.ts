@@ -67,6 +67,10 @@ test("the soil of a place, how many of a crop, when it ended, and what was wrong
   expect(rows.place).toMatchObject([{ soil: "clay" }]); expect(rows.plant).toMatchObject([{ amount: "2 file", ended: 1_800_000_000_000 }]); expect(rows.answer).toMatchObject([{ note: "yellow.all.wet" }])
   for (const [table, set] of [["place", { soil: "gold" }], ["plant", { amount: "x".repeat(21) }], ["plant", { ended: -1 }], ["plant", { ended: "ieri" }]] as const) expect((await sync(elena, { table, id: table === "place" ? place : plant, set })).refused, JSON.stringify(set)).toHaveLength(1)
   expect((await sync(elena, { table: "answer", id: id(), add: true, set: { plant, kind: "trouble", at: 1, note: "<b>" } })).refused).toHaveLength(1)
+  // many signs at once, and the steps of a cure: sixteen words, and no more
+  const long = (n: number) => Array(n).fill("fruitspots").join(".")
+  expect((await sync(elena, { table: "answer", id: id(), add: true, set: { plant, kind: "trouble", at: 1, note: long(16) } }, { table: "answer", id: id(), add: true, set: { plant, kind: "cured", at: 1, note: "mites.rinse" } })).refused).toEqual([])
+  expect((await sync(elena, { table: "answer", id: id(), add: true, set: { plant, kind: "trouble", at: 1, note: long(17) } })).refused).toHaveLength(1)
   // put back among the others
   expect((await sync(elena, { table: "plant", id: plant, set: { ended: null } })).rows.plant).toMatchObject([{ ended: null }])
 })

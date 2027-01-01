@@ -25,7 +25,7 @@ const TABLES: Record<string, { must?: Record<string, Check>; may: Record<string,
   member: { may: {}, edit: { remind: flag, remind_at: (v) => typeof v === "string" && /^([01]\d|2[0-3]):[03]0$/.test(v), cold: flag } },
   place: table({ name, kind: oneOf(KINDS), position: Number.isSafeInteger }, { faces: orNone(oneOf(FACES)), sun: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), winter: orNone((v) => typeof v === "number" && v >= 0 && v <= 24), rain: (v) => RAINS.includes(v as 0), soil: orNone(oneOf(SOILS)) }, { removed: flag }),
   plant: table({ name, pot: oneOf(POTS) }, { type: orNone(oneOf(TYPES)), species: orNone(isSpecies), wild: orNone(isWild), place: orNone(isId), near: orNone(oneOf(NEARS)), photo: orNone(isId), amount: orNone((v) => text(v, 20)) }, { ask: days, still: days, ended: moment, removed: (v) => Number.isSafeInteger(v) && (v as number) >= 0 }),
-  answer: { must: { plant: isId, kind: oneOf(ANSWERS), at: (v) => Number.isSafeInteger(v) && (v as number) > 0 }, may: { note: orNone((v) => typeof v === "string" && /^[a-z]{1,12}(\.[a-z]{1,12}){0,3}$/.test(v)) }, edit: { undone: flag } },
+  answer: { must: { plant: isId, kind: oneOf(ANSWERS), at: (v) => Number.isSafeInteger(v) && (v as number) > 0 }, may: { note: orNone((v) => typeof v === "string" && /^[a-z]{1,12}(\.[a-z]{1,12}){0,15}$/.test(v)) }, edit: { undone: flag } },
 }
 function table(must: Record<string, Check>, may: Record<string, Check>, later: Record<string, Check>) { return { must, may, edit: { ...must, ...may, ...later } } }
 

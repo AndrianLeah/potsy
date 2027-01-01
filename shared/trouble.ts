@@ -1,184 +1,191 @@
-// "Something wrong?": from what someone sees on a plant, and from how its pot was treated, the likeliest causes. Where each comes from is written in docs/research/trouble.md.
-import { outside, shelterOf } from "./base.ts"
-import { careOf, LIMY } from "./care.ts"
-import { DAY } from "./day.ts"
-import { asksOf, PLANNED, type Soil } from "./pot.ts"
-import { sooner } from "./predict.ts"
-import { type Sky, wear } from "./sky.ts"
-import { sunAt } from "./sun.ts"
-import type { Answer, Home, Place, Plant } from "./types.ts"
+// "Something wrong?", the part that is always there: what was noted of each trouble, which are still open, what did not help, and the next step of each cure.
+// How a cause is found is in diagnose.ts, loaded only when someone asks. Where each comes from: docs/research/trouble.md and garden-trouble.md.
+import type { Answer } from "./types.ts"
 
 /** After so many days nobody remembers whether it helped. */
 export const FORGET = 60
 
-/** What someone sees, and the answers to the one question about it. */
-export const ASKED = {
-  yellow: ["old", "new", "all"],
-  tips: ["heater", "sun", "crust", "none"],
-  limp: ["dry", "wet", "moist"],
-  spots: ["ring", "pale", "splash", "powder"],
-  insects: ["soil", "white", "cotton", "webs", "shoots"],
-  slow: ["moved", "dim", "none"],
+/** What someone sees, by the part of the plant. No word is also one of the answers in diagnose.ts: a note is one list of both. */
+export const SIGNS = {
+  leaves: ["yellow", "tips", "spots", "limp", "fall", "curl", "wrinkled", "sticky", "holes", "faded", "mines"],
+  fruit: ["fruitspots", "endrot", "split", "nofruit"],
+  stem: ["stem", "lanky", "crust", "mould", "slow", "streaks"],
+  bloom: ["buds", "nobloom", "blossoms", "bolts"],
+  insects: ["gnats", "white", "cotton", "bumps", "webs", "shoots", "cater", "slugs", "beetle"],
 } as const
-export type Symptom = keyof typeof ASKED
-export const CAUSES = ["age", "wet", "dry", "light", "sun", "cold", "heat", "air", "lime", "fluor", "feed", "salt", "pot", "moved", "rest", "splash", "fungus", "mildew", "gnats", "whitefly", "mealybugs", "mites", "aphids"] as const
-export type Cause = (typeof CAUSES)[number]
-export type Sign = "moist" | "late" | "cold" | "hard" | "fluor" | "faster" | "hot" | "repotted" | "winter" | "dim" | "bright"
+export type Part = keyof typeof SIGNS
+export type Sign = (typeof SIGNS)[Part][number]
+const ALL: readonly string[] = Object.values(SIGNS).flat()
+export const isSign = (word: string): word is Sign => ALL.includes(word)
 
-/** What the app knows of a pot. What is missing is not known. */
-export interface Signs {
-  /** Of the last looks at the soil, how many found it still moist. */ looks: number; moist: number
-  /** Of the last waterings, how many came long after it was dry. */ waters: number; late: number
-  /** The coldest night of late, if it was too cold for this plant. */ cold?: number
-  /** The hottest of these days, if it was hot. */ hot?: number
-  /** It minds lime, and the water is hard; false when it is not so. */ lime?: boolean
-  /** It minds fluoride. Whether the water has any the app does not know. */ fluor?: true
-  faster?: boolean
-  /** Days since it got a new pot. */ repotted?: number
-  /** The season in which little grows. */ winter?: boolean
-  out?: boolean
-  /** No pot around it. */ ground?: boolean
-  /** Hours of sun, too few or too many for it. */ dim?: number; bright?: number
-}
-export interface Guess { cause: Cause; /** What speaks for it, among the things the app knows. */ sign?: Sign }
+interface Is { do: string; /** Days after the start. */ day?: number; /** Again after so many days, so many times in all. */ every?: number; times?: number; /** Only to be read: there is nothing to tick. */ read?: true; /** Only in a pot, or only in the ground. */ pot?: true; ground?: true }
+interface Cured { steps: readonly Is[]; /** Nothing is wrong: it is only said. */ fine?: true; /** It cannot wait. */ fast?: true; /** An office wants to know of it. */ report?: true; /** When it is better to give up. */ quit?: "pest" | "rot" | "blight"; /** Days until the app asks whether it helped. */ ask?: number }
+const read = <K extends string>(key: K) => ({ do: key, read: true }) as const, once = <K extends string>(key: K) => ({ do: key }) as const, pot = <K extends string>(key: K) => ({ do: key, pot: true }) as const
+/** Four times, a week apart: the sources say so of sprays, of water alone they say nothing. */
+const weekly = <K extends string>(key: K) => ({ do: key, every: 7, times: 4 }) as const
+const soil = read("soilonly"), off = once("offleaves"), others = once("neighbours"), apart = pot("apart"), worst = once("cutworst"), paper = read("paper"), dry = read("nowater"), steady = read("steady")
 
-/** How likely each cause is when nothing else is known: ours, in the order the sources put them. */
-const LIKELY: { [S in Symptom]: Record<(typeof ASKED)[S][number], Partial<Record<Cause, number>>> } = {
-  yellow: {
-    old: { age: 4, wet: 3, dry: 2.5, light: 2, feed: 1.8, pot: 1, moved: 0.9, cold: 0.8 },
-    new: { lime: 3, feed: 2.5, wet: 2, light: 1 },
-    all: { wet: 4, dry: 2.2, light: 2, feed: 1.8, cold: 1.5, moved: 1, pot: 0.8 },
-  },
-  tips: {
-    heater: { air: 5, dry: 2.5, salt: 1 },
-    sun: { sun: 5, dry: 2.5 },
-    crust: { salt: 6, lime: 2 },
-    none: { dry: 3, air: 2.5, lime: 2, fluor: 2, salt: 1.5, wet: 1.2, pot: 1 },
-  },
-  limp: {
-    dry: { dry: 10, pot: 3 },
-    wet: { wet: 10, cold: 1 },
-    moist: { moved: 2.4, heat: 2.2, cold: 2, wet: 1.8 },
-  },
-  spots: {
-    ring: { fungus: 4, wet: 2, sun: 1 },
-    pale: { sun: 5, splash: 2, mites: 1.5 },
-    splash: { splash: 5, sun: 1.5 },
-    powder: { mildew: 5, mites: 3, fungus: 1 },
-  },
-  insects: {
-    soil: { gnats: 5 },
-    white: { whitefly: 5, mealybugs: 1 },
-    cotton: { mealybugs: 5, mildew: 1 },
-    webs: { mites: 5, aphids: 1 },
-    shoots: { aphids: 5, mealybugs: 1 },
-  },
-  slow: {
-    moved: { moved: 5, rest: 2, light: 1.5 },
-    dim: { light: 5, rest: 2, feed: 1 },
-    none: { rest: 3, feed: 2.5, light: 2.2, pot: 2, wet: 1.5, moved: 1 },
-  },
+/** Each cause with the steps of its cure. */
+const CURED = {
+  age: { steps: [], fine: true },
+  wet: { steps: [dry, pot("saucer"), once("yellowed"), { do: "roots", day: 7, pot: true }] },
+  dry: { steps: [once("soak"), read("sooner")] },
+  light: { steps: [once("closer"), once("dust")] },
+  sun: { steps: [once("shade"), read("harden")] },
+  cold: { steps: [once("warm"), { do: "cutdead", day: 7 }] },
+  heat: { steps: [once("noon"), { do: "morning", day: 1 }] },
+  air: { steps: [once("heater"), once("pebbles")] },
+  draught: { steps: [once("warm")] },
+  lime: { steps: [read("rain"), pot("limefree")] },
+  fluor: { steps: [read("rain")] },
+  feed: { steps: [once("feed")] },
+  salt: { steps: [once("crust"), once("flush"), read("less")] },
+  pot: { steps: [once("bigger")] },
+  bigpot: { steps: [once("smaller"), dry] },
+  moved: { steps: [read("stay")], ask: 21 },
+  rest: { steps: [], fine: true },
+  splash: { steps: [soil] },
+  rot: { steps: [once("cutroots"), once("newsoil"), dry, read("cutting")], quit: "rot", ask: 21 },
+  topmould: { steps: [once("scrape"), read("drytop"), once("airy")] },
+  fungus: { steps: [off, soil, once("airy"), apart, others] },
+  bacteria: { steps: [off, soil, once("airy"), apart, read("tools"), others] },
+  greymould: { steps: [off, once("airy"), soil] },
+  mildew: { steps: [off, once("airy"), soil, others] },
+  oedema: { steps: [read("leave"), read("lesswater"), once("closer")] },
+  virus: { steps: [once("bin"), read("tools"), others] },
+  coolrest: { steps: [read("cool")], ask: 42 },
+  gnats: { steps: [read("drytop"), pot("saucer"), once("fallen")], ask: 28 },
+  whitefly: { steps: [apart, weekly("rinse"), worst, others], quit: "pest" },
+  mealybugs: { steps: [apart, weekly("wipe"), worst, others], quit: "pest" },
+  scale: { steps: [apart, weekly("wipe"), worst, others], quit: "pest" },
+  mites: { steps: [apart, weekly("rinse"), worst, paper, others], quit: "pest" },
+  thrips: { steps: [apart, weekly("rinse"), worst, paper, others], quit: "pest" },
+  aphids: { steps: [apart, weekly("rinse"), worst, others], quit: "pest" },
+  rootbugs: { steps: [apart, once("cutting"), once("bin"), others] },
+  // the garden
+  lateblight: { steps: [off, once("sound"), read("rotate"), others], fast: true, quit: "blight" },
+  earlyblight: { steps: [off, once("lowleaves"), soil, once("mulch")] },
+  endrot: { steps: [once("offfruit"), steady, once("mulch"), read("less")] },
+  splitting: { steps: [steady, once("mulch"), read("early")] },
+  scald: { steps: [once("offfruit"), read("keep")] },
+  setfail: { steps: [once("noon"), steady, read("weather")] },
+  pollen: { steps: [once("bees")] },
+  leafroll: { steps: [], fine: true },
+  silver: { steps: [], fine: true },
+  miner: { steps: [off, once("offfruit"), once("net"), others] },
+  citrusminer: { steps: [], fine: true },
+  downy: { steps: [off, soil, once("airy"), others] },
+  slugs: { steps: [once("torch"), once("hiding"), soil] },
+  fleabeetle: { steps: [once("net")] },
+  cater: { steps: [weekly("pick"), { do: "net", ground: true }] },
+  clubroot: { steps: [once("pullup"), read("tools"), read("rotate")] },
+  blackspot: { steps: [off, once("rake"), soil] },
+  rust: { steps: [off, once("rake"), once("airy"), others] },
+  sawfly: { steps: [once("pick"), once("rinse")] },
+  boxmoth: { steps: [weekly("pick"), others] },
+  boxblight: { steps: [once("cutshoots"), once("rake"), soil, read("tools"), others] },
+  bronze: { steps: [once("bin"), others] },
+  weevil: { steps: [once("torch"), pot("grubs"), others] },
+  peacock: { steps: [once("rake"), once("thin")] },
+  japan: { steps: [once("soapy")], report: true },
+  beetles: { steps: [once("soapy")] },
+  rosemary: { steps: [once("pick")] },
+  bolt: { steps: [once("harvest"), steady] },
+  magnesium: { steps: [read("potash")] },
+  fusarium: { steps: [once("pullup"), read("rotate")] },
+} as const satisfies Record<string, Cured>
+export type Cause = keyof typeof CURED
+export type StepKey = (typeof CURED)[Cause]["steps"][number]["do"]
+export type Quit = NonNullable<Cured["quit"]>
+export interface Step extends Is { do: StepKey }
+export const CURES = CURED as Record<Cause, Omit<Cured, "steps"> & { steps: readonly Step[] }>
+export const CAUSES = Object.keys(CURES) as Cause[]
+const isCause = (word: string | null | undefined): word is Cause => word != null && Object.hasOwn(CURES, word)
+/** What is to be done for a plant in a pot, or for one in the ground. */
+export const stepsOf = (cause: Cause, potted: boolean): readonly Step[] => CURES[cause].steps.filter((s) => (potted ? !s.ground : !s.pot))
+
+/** What was seen and answered, and what it was taken for. */
+export interface Told { id: string; seen: Sign[]; said: string[]; cause: Cause; at: number }
+export interface Case extends Told { /** When each step was done. */ done: Partial<Record<StepKey, { id: string; at: number }[]>> }
+
+/** At most sixteen words: those of the server. */
+const SEEN = 12, SAID = 3
+export const noteOf = (seen: readonly string[], said: readonly string[], cause: Cause): string => [...seen.slice(0, SEEN), ...said.slice(-SAID), cause].join(".")
+export const stepNote = (cause: Cause, step: StepKey): string => `${cause}.${step}`
+/** The words of the versions before 0.4, which knew one sign and one answer: "yellow.all.wet". */
+const OLD: Record<string, string> = { dry: "drysoil", wet: "wetsoil", moist: "moistsoil", sun: "sunny", pale: "bleached", splash: "drops", soil: "gnats", dim: "gloomy", moved: "newplace", none: "nochanged" }
+/** What a trouble was taken for. With a cause this version does not know: as if nothing had been said. */
+export function toldOf(a: Pick<Answer, "id" | "kind" | "note" | "at">): Told | undefined {
+  const words = a.kind === "trouble" ? (a.note ?? "").split(".") : [], cause = words.pop()
+  if (!isCause(cause) || !words.length) return
+  const now = words.map((w) => (w === "none" && words[0] === "tips" ? "nonear" : OLD[w] ?? w))
+  return { id: a.id, seen: now.filter(isSign), said: now.filter((w) => !isSign(w) && w !== "insects"), cause, at: a.at }
 }
 
-/** What speaks for each cause, with its weight; a weight below zero speaks against it, and -Infinity rules it out. */
-function heard(cause: Cause, s: Signs): [number, Sign?] {
-  const share = (part: number, all: number, least: number) => (all >= least ? part / all : undefined)
-  switch (cause) {
-    case "wet": { const p = share(s.moist, s.looks, 3); return p === undefined ? [0] : p >= 0.6 ? [4, "moist"] : p <= 0.2 ? [-1] : [0] }
-    case "dry": { const p = share(s.late, s.waters, 2); return p === undefined ? [0] : p >= 0.5 ? [4, "late"] : [0] }
-    case "cold": return s.cold === undefined ? [0] : [5, "cold"]
-    case "heat": return s.hot === undefined ? [s.winter ? -Infinity : 0] : [5, "hot"]
-    case "lime": return s.lime ? [4, "hard"] : [s.lime === false ? -1.5 : 0]
-    // of a plant of which nobody wrote it, it is not said
-    case "fluor": return s.fluor ? [1.5, "fluor"] : [-Infinity]
-    case "pot": return s.ground ? [-Infinity] : s.faster ? [5, "faster"] : [0]
-    case "moved": return s.repotted === undefined ? [0] : [4, "repotted"]
-    case "rest": return s.winter ? [5, "winter"] : [s.winter === false ? -Infinity : 0]
-    case "light": return s.dim === undefined ? [0] : [3, "dim"]
-    case "sun": return s.bright === undefined ? [0] : [3, "bright"]
-    // the heating dries the air of a room
-    case "air": return [s.out ? -Infinity : 0]
-    default: return [0]
-  }
-}
-/** The likeliest first. `not`: those that did not help, or that someone says it is not. */
-export function causes(symptom: Symptom, detail: string, signs: Signs, not: readonly string[] = []): Guess[] {
-  const likely = (LIKELY[symptom] as Record<string, Partial<Record<Cause, number>>>)[detail] ?? {}
-  return (Object.entries(likely) as [Cause, number][]).flatMap(([cause, usual]) => {
-    const [weight, sign] = heard(cause, signs)
-    return not.includes(cause) || usual + weight <= 0 ? [] : [{ cause, sign, much: usual + weight }]
-  }).sort((a, b) => b.much - a.much).map(({ cause, sign }) => ({ cause, ...(sign && { sign }) }))
-}
-
-/** How far back each sign goes. */
-const LOOKS = 5, SOME_WEEKS = 35 * DAY, MONTHS = 60 * DAY
-/** This many times later than the app would have asked: it stood dry. */
-const LATE = 1.6
-/** An afternoon this hot makes leaves hang also where the soil is moist. */
-const WARM = 30
-export function signsOf(plant: Plant, place: Place | undefined, answers: readonly Answer[], soil: Soil, sky: Sky, home: Pick<Home, "hardness"> | undefined, now: number): Signs {
-  const list = answers.filter((a) => !a.undone && a.at <= now).sort((a, b) => a.at - b.at), today = sky.clock.day(now), out = outside(place), care = careOf(plant), spot = soil.spot
-  const looked = list.filter((a) => (a.kind === "moist" || a.kind === "watered") && now - a.at < MONTHS).slice(-LOOKS)
-  let waters = 0, late = 0, full: number | undefined, moist = 0
-  const ask = asksOf(soil).ask!
-  for (const a of list) {
-    if (a.kind === "moist") moist = a.at
-    if (a.kind !== "watered" && a.kind !== "all") continue
-    // the day of a planned one is not known
-    if (a.note === PLANNED) { full = undefined; continue }
-    if (full !== undefined && now - a.at < MONTHS) {
-      waters++
-      // moist not long before: it was not dry for long
-      const from = Math.max(full, moist)
-      if (wear({ at: from, x: 0, lo: 0 }, a.at, spot, sky).x > ask * LATE) late++
+type Lean = -1 | 0 | 1
+/** What these two are about is in the watering: the pot is asked about later, or sooner. */
+const LEANS: Partial<Record<Cause, Lean>> = { wet: 1, rot: 1, dry: -1 }
+const share = (a: readonly string[], b: readonly string[]) => a.some((s) => b.includes(s))
+/** The answers about troubles, one after the other. */
+function walk(answers: readonly Answer[]): { open: Case[]; failed: Told[]; lean: Lean } {
+  const open: Case[] = []
+  let failed: Told[] = [], lean: Lean = 0
+  for (const a of answers.filter((a) => !a.undone && (a.kind === "trouble" || a.kind === "better" || a.kind === "same" || a.kind === "cured")).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))) {
+    if (a.kind === "trouble") {
+      const is = toldOf(a), before = open.findIndex((c) => c.cause === is?.cause)
+      if (!is) continue
+      if (before >= 0) open.splice(before, 1)
+      open.push({ ...is, done: {} })
+      lean = LEANS[is.cause] ?? lean
+      continue
     }
-    full = a.at
+    const [about, step] = (a.note ?? "").split(".")
+    if (a.kind === "cured") {
+      const is = open.find((c) => c.cause === about)
+      if (is && CURES[is.cause].steps.some((s) => s.do === step)) (is.done[step as StepKey] ??= []).push({ id: a.id, at: a.at })
+      continue
+    }
+    // the versions before did not say which: it was the last one
+    const n = about ? open.findIndex((c) => c.cause === about) : open.length - 1, [is] = n < 0 ? [] : open.splice(n, 1)
+    if (!is) continue
+    if (a.kind === "better") failed = failed.filter((f) => !share(f.seen, is.seen))
+    else { failed.push(is); if (LEANS[is.cause]) lean = 0 }
   }
-  const last = (days: number) => Array.from({ length: days }, (_, i) => sky.at(today - i)).filter((w) => w !== undefined)
-  const cold = Math.min(...last(10).map((w) => w.tmin)), hot = Math.max(...last(3).map((w) => w.tmax)), repotted = list.findLast((a) => a.kind === "repotted")
-  // the light of these two weeks, against that of the whole year
-  const light = Array.from({ length: 14 }, (_, i) => sky.typical(today - i, false)).reduce((a, b) => a + b) / 14, sun = (out ? sunAt(place!, sky.lat, today) : undefined) ?? null
-  return {
-    looks: looked.length, moist: looked.filter((a) => a.kind === "moist").length, waters, late, out, ground: spot?.ground ?? false, winter: light < 0.9,
-    ...(out && cold < shelterOf(plant) && { cold }), ...(out && hot >= WARM && { hot }),
-    ...(home && home.hardness !== null && { lime: care.lime && home.hardness > LIMY }),
-    // in the ground it does not gather
-    ...(care.fluor && plant.pot !== "ground" && plant.pot !== "bed" && { fluor: true as const }),
-    ...(sooner(soil.past) && { faster: true }),
-    ...(repotted && now - repotted.at < SOME_WEEKS && { repotted: today - sky.clock.day(repotted.at) }),
-    ...(sun !== null && care.light === "sun" && sun < 3 && { dim: sun }), ...(sun !== null && (care.light === "half" || care.light === "bright") && sun >= 5 && { bright: sun }),
-  }
+  return { open: open.reverse(), failed, lean }
 }
+/** The troubles nobody has said yet whether they are over, the last one first. */
+export const cases = (answers: readonly Answer[]): Case[] => walk(answers).open
+/** The causes that did not help with one of these signs, since it last got better. */
+export const ruled = (answers: readonly Answer[], seen: readonly string[]): Cause[] => [...new Set(walk(answers).failed.filter((f) => share(f.seen, seen)).map((f) => f.cause))]
+/** Too much water: 1, wait longer with this pot. Too little: -1, less. Until someone says that it did not help. */
+export const leans = (answers: readonly Answer[]): Lean => walk(answers).lean
 
-export interface Told { id: string; symptom: Symptom; detail: string; cause: Cause; at: number }
-/** What a trouble was taken for. A word that this version does not know: as if nothing had been said. */
-export function toldOf(a: Answer): Told | undefined {
-  const [symptom = "", detail = "", cause = ""] = a.kind === "trouble" ? (a.note ?? "").split(".") : []
-  if (!Object.hasOwn(ASKED, symptom) || !(ASKED[symptom as Symptom] as readonly string[]).includes(detail) || !(CAUSES as readonly string[]).includes(cause)) return
-  return { id: a.id, symptom: symptom as Symptom, detail, cause: cause as Cause, at: a.at }
-}
-const inOrder = (answers: readonly Answer[]) => answers.filter((a) => !a.undone && (a.kind === "trouble" || a.kind === "better" || a.kind === "same")).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
-/** The trouble nobody has said yet whether it is over. */
-export const open = (answers: readonly Answer[]): Told | undefined => { const last = inOrder(answers).at(-1); return last && toldOf(last) }
-/** The causes that did not help with this symptom, since it last got better. */
-export function ruled(answers: readonly Answer[], symptom: Symptom): Cause[] {
-  let out: Cause[] = [], last: Told | undefined
-  for (const a of inOrder(answers)) {
-    if (a.kind === "trouble") { last = toldOf(a); continue }
-    if (last?.symptom === symptom) out = a.kind === "better" ? [] : [...out, last.cause]
-    last = undefined
-  }
+/** The days that count: two people who do it on the same evening did it once. */
+function counted(is: Case, step: Step, dayOf: (at: number) => number): number[] {
+  const out: number[] = []
+  for (const { at } of is.done[step.do] ?? []) { const day = dayOf(at); if (!out.length || day - out.at(-1)! >= (step.every ?? 1) / 2) out.push(day) }
   return out
 }
-/** Too much water: 1, wait longer with this pot. Too little: -1, less. Until someone says that it did not help. */
-export function leans(answers: readonly Answer[]): -1 | 0 | 1 {
-  let by: -1 | 0 | 1 = 0, cause: Cause | undefined
-  for (const a of inOrder(answers)) {
-    // said of the last trouble: another one takes nothing back
-    if (a.kind === "same" && (cause === "wet" || cause === "dry")) by = 0
-    cause = toldOf(a)?.cause
-    if (cause === "wet") by = 1
-    if (cause === "dry") by = -1
+export interface Next { step: Step; day: number; /** Which time it is, of `times`. */ nth: number }
+/** The next step with a day of its own. What is done once, on the first day, is not asked again. */
+export function nextOf(is: Case, potted: boolean, dayOf: (at: number) => number): Next | undefined {
+  let next: Next | undefined
+  for (const step of stepsOf(is.cause, potted)) {
+    if (!step.day && !step.every) continue
+    const days = counted(is, step, dayOf)
+    if (days.length >= (step.times ?? 1)) continue
+    const day = days.length ? days.at(-1)! + step.every! : dayOf(is.at) + (step.day ?? 0)
+    if (!next || day < next.day) next = { step, day, nth: days.length + 1 }
   }
-  return by
+  return next
+}
+/** How often a step was done, and how often it is to be done. */
+export const timesOf = (is: Case, step: Step, dayOf: (at: number) => number): number => counted(is, step, dayOf).length
+/** Two weeks show whether it helped; what is done four times is asked about after the last, or after six weeks. */
+const WAIT = 14, LONG = 42
+export function askOn(is: Case, potted: boolean, dayOf: (at: number) => number): number {
+  const again = stepsOf(is.cause, potted).find((s) => s.every), start = dayOf(is.at)
+  if (!again) return start + (CURES[is.cause].ask ?? WAIT)
+  const days = counted(is, again, dayOf)
+  return days.length >= again.times! ? days.at(-1)! + again.every! : start + LONG
 }
