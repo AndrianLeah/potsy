@@ -10,7 +10,7 @@
 
 **Mockup:** approved by the owner on 2027-01-01 from seven pictures. Task 7 draws it from the app into [../../design/mockup/mockup.figcraft](../../design/mockup/mockup.figcraft).
 
-**Facts:** [../research/trouble.md](../research/trouble.md) (house plants) and `../research/garden-trouble.md`, written in Task 5 (vegetables, herbs, roses, shrubs).
+**Facts:** [../research/trouble.md](../research/trouble.md) (house plants) and [../research/garden-trouble.md](../research/garden-trouble.md) (vegetables, herbs, roses, shrubs).
 
 **Status:** being built on the branch `something-wrong`.
 
@@ -44,6 +44,11 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Those that 
 | When does it ask whether it is better? | After two weeks as before; after the last of the four times; three weeks after a move | The three weeks are of Clemson, the rest is ours |
 | "Worse" | On to the next cause like "the same", and first a line: keep it apart and look at the roots | That is what the sources ask of a plant that declines |
 | The Japanese beetle | Only for homes in Europe, where it is under official control; the link goes to the list of national offices of EPPO, and in Italian to the regional services | Elsewhere it is an old pest, or at home |
+| How many questions are left? | "Question 1, at most 3": what comes next depends on the answer. The last one says "3 of 3" | "1 of 2" would be untrue half of the time |
+| When is an old case forgotten? | After 60 days, everywhere. What did not help is not proposed again for 120 | Nobody remembers by then, and the season is another |
+| "It does not spread" | Said only of water, light, air and pot. Of the rest nothing is said, unless the plants close by are to be looked at | No source says it of a mould or a rot |
+| Plants to treat in Today's count | Not in "2 plants to check": their row is right below | The count is of pots to touch |
+| Two answers beside a question on Today | They go below it unless they are short | Beside them a name was left with one word a line |
 | Nothing wrong | An old leaf, rolled leaves of tomatoes, silver blotches of courgettes: "It is fine", and no case | A cure for what is normal does harm |
 
 ## Notes and answers
@@ -121,26 +126,26 @@ export function nextQuestion(seen, said, known): { ask: Ask; answers: Said[]; nt
 
 **Produces:** `type TroubleWords`; `loadTrouble(): Promise<TroubleWords>`; `troubleWords: ShallowRef<TroubleWords | undefined>`.
 
-- [ ] **Step 1: the failing tests:** each language has every sentence, none empty, none left in Italian or English; every cause, step, sign, question and answer of the rules has its words, and there are no others; no word of the app's own rules (`dose`, product) in Italian and English
-- [ ] **Step 2:** they fail. **Step 3:** write them. The page and its words are asked for when the app is idle; if one is missing after a new version, the page opens by loading the app again, once. **Step 4:** green; `npx vite build`: what loads at the opening stays under 150 KB. Commit
+- [x] **Step 1: the failing tests:** each language has every sentence, none empty, none left in Italian or English; every cause, step, sign, question and answer of the rules has its words, and there are no others; no word of the app's own rules (`dose`, product) in Italian and English
+- [x] **Step 2:** they fail. **Step 3:** write them. The page and its words are asked for when the app is idle; if one is missing after a new version, the page opens by loading the app again, once. **Step 4:** green; `npx vite build`: what loads at the opening stays under 150 KB. Commit
 
 ### Task 3: Signs, questions, causes
 
 **Files:** create `src/parts/trouble/{Signs,Question,Causes,Cause}.vue`, `src/store/diagnose.ts`. Change `src/screens/Trouble.vue`, `src/parts/Round.vue`, `tests/app/trouble.test.ts`, `tests/app/every.ts`.
 
-- [ ] **Step 1: the failing tests:** the way of the mockup from the plant's page to the cure; back is one step at a time and keeps what was ticked; "None of these" goes to others and then to "I don't know"; the others open with a tap; on a computer the three stand side by side; tomatoes have their own signs; nothing is written before "Start the cure"; without a network it works
-- [ ] **Step 2:** they fail. **Step 3:** implement. **Step 4:** green. Commit
+- [x] **Step 1: the failing tests:** the way of the mockup from the plant's page to the cure; back is one step at a time and keeps what was ticked; "None of these" goes to others and then to "I don't know"; the others open with a tap; on a computer the three stand side by side; tomatoes have their own signs; nothing is written before "Start the cure"; without a network it works
+- [x] **Step 2:** they fail. **Step 3:** implement. **Step 4:** green. Commit
 
 ### Task 4: The cure, Today, the plant's page, better or not
 
 **Files:** create `src/parts/trouble/{Cure,Better}.vue`, `src/parts/Cures.vue`. Change `src/store/trouble.ts`, `src/screens/{Today,Plant}.vue`, `tests/app/trouble.test.ts`.
 
-- [ ] **Step 1: the failing tests:** a step is done with one tap and taken back with another; a week later Today has "rinse the leaves, 2nd time of 4"; two cases on the plant's page, and "better" closes the right one; "the same" goes on with the next cause without asking again what was seen; "It was not this" too; an old note opens
-- [ ] **Step 2:** they fail. **Step 3:** implement. **Step 4:** green. Commit
+- [x] **Step 1: the failing tests:** a step is done with one tap and taken back with another; a week later Today has "rinse the leaves, 2nd time of 4"; two cases on the plant's page, and "better" closes the right one; "the same" goes on with the next cause without asking again what was seen; "It was not this" too; an old note opens
+- [x] **Step 2:** they fail. **Step 3:** implement. **Step 4:** green. Commit
 
 ### Task 5: The documents
 
-- [ ] `docs/research/trouble.md` and `garden-trouble.md` with every cause, its page and what is ours; `docs/research/README.md`, `docs/plan.md`, `docs/prediction.md`, `CHANGELOG.md`. Commit
+- [x] `docs/research/trouble.md` and `garden-trouble.md` with every cause, its page and what is ours; `docs/research/README.md`, `docs/plan.md`, `docs/prediction.md`, `CHANGELOG.md`. Commit
 
 ### Task 6: The photo
 

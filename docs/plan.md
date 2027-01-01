@@ -91,7 +91,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 | `member` | name, role, lang, remind, remind_at, cold, removed |
 | `place` | name, kind, faces, sun, winter, rain, soil, position, removed |
 | `plant` | name (the family's own), species (the scientific name; only a genus, "Hoya", or a family, "Asteraceae", where no more is known), wild (where it grows wild), type, place, near (how far from the window of its room), pot, amount, photo, ask, still, ended (the moment a crop was over), removed (the moment it went to the bin; 1 with no name is gone for good) |
-| `answer` | plant, member, kind, at, note (what a trouble was taken for; of a new pot, the size before and after), undone |
+| `answer` | plant, member, kind, at, note (of a trouble the signs, the answers and last what it was taken for; of `better`, `same` and `cured` which trouble it is about, and of `cured` also the step; of a new pot, the size before and after), undone |
 | `weather` | day, et0, rain, radiation, tmin, tmax |
 
 | Field | Allowed values |
@@ -100,7 +100,7 @@ Ids are made on the phone (`crypto.randomUUID()`), so everything can be created 
 | `place.kind` | room, balcony, garden |
 | `plant.pot` | small, medium, large, bed, ground |
 | `plant.type` | one of 15 in `shared/care.ts`; the species fills it in, or a person picks it |
-| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, trouble (something is wrong), better, same (as before), seen (a plant brought in from the cold), fits (the pot is still large enough), pruned, cleaned (its leaves), photo (with the id of the photo) |
+| `answer.kind` | watered, moist, all (all watered), repotted, fed, sown, planted, harvested, trouble (something is wrong), better, same (as before), cured (a step of a cure), seen (a plant brought in from the cold), fits (the pot is still large enough), pruned, cleaned (its leaves), photo (with the id of the photo) |
 
 A crop's stage is counted from its `sown` or `planted` answer. Answers are only added or marked undone, never changed: that is what makes the history and the learning safe. A photo taken away is the one answer that cannot come back: its bytes are deleted, also from the copy.
 
