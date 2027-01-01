@@ -9,6 +9,7 @@ The app names no product and no dose. Most pages are British or American: the ap
 | Key | Page |
 |---|---|
 | RHS-blight | https://www.rhs.org.uk/disease/tomato-blight |
+| RHS-potato | https://www.rhs.org.uk/disease/potato-blight |
 | RHS-mildew | https://www.rhs.org.uk/disease/powdery-mildews |
 | RHS-nutr | https://www.rhs.org.uk/prevention-protection/nutrient-deficiencies |
 | RHS-slugs | https://www.rhs.org.uk/biodiversity/slugs-and-snails |
@@ -40,6 +41,7 @@ The app names no product and no dose. Most pages are British or American: the ap
 | UCONN (Connecticut) | https://homegarden.cahnr.uconn.edu/factsheets/basil-downy-mildew |
 | UC-rose (California) | https://ipm.ucanr.edu/PMG/PESTNOTES/pn7466.html |
 | UC-miner | https://ipm.ucanr.edu/PMG/PESTNOTES/pn74137.html |
+| UF-citrus (Florida) | https://ask.ifas.ufl.edu/publication/CH142 |
 | CU-pest (Clemson) | https://hgic.clemson.edu/factsheet/common-houseplant-insects-related-pests/ |
 | AGES (Austria) | https://www.ages.at/en/plant/plant-health/pests-from-a-to-z/tomato-leaf-miner |
 | Piemonte-tuta | https://www.regione.piemonte.it/web/sites/default/files/media/documenti/2026-07/Tuta%20absoluta.pdf |
@@ -53,7 +55,7 @@ The app names no product and no dose. Most pages are British or American: the ap
 
 | Cause | What tells it apart | What to do | Source |
 |---|---|---|---|
-| `lateblight` | Watery rot that spreads fast, brown marks on stems and fruit; in damp weather white growth underneath. Warm, wet weather | Take off the affected leaves, which only slows it; use the sound fruit soon; not in the compost; elsewhere for years | RHS-blight |
+| `lateblight` | Watery rot that spreads fast, brown marks on stems and fruit; in damp weather white growth underneath. Warm, wet weather | Take off the affected leaves, which only slows it; use the sound fruit soon; not in the compost; elsewhere for years. Potatoes: cut the stems near the soil, wait about two weeks until the skins are hard, then lift | RHS-blight, RHS-potato |
 | `earlyblight` | Spots with rings, lowest leaves first, often a yellow halo | Take off those leaves and the lowest ones, water at the base, mulch | UMD-early, UMD-tomato |
 | `endrot` | Dark, leathery, sunken, at the end away from the stalk. Not a fungus: calcium does not reach the fruit when water comes unevenly | Take off those fruits, steady deep water, mulch, less nitrogen | UMD-end, UMD-tomato |
 | `splitting` | Cracks from the stalk or in rings, after rain or dry soil | Steady water, mulch, pick a little early before rain | UMD-crack, UMD-tomato |
@@ -81,7 +83,7 @@ The app names no product and no dose. Most pages are British or American: the ap
 | `beetles` | Beetles on leaves or flowers, without those tufts | Soapy water | UMD-japan |
 | `rosemary` | Shiny, with green and purple stripes, on rosemary and lavender | By hand; usually nothing is needed | RHS-rosemary |
 | `bolt` | A flower stem; the leaves turn bitter. Heat and long days | Pick it now; steady water | RHS-lettuce |
-| `magnesium` | Yellow between the veins, oldest leaves first (lack of iron: youngest first) | Less feed rich in potassium, which blocks it | RHS-nutr |
+| `magnesium` | Yellow between the veins, oldest leaves first (lack of iron: youngest first) | Less feed rich in potassium, which blocks it. On citrus it is told from iron in the same way | RHS-nutr, UF-citrus |
 | `fusarium` | Basil that stays small, hangs and suddenly drops its leaves; brown streaks low on the stem | Take it out; no basil or mint there for 2 or 3 years | UMD-wilt |
 
 Powdery mildew (`mildew`) is in [trouble.md](trouble.md). In the garden it likes drought at the roots and still air, more than wet leaves (RHS-mildew); on vines the young fruit may split (RHS-vine).
@@ -105,10 +107,13 @@ Xylella (olive, oleander, rosemary and more) has to be reported too, but shows n
 - To take out a tomato plant once late blight has reached its stem. RHS says only that picking leaves slows it.
 - To gather the fallen leaves of the olive. Umbria says an open crown and little nitrogen.
 - To look at the plants close by, for what spreads.
+- Patches that fit none of those described are not taken for late blight, whatever the weather: it is named only for what it looks like.
+- RHS has the stems of potatoes cut once a quarter of the leaves or a stem is affected. The app does not ask how many, and says it at once.
 - The rosemary beetle is asked about on sage and thyme too: RHS names them, but on a page we only saw summed up.
 
 ## Not found
 
+- UF-citrus we only saw summed up.
 - Pages of their own for pumpkin, pepper (beyond fruit set), thyme, sage and lavender (beyond the beetle). They get what fits every plant.
 - What an olive fly's sting looks like: the app does not know it.
 - Carrot fly, onion fly, white rot, pea moth, apple and pear: found, but of a harvest or below the ground, and left out for now.

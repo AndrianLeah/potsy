@@ -50,6 +50,10 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Those that 
 | Plants to treat in Today's count | Not in "2 plants to check": their row is right below | The count is of pots to touch |
 | Two answers beside a question on Today | They go below it unless they are short | Beside them a name was left with one word a line |
 | Nothing wrong | An old leaf, rolled leaves of tomatoes, silver blotches of courgettes: "It is fine", and no case | A cure for what is normal does harm |
+| Steps for that plant | Each step says for which plants and places it is: no cutting of an orchid, no window for what stands outside, the stems of a potato and not its fruit | The first review found cures that would have harmed the plant |
+| It did not help, and is plainly still there | "Not over yet": the same cure can begin again, with when to give up. Said twice, it is not that | Webs are mites also the second time |
+| Steps that feed, water or repot | They count as such in the rest of the app, and are taken back together | Otherwise the app would ask for the same thing again the next day |
+| The page cannot be opened | Once more with a new version, then the plant's page, which says so | A blank page says nothing |
 
 ## Notes and answers
 
@@ -59,13 +63,14 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Those that 
 | `better`, `same` | the cause it is about: `wet` | none: then it is about the last one |
 | `cured` (new) | the cause and the step: `mites.rinse` | |
 
-The cause stays last: the feed (`shared/feed.ts`, `server/house.ts`) reads it there. A phone with the version before takes a note it does not know as if nothing had been said.
+The cause stays last: the feed (`shared/feed.ts`, for the phone and the server) reads it there. A phone with the version before takes a note it does not know as if nothing had been said.
 
 ## Files
 
 | File | What it does |
 |---|---|
 | `shared/trouble.ts` | `CAUSES`, notes, open cases, what did not help, what it changes in the watering, the steps of each cure and the next one |
+| `shared/tags.ts` | What a plant is and where it stands, in words that signs, causes and steps can ask for |
 | `shared/diagnose.ts` | Which signs fit a plant, which question comes next, which causes are likely and why |
 | `src/words/trouble/*.ts` | Its words, a file for each language, loaded apart |
 | `src/store/trouble.ts` | The open cases of the home, for Today and the plant's page |
@@ -150,6 +155,24 @@ export function nextQuestion(seen, said, known): { ask: Ask; answers: Said[]; nt
 ### Task 6: The photo
 
 Only after Pl@ntNet's disease service was tried on real photos and the owner knows how good it is.
+
+Tried on 2027-01-01 with 12 photos from Wikimedia Commons, 1024 pixels wide, one request each, no plant named. Too few to give a percentage, enough to see that it cannot decide:
+
+| What was in the photo | Named first | |
+|---|---|---|
+| Spider mites | a spider mite, 36% | right |
+| Spider mites | whitefly, 15% | wrong |
+| Whitefly | greenhouse whitefly, 25% | right |
+| Soft scale | the very species, 53% | right |
+| Aphids | aphids, 21% | right |
+| Downy mildew of basil | the very disease, 27% | right |
+| Powdery mildew | powdery mildew, 4% | right, but hardly |
+| Black spot of roses | rust, 55% | wrong |
+| Black spot of roses | anthracnose, 79% | wrong |
+| Rust of roses, two photos | nothing above 6% | no answer |
+| Japanese beetle | a phytoplasma, 9% | wrong |
+
+Its two surest answers were wrong, so its score says little. Insects went better than spots. Not part of 0.4.0; what becomes of it is for the owner to decide.
 
 **Files:** create `server/disease.ts` or extend `server/recognise.ts`, `src/parts/trouble/Shot.vue`. Change `src/store/{home,photos,growth}.ts`, `src/screens/Growth.vue`.
 
