@@ -29,11 +29,13 @@ const { busy, send: add } = useSend(async () => {
 </script>
 
 <template>
-  <div v-if="n" class="page">
-    <div class="half">
+  <div v-if="n" class="page split">
+    <div class="head">
       <Bar to="/add/names" />
       <h1>{{ t.whereTitle }}</h1>
       <p class="lead">{{ t.count.forAll(n) }}</p>
+    </div>
+    <div class="half">
       <Group :title="t.place"><Choice v-model="adding.place" :label="t.place" :options="where" :more="t.newPlace" @more="router.push('/add/place')" /></Group>
     </div>
     <div class="half">

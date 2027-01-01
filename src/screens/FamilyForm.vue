@@ -16,11 +16,13 @@ const { wrong, busy, send } = useSend(async () => { await renameFamily(name.valu
 </script>
 
 <template>
-  <form class="page" @submit.prevent="send">
+  <form class="page aside" @submit.prevent="send">
     <Bar to="/family" />
-    <h1>{{ openName }}</h1>
-    <Field v-model="name" class="part" above :label="t.families.called" icon="home" :wrong="wrong" autocomplete="off" maxlength="40" @input="wrong = ''" />
-    <Button :busy="busy">{{ t.save }}</Button>
-    <LeaveFamily />
+    <div class="head"><h1>{{ openName }}</h1></div>
+    <div class="half">
+      <Field v-model="name" class="part" above :label="t.families.called" icon="home" :wrong="wrong" autocomplete="off" maxlength="40" @input="wrong = ''" />
+      <Button :busy="busy">{{ t.save }}</Button>
+      <LeaveFamily />
+    </div>
   </form>
 </template>

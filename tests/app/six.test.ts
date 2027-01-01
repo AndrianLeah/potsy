@@ -46,6 +46,20 @@ test("no page leaves half of the screen empty: it begins at the left margin and 
   }
 })
 
+test("what had no drawing follows the same rules: a person, a family, and the plants that are being added", async () => {
+  const me = (await (await page.request.get("/api/me")).json()) as { id: string }
+  await page.route("**/api/recognise", (r) => r.fulfill({ json: { guesses: [{ species: "Hoya carnosa", score: 0.9 }] } }))
+  await open("/add", "tablet-H"); await page.locator("input[type=file]").first().setInputFiles(await picture(page)); await page.waitForURL("**/add/names"); await page.getByText("Hoya carnosa").waitFor()
+  for (const is of ["tablet-V", "tablet-H", "pc-H", "pc-V", "phone-H"] as const) for (const [path, title] of [[`/family/${me.id}`, "h1"], ["/family/new", "h1"], ["/family/edit", "h1"], ["/add/names", "h1"], ["/add/where", "h1"]] as const) {
+    await open(path, is)
+    const two = await edges(".page > .half"), right = await page.evaluate(() => Math.max(...[...document.querySelectorAll(".page > .half > *")].map((e) => e.getBoundingClientRect().right)))
+    const start = is === "phone-H" ? undefined : (await box("nav b")).x
+    expect([is, path, two.length >= (path === "/family/edit" ? 1 : 2), right <= SIX[is][0]]).toEqual([is, path, true, true])
+    if (start !== undefined) { expect([is, path, Math.abs((await box(title)).x - start) <= 1]).toEqual([is, path, true]); expect([is, path, Math.max(...two) > SIX[is][0] * 0.35]).toEqual([is, path, true]) }
+  }
+  await page.unroute("**/api/recognise"); await open("/add/names"); await page.evaluate(() => { localStorage.removeItem("adding") }); expect(errors).toEqual([])
+}, 30_000)
+
 const sections = () => [`/plant/${ids.Monstera}/year`, `/plant/${ids.Potos}/help`, `/plant/${ids.Potos}/help?cure=mites`, "/settings"]
 test("what has many small groups stands in columns, and the Tab key goes down one and then the next", async () => {
   for (const [is, columns] of [["tablet-H", 3], ["tablet-V", 2], ["phone-H", 2]] as const) for (const path of sections()) {

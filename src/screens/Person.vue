@@ -39,9 +39,9 @@ const { wrong, busy, send: remove } = useSend(async () => { await takeOut("membe
 </script>
 
 <template>
-  <div v-if="person" class="page">
+  <div v-if="person" class="page split">
+    <div class="head"><Bar to="/family" /></div>
     <div class="half">
-      <Bar to="/family" />
       <header class="top">
         <div><h1>{{ person.name }}</h1><p class="lead">{{ person.role === "adult" ? t.adult : t.youngAbout }}</p></div>
         <Avatar :name="person.name" :picture="person.picture" size="large" />
