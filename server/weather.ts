@@ -47,21 +47,6 @@ function hoursOf(answer: unknown): string | null {
   })) as Omit<Hours, "from">
   return all.t.filter((v) => v !== null).length < 48 ? null : JSON.stringify({ from: from * 1000, ...all } satisfies Hours)
 }
-/** After the days, and apart: without the hours the phones go on with those of before, or with the days. */
-async function bringHours(env: Env, home: Town): Promise<void> {
-  try {
-    const hours = hoursOf(await ask("api", "forecast", {
-      latitude: String(home.lat), longitude: String(home.lon), hourly: HOURLY.map(([, theirs]) => theirs).join(","),
-      // late blight needs two whole days of the last ones
-      timeformat: "unixtime", timezone: "GMT", past_days: "6", forecast_days: "4",
-    }))
-    if (hours) await env.DB.batch([
-      env.DB.prepare(COUNT),
-      env.DB.prepare(`UPDATE home SET rev = ${REV}, hours = ?1 WHERE lat = ?2 AND lon = ?3 AND removed = 0 AND hours IS NOT ?1 ${every("a town has one weather, whoever lives in it")}`).bind(hours, home.lat, home.lon),
-    ])
-  } catch (e) { console.warn("hours", String(e)) }
-}
-
 /** Days of a year before each month. The 29th of February counts as the day after it. */
 const BEFORE = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
 /** Years of the past from which the frost is known. */
@@ -85,50 +70,75 @@ export function frosts(time: readonly string[], lowest: readonly (number | null)
   const a = sorted(spring), b = sorted(autumn), last = a[Math.floor(a.length / 2)] ?? 0, late = a[Math.floor(a.length * 0.9)] ?? 0, start = b[Math.floor((b.length - 1) / 2)] ?? 366
   return { last: last && back(last), late: last && back(late), first: start === 366 ? 0 : back(start) }
 }
-/** Asked once for each town, and again at the next weather if it does not answer. */
-async function learnFrost(env: Env, home: { id: string; lat: number; lon: number; tz: string }, now: number): Promise<void> {
+/** Every family that lives in one town: it has one weather, so it is asked for once and written for all of them. */
+const THERE = `lat = ? AND lon = ? AND tz = ? AND removed = 0 ${every("a town has one weather, whoever lives in it")}`
+const placeOf = (home: Town) => [home.lat, home.lon, home.tz] as const
+/** After the days, and apart: without the hours the phones go on with those of before, or with the days. */
+async function bringHours(env: Env, home: Town): Promise<void> {
   try {
+    const hours = hoursOf(await ask("api", "forecast", {
+      latitude: String(home.lat), longitude: String(home.lon), hourly: HOURLY.map(([, theirs]) => theirs).join(","),
+      // late blight needs two whole days of the last ones
+      timeformat: "unixtime", timezone: "GMT", past_days: "6", forecast_days: "4",
+    }))
+    if (hours) await env.DB.batch([
+      env.DB.prepare(COUNT),
+      env.DB.prepare(`UPDATE home SET rev = ${REV}, hours = ? WHERE hours IS NOT ? AND ${THERE}`).bind(hours, hours, ...placeOf(home)),
+    ])
+  } catch (e) { console.warn("hours", String(e)) }
+}
+/** Asked once for each town, and again at the next weather if it does not answer. Whoever comes to live where somebody knows it has it from them. */
+async function learnFrost(env: Env, home: Town, now: number): Promise<void> {
+  const tell = (last: number, late: number, first: number) => env.DB.batch([
+    env.DB.prepare(COUNT),
+    env.DB.prepare(`UPDATE home SET rev = ${REV}, frost_last = ?, frost_late = ?, frost_first = ? WHERE frost_last IS NULL AND ${THERE}`).bind(last, late, first, ...placeOf(home)),
+  ])
+  try {
+    const known = await env.DB.prepare(`SELECT frost_last AS last, frost_late AS late, frost_first AS first FROM home WHERE frost_last IS NOT NULL AND ${THERE} LIMIT 1`).bind(...placeOf(home)).first<ReturnType<typeof frosts>>()
+    if (known) { await tell(known.last, known.late, known.first); return }
     const before = new Date(now).getUTCFullYear(), { daily } = await ask<{ daily?: { time?: unknown; temperature_2m_min?: unknown } }>("archive-api", "archive", {
       latitude: String(home.lat), longitude: String(home.lon), start_date: `${before - YEARS}-01-01`, end_date: `${before - 1}-12-31`, daily: "temperature_2m_min", timezone: home.tz,
     })
     // not whole: another time
     if (!Array.isArray(daily?.time) || !Array.isArray(daily.temperature_2m_min) || daily.time.length < YEARS * 365 || daily.temperature_2m_min.filter((t) => typeof t === "number").length < YEARS * 330) return
     const { last, late, first } = frosts(daily.time as string[], daily.temperature_2m_min as (number | null)[], home.lat < 0)
-    await env.DB.batch([
-      env.DB.prepare(COUNT),
-      env.DB.prepare(`UPDATE home SET rev = ${REV}, frost_last = ?, frost_late = ?, frost_first = ? WHERE id = ? AND lat = ? AND lon = ?`).bind(last, late, first, home.id, home.lat, home.lon),
-    ])
+    await tell(last, late, first)
   } catch (e) { console.warn("frost", String(e)) }
 }
 
-interface Town { id: string; lat: number; lon: number; tz: string; weather_at: number | null; frost_last: number | null }
-const TOWN = "SELECT id, lat, lon, tz, weather_at, frost_last FROM home WHERE removed = 0 AND lat IS NOT NULL AND lon IS NOT NULL"
-/** One family a run, whose weather is six hours old: the one that has waited longest since it was last tried, so that a town without an answer does not hold up the others. A run may come some seconds early. */
+interface Town { lat: number; lon: number; tz: string }
+const TOWN = "SELECT lat, lon, tz FROM home WHERE removed = 0 AND lat IS NOT NULL AND lon IS NOT NULL"
+/** One town a run, where the weather of a family is six hours old: the one that has waited longest since it was last tried, so that a town without an answer does not hold up the others. A run may come some seconds early. */
 export async function refresh(env: Env, now: number): Promise<void> {
   const home = await env.DB.prepare(`${TOWN} AND (weather_at IS NULL OR weather_at <= ?) ORDER BY weather_tried, weather_at, id LIMIT 1 ${every("whose turn it is")}`).bind(now - 6 * HOUR + 60_000).first<Town>()
   if (home) await bring(env, home, now)
 }
-/** Brings the weather of a family up to date. It never fails: without it the phones go on with the season. */
+/** Brings the weather of a family up to date, and with it that of all who live in the same town. It never fails: without it the phones go on with the season. */
 async function bring(env: Env, home: Town, now: number): Promise<void> {
-  await env.DB.prepare("UPDATE home SET weather_tried = ? WHERE id = ?").bind(now, home.id).run()
+  const [, asked] = await env.DB.batch<{ weather: number; frost: number }>([
+    env.DB.prepare(`UPDATE home SET weather_tried = ? WHERE ${THERE}`).bind(now, ...placeOf(home)),
+    env.DB.prepare(`SELECT max(weather_at IS NULL) AS weather, max(frost_last IS NULL) AS frost FROM home WHERE ${THERE}`).bind(...placeOf(home)),
+  ])
+  /** What someone who lives there does not have yet. */
+  const missing = asked!.results[0]
   try {
     const days = daysOf(await ask("api", "forecast", {
       latitude: String(home.lat), longitude: String(home.lon), daily: VALUES.map(([, theirs]) => theirs).join(","),
-      past_days: String(home.weather_at === null ? FIRST : 2), forecast_days: "8", timezone: home.tz,
+      past_days: String(missing?.weather ? FIRST : 2), forecast_days: "8", timezone: home.tz,
     }))
     const names = VALUES.map(([name]) => name)
     if (days.length) await env.DB.batch([
       env.DB.prepare(COUNT),
       // the same value again is not news: it would travel to every phone
-      ...days.map((d) => env.DB.prepare(
-        `INSERT INTO weather (home, id, rev, ${names.join(", ")}) VALUES (?, ?, ${REV}, ?, ?, ?, ?, ?)
+      env.DB.prepare(
+        `INSERT INTO weather (home, id, rev, ${names.join(", ")}) SELECT h.id, d.value ->> 'id', ${REV}, ${names.map((n) => `d.value ->> '${n}'`).join(", ")} FROM json_each(?) AS d JOIN home h WHERE ${THERE}
          ON CONFLICT (home, id) DO UPDATE SET rev = excluded.rev, ${names.map((n) => `${n} = excluded.${n}`).join(", ")} WHERE ${names.map((n) => `${n} IS NOT excluded.${n}`).join(" OR ")}`,
-      ).bind(home.id, d.id, ...names.map((n) => d[n]))),
-      env.DB.prepare("UPDATE home SET weather_at = ? WHERE id = ?").bind(now, home.id),
+      ).bind(JSON.stringify(days), ...placeOf(home)),
+      env.DB.prepare(`UPDATE home SET weather_at = ? WHERE ${THERE}`).bind(now, ...placeOf(home)),
     ])
   } catch (e) { console.warn("weather", String(e)) }
   await bringHours(env, home)
-  if (home.frost_last === null) await learnFrost(env, home, now)
+  if (missing?.frost) await learnFrost(env, home, now)
 }
 
 const search: Handler = async (c) => {
