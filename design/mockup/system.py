@@ -3,7 +3,7 @@ import re
 from kit import Fig, FONT
 from shapes import shapes
 
-NUMBERS = {"corner": 12, "corner/icon": 8, "space/4": 4, "space/8": 8, "space/12": 12, "space/16": 16, "space/24": 24}
+NUMBERS = {"corner": 12, "space/4": 4, "space/8": 8, "space/12": 12, "space/16": 16, "space/24": 24}
 WORDS = [("Umida", "Moist"), ("Annaffiata", "Watered"), ("Annulla", "Undo"), ("Oggi", "Today"), ("Piante", "Plants"), ("Casa", "Home"), ("Aggiungi", "Add")]
 FACES = {400: "Regular", 500: "Medium", 600: "SemiBold"}
 USE = {"ink": "Text", "ink2": "Quiet text", "act": "Main button, links", "onAct": "Text on the main button", "act2": "Second button, chosen", "onAct2": "Text on it", "line": "Dividers", "water": "Water", "leaf": "Growth", "bad": "Taking away, errors"}

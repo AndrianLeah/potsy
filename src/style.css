@@ -22,8 +22,6 @@
   --white: #FFFFFF;
   --shade: #0000007A;
   --corner: 12px;
-  /* only for the app's icon in the menu: at 32 px the one of 12 would make it a ball */
-  --corner-icon: 8px;
   --round: 99px;
   --wide: 432px;
   --tabs: 64px;
