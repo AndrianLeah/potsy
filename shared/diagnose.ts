@@ -63,6 +63,12 @@ const ASKS = {
 export type Ask = keyof typeof ASKS
 type Words<T> = T extends unknown ? keyof T : never
 export type Said = Words<(typeof ASKS)[Ask]> & string
+/** The last answer of each question says nothing: one cannot look, or it is none of these. */
+const UNSURE = ["nowhich", "nolight", "nosoil", "nopaper", "noroots"] as const, NONE = ["nolook", "nopatch", "nochew", "nobug", "nomouldy", "nounder", "nofuzz", "nonear", "nochanged"] as const
+export type Skip = (typeof UNSURE | typeof NONE)[number]
+const within = (all: readonly string[], word: string) => all.includes(word)
+export const isUnsure = (word: string) => within(UNSURE, word)
+export const isSkip = (word: string): word is Skip => isUnsure(word) || within(NONE, word)
 export const QUESTIONS = Object.keys(ASKS) as Ask[]
 const SAYS = Object.fromEntries(QUESTIONS.map((q) => [q, Object.entries(ASKS[q]) as [Said, Where][]])) as Record<Ask, [Said, Where][]>
 export const isSaid = (word: string): word is Said => QUESTIONS.some((q) => Object.hasOwn(ASKS[q], word))
