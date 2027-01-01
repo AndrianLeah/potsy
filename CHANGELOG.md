@@ -2,6 +2,16 @@
 
 How to update is in the [README](README.md#update-it). Your plants stay as they are.
 
+## 0.4.0
+
+1 January 2027
+
+- **"Something wrong?" is new.** Tick everything you see, by leaves, stem, flowers and insects. Two or three questions follow, only those that decide something. Then the likeliest causes, why the app thinks so, and a check to tell them apart.
+- **It knows 65 troubles,** up from 23: leaves that fall, soft stems, buds that drop, thrips and scale insects, and the diseases of tomatoes, basil, courgettes, roses, box, olives and more.
+- **A cure in steps:** what to do today, what to repeat each week, and which plants close by to look at. Today reminds you, and after some weeks asks whether the plant is better. If not, it goes on to the next cause.
+- **Each cure fits the plant** and where it stands. Water, feed or a new pot given for a cure count in the rest of the app too.
+- **It says when nothing is wrong,** when it does not know, and when it is better to give up.
+
 ## 0.3.1
 
 1 January 2027

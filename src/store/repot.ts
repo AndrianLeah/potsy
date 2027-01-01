@@ -25,8 +25,8 @@ export function repotHow(plant: Plant): string[] {
 }
 
 /** It is in this pot now: the answer keeps both sizes, and taking it back brings the old one back too. */
-export function repotted(plant: Plant, pot: Plant["pot"]): Done {
-  const [is, back] = say(plant.id, "repotted", potNote(plant.pot, pot)), same = pot === plant.pot
+export function repotted(plant: Plant, pot: Plant["pot"], at?: number): Done {
+  const [is, back] = say(plant.id, "repotted", potNote(plant.pot, pot), at), same = pot === plant.pot
   return { key: `pot ${plant.id}`, icon: "pot", text: t.did.repotted, is: [is, ...(same ? [] : [{ table: "plant" as const, id: plant.id, set: { pot } }])], back: [back, ...(same ? [] : [{ table: "plant" as const, id: plant.id, set: { pot: plant.pot } }])] }
 }
 export function stillFits(plant: Plant): Done {

@@ -1,7 +1,7 @@
 import { createApp, watch } from "vue"
 import App from "./App.vue"
 import { installed } from "./device.ts"
-import { onward, router } from "./router.ts"
+import { onward, router, Trouble } from "./router.ts"
 import { loadNames } from "./store/catalogue.ts"
 import { none, openTold } from "./store/families.ts"
 import { unknown } from "./store/home.ts"
@@ -12,8 +12,9 @@ import { lookAtReminders } from "./store/push.ts"
 import { session } from "./store/session.ts"
 import { belongs, exchange, keepInStep, visit } from "./store/sync.ts"
 import { left } from "./store/today.ts"
+import { anyOpen } from "./store/trouble.ts"
 import "./style.css"
-import { loadWords } from "./words/index.ts"
+import { loadTrouble, loadWords } from "./words/index.ts"
 
 /** The number on the icon: what is left to check. With nothing left, the message about it goes too. */
 function number(): void {
@@ -28,6 +29,8 @@ function opened(): void {
   number()
   if (session.me) { void lookAtReminders(); void exchange(); void recognise(true) }
   if (!location.pathname.startsWith("/i/") || session.me) void visit()
+  // once the screen stands, so that it is there on the first tap and without a network
+  if (session.me) setTimeout(() => { void Trouble().catch(() => {}) }, 2000)
 }
 
 function start(): void {
@@ -68,6 +71,8 @@ function tryAgain(): void {
   document.querySelector("#app")!.replaceChildren(Object.assign(document.createElement("a"), { href: location.pathname, textContent: "Riprova · Try again", className: "page" }))
 }
 
-void Promise.all([loadWords(), loadNames(), openHouse()]).then(start, tryAgain)
+void Promise.all([loadWords(), loadNames(), openHouse()])
+  // the rows about a cure are there from the start, and do not push the others down a moment later
+  .then(() => (anyOpen() ? loadTrouble().catch(() => {}) : undefined)).then(start, tryAgain)
 
 if (import.meta.env.PROD) void navigator.serviceWorker?.register("/sw.js")

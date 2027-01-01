@@ -62,7 +62,7 @@ export function read(iconOf: Record<string, string>): Layer {
     if (is("button:has(> svg[data-drawing])")) return kind("avatar", { of: who(e), ring: is("[aria-pressed=true]") })
     if (is("[role=application]")) return kind("crop", { photo: rect(e.querySelector("img")!), hole: rect(e.querySelector(".hole")!), corner: parseFloat(c.borderRadius) })
     if (is("button") && e.querySelector(":scope > b") && !is(".fact")) return kind("option", { /* its words are on the margin, its mark goes around them */ x: at.x + 12, w: at.w - 24, title: words(e.querySelector("b")), detail: words(e.querySelector("span")), on: e.getAttribute("aria-checked") === "true" })
-    if (is("[role=radiogroup] > button")) return kind("choice", { text: words(e), on: e.getAttribute("aria-checked") === "true" || is(".more") })
+    if (is("[role=radiogroup] > button, .signs > button")) return kind("choice", { text: words(e), on: [e.getAttribute("aria-checked"), e.getAttribute("aria-pressed")].includes("true") || is(".more") })
     if (is("button, a") && !e.querySelector(".photo") && e.children.length === 0) {
       const bg = colour(c.backgroundColor)
       if (bg && c.backgroundColor !== clear) return kind(at.h < 50 && c.display !== "block" ? "small" : "button", { text: words(e), as: { act2: "Second", bad: "Takes away" }[bg] ?? "Main" })

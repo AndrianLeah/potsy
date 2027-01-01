@@ -32,11 +32,12 @@ import { change, sure } from "../store/sync.ts"
 import { lookingAt } from "../store/recognise.ts"
 import { repotOf } from "../store/repot.ts"
 import { looks, today } from "../store/today.ts"
-import { openOf, triedText } from "../store/trouble.ts"
+import { casesOf, nameOf, nextText } from "../store/trouble.ts"
+import { shut } from "../router.ts"
 import { justChanged } from "../taps.ts"
-import { first } from "../when.ts"
+import { first, inside } from "../when.ts"
 import { wide } from "../wide.ts"
-import { t } from "../words/index.ts"
+import { lang, t, troubles } from "../words/index.ts"
 
 const { id } = defineProps<{ id: string }>(), router = useRouter(), parent = useRoute().meta.tab === "today" ? "/" : "/plants", page = ref<HTMLElement>(), camera = ref<InstanceType<typeof Camera>>()
 const plant = computed(() => { const p = house.plant.get(id); return p?.removed ? undefined : p })
@@ -73,7 +74,7 @@ function undo(id: string): void { if (early.value) return; buzz(6); void change(
 /** Not over after all. */
 function goOn(): void { buzz(12); void change({ table: "plant", id, set: { ended: null } }) }
 
-const look = computed(() => looks.value.get(id)), trouble = computed(() => openOf(id))
+const look = computed(() => looks.value.get(id)), /** In treatment, once the words about it are here. */ treated = computed(() => (troubles.value ? casesOf(id) : []))
 /** What there is to say of its pot: it no longer dries as it used to, with how many days it takes now and how many before; or it is the season to look at it. */
 const pot = computed(() => {
   const s = look.value?.soil, small = plant.value && repotOf(plant.value), by = !s ? 0 : small?.why === "dries" ? s.past.at(-1)! - sooner(s.past)!.was : Math.max(0, changed(s.past))
@@ -128,11 +129,12 @@ const { wrong, send: add } = useSend(async () => {
       <div class="through rows part">
         <Row v-for="d in done" :key="d.key" :icon="d.icon" :title="d.text"><Link :aria-disabled="soon || undefined" @click="back(d)">{{ t.undo }}</Link></Row>
         <Row v-if="pot && !done.some((d) => d.icon === 'pot')" :button="movable(plant)" :icon="pot.icon" :title="pot.title" :detail="pot.why" @click="movable(plant) && (asked = 'pot')" />
-        <Row v-if="dark" button icon="today" :title="t.causes[dark.much ? 'sun' : 'light'][0]!" :detail="dark.better ? t.spots.better(called(dark.better)) : t.spots.wants(t.lights[dark.light])" @click="asked = 'light'" />
+        <Row v-if="dark" button icon="today" :title="dark.much ? t.spots.much : t.spots.little" :detail="dark.better ? t.spots.better(called(dark.better)) : t.spots.wants(t.lights[dark.light])" @click="asked = 'light'" />
         <Ways v-if="!plant.ended" :plant="plant" />
         <Row v-if="nextJob(plant)" icon="month" :title="t.year.title" :detail="nextJob(plant)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/year`" />
         <Row v-if="photosOf(id).length" icon="pictures" :title="t.growth.title" :detail="t.growth.count(photosOf(id).length)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/photos`" />
-        <Row v-if="!plant.ended" icon="help" :title="trouble ? t.symptoms[trouble.symptom] : t.wrong" :detail="trouble ? triedText(trouble) : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
+        <Row v-for="c in treated" :key="c.id" icon="insect" :title="troubles!.inCure(inside(lang, nameOf(c.cause)))" :detail="nextText(plant, c)" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help?cure=${c.cause}`" />
+        <Row v-if="!plant.ended" icon="help" :title="treated.length ? troubles!.wrongElse : t.wrong" :detail="shut ? t.errors[shut] : t.wrongAbout" :to="`${parent === '/' ? '/today' : '/plant'}/${id}/help`" />
       </div>
       <Care :plant="plant" @light="asked = 'light'" />
       <Group v-if="checks.length" :title="t.lastChecks" :action="!whole && checks.length > 3 ? t.showMore : undefined" @action="whole = true">

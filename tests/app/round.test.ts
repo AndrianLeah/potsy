@@ -34,6 +34,8 @@ test("insects found: on which plant, and straight to what they look like", async
   await elena.clock.setSystemTime(NOW + 15 * DAY); await elena.goto("/month"); await elena.waitForTimeout(600)
   await row(elena, "Guarda sotto le foglie").getByRole("button", { name: "Trovati" }).click()
   await elena.getByRole("dialog", { name: "Su quale pianta?" }).getByText("Ficus").click()
-  await elena.waitForURL(`**/today/${fig}/help?see=insects`); await elena.getByRole("heading", { name: "Che cosa vedi?" }).waitFor()
+  await elena.waitForURL(`**/today/${fig}/help?part=insects`); await elena.getByRole("heading", { name: "Che cosa vedi?" }).waitFor()
+  // the insects come first
+  expect(await elena.getByRole("heading", { level: 2 }).first().textContent()).toBe("Insetti")
   await sent(elena); expect((await home()).looked).toBe(iso(NOW + 15 * DAY))
 })

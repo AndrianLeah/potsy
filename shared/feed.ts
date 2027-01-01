@@ -2,7 +2,7 @@
 import { careOf, monthsAt } from "./care.ts"
 import type { Food, Often } from "./common.ts"
 import { dayNumber, isoDay } from "./day.ts"
-import { FORGET } from "./trouble.ts"
+import { cases, FORGET } from "./trouble.ts"
 import type { Answer, Plant } from "./types.ts"
 import { carnivore } from "./water.ts"
 
@@ -13,6 +13,13 @@ export const FEEDS = ["fed", "repotted", "planted", "sown", "trouble", "better",
 export const meant = (a: Pick<Answer, "kind" | "note">): Answer["kind"] | "hungry" => (a.kind === "trouble" && a.note?.endsWith(".feed") ? "hungry" : a.kind)
 /** The moment of the latest answer of each kind, and of the first of all. */
 export type Last = Partial<Record<Answer["kind"] | "hungry", number>> & { first?: number }
+/** Of all the answers about a plant, or of the latest of each kind and note. As long as one trouble is open it is unwell, however another one went. */
+export function lastOf(list: readonly Pick<Answer, "id" | "kind" | "note" | "at" | "undone">[]): Last {
+  const out: Last = {}
+  for (const a of list) { const kind = meant(a); out[kind] = Math.max(out[kind] ?? 0, a.at); out.first = Math.min(out.first ?? a.at, a.at) }
+  const ill = cases(list).filter((c) => c.cause !== "feed")
+  return ill.length ? { ...out, trouble: Math.max(...ill.map((c) => c.at)), better: undefined, hungry: undefined } : out
+}
 
 /** "Once a month in summer keeps most of them healthy": for plants of which nobody has written more. */
 const GENERAL: Feeding = { food: "green", often: 30, months: [6, 8], general: true }
@@ -32,6 +39,14 @@ export function feedingOf(plant: Pick<Plant, "type" | "species" | "wild" | "pot"
 const FRESH = 42
 /** Once a year: in the next season, whatever day it was in this one. */
 const NEXT_YEAR = 270
+/** That day, or the first one after it in the months in which it is fed. */
+function inSeason(is: Feeding, lat: number | null, from: number): number {
+  const [a, b] = monthsAt(is.months, lat), [year, month] = isoDay(from).split("-").map(Number) as [number, number]
+  if (a <= b ? month >= a && month <= b : month >= a || month <= b) return from
+  return dayNumber(`${month < a ? year : year + 1}-${String(a).padStart(2, "0")}-01`)
+}
+/** From which day a hungry plant gets its feed: while it rests it uses none. */
+export const feedFrom = (plant: Plant, lat: number | null, from: number): number => { const is = feedingOf(plant); return typeof is === "object" ? inSeason(is, lat, from) : from }
 /** The day from which to feed it, today at the earliest. None for what needs little, and while it is unwell. */
 export function feedDay(plant: Plant, last: Last, lat: number | null, dayOf: (at: number) => number, today: number): number | undefined {
   const is = feedingOf(plant)
@@ -40,7 +55,5 @@ export function feedDay(plant: Plant, last: Last, lat: number | null, dayOf: (at
   if (unwell > Math.max(last.better ?? 0, last.hungry ?? 0) && today - dayOf(unwell) < FORGET) return
   const soil = Math.max(last.repotted ?? 0, last.planted ?? 0, last.sown ?? 0, last.fed ? 0 : last.first ?? 0)
   const from = Math.max(today, soil ? dayOf(soil) + FRESH : last.fed ? 0 : today + FRESH, last.fed ? dayOf(last.fed) + (is.often === 365 ? NEXT_YEAR : is.often) : 0)
-  const [a, b] = monthsAt(is.months, lat), [year, month] = isoDay(from).split("-").map(Number) as [number, number]
-  if (a <= b ? month >= a && month <= b : month >= a || month <= b) return from
-  return dayNumber(`${month < a ? year : year + 1}-${String(a).padStart(2, "0")}-01`)
+  return inSeason(is, lat, from)
 }

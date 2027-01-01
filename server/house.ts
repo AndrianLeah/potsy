@@ -1,10 +1,10 @@
 // What the server has to know by itself, when nobody has the app open: which plants need a look today, and what the weather does to them.
 import { baseOf, spotOf } from "../shared/base.ts"
 import { DAY, isoDay } from "../shared/day.ts"
-import type { Last } from "../shared/feed.ts"
+import { type Last, lastOf } from "../shared/feed.ts"
 import { firstDay } from "../shared/pot.ts"
 import { type Sky, sky as skyOf, wear } from "../shared/sky.ts"
-import type { Place, Plant, Weather } from "../shared/types.ts"
+import type { Answer, Place, Plant, Weather } from "../shared/types.ts"
 import type { Env } from "./env.ts"
 import { homeOf } from "./families.ts"
 import { type Handler, signedIn } from "./http.ts"
@@ -19,10 +19,11 @@ export async function houseAt(env: Env, home: { id: string; tz: string; lat: num
     rows<Weather>("SELECT * FROM weather WHERE home = ? AND id > ?", isoDay(Math.floor(now / DAY) - BACK)),
     rows<Place>("SELECT * FROM place WHERE home = ? AND removed = 0"),
     rows<Plant>("SELECT * FROM plant WHERE home = ? AND removed = 0 AND ended IS NULL"),
-    rows<{ plant: string; kind: keyof Last; at: number; first: number }>("SELECT a.plant, CASE WHEN a.kind = 'trouble' AND a.note LIKE '%.feed' THEN 'hungry' ELSE a.kind END AS kind, max(a.at) AS at, min(a.at) AS first FROM plant p JOIN answer a ON a.plant = p.id AND a.home = p.home WHERE p.home = ? AND a.at > ? AND p.removed = 0 AND p.ended IS NULL AND a.undone = 0 GROUP BY 1, 2", now - BACK * DAY),
+    rows<Pick<Answer, "plant" | "id" | "kind" | "note" | "at" | "undone"> & { first: number }>("SELECT a.plant, a.id, a.kind, CASE WHEN a.kind IN ('trouble', 'better', 'same') THEN a.note END AS note, max(a.at) AS at, min(a.at) AS first, 0 AS undone FROM plant p JOIN answer a ON a.plant = p.id AND a.home = p.home WHERE p.home = ? AND a.at > ? AND p.removed = 0 AND p.ended IS NULL AND a.undone = 0 GROUP BY 1, 3, 4", now - BACK * DAY),
   ])
-  const sky = skyOf(weather, home), last: House["last"] = new Map()
-  for (const a of answers) { const l = last.get(a.plant); last.set(a.plant, { ...l, [a.kind]: a.at, first: Math.min(l?.first ?? a.first, a.first) }) }
+  const sky = skyOf(weather, home), of = new Map<string, typeof answers>()
+  for (const a of answers) { const list = of.get(a.plant); if (list) list.push(a); else of.set(a.plant, [a]) }
+  const last: House["last"] = new Map([...of].map(([plant, list]) => [plant, { ...lastOf(list), first: Math.min(...list.map((a) => a.first)) }]))
   return { sky, today: sky.clock.day(now), plants, places: new Map(places.map((p) => [p.id, p])), last }
 }
 

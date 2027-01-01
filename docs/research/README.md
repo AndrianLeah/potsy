@@ -1,4 +1,4 @@
-# Research (2026-12-25)
+# Research (from 2026-12-25)
 
 What was found before and while designing the app. Each report gives the source of every fact and lists what could not be confirmed.
 
@@ -7,7 +7,8 @@ What was found before and while designing the app. Each report gives the source 
 - [data.md](data.md): weather, tap water, plant data, photo recognition, pictures
 - [rival-apps.md](rival-apps.md): prices, reviews, self-hosted projects, the science of watering
 - [garden.md](garden.md): vegetables, herbs and medicinal plants: water, calendar, frost, safety
-- [trouble.md](trouble.md): yellow leaves, spots, insects and the rest, and plants during a holiday
+- [trouble.md](trouble.md): what is wrong with a house plant or a pot, how the app weighs it, and plants during a holiday
+- [garden-trouble.md](garden-trouble.md): what is wrong with vegetables, herbs, roses and shrubs
 - [ways.md](ways.md): how to water each kind of plant, and what to feed it with
 - [year.md](year.md): larger pots, light of each place, pruning, cuttings, clean leaves, insects, soil
 - [catalogue.md](catalogue.md): names and a starting point for almost every plant

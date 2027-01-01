@@ -12,7 +12,7 @@ import Row from "./Row.vue"
 import Sheet from "./Sheet.vue"
 
 const { done, early, tell, undo } = useDone(), asked = ref(false), router = useRouter()
-function found(plant: string): void { asked.value = false; tell(looked()); void router.push({ path: `/today/${plant}/help`, query: { see: "insects" } }) }
+function found(plant: string): void { asked.value = false; tell(looked()); void router.push({ path: `/today/${plant}/help`, query: { part: "insects" } }) }
 </script>
 
 <template>

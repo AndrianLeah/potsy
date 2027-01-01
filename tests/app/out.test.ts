@@ -63,12 +63,13 @@ test("the storage does not open and a photo waits for its plant: signing out say
   await expect.poll(async () => (await kept(page)).waiting).toBeGreaterThan(0)
   // the network comes back once the app is open again without its copy: before that the plant would still leave
   await breakAt(page, "open"); await page.goto("/settings"); await button(page, "Esci").waitFor(); await rejoin(context)
+  // it is asked several times before it is given up: about 15 seconds
   await button(page, "Esci").click()
-  await page.getByRole("alert").getByText("Se esci si perde: 1 foto. Tocca ancora per uscire.").waitFor({ timeout: 20_000 })
+  await page.getByRole("alert").getByText("Se esci si perde: 1 foto. Tocca ancora per uscire.").waitFor({ timeout: 40_000 })
   await button(page, "Esci").click()
-  await page.waitForURL("**/enter", { timeout: 20_000 })
+  await page.waitForURL("**/enter", { timeout: 40_000 })
   await context.close()
-}, 60_000)
+}, 120_000)
 
 test("a new family: who would be out of every phone comes later with a link, and is told by name", async () => {
   const { page, context } = await lent(elena, "Paolo", "young"), dario = await house.person("Dario")

@@ -8,6 +8,7 @@ import { device } from "../device.ts"
 import { burst, buzz, cheer, move, POP } from "../effects.ts"
 import CheckRow from "../parts/CheckRow.vue"
 import Connection from "../parts/Connection.vue"
+import Cures from "../parts/Cures.vue"
 import Feed from "../parts/Feed.vue"
 import FirstDay from "../parts/FirstDay.vue"
 import Group from "../parts/Group.vue"
@@ -27,7 +28,6 @@ import { reminders } from "../store/push.ts"
 import { session } from "../store/session.ts"
 import { change, heard } from "../store/sync.ts"
 import { heat, inCold, left, list, type Listed, looks, night, soon, spared, today, total } from "../store/today.ts"
-import { openOf, tell, toAsk, triedText } from "../store/trouble.ts"
 import { again } from "../taps.ts"
 import { close, news as version, UPDATE } from "../store/version.ts"
 import { bare, first, listed, said } from "../when.ts"
@@ -77,13 +77,6 @@ async function all(g: Listed): Promise<void> {
 const dry = computed(() => (phase.value === "eve" ? [...looks.value.values()].filter((l) => !l.said && (l.due <= today.value || (!waits(l.plant) && l.due < trip.value!.to))).map((l) => l.plant) : []))
 function allNow(): void { buzz(18); const at = Date.now(); void change(...dry.value.map(({ id: plant }) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant, kind: "all", at } }))) }
 function returned(watered: boolean): void { buzz(12); void change(...back(watered)) }
-/** Still the same: its page goes on with the next cause. */
-function mended(plant: string, how: "same" | "better"): void {
-  buzz(12)
-  const is = openOf(plant)!
-  void change(tell(plant, how))
-  if (how === "same") void router.push({ path: `/today/${plant}/help`, query: { see: is.symptom, how: is.detail } })
-}
 /** They are in, or covered: for everyone, as long as it stays cold. */
 function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ table: "answer" as const, id: crypto.randomUUID(), add: true as const, set: { plant: p.id, kind: "seen", at: Date.now() } }))) }
 </script>
@@ -111,7 +104,7 @@ function minded(): void { buzz(12); void change(...inCold.value.map((p) => ({ ta
         <Row v-for="n in news" :key="n.place.id" :icon="n.place.kind" :title="n.place.name" :detail="said(...(n.pick.length ? [t.toPick(names(n.pick))] : []), ...(n.out.length ? [t.toMoveOut(names(n.out))] : []))" :to="`/place/${n.place.id}`" />
         <Row v-if="jobs && phase !== 'eve' && phase !== 'away'" icon="month" :title="t.month.title" :detail="bare(jobs)" to="/month" />
         <Round v-if="phase !== 'eve' && phase !== 'away'" />
-        <Row v-for="{ plant, is } in toAsk" :key="plant.id" icon="help" :title="t.isBetter(plant.name)" :detail="t.pair(t.symptoms[is.symptom], triedText(is))" :to="`/today/${plant.id}/help`"><Link @click="mended(plant.id, 'same')">{{ t.same }}</Link><Link @click="mended(plant.id, 'better')">{{ t.better }}</Link></Row>
+        <Cures />
         <Row v-if="mayBeReminded" icon="bell" :title="t.offHere" :detail="t.offHereAbout"><Link @click="router.push('/settings')">{{ t.howTo }}</Link></Row>
         <Row v-if="copyStopped" icon="save" :title="t.copyStopped" :detail="t.copyStoppedAbout" to="/settings" />
         <Row v-if="version" icon="save" :title="t.newVersion(version)" :detail="t.newVersionAbout" :href="UPDATE"><Link @click="close">{{ t.close }}</Link></Row>

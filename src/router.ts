@@ -1,3 +1,4 @@
+import { shallowRef } from "vue"
 import { createRouter, createWebHistory } from "vue-router"
 import { device, installed } from "./device.ts"
 import { calm } from "./effects.ts"
@@ -28,12 +29,12 @@ import Settings from "./screens/Settings.vue"
 import Shopping from "./screens/Shopping.vue"
 import Sources from "./screens/Sources.vue"
 import Sow from "./screens/Sow.vue"
-import Trouble from "./screens/Trouble.vue"
 import Today from "./screens/Today.vue"
 import Where from "./screens/Where.vue"
 import Year from "./screens/Year.vue"
 import { none } from "./store/families.ts"
 import { session } from "./store/session.ts"
+import { loadTrouble } from "./words/index.ts"
 
 declare module "vue-router" {
   interface RouteMeta {
@@ -44,6 +45,9 @@ declare module "vue-router" {
   }
 }
 const today = { tab: "today" } as const, plants = { tab: "plants" } as const, home = { tab: "home" } as const, adding = { tab: "add" } as const
+
+/** What is wrong with a plant, and its words: as large as half of all the rest and seldom needed, so they come after the app stands. */
+export const Trouble = () => Promise.all([import("./screens/Trouble.vue"), loadTrouble()]).then(([page]) => page)
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -87,7 +91,8 @@ export const router = createRouter({
     { path: "/none", component: NoFamily },
     { path: "/:rest(.*)", redirect: "/" },
   ],
-  scrollBehavior: (_to, _from, before) => before ?? { top: 0 },
+  // what is ticked is part of the address, and ticking it leaves the page where it is
+  scrollBehavior: (to, from, before) => before ?? (to.path === from.path && Object.keys({ ...to.query, ...from.query }).every((k) => k === "on" || to.query[k] === from.query[k]) ? false : { top: 0 }),
 })
 
 /** Where to go on after signing in: to the invitation someone came with, or to the first screen. */
@@ -100,6 +105,18 @@ router.beforeEach((to) => {
   if (session.me) return to.path === "/none" || outside.has(to.path) || (to.path === "/install" && (installed || device === "computer")) ? "/" : true
   return outside.has(to.path) ? true : "/enter"
 })
+
+/** What is wrong could not be opened: on the page of the plant, why, until it can. */
+export const shut = shallowRef<"offline" | "other">()
+/** A part of the app that loads apart is gone once there is a new version: the same address then opens with that one. Only once: if that does not help, or there is no network to fetch it, one goes to the plant's page, which says so. */
+router.onError((_, to) => {
+  const tried = Number(sessionStorage.getItem("again") ?? 0), off = !navigator.onLine
+  if (Date.now() - tried >= 60_000 && !(off && !navigator.serviceWorker?.controller)) { sessionStorage.setItem("again", String(Date.now())); location.assign(to.fullPath); return }
+  if (!to.path.endsWith("/help")) return
+  shut.value = off ? "offline" : "other"
+  void router.replace(to.path.replace(/\/help$/, ""))
+})
+router.afterEach((to, _, failure) => { if (!failure && to.path.endsWith("/help")) shut.value = undefined })
 
 /** Between a list and a plant's page, the photo grows from one place to the other. */
 router.beforeResolve((to, from) => {

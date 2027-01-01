@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { expect, test } from "vitest"
+import { CAUSES } from "../../shared/trouble.ts"
 
 const read = (f: string) => readFileSync(f, "utf8")
 const PAGES = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"], { encoding: "utf8" }).split("\n").filter((f) => f && existsSync(f))
@@ -25,4 +26,12 @@ test("the website's links into the repository lead somewhere", () => {
 test("the README names every key, and says to never write one in the copy", () => {
   for (const [, name] of read(".dev.vars.example").matchAll(/^(\w+)=$/gm)) if (name !== "SETUP_CODE") expect(read("README.md")).toContain(`\`${name}\``)
   expect(read("README.md")).toContain("Never write a key in your copy")
+})
+
+test("every cause of a trouble has one row with its pages, and each page named there is in the list of its file", () => {
+  const rows = ["trouble", "garden-trouble"].flatMap((f) => {
+    const text = read(`docs/research/${f}.md`), keys = [...text.matchAll(/^\| ([\w-]+)(?: \([^)]+\))? \| https:\S+ \|$/gm)].map((m) => m[1]!)
+    return [...text.matchAll(/^\| `(\w+)` \|.+\| ([^|]+) \|$/gm)].map((m) => { for (const key of m[2]!.split(", ")) if (!key.includes("sources.tsv")) expect(keys, `${f}: ${m[1]}`).toContain(key); return m[1]! })
+  })
+  expect(rows.sort()).toEqual([...CAUSES].sort())
 })
