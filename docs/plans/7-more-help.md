@@ -33,7 +33,7 @@ The "Rules for every step" of [../plan.md](../plan.md), all of them. Above all: 
 | And those replaced before today? | They are still kept, though no screen showed them. The server gives each one its answer, once |
 | Who removes a photo? | An adult, or whoever took it. It is gone for good, also from the backup |
 | How much space? | 20 plants, one photo a month, 220 KB each at most: 53 MB a year of the free 500 |
-| The shopping list? | The feeds and soils needed this month, overdue ones included, with when and for which plants (until 2027-01-01 those of the year to come: the owner found things on it that the month did not need). "I have it" takes a thing off for everyone, "It is finished" puts it back: `have`, the other field of the home. It is one text: of two phones that write it before they hear of each other, the last one counts, and a thing is ticked again |
+| The shopping list? | The feeds and soils needed in the next 30 days, overdue ones included, with when and for which plants. Counted from today, not to the end of the month: a plant knows no first of the month (until 2027-01-01 those of the year to come: the owner found things on it that the month did not need). "I have it" takes a thing off for everyone, "It is finished" puts it back: `have`, the other field of the home. It is one text: of two phones that write it before they hear of each other, the last one counts, and a thing is ticked again |
 | Reminders? | None new: the phone rings only for water, frost and heat |
 
 ## Review focus

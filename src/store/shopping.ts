@@ -1,9 +1,8 @@
-// The feed and the soil that all the plants together need this month, less what is already in the cupboard.
+// The feed and the soil that all the plants together need soon, less what is already in the cupboard.
 import { computed } from "vue"
 import { feedingOf } from "../../shared/feed.ts"
 import { type Mix, MIXES, mixOf } from "../../shared/jobs.ts"
 import { FOODS, type Food } from "../../shared/common.ts"
-import { isoDay } from "../../shared/day.ts"
 import type { Change, Plant } from "../../shared/types.ts"
 import { bare, listed } from "../when.ts"
 import { lang, t } from "../words/index.ts"
@@ -15,8 +14,9 @@ import { today } from "./today.ts"
 type Code = `feed.${Food}` | `soil.${Mix}`
 export interface Item { code: Code; plants: Plant[]; /** When the first of them needs it. */ day: number }
 const CODES: readonly Code[] = [...FOODS.map((f) => `feed.${f}` as const), ...MIXES.map((m) => `soil.${m}` as const)]
-/** The list stands in "This month": what is needed only in a later one is not bought now. What is overdue still is. */
-const thisMonth = (day: number): boolean => isoDay(day).slice(0, 7) <= isoDay(today.value).slice(0, 7)
+/** Days ahead: what is needed later is not bought now. From today and not to the end of the month: a plant knows no first of the month. What is overdue counts too. */
+const SOON = 30
+const soon = (day: number): boolean => day <= today.value + SOON
 
 const needed = computed(() => {
   const all = new Map<Code, Item>(), need = (code: Code, plant: Plant, day: number) => {
@@ -25,8 +25,8 @@ const needed = computed(() => {
   }
   for (const p of plants.value) {
     const feeding = feedingOf(p), fed = feedOn(p), pot = repotOf(p)
-    if (typeof feeding === "object" && fed !== undefined && thisMonth(fed)) need(`feed.${feeding.food}`, p, fed)
-    if (pot && thisMonth(pot.day)) for (const mix of mixOf(p)) need(`soil.${mix}`, p, pot.day)
+    if (typeof feeding === "object" && fed !== undefined && soon(fed)) need(`feed.${feeding.food}`, p, fed)
+    if (pot && soon(pot.day)) for (const mix of mixOf(p)) need(`soil.${mix}`, p, pot.day)
   }
   return [...all.values()].sort((a, b) => a.day - b.day)
 })
