@@ -55,21 +55,21 @@ async function remove(): Promise<void> { const { id: gone } = removing.value!; r
 </script>
 
 <template>
-  <div v-if="plant && is" class="page">
-    <div class="half stay">
-      <Bar :to="parent" :action="busy ? undefined : t.growth.add" @action="camera!.open()" />
-      <Camera ref="camera" from="either" @photos="files = $event; add()" />
+  <div v-if="plant && is" class="page beside">
+    <Bar :to="parent" :action="busy ? undefined : t.growth.add" @action="camera!.open()" />
+    <div class="head">
       <h1>{{ t.growth.title }}</h1>
       <p class="lead">{{ plant.name }}</p>
-      <Photo :id="is.id" ref="photo" large class="part" />
+    </div>
+    <Photo :id="is.id" ref="photo" large class="part" />
+    <div class="half">
       <p role="status">{{ t.pair(dayOf(is.at), house.member.get(is.member)?.name ?? "") }}</p>
       <p v-if="wrong" role="alert">{{ wrong }}</p>
-    </div>
-    <div class="half">
       <div v-if="all.length > 1" class="all part"><button v-for="a in all" :key="a.id" type="button" :aria-label="dayOf(a.at)" :aria-current="a.id === is.id || undefined" @click="choose(a.id)"><Photo :id="a.id" /></button></div>
       <Button v-if="all.length > 1" class="part" second @click="play">{{ t.growth.play }}</Button>
       <Link v-if="mine" class="bad" @click="ask">{{ t.growth.remove }}</Link>
       <Remove v-if="removing" :name="plant.name" :title="t.growth.ask" :detail="dayOf(removing.at)" :about="t.growth.about" @yes="remove" @no="removing = undefined" />
+      <Camera ref="camera" from="either" @photos="files = $event; add()" />
     </div>
   </div>
 </template>
@@ -78,4 +78,7 @@ async function remove(): Promise<void> { const { id: gone } = removing.value!; r
 .all { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .all button { border-radius: var(--corner); }
 .all [aria-current] { outline: 2px solid var(--act); outline-offset: 2px; }
+@media (min-width: 720px) { .half > button.second { max-width: 440px; } }
+/* the photo as high as the screen lets it be */
+@media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) { .photo.large { height: calc(100dvh - 180px); max-height: 720px; aspect-ratio: auto; } }
 </style>

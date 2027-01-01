@@ -129,10 +129,8 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
   /* beside both the half before it and the one after */
   main > .page:has(> .far) { grid-template-rows: auto 1fr; }
   main > .page > .far { grid-area: 1 / 2 / span 2; }
-  /* what is asked stays in sight while the other half scrolls, and the photo takes the height that is left */
+  /* what is asked stays in sight while the other half scrolls */
   main > .page > .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
-  main > .page > .stay:has(.photo.large) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  main > .page > .stay .photo.large { flex: 0 1 320px; min-height: 56px; }
   /* rows two by two, and the search beside the title */
   .pairs > *, .pairs > section > header { grid-column: 1 / -1; }
   .pairs > .top { grid-column: 1; }
@@ -207,13 +205,14 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
   :is(.aside, .beside) > .head { grid-area: head; }
   :is(.aside, .beside) > .half { grid-area: half; }
   .beside > :is(.photo, .picture) { grid-area: photo; }
+  .beside > .half > :first-child { margin-top: 0; }
   main > .aside.page { grid-template: "bar half" auto "head half" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
   main > .beside.page { grid-template: "bar bar" auto "photo head" auto "photo half" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (min-width: 720px) and (height < 500px) {
   .split > .half:nth-of-type(3) { grid-area: 1 / 2 / span 2; }
   /* the photo takes the height that is left, and stays while the rest scrolls */
-  .beside > :is(.photo, .picture) { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
+  .beside.page > :is(.photo, .picture) { margin-top: 0; position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
   .beside .photo.large, .beside .photo.large:not(:has(img)) { height: calc(100dvh - 104px); }
 }
 @media (min-width: 720px) and (min-height: 500px) {
@@ -225,6 +224,7 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 }
 @media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
   main > .beside.page { grid-template: "bar bar" auto "photo head" auto "photo half" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  .beside.page > .photo { margin-top: 0; }
 }
 /* where there are two columns, what belongs to the first stays in it */
 @media (min-width: 720px) and (max-width: 1055px) { .sections.two > .half:last-of-type > :first-child { break-before: column; } }

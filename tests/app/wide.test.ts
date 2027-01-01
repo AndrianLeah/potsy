@@ -67,11 +67,15 @@ test("plants and places stand side by side", async () => {
   expect(three).toMatchObject({ x: one.x, y: one.y + one.height })
 })
 
-test("a form is in two halves, and its button is seen without scrolling", async () => {
+test("a form has its photo beside what is asked, and adding has both ways in sight", async () => {
   await page.goto(`/plant/${plant}/edit`); await page.locator("form").waitFor()
-  expect((await box("section")).x).toBeGreaterThan((await box("label")).x + (await box("label")).width)
+  for (const what of ["label", "section"]) expect((await box(what)).x).toBeGreaterThan((await box(".photo.large")).x + (await box(".photo.large")).width)
   expect(await whole("label")).toBe(1)
-  expect(await whole("form .half > button")).toBeGreaterThanOrEqual(2)
+  expect(await whole("form .photo.large, form .photo-link")).toBe(2)
+  // the photo stays in sight, with the word that changes it
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(50)
+  expect(await whole("form .photo.large, form .photo-link")).toBe(2)
+  await page.evaluate(() => scrollTo(0, 0))
   await page.goto("/add"); await page.locator("input[type=search]").waitFor()
   expect((await box("input[type=search]")).y).toBeLessThan(200)
 })

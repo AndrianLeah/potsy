@@ -106,6 +106,22 @@ test("the plants that mind the tap water are a column of their own where the scr
   expect((await box(".minds .row")).x).toBe((await page.locator("form").nth(1).boundingBox())!.x)
 })
 
+test("a photo and what is asked of it: beside each other where there is room, and the photo as large as it can be", async () => {
+  for (const [is, width, height] of [["tablet-H", 554, 640], ["pc-H", 684, 720], ["phone-H", 350, 286], ["tablet-V", 772, 539]] as const) {
+    await open(`/plant/${ids.Monstera}/photos`, is); await page.locator(".photo.large img").waitFor()
+    const photo = await box(".photo.large"), title = await box("h1"), small = await box(".all button"), beside = is !== "tablet-V"
+    expect([is, Math.round(photo.width), Math.round(photo.height)]).toEqual([is, width, height])
+    expect([is, title.x > photo.x + photo.width, small.x > photo.x + photo.width]).toEqual([is, beside, beside])
+    if (beside) expect(Math.abs(title.y - photo.y)).toBeLessThan(1)
+    else expect(small.y).toBeGreaterThan(photo.y + photo.height)
+  }
+  for (const [is, width] of [["tablet-V", 320], ["pc-V", 320], ["tablet-H", 554], ["phone-H", 386]] as const) {
+    await open(`/plant/${ids.Monstera}/edit`, is)
+    const photo = await box(".photo.large"), field = await box("label")
+    expect([is, photo.width, field.x - photo.x - photo.width, field.width <= 560, field.y < photo.y + photo.height]).toEqual([is, width, 24, true, true])
+  }
+})
+
 test("no page is wider than its screen, in any of the six", async () => {
   const wrong: string[] = [], plant = `/plant/${ids.Monstera}`, sick = `/plant/${ids.Potos}/help`
   for (const path of ["/", "/plants", "/home", "/add", "/add/names", "/add/where", "/month", "/shopping", "/settings", "/family", "/area", "/away", "/bin", "/sources", "/place/new", `/place/${ids.Balcone}`, `/place/${ids.Balcone}/edit`, `/place/${ids.Orto}/sow`, plant, `${plant}/edit`, `${plant}/year`, `${plant}/photos`, sick, `${sick}?see=yellow.fall`, `${sick}?see=yellow.fall.gnats&said=wetsoil.firm`, `${sick}?cure=mites`, `${sick}?better=mites`, `/today/${ids.Basilico}`]) {
