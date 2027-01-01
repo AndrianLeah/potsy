@@ -1,18 +1,21 @@
 import { createScheduledController } from "cloudflare:test"
 import { env } from "cloudflare:workers"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import type { Hours } from "../../shared/hours.ts"
 import type { Exchange } from "../../shared/types.ts"
 import worker from "../../server/index.ts"
 import { call, HOST } from "./call.ts"
-import { home, person, post } from "./people.ts"
+import { DAY, home, person, post } from "./people.ts"
 
 const FIELDS = { et0_fao_evapotranspiration: 3.2, precipitation_sum: 0, shortwave_radiation_sum: 17, temperature_2m_min: 9, temperature_2m_max: 19 }
 const MILANO = { name: "Milano", lat: 45.46427, lon: 9.18951, tz: "Europe/Rome" }
 /** Everything asked of Open-Meteo, played here: no test calls the real one. */
 let asked: URL[] = [], days = 3, bend: (daily: Record<string, unknown[]>) => unknown = (d) => d, down = false
+/** The hours have a request of their own. */
+let hourly: (h: Record<string, unknown[]>) => unknown = (h) => h, still = false
 const iso = (n: number) => new Date(Date.parse("2027-04-12T00:00:00Z") + n * 86_400_000).toISOString().slice(0, 10)
 beforeEach(() => {
-  asked = []; days = 3; bend = (d) => d; down = false
+  asked = []; days = 3; bend = (d) => d; down = false; hourly = (h) => h; still = false
   vi.spyOn(globalThis, "fetch").mockImplementation(async (to) => {
     const url = new URL(to instanceof Request ? to.url : String(to))
     // the years of the past have their tests in garden.test.ts
@@ -22,6 +25,11 @@ beforeEach(() => {
     if (url.hostname === "geocoding-api.open-meteo.com") {
       if (url.searchParams.get("name") !== "Milano") return Response.json({ generationtime_ms: 1 })
       return Response.json({ results: [{ id: 1, name: "Milano", latitude: 45.46427, longitude: 9.18951, country: "Italia", admin1: "Lombardia", timezone: "Europe/Rome" }, { id: 2, name: "Milano", latitude: 30.7, longitude: -96.8, country: "Stati Uniti", timezone: "America/Chicago" }, { id: 3, name: "Rotto" }] })
+    }
+    if (url.searchParams.has("hourly")) {
+      if (still) return new Response("no", { status: 500 })
+      const from = (Math.floor(Date.now() / DAY) - 6) * DAY, all = Array.from({ length: 240 }, (_, i) => i)
+      return Response.json({ hourly: hourly({ time: all.map((i) => from / 1000 + i * 3600), temperature_2m: all.map(() => 4.26), weather_code: all.map(() => 3), wind_gusts_10m: all.map(() => 20), precipitation: all.map((i) => i / 100), snowfall: all.map(() => 0), relative_humidity_2m: all.map(() => 61.4) }) })
     }
     const daily: Record<string, unknown[]> = { time: Array.from({ length: days }, (_, i) => iso(i)) }
     for (const [k, v] of Object.entries(FIELDS)) daily[k] = Array.from({ length: days }, () => v)
@@ -52,9 +60,9 @@ test("a town is looked up by name, through us", async () => {
 
 test("the town and its weather reach the other phones, and it leaves rounded", async () => {
   const elena = await home(), bruno = await person(elena), before = await sync(bruno)
-  expect(before.rows.home).toEqual([{ id: "home", rev: expect.any(Number), name: null, town: null, lat: null, tz: "Europe/Rome", hardness: null, copied: null, photos: 0, away_from: null, away_to: null, frost_last: null, frost_late: null, frost_first: null, looked: null, have: null, newest: null }])
+  expect(before.rows.home).toEqual([{ id: "home", rev: expect.any(Number), name: null, town: null, lat: null, tz: "Europe/Rome", hardness: null, copied: null, photos: 0, away_from: null, away_to: null, frost_last: null, frost_late: null, frost_first: null, looked: null, have: null, newest: null, hours: null }])
   expect((await put(elena, MILANO)).status).toBe(200)
-  expect(asked).toHaveLength(1)
+  expect(asked).toHaveLength(2)
   expect(Object.fromEntries(asked[0]!.searchParams)).toMatchObject({ latitude: "45.46", longitude: "9.19", timezone: "Europe/Rome", past_days: "92" })
   const news = await sync(bruno, before.rev)
   expect(news.rows.home).toMatchObject([{ town: "Milano", lat: 45.46, tz: "Europe/Rome" }])
@@ -89,7 +97,7 @@ test("chosen while the weather does not answer: the town stays, the weather come
   expect((await sync(elena)).rows).toMatchObject({ home: [{ town: "Milano" }], weather: [] })
   down = false
   await at("2027-04-13T16:30:00Z")
-  expect(asked.at(-1)!.searchParams.get("past_days")).toBe("92")
+  expect(asked.findLast((u) => u.searchParams.has("daily"))!.searchParams.get("past_days")).toBe("92")
   expect((await sync(elena)).rows.weather).toHaveLength(3)
 })
 
@@ -102,15 +110,52 @@ test("every six hours, and only what changed travels", async () => {
   const { rev } = await sync(elena)
   await at("2027-04-13T06:30:00Z")
   await at("2027-04-13T11:30:00Z")
-  expect(asked).toHaveLength(1)
+  expect(asked).toHaveLength(2)
   bend = (d) => ({ ...d, precipitation_sum: [0, 5, 0] })
   await at("2027-04-13T12:00:00Z")
-  expect(asked).toHaveLength(2)
-  expect(asked[1]!.searchParams.get("past_days")).toBe("2")
+  expect(asked).toHaveLength(4)
+  expect(asked[2]!.searchParams.get("past_days")).toBe("2")
   const news = await sync(elena, rev)
   expect(news.rows.weather.map((w) => [w.id, w.rain])).toEqual([[iso(1), 5]])
   await at("2027-04-13T18:00:00Z")
   expect((await sync(elena, news.rev)).rows.weather).toEqual([])
+})
+
+const hoursOf = async (cookie: string) => { const [is] = (await sync(cookie)).rows.home; return { rev: is!.rev, ...(JSON.parse(is!.hours ?? "{}") as Partial<Hours>) } }
+test("the hours come with the days: what fell in the hour before its time is moved to the hour in which it fell", async () => {
+  vi.setSystemTime(new Date("2027-04-13T06:00:00Z")); const elena = await home()
+  hourly = (h) => { h.temperature_2m![5] = 999; h.wind_gusts_10m![8] = 70; h.weather_code![9] = 96; return h }
+  await put(elena, MILANO)
+  const url = asked.find((u) => u.searchParams.has("hourly"))!
+  expect(Object.fromEntries(url.searchParams)).toMatchObject({ latitude: "45.46", timezone: "GMT", timeformat: "unixtime", past_days: "6", forecast_days: "4" })
+  const { from, t, code, gust, rain, snow, wet } = await hoursOf(elena)
+  expect(from).toBe(Date.parse("2027-04-07T00:00:00Z"))
+  expect([t, code, gust, rain, snow, wet].map((l) => l!.length)).toEqual([240, 240, 240, 240, 240, 240])
+  expect([t![4], t![5], wet![0]]).toEqual([4.3, null, 61])
+  expect([rain![99], rain![239], gust![7], gust![8], code![8], code![9]]).toEqual([1, null, 70, 20, 96, 3])
+})
+
+test("the hours fail alone, and those of before stay", async () => {
+  vi.setSystemTime(new Date("2027-04-13T06:00:00Z")); const elena = await home(); await put(elena, MILANO)
+  const before = await hoursOf(elena)
+  bend = (d) => ({ ...d, precipitation_sum: [7, 7, 7] })
+  for (const wrong of ["down", null, { time: [1, 2, 3] }, { time: "x" }]) {
+    still = wrong === "down"; hourly = () => wrong
+    await at(new Date(Date.now() + 7 * 3_600_000).toISOString())
+    expect(await hoursOf(elena)).toEqual(before)
+  }
+  expect((await sync(elena)).rows.weather.map((w) => w.rain)).toEqual([7, 7, 7])
+})
+
+test("another town forgets the hours, and the same again do not travel", async () => {
+  vi.setSystemTime(new Date("2027-04-13T06:00:00Z")); const elena = await home(); await put(elena, MILANO)
+  const { rev } = await hoursOf(elena)
+  await at("2027-04-13T12:30:00Z"); expect((await hoursOf(elena)).rev).toBe(rev)
+  still = true; await put(elena, { ...MILANO, name: "Torino", lat: 45.07, lon: 7.68 })
+  expect((await sync(elena)).rows.home[0]!.hours).toBeNull()
+  // a phone does not write them
+  const r = await (await post("/api/sync", { since: 0, changes: [{ table: "home", id: "home", set: { hours: "{}" } }] }, elena)).json<Exchange>()
+  expect(r.refused).toEqual(["home"])
 })
 
 test("days that make no sense are left out, the good ones are kept", async () => {

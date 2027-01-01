@@ -1,4 +1,5 @@
 // The town and its weather, from Open-Meteo. Only this server asks it: it never sees a phone, nor who is asking.
+import type { Hours } from "../shared/hours.ts"
 import { LANGS } from "../shared/langs.ts"
 import type { Weather } from "../shared/types.ts"
 import { COUNT, REV } from "./count.ts"
@@ -28,6 +29,37 @@ function daysOf(answer: unknown): Day[] {
     const values = VALUES.map(([name, theirs, least, most]) => { const v = list(theirs)[i]; return typeof v === "number" && v >= least && v <= most ? ([name, v] as const) : null })
     return typeof id === "string" && /^\d{4}-\d\d-\d\d$/.test(id) && values.every((v) => v !== null) ? [{ id, ...Object.fromEntries(values) } as Day] : []
   })
+}
+
+/** The same for the hours, with how many decimals we keep. `before`: what Open-Meteo gives for the hour that ends at its time, and not for the one that begins: https://open-meteo.com/en/docs */
+const HOURLY = [
+  ["t", "temperature_2m", -70, 60, 1, false], ["code", "weather_code", 0, 99, 0, true], ["gust", "wind_gusts_10m", 0, 400, 1, true],
+  ["rain", "precipitation", 0, 500, 1, true], ["snow", "snowfall", 0, 200, 1, true], ["wet", "relative_humidity_2m", 0, 100, 0, false],
+] as const
+/** As the phones read them, or nothing when there are too few to be of use. */
+function hoursOf(answer: unknown): string | null {
+  const hourly = (answer as { hourly?: Record<string, unknown> } | null)?.hourly, list = (key: string) => { const v = hourly?.[key]; return Array.isArray(v) ? (v as unknown[]) : [] }
+  const time = list("time"), from = time[0]
+  if (typeof from !== "number" || !Number.isSafeInteger(from) || time.some((at, i) => at !== from + i * 3600)) return null
+  const all = Object.fromEntries(HOURLY.map(([name, theirs, least, most, decimals, before]) => {
+    const of = list(theirs)
+    return [name, time.map((_, i) => { const v = of[before ? i + 1 : i]; return typeof v === "number" && v >= least && v <= most ? Number(v.toFixed(decimals)) : null })]
+  })) as Omit<Hours, "from">
+  return all.t.filter((v) => v !== null).length < 48 ? null : JSON.stringify({ from: from * 1000, ...all } satisfies Hours)
+}
+/** After the days, and apart: without the hours the phones go on with those of before, or with the days. */
+async function bringHours(env: Env, home: Town): Promise<void> {
+  try {
+    const hours = hoursOf(await ask("api", "forecast", {
+      latitude: String(home.lat), longitude: String(home.lon), hourly: HOURLY.map(([, theirs]) => theirs).join(","),
+      // late blight needs two whole days of the last ones
+      timeformat: "unixtime", timezone: "GMT", past_days: "6", forecast_days: "4",
+    }))
+    if (hours) await env.DB.batch([
+      env.DB.prepare(COUNT),
+      env.DB.prepare(`UPDATE home SET rev = ${REV}, hours = ?1 WHERE lat = ?2 AND lon = ?3 AND removed = 0 AND hours IS NOT ?1 ${every("a town has one weather, whoever lives in it")}`).bind(hours, home.lat, home.lon),
+    ])
+  } catch (e) { console.warn("hours", String(e)) }
 }
 
 /** Days of a year before each month. The 29th of February counts as the day after it. */
@@ -95,6 +127,7 @@ async function bring(env: Env, home: Town, now: number): Promise<void> {
       env.DB.prepare("UPDATE home SET weather_at = ? WHERE id = ?").bind(now, home.id),
     ])
   } catch (e) { console.warn("weather", String(e)) }
+  await bringHours(env, home)
   if (home.frost_last === null) await learnFrost(env, home, now)
 }
 
@@ -115,7 +148,7 @@ const choose: Handler = async (c) => {
   if (!isZone(tz)) throw new Refused(400, "broken")
   await c.env.DB.batch([
     c.env.DB.prepare(COUNT),
-    c.env.DB.prepare(`UPDATE home SET rev = ${REV}, town = ?, lat = ?, lon = ?, tz = ?, weather_at = NULL, frost_last = NULL, frost_late = NULL, frost_first = NULL WHERE id = ?`).bind(name, lat, lon, tz, me.home),
+    c.env.DB.prepare(`UPDATE home SET rev = ${REV}, town = ?, lat = ?, lon = ?, tz = ?, weather_at = NULL, hours = NULL, frost_last = NULL, frost_late = NULL, frost_first = NULL WHERE id = ?`).bind(name, lat, lon, tz, me.home),
   ])
   await bring(c.env, (await c.env.DB.prepare(`${TOWN} AND id = ?`).bind(me.home).first<Town>())!, Date.now())
   return Response.json({ ok: true })

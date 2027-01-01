@@ -15,7 +15,7 @@ export const KEPT = {
 } as const
 /** Those that do not: they are counted anew, or travel as files of their own. A test looks for any other. */
 export const LEFT_OUT: Record<string, string[]> = {
-  portrait: ["bytes", "copied"], home: ["rev", "weather_at", "weather_tried", "copied", "photos", "frost_last", "frost_late", "frost_first", "newest", "newest_at"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied", "listed"],
+  portrait: ["bytes", "copied"], home: ["rev", "weather_at", "weather_tried", "copied", "photos", "frost_last", "frost_late", "frost_first", "newest", "newest_at", "hours"], member: ["rev"], place: ["rev"], plant: ["rev"], answer: ["rev"], weather: ["rev"], photo: ["small", "full", "copied", "listed"],
 }
 type Kept = keyof typeof KEPT
 type Row = Record<string, unknown> & { id: string }
