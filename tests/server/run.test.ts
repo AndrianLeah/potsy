@@ -144,7 +144,7 @@ test("at the same time of the day it is another one's turn each day, however man
 })
 
 test("the forecast is asked for one family a run, the one that has waited longest", async () => {
-  const third = await family(elena, "Suoceri"), long = Date.parse("2027-04-13T01:00:00Z"), forecasts = () => asked.filter((u) => u.hostname === "api.open-meteo.com").map((u) => u.searchParams.get("latitude"))
+  const third = await family(elena, "Suoceri"), long = Date.parse("2027-04-13T01:00:00Z"), forecasts = () => asked.filter((u) => u.hostname === "api.open-meteo.com" && u.searchParams.has("daily")).map((u) => u.searchParams.get("latitude"))
   // the third has no town: nothing is asked for it, and it holds nobody up
   await town(undefined, 45, long + 1000); await town(nonni, 41, long)
   await run("2027-04-13T09:00:00Z"); await run("2027-04-13T09:30:00Z"); await run("2027-04-13T10:00:00Z")
@@ -156,7 +156,8 @@ test("the forecast is asked for one family a run, the one that has waited longes
 test("a family whose forecast does not come lets the others have theirs", async () => {
   await town(undefined, 45, 2); await town(nonni, 41, 1); down = ["41"]
   await run("2027-04-13T09:00:00Z"); await run("2027-04-13T09:30:00Z")
-  expect(asked.map((u) => u.searchParams.get("latitude"))).toEqual(["41", "45"])
+  // the days and the hours of each
+  expect(asked.map((u) => u.searchParams.get("latitude"))).toEqual(["41", "41", "45", "45"])
   // in half an hour it is its turn again
   await run("2027-04-13T10:00:00Z")
   expect(asked.at(-1)!.searchParams.get("latitude")).toBe("41")
