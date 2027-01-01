@@ -65,7 +65,7 @@ test("the storage does not open and a photo waits for its plant: signing out say
   await breakAt(page, "open"); await page.goto("/settings"); await button(page, "Esci").waitFor(); await rejoin(context)
   // it is asked several times before it is given up: about 15 seconds
   await button(page, "Esci").click()
-  await page.getByRole("alert").getByText("Se esci si perde: 1 foto. Tocca ancora per uscire.").waitFor({ timeout: 40_000 })
+  await expect.poll(() => page.getByRole("alert").allTextContents(), { timeout: 40_000 }).toContain("Se esci si perde: 1 foto. Tocca ancora per uscire.")
   await button(page, "Esci").click()
   await page.waitForURL("**/enter", { timeout: 40_000 })
   await context.close()

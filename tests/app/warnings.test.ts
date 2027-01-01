@@ -35,9 +35,10 @@ test("frost by day is said with its own word", async () => {
 })
 
 test("hail names the plants that are not under cover, and done is for everyone", async () => {
-  await open(12, between(15, 16, { code: 96 }), elena, bruno)
-  for (const p of [elena, bruno]) await row(p, "Nel pomeriggio forse grandina").getByText("Porta al riparo o copri: Basilico e Olivo").waitFor()
-  await button(elena, "Fatto, Nel pomeriggio forse grandina").click()
+  // less than 12 hours after midnight: the server takes no answer of later than its own time, and it may be night there
+  await open(9, between(11, 12, { code: 96 }), elena, bruno)
+  for (const p of [elena, bruno]) await row(p, "Oggi forse grandina").getByText("Porta al riparo o copri: Basilico e Olivo").waitFor()
+  await button(elena, "Fatto, Oggi forse grandina").click()
   await expect.poll(() => row(elena, /grandina/).count()).toBe(0)
   await sent(elena); await look(bruno)
   await expect.poll(() => row(bruno, /grandina/).count()).toBe(0)
