@@ -1,11 +1,15 @@
 <script setup lang="ts">
 // A cure: what to do today, what comes later and when, the plants around it, and when to give up.
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import { alone } from "../../../shared/diagnose.ts"
 import { type Case, CURES, quitOf, type Step, stepsOf, timesOf } from "../../../shared/trouble.ts"
 import type { Plant } from "../../../shared/types.ts"
+import { keepColumns } from "../../columns.ts"
 import { buzz } from "../../effects.ts"
 import { now, placeOf, plantsIn, when } from "../../store/home.ts"
+import { mayTake, takeAway } from "../../store/growth.ts"
+import { photosOfCase, take } from "../../store/problem.ts"
+import { useSend } from "../../store/send.ts"
 import { change } from "../../store/sync.ts"
 import { soilOf } from "../../store/repot.ts"
 import { today } from "../../store/today.ts"
@@ -14,9 +18,11 @@ import { justChanged } from "../../taps.ts"
 import { bare, first, inside, listed } from "../../when.ts"
 import { lang, t, troubles } from "../../words/index.ts"
 import Bar from "../Bar.vue"
+import Camera from "../Camera.vue"
 import Group from "../Group.vue"
 import type { IconName } from "../icons.ts"
 import Link from "../Link.vue"
+import Photo from "../Photo.vue"
 import Row from "../Row.vue"
 
 const { plant, is, early } = defineProps<{ plant: Plant; about: string; parent: string; is: Case; /** To the page that asks whether it is better. */ better: string; early: boolean }>()
@@ -56,8 +62,14 @@ const paper = computed(() => (again.value ? steps.value.find((s) => s.do === "pa
 const near = computed(() => { const place = placeOf(plant)?.id; return place && steps.value.some((s) => s.do === "neighbours") ? (plantsIn.value.get(place) ?? []).filter((p) => p.id !== plant.id) : [] })
 const look = computed(() => { const s = steps.value.find((s) => s.do === "neighbours"); return s && near.value.length ? line(s) : undefined })
 
+/** As it was when it began: weeks later nobody remembers. */
+const shot = computed(() => photosOfCase(plant.id, is).then), camera = ref<InstanceType<typeof Camera>>()
+let files: File[] = []
+const { wrong, busy, send: keep } = useSend(async () => { const done = await take(plant, is, files[0]!); await change(...done.is) })
 /** A row that was just tapped has another word under the finger. */
-const soon = justChanged(() => Object.values(is.done).flat().length)
+const soon = justChanged(() => `${Object.values(is.done).flat().length} ${shot.value?.id}`)
+function photograph(): void { if (!soon.value && !early && !busy.value) camera.value!.open() }
+function unphotograph(): void { if (soon.value || early) return; buzz(6); void takeAway(plant.id, shot.value!.id) }
 function tap({ step, tap }: Line): void {
   if (soon.value || early) return
   if (tap === "do") { buzz(12); void change(...stepDone(plant, is, step).is) }
@@ -66,12 +78,17 @@ function tap({ step, tap }: Line): void {
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page sections two" @pointerdown.capture="keepColumns" @keydown.capture="keepColumns">
+    <div class="head">
       <Bar :to="parent" />
       <h1>{{ nameOf(is.cause) }}</h1>
       <p class="lead">{{ t.pair(plant.name, t.since(when.date(dayOf(is.at)))) }}</p>
+    </div>
+    <div class="half">
       <Row v-if="ask <= today" class="part" icon="help" :title="w.isBetter(plant.name)" :detail="w.askBetterAbout" :to="better" />
+      <Row v-if="shot" :title="w.photoOf" :detail="first(when.date(dayOf(shot.at)))"><template #picture><Photo :id="shot.id" /></template><Link v-if="dayOf(shot.at) === today && mayTake(shot)" :aria-label="t.pair(t.undo, w.photoOf)" :aria-disabled="soon || early || undefined" @click="unphotograph">{{ t.undo }}</Link></Row>
+      <Row v-else icon="camera" :title="w.photo" :detail="w.photoWhy"><Link :aria-label="t.pair(t.month.take, w.photo)" :aria-disabled="soon || early || busy || undefined" @click="photograph">{{ t.month.take }}</Link></Row>
+      <p v-if="wrong" role="alert">{{ wrong }}</p>
       <Group v-for="g in groups" :key="g.day" :title="g.title">
         <Row v-for="l in g.lines" :key="l.key" :icon="l.icon" :title="l.title" :detail="l.detail"><Link v-if="l.tap" :aria-label="t.pair(l.tap === 'do' ? t.done : t.undo, l.title)" :aria-disabled="soon || early || undefined" @click="tap(l)">{{ l.tap === "do" ? t.done : t.undo }}</Link></Row>
       </Group>
@@ -89,6 +106,7 @@ function tap({ step, tap }: Line): void {
       <Row v-if="CURES[is.cause].report" class="part" icon="share" :title="w.report" :detail="w.mattersWhy" :href="REPORT" />
       <Link class="part" :aria-disabled="early || undefined" @click="emit('not')">{{ w.notThis }}</Link>
       <Link :aria-disabled="early || undefined" @click="emit('over')">{{ w.passed }}</Link>
+      <Camera ref="camera" class="last" from="camera" @photos="files = $event; keep()" />
     </div>
   </div>
 </template>

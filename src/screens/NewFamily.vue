@@ -31,11 +31,13 @@ const { wrong, busy, send } = useSend(async () => {
 </script>
 
 <template>
-  <form class="page" @submit.prevent="send">
-    <div class="half">
+  <form class="page split" @submit.prevent="send">
+    <div class="head">
       <Bar to="/family" />
       <h1>{{ t.families.another }}</h1>
       <p class="lead">{{ t.families.about }}</p>
+    </div>
+    <div class="half">
       <Field v-model="name" class="part" above :label="t.families.name" icon="home" :wrong="missing === 'name' ? wrong : ''" autocomplete="off" maxlength="40" @input="wrong = ''" />
       <Field v-if="nameless" v-model="first" above :label="t.families.now" icon="home" :wrong="missing === 'first' ? wrong : ''" autocomplete="off" maxlength="40" @input="wrong = ''" />
     </div>

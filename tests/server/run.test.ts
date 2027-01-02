@@ -11,7 +11,7 @@ import { listen } from "./guard.ts"
 import { DAY, family, home, me, MINUTE, of, person, post } from "./people.ts"
 
 type Phone = Awaited<ReturnType<typeof browser>>
-let sent: Request[], asked: URL[], down: string[], elena: string, nonni: string, phone: Phone
+let sent: Request[], asked: URL[], /** The same towns again, hour by hour. */ hourly: URL[], down: string[], elena: string, nonni: string, phone: Phone
 const change = (cookie: string, at: string | undefined, ...changes: Change[]) => post("/api/changes", { changes }, cookie, of(at))
 const register = (cookie: string, b: Phone) => call("/api/push", { method: "PUT", body: JSON.stringify(b.subscription), headers: { cookie } })
 /** Never watered: it waits at once. */
@@ -31,12 +31,12 @@ const titles = async (b = phone) => (await said(b)).map((m) => m.title)
 const town = (at: string | undefined, lat: number, tried: number | null = null) => env.DB.prepare("UPDATE home SET town = 'x', lat = ?, lon = 9, weather_at = ?, weather_tried = ?, frost_last = 80 WHERE id = ?").bind(lat, tried, tried, at ?? "home").run()
 
 beforeEach(async () => {
-  sent = []; asked = []; down = []
+  sent = []; asked = []; hourly = []; down = []
   vi.spyOn(console, "warn").mockImplementation(() => {})
   vi.spyOn(globalThis, "fetch").mockImplementation(async (to, init) => {
     const url = new URL(to instanceof Request ? to.url : String(to))
     if (!url.hostname.endsWith("open-meteo.com")) { sent.push(new Request(to as string, init)); return new Response(null, { status: 201 }) }
-    asked.push(url)
+    ;(url.searchParams.has("hourly") ? hourly : asked).push(url)
     if (down.includes(url.searchParams.get("latitude")!)) return new Response(null, { status: 500 })
     const time = ["2027-04-13", "2027-04-14"], all = (v: number) => time.map(() => v)
     return Response.json({ daily: { time, et0_fao_evapotranspiration: all(5), precipitation_sum: all(0), shortwave_radiation_sum: all(20), temperature_2m_min: all(20), temperature_2m_max: all(38) } })
@@ -160,6 +160,7 @@ test("families of the same town have one forecast, asked for once", async () => 
   await run("2027-04-13T09:00:00Z")
   expect(asked.map((u) => u.searchParams.get("latitude"))).toEqual(["45"])
   expect((await got()).sort((a, b) => a.home.localeCompare(b.home))).toEqual([{ home: "home", n: 2 }, { home: nonni, n: 2 }].sort((a, b) => a.home.localeCompare(b.home)))
+  expect(hourly.map((u) => u.searchParams.get("latitude"))).toEqual(["45"])
   for (const at of ["09:30", "10:00", "14:30"]) await run(`2027-04-13T${at}:00Z`)
   expect(asked.map((u) => u.searchParams.get("latitude"))).toEqual(["45", "41"])
   await run("2027-04-13T15:00:00Z")

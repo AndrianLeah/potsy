@@ -63,17 +63,21 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
   <div v-if="place" class="page full">
     <div class="half">
       <Bar to="/home" :action="t.edit" @action="router.push(`/place/${id}/edit`)" />
-      <h1>{{ place.name }}</h1>
-      <p class="lead">{{ describe(place) }}</p>
-      <div class="facts">
-        <Fact go :label="t.facing" :value="place.faces ? t.faces[place.faces] : t.notSure" :open="!place.faces" @click="asked = 'faces'" />
-        <Fact v-for="s in suns" :key="s.key" go :label="s.label" :value="s.value" :open="s.open" @click="asked = s.key" />
-        <Fact v-if="place.kind !== 'room'" go :label="t.rain" :value="t.rains[place.rain] ?? ''" @click="asked = 'rain'" />
-        <Fact v-if="place.kind === 'garden'" go :label="t.soil" :value="place.soil ? t.soils[place.soil] : t.notSure" :open="!place.soil" @click="asked = 'soil'" />
+      <div class="through line">
+        <div class="through name">
+          <h1>{{ place.name }}</h1>
+          <p class="lead">{{ describe(place) }}</p>
+        </div>
+        <div class="facts">
+          <Fact go :label="t.facing" :value="place.faces ? t.faces[place.faces] : t.notSure" :open="!place.faces" @click="asked = 'faces'" />
+          <Fact v-for="s in suns" :key="s.key" go :label="s.label" :value="s.value" :open="s.open" @click="asked = s.key" />
+          <Fact v-if="place.kind !== 'room'" go :label="t.rain" :value="t.rains[place.rain] ?? ''" @click="asked = 'rain'" />
+          <Fact v-if="place.kind === 'garden'" go :label="t.soil" :value="place.soil ? t.soils[place.soil] : t.notSure" :open="!place.soil" @click="asked = 'soil'" />
+        </div>
+        <Group v-if="learnt" :title="t.learntHere"><p>{{ learnt }}</p></Group>
       </div>
     </div>
     <div class="half">
-      <Group v-if="learnt" :title="t.learntHere"><p>{{ learnt }}</p></Group>
       <Row v-if="wrong.length" icon="today" :title="t.spots.group" :detail="listed(lang, wrong.map((u) => u.plant.name), t.count.more)" to="/month" />
       <Todo class="rows" :tasks="todo" :title="t.toDo" :more="sowable.length > 0">
         <Row v-for="s in sowable" :key="s.species" icon="sow" :title="s.name" :detail="t.sowAgain" :to="`/place/${id}/sow?crop=${encodeURIComponent(s.species)}`" />
@@ -105,3 +109,20 @@ function save(set: Partial<Place>): void { asked.value = undefined; void change(
     </div>
   </div>
 </template>
+
+<style scoped>
+/* the name, what is known of it and what was learnt there: on one line */
+@media (min-width: 720px) and (min-height: 500px) {
+  .line { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12) var(--space-24); align-items: start; }
+  .name { display: block; }
+  .name > .lead { margin-top: 0; }
+  .line > .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .line > section { grid-column: 1 / -1; margin-top: 0; }
+}
+@media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
+  .line { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .line > section { grid-column: auto; }
+  /* nothing was learnt yet: there is room for all its facts */
+  .line > .facts:last-child { grid-column: span 2; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+</style>

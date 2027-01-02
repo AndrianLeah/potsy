@@ -16,7 +16,8 @@ export type Last = Partial<Record<Answer["kind"] | "hungry", number>> & { first?
 /** Of all the answers about a plant, or of the latest of each kind and note. As long as one trouble is open it is unwell, however another one went. */
 export function lastOf(list: readonly Pick<Answer, "id" | "kind" | "note" | "at" | "undone">[]): Last {
   const out: Last = {}
-  for (const a of list) { const kind = meant(a); out[kind] = Math.max(out[kind] ?? 0, a.at); out.first = Math.min(out.first ?? a.at, a.at) }
+  // what was seen to for the hail or the wind was not brought in from the cold
+  for (const a of list) { if (a.kind === "seen" && a.note) continue; const kind = meant(a); out[kind] = Math.max(out[kind] ?? 0, a.at); out.first = Math.min(out.first ?? a.at, a.at) }
   const ill = cases(list).filter((c) => c.cause !== "feed")
   return ill.length ? { ...out, trouble: Math.max(...ill.map((c) => c.at)), better: undefined, hungry: undefined } : out
 }

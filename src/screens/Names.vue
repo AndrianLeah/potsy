@@ -44,8 +44,8 @@ async function next(): Promise<void> {
 </script>
 
 <template>
-  <form class="page" @submit.prevent="next">
-    <div class="half">
+  <form class="page split" @submit.prevent="next">
+    <div class="head">
       <Bar to="/add" />
       <h1>{{ t.whatTitle }}</h1>
       <p class="lead">{{ known ? t.count.recognised(known, adding.plants.length) : t.whatAbout }}</p>

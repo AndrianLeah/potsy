@@ -19,7 +19,7 @@ button.fact { min-height: 52px; }
 b .icon { margin-right: calc(-1 * var(--space-8)); color: var(--ink2); }
 /* on a page of a plant or a place: what it is, and below it how it is */
 @media (min-width: 720px) and (min-height: 500px) {
-  .full :is(.half, section) > .facts > .fact { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 0; font: var(--small); }
-  .full :is(.half, section) > .facts > .fact b { max-width: 100%; font: var(--name); text-align: left; }
+  .full :is(.half, .line, section) > .facts > .fact { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 0; font: var(--small); }
+  .full :is(.half, .line, section) > .facts > .fact b { max-width: 100%; font: var(--name); text-align: left; }
 }
 </style>

@@ -276,4 +276,6 @@ export default {
   same: "Como antes",
   worse: "Está peor",
   worseWhy: "Mientras tanto tenla lejos de las otras y mira las raíces.",
+  // the photo of a problem, then and now
+  photo: "Fotografía el problema", photoWhy: "De cerca: luego ves si está mejor", photoOf: "Foto del problema", began: "Cuando empezó", retake: "Repetir",
 } satisfies TroubleWords

@@ -70,20 +70,20 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <form v-if="old" class="page" @submit.prevent="save">
-    <div class="half">
-      <Bar :to="parent" />
+  <form v-if="old" class="page beside form" @submit.prevent="save">
+    <Bar :to="parent" />
+    <div class="picture">
       <Photo :id="photo" large />
       <Camera ref="camera" from="either" @photos="files = $event; shoot()" />
       <Link type="button" class="photo-link" @click="camera!.open()">{{ photo ? t.changePhoto : t.addPhoto }}</Link>
       <p v-if="wrong" role="alert">{{ wrong }}</p>
+    </div>
+    <div class="half">
       <Field v-model="name" :label="t.plantName" above icon="plants" autocomplete="off" maxlength="40" />
       <div class="facts">
         <Fact go :label="t.scientific" :value="species ? scientific(species) : t.notSure" :open="!species" @click="choosing = 'what'" />
         <Fact v-if="!isCommon(species)" go :label="t.type" :value="type ? t.types[type][0]! : t.notSure" :open="!type" @click="choosing = 'type'" />
       </div>
-    </div>
-    <div class="half">
       <Group :title="t.place"><Choice v-model="place" :label="t.place" :options="where" /></Group>
       <Group :title="t.pot"><Choice v-model="pot" :label="t.pot" :options="pots" /></Group>
       <Field v-if="crop" v-model="amount" :label="t.amount" above icon="sow" class="part" autocomplete="off" maxlength="20" />
@@ -98,4 +98,14 @@ async function remove(): Promise<void> {
 
 <style scoped>
 .photo-link { align-self: flex-start; }
+.picture { display: contents; }
+@media (min-width: 720px) {
+  .page.form { grid-template: "bar bar" auto "photo half" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  .picture { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+  .form > .half { max-width: var(--column); }
+}
+/* a phone on its side: the word that changes the photo is on the screen with it */
+@media (min-width: 720px) and (height < 500px) { .beside.form .photo.large, .beside.form .photo.large:not(:has(img)) { height: calc(100dvh - 144px); } }
+/* upright there is less room: the photo is small, and the fields are not */
+@media (min-width: 720px) and (min-height: 500px) and (orientation: portrait), (min-width: 720px) and (max-width: 999px) and (min-height: 500px) { .page.form { grid-template-columns: 320px minmax(0, 1fr); } }
 </style>

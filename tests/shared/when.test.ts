@@ -107,3 +107,7 @@ test("what writes days and numbers is made when it is needed: the server has lit
   expect(count()).toEqual([0, 1, 0])
   vi.restoreAllMocks()
 })
+
+test("a number stays on the line of its unit, in every language", () => {
+  for (const lang of LANGS) { const is = dates(lang); for (const s of [is.degrees(-12), is.speed(110), is.rain(14)]) expect(s, lang).not.toMatch(/[ \u2009]/) }
+})

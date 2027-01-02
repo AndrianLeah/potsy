@@ -273,4 +273,6 @@ export default {
   same: "和以前一样",
   worse: "更糟了",
   worseWhy: "先让它离其他植物远一点，再看看根。",
+  // the photo of a problem, then and now
+  photo: "拍下问题", photoWhy: "靠近拍：以后能看出有没有好转", photoOf: "问题的照片", began: "开始的时候", retake: "重拍",
 } satisfies TroubleWords

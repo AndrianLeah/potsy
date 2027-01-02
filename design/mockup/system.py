@@ -10,6 +10,10 @@ USE = {"ink": "Text", "ink2": "Quiet text", "act": "Main button, links", "onAct"
 DROP = "M12 1.5 C12 1.5 3.5 10.6 3.5 16 C3.5 20.7 7.3 24.5 12 24.5 C16.7 24.5 20.5 20.7 20.5 16 C20.5 10.6 12 1.5 12 1.5 Z"
 SPROUT = ("M17 29 C17 22 17 18 17 14", "M17 16 C8 17 3 12 2 4 C11 3 17 8 17 16 Z", "M17 14 C16 6 21 1 31 1 C32 10 26 15 17 14 Z")
 
+# src/parts/Mascot.vue: in a square of 344 that begins at 84, 100
+SMILING = (("M256 268C121.1 272 114 183.8 114 106C213.4 106 256 167.6 256 268Z", "#C9F0D5"), ("M256 268C390.9 272 398 183.8 398 106C298.6 106 256 167.6 256 268Z", "#86D9A2"),
+    ("M128 274L384 274Q398 274 398 288L398 304.3Q398 318.3 384 318.3L376.7 318.3L353.3 408Q345.5 438 313.5 438L198.5 438Q166.5 438 158.7 408L135.3 318.3L128 318.3Q114 318.3 114 304.3L114 288Q114 274 128 274Z", "#F5A378"))
+
 def scaled(d, k, dx=0, dy=0):
     n = [0]
     def r(m): v = float(m.group())*k + (dy if n[0] % 2 else dx); n[0] += 1; return f"{v:.2f}"
@@ -18,7 +22,7 @@ def scaled(d, k, dx=0, dy=0):
 class System(Fig):
     def __init__(self, app, photos=None):
         super().__init__(); self.app, self.photos, self.c = app, photos, {}
-        self.names = [n for n in app["names"].values()]
+        self.names = list(dict.fromkeys(app["names"].values()))
         self.cmd("page.rename", name="Foundations"); self.variables({k: tuple(v) for k, v in app["colours"].items()}, NUMBERS, WORDS)
         self.sizes = {k.capitalize(): (s, lh, FACES[w]) for k, (s, lh, w) in app["text"].items()} | {"Day": (12, 16, "Regular"), "Today": (12, 16, "Bold")}; self.text_styles(self.sizes); self.foundations()
         self.page("Components"); self.components(); self.finish()
@@ -56,6 +60,12 @@ class System(Fig):
             for px, py in ((31, 5.5), (38, 10.6), (35.4, 18.6), (26.6, 18.6), (24, 10.6)): dot(px, py, 5, "bloom")
             dot(31, 12.8, 4.4, "sun")
         self.shape(a, at("M14 57 L48 57 L45.4 76.6 C45 79.2 43 81 40.5 81 L21.5 81 C19 81 17 79.2 16.6 76.6 Z"), "pot"); dot(25.5, 67, 1.9, "potInk"); dot(36.5, 67, 1.9, "potInk"); self.line(a, at("M28.2 71.2 C30 73 32 73 33.8 71.2"), "potInk", 1.7*k)
+    def smiling(self, a, size):
+        """The pot of the app's icon, beside its name."""
+        k = size/344; at = lambda d: scaled(d, k, -84*k, -100*k)
+        for d, col in SMILING: self.shape(a, at(d), col)
+        for x in (212.3, 299.7): self.dot(a, (x-84)*k, 266.2*k, 13.8*k, "#14532C")
+        self.line(a, at("M234.2 385.7Q256 409.9 277.9 385.7"), "#14532C", 12.6*k)
     def drawn(self, a, *what):
         """Shapes of the app in a frame: see shapes.py."""
         for d, fill, stroke, w in shapes(*what): self.line(a, d, stroke, w) if stroke else self.shape(a, d, fill)
@@ -203,8 +213,8 @@ class System(Fig):
             for k, w in tabs: b = self.box(a, w, "vertical", 4, w="fill", h=56, main="center", cross="center"); self.use(b, c[f"i:{k}:{'act' if k == on else 'ink2'}"]); self.text(b, w, "Tab", "act" if k == on else "ink2", shared=True)
             items.append((a, {})); self.tabs["side", on] = a
             a = self.box(None, f"Place=Top, On={on}", "horizontal", 0, w=1440, h=64, main="center", fill="ground", x=520, y=y+130+i*84); self.rect(a, 0, 63, 1440, 1, "line", absolute=True, name="divider", constraints={"horizontal": "leftRight", "vertical": "bottom"})
-            r = self.box(a, "as wide as the page", "horizontal", 4, [0, 24, 0, 24], w="fill", h=64, cross="center", maxWidth=1248)
-            b = self.box(r, "name", "horizontal", 8, [0, 16, 0, 0], h=44, cross="center"); q = self.add("frame", b, "pot", 0, 0, 24, 36, clip=False); self.little(q, 2, 36/56, -12.3, -26); self.text(b, "Potsy", "Heading")
+            r = self.box(a, "as wide as the page", "horizontal", 4, [0, 24, 0, 24], w="fill", h=64, cross="center", maxWidth=1488)
+            b = self.box(r, "name", "horizontal", 8, [0, 16, 0, 0], h=44, cross="center"); q = self.add("frame", b, "pot", 0, 0, 32, 32, clip=False); self.smiling(q, 32); self.text(b, "Potsy", "Heading")
             fam = self.box(r, "family", "horizontal", 4, [0, 16, 0, 0], h=44, cross="center"); which = self.text(fam, "Nonni", "Strong", "act"); go = self.add("frame", fam, "go", 0, 0, 16, 16, clip=False); self.glyph(go, "go", "act", 16, w=1.6)
             for k, w in tabs:
                 if k == "add": self.box(r, "space", w="fill", h=44)

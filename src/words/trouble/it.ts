@@ -287,6 +287,8 @@ const it = {
   same: "Come prima",
   worse: "Sta peggio",
   worseWhy: "Intanto tienila lontana dalle altre e guarda le radici.",
+  // the photo of a problem, then and now
+  photo: "Fotografa il problema", photoWhy: "Da vicino: poi vedi se sta meglio", photoOf: "Foto del problema", began: "Quando è cominciata", retake: "Rifai",
 }
 export default it
 export type TroubleWords = typeof it

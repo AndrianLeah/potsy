@@ -19,10 +19,13 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
 </template>
 
 <style scoped>
+/* --second: the least width of the quieter of two answers under a photo */
 /* the width of what stands before the words: a photo, or less for an icon among icons */
 .row { --before: 56px; position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); padding-bottom: var(--space-12); }
 .row + .row::before { content: ""; position: absolute; top: 0; left: calc(var(--before) + var(--space-12)); right: 0; height: 1px; background: var(--line); }
 /* never narrower than its longest word: what can be done goes below before a name is broken. --least: where the words want more room than that */
+/* lit for a moment by what is drawn over the page (src/storm) */
+.row[data-warning]::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--space-8)); border-radius: var(--corner); opacity: 0; pointer-events: none; }
 .open { flex: 1 1 var(--least, 0px); min-width: auto; max-width: 100%; display: flex; align-items: center; gap: var(--space-12); min-height: 80px; margin-bottom: calc(-1 * var(--space-12)); padding: var(--space-12) 0; text-align: left; }
 .act { display: flex; align-items: center; gap: var(--space-8); margin-left: auto; min-height: 44px; }
 /* a word shorter than what a finger needs still ends at the edge */
@@ -41,12 +44,12 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
 @media (min-width: 720px) and (min-height: 500px) {
   :is(.rows, .cards) > .row::before { display: none; }
   /* what can be done is beside the words it is about, not at the far end */
-  .rows > .row { flex-wrap: nowrap; }
-  .rows > .row .open { flex: 0 1 auto; }
-  .rows > .row .act { flex: none; margin-left: 0; }
+  .row { flex-wrap: nowrap; }
+  .open { flex: 0 1 auto; }
+  .act { flex: none; margin-left: 0; }
   /* words on two lines would push it to the far end all the same */
   .rows > .row:has(.act) .words { max-width: 272px; }
-  :is(.rows, .cards) > .row .act > :slotted(button) { text-align: left; }
+  .act > :slotted(button:last-child:not([class])) { text-align: left; }
   /* the photo as wide as its place, and all the rest below it */
   .cards > .row:not(.plain) { flex-flow: column; align-items: stretch; gap: var(--space-12); padding: 0; }
   .cards > .row:not(.plain) .open { flex: 1 0 auto; flex-direction: column; align-items: stretch; min-height: 0; margin: 0; padding: 0; }
@@ -57,7 +60,9 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
   .cards > .row:not(.plain) .open > :is(.tile, .photo) > :deep(.icon path) { stroke-width: 1.2; }
   .cards > .row:not(.plain) .act { flex-wrap: wrap; margin: 0; }
   .cards > .row:not(.plain) .act > :slotted(button.small) { flex: 1 1 auto; background: var(--act2); color: var(--onAct2); text-align: center; }
-  .cards > .row:not(.plain) .act > :slotted(button.small.second) { flex: 0 1 auto; min-width: 84px; }
+  .cards > .row:not(.plain) .act > :slotted(button.small.second) { flex: 0 1 auto; min-width: var(--second, 84px); }
 }
+/* in a list they stand side by side, and need no line between them */
+@media (min-width: 720px) { .list .row::before { display: none; } }
 @media (min-width: 1160px) and (min-height: 500px) { .rows.two > .row:has(.act) .words { max-width: 380px; } }
 </style>

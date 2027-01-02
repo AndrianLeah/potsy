@@ -42,7 +42,7 @@ test("what was there before there were families becomes the first of them, and n
   ])
   expect(await rows("SELECT * FROM home")).toEqual([{
     id: "home", rev: 7, name: null, town: "Milano", lat: 45.46, lon: 9.19, tz: "Europe/Rome", hardness: 26.5, away_from: "2027-05-01", away_to: "2027-05-08", weather_at: 11, weather_tried: 11,
-    copied: 12, photos: 3, frost_last: 80, frost_late: 95, frost_first: 320, looked: "2027-04-10", have: "feed.green", newest: "9.0.0", newest_at: 13, removed: 0,
+    copied: 12, photos: 3, frost_last: 80, frost_late: 95, frost_first: 320, looked: "2027-04-10", have: "feed.green", newest: "9.0.0", newest_at: 13, hours: null, removed: 0,
   }])
   expect(await rows("SELECT * FROM counter")).toEqual([{ rev: 42, copied_rev: 40, copied_head: "abc" }])
   expect(await rows("SELECT * FROM session")).toEqual([{ hash: "s", person: "e", device: "iPhone", created: 1, seen: 2, expires: 3, by: null }])

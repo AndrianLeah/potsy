@@ -35,11 +35,11 @@ function byName(type: Plant["type"] = null): void {
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page split">
+    <div class="head">
       <header class="top"><div><OpenFamily /><h1>{{ t.tabs.add }}</h1><p class="lead">{{ t.addAbout }}</p></div></header>
-      <Camera ref="camera" from="camera" @photos="chosen" />
-      <Camera ref="album" from="album" @photos="chosen" />
+    </div>
+    <div class="half">
       <Button v-if="adding.plants.length" class="part" @click="router.push('/add/names')">{{ t.count.unfinished(adding.plants.length) }}</Button>
       <button v-if="device === 'computer'" type="button" class="drop part" :class="{ over }" @click="album!.open()"><Icon name="pictures" /><b>{{ t.dropHere }}</b><span>{{ t.pickPhotos }}</span></button>
       <template v-else>
@@ -47,6 +47,8 @@ function byName(type: Plant["type"] = null): void {
         <Button second @click="album!.open()">{{ t.choosePhotos }}</Button>
       </template>
       <p v-if="photoWrong" role="alert">{{ photoWrong }}</p>
+      <Camera ref="camera" from="camera" @photos="chosen" />
+      <Camera ref="album" from="album" @photos="chosen" />
     </div>
     <div class="half">
       <Group :title="t.orName">

@@ -15,8 +15,8 @@ export const everywhere = (who: string, me: string) =>
 /** A family in the bin comes back only if it went there after this moment. The others are on their way out: nobody hears of them, and nobody can stop halfway what deletes them. */
 export const binnedAfter = (now: number): number => now - BIN
 
-export interface Home { id: string; name: string | null; tz: string; lat: number | null; away_from: string | null; away_to: string | null }
-const HOME = "SELECT id, name, tz, lat, away_from, away_to FROM home WHERE removed = 0"
+export interface Home { id: string; name: string | null; tz: string; lat: number | null; away_from: string | null; away_to: string | null; /** See shared/hours.ts. */ hours: string | null }
+const HOME = "SELECT id, name, tz, lat, away_from, away_to, hours FROM home WHERE removed = 0"
 export const homeOf = (env: Env, id: string) => env.DB.prepare(`${HOME} AND id = ?`).bind(id).first<Home>()
 
 const HALF_HOUR = 30 * 60_000

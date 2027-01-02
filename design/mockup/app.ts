@@ -1,6 +1,7 @@
 // Reads every screen of the real app, with an example home in it, for screens.py to draw: node design/mockup/app.ts OUT_DIR (the app is built first: npx vite build).
 import { mkdirSync, writeFileSync } from "node:fs"
 import type { Page } from "playwright-core"
+import { clock, isoDay } from "../../shared/day.ts"
 import { ICONS } from "../../src/parts/icons.ts"
 import { drawings } from "../../src/parts/drawings.ts"
 import { add, copies, look, openHouse, picture, sent, tell, tellIn, town } from "../../tests/app/house.ts"
@@ -11,7 +12,7 @@ const out = process.argv[2]!, DAY = 86_400_000, only = process.argv[3]
 mkdirSync(`${out}/app`, { recursive: true })
 const year = new Date().getUTCFullYear(), june = (y: number) => Date.UTC(y, 5, 10, 7, 12), NOW = june(year) < Date.now() ? june(year) : june(year - 1)
 const id = () => crypto.randomUUID()
-interface Screen { name: string; w: number; h: number; tree: unknown }
+interface Screen { name: string; w: number; h: number; tree: unknown; /** A warning that fills the screen: the picture of its weather, without the words. */ weather?: string }
 interface Row { title: string; dark: boolean; en: boolean; screens: Screen[] }
 const boards: { page: string; rows: Row[] }[] = []
 
@@ -24,14 +25,14 @@ const PLANTS: Is[] = [
   ["Calatea", "Calathea", "bagno", { species: "Goeppertia makoyana", type: "tropical", pot: "medium" }, 1, 9],
   ["Pomodori", "Tomatoes", "orto", { species: "Solanum lycopersicum", type: "fruitveg", pot: "ground", amount: "6" }, 1, 4], ["Insalata", "Lettuce", "orto", { type: "leafveg", pot: "ground", amount: "12" }, 0.6, 4],
 ]
-const ids: Record<string, string> = {}
+const ids: Record<string, string> = {}, /** Of all the homes. */ named: Record<string, string> = {}
 /** The example home: a balcony to the south and one to the north, two rooms and a vegetable garden; watered for months, with photos. */
 async function furnish(page: Page, now: number): Promise<void> {
   const all: object[] = [], shots: { id: string; plant: string; at: number }[] = [], ago = (days: number) => now - Math.round(days * DAY)
   await town(page); await page.request.put("/api/water", { data: { hardness: 32 } })
   all.push(add("place", { name: "Balcone sud", kind: "balcony", faces: "S", rain: 0, position: 1 }, place.sud), add("place", { name: "Balcone nord", kind: "balcony", faces: "N", rain: 2, position: 2 }, place.nord), add("place", { name: "Sala", kind: "room", faces: "E", position: 3 }, place.sala), add("place", { name: "Bagno", kind: "room", faces: "N", position: 4 }, place.bagno), add("place", { name: "Orto", kind: "garden", sun: 8, rain: 1, soil: "loam", position: 5 }, place.orto))
   for (const [name, , at, set, last, every] of PLANTS) {
-    const plant = (ids[name] = id()), photos = name === "Monstera" ? [160, 120, 75, 40, 8] : at === "orto" ? [] : [name === "Timo" ? 45 : 6]
+    const plant = (ids[name] = id()); named[plant] = name; const photos = name === "Monstera" ? [160, 120, 75, 40, 8] : at === "orto" ? [] : [name === "Timo" ? 45 : 6]
     all.push(add("plant", { name, place: place[at], ...set }, plant), ...Array.from({ length: 14 }, (_, i) => add("answer", { plant, kind: "watered", at: ago(last + i * every) - i * 7_000_000 })))
     for (const days of photos) { const photo = id(); shots.push({ id: photo, plant, at: ago(days) }); all.push(add("answer", { plant, kind: "photo", at: ago(days) }, photo)); if (days === photos.at(-1)) all.push({ table: "plant", id: plant, set: { photo } }) }
   }
@@ -46,8 +47,9 @@ async function furnish(page: Page, now: number): Promise<void> {
 /** The same home, as a family that speaks English would have named it. */
 const inEnglish = (page: Page) => tell(page, ...Object.entries({ sud: "South balcony", nord: "North balcony", sala: "Living room", bagno: "Bathroom", orto: "Vegetable garden" }).map(([k, name]) => ({ table: "place", id: place[k as keyof typeof place], set: { name } })), ...PLANTS.map(([it, name]) => ({ table: "plant", id: ids[it], set: { name } })))
 
-const SIZES = { phone: { width: 390, height: 844 }, side: { width: 844, height: 390 }, tablet: { width: 820, height: 1180 }, computer: { width: 1440, height: 900 } }
+const SIZES = { phone: { width: 390, height: 844 }, side: { width: 844, height: 390 }, tablet: { width: 820, height: 1180 }, lying: { width: 1180, height: 820 }, computer: { width: 1440, height: 900 }, tall: { width: 1080, height: 1920 } }
 type Size = keyof typeof SIZES
+let weathers = 0
 /** One phone, tablet or computer with the app open on it, and what is on its screen, as `read` tells it. */
 class Device {
   screens: Screen[] = []
@@ -65,6 +67,12 @@ class Device {
     const tree = await page.evaluate(read, Object.fromEntries(Object.entries(ICONS).map(([k, shape]) => [shape[0]![1], k])))
     const h = Math.max(long, sheet ? 0 : await page.evaluate(() => document.documentElement.scrollHeight))
     this.screens.push({ name, w: width, h, tree })
+    if (await page.locator("dialog.storm").count()) {
+      // its words and photos are components of the mockup: the picture is what is behind them
+      const weather = `${out}/app/weather-${weathers++}.jpg`, words = (is: string) => page.evaluate((is) => { document.querySelectorAll<HTMLElement>(".storm .say > :not(.pot)").forEach((e) => { e.style.visibility = is }) }, is)
+      await words("hidden")
+      await page.screenshot({ path: weather, type: "jpeg", quality: 82 }); await words(""); this.screens.at(-1)!.weather = weather
+    }
     await page.screenshot({ path: `${out}/app/${boards.length}-${name.replace(/\W+/g, "-")}.png`, fullPage: !sheet, timeout: 60_000 })
     if (long !== height) await page.setViewportSize({ width, height })
   }
@@ -96,7 +104,7 @@ async function outside(): Promise<Row> {
   it.screens.push(...other.screens); return it.row("The first day")
 }
 async function device(size: Size, dark = false, en = false, who = "Elena"): Promise<Device> {
-  const { page } = await house.person(who, { kind: size === "computer" ? "computer" : "android", more: { viewport: SIZES[size], deviceScaleFactor: 2, ...(dark && { colorScheme: "dark" as const }) } })
+  const { page } = await house.person(who, { kind: size === "computer" || size === "tall" ? "computer" : "android", more: { viewport: SIZES[size], deviceScaleFactor: 2, ...(dark && { colorScheme: "dark" as const }) } })
   await page.context().grantPermissions(["notifications"])
   // reminders are on, as on a real phone: a browser without a window cannot have them
   await page.addInitScript((en) => { navigator.canShare = () => true; localStorage.setItem("reminders", "2"); PushManager.prototype.subscribe = () => new Promise(() => {}); if (en) localStorage.setItem("lang", "en") }, en)
@@ -135,7 +143,9 @@ async function wrong(it: Device): Promise<void> {
   const { page } = it, next = async (name: RegExp) => { await page.getByRole("button", { name }).first().click(); await page.waitForTimeout(700) }
   await it.go(p("Potos", "/help?on=yellow.fall.gnats"), "Something wrong, what one sees"); await it.go(p("Potos", "/help?see=yellow.fall"), "A question")
   await it.go(p("Potos", "/help?see=yellow.fall.gnats&said=wetsoil.firm"), "What it can be"); await it.go(p("Potos", "/help?see=gnats&not=gnats"), "It does not know"); await it.go(p("Pomodori", "/help?see=curl&said=old.moistsoil"), "Nothing wrong")
-  await it.open(p("Potos", "/help?see=webs&said=crawl")); await next(/^Comincia la cura/); await it.take("The cure"); await it.go(p("Potos", "/help?better=mites"), "Is it better"); await it.open(p("Potos", "/help?cure=mites")); await next(/^Non era questo/)
+  await it.open(p("Potos", "/help?see=webs&said=crawl")); await next(/^Comincia la cura/); await it.take("The cure")
+  const shoot = async (name: RegExp, colour: string) => { const camera = page.waitForEvent("filechooser"); await page.getByRole("button", { name }).first().click(); await (await camera).setFiles(await picture(page, colour)); await page.waitForTimeout(900) }
+  await shoot(/^Scatta/, "#a52"); await it.take("The cure, photographed"); await page.clock.setSystemTime(NOW + 42 * DAY); await it.open(p("Potos", "/help?better=mites")); await it.take("Is it better, then"); await shoot(/^Scatta/, "#3a3"); await it.take("Is it better, then and now"); await page.clock.setSystemTime(NOW); await it.open(p("Potos", "/help?cure=mites")); await next(/^Non era questo/)
 }
 await wrong(phone); rows.push(phone.row("Something wrong"))
 await phone.go("/plants", "Plants"); await phone.go("/add", "Add")
@@ -196,9 +206,11 @@ for (const dark of [false, true]) {
   if (!dark) await computer.go(p("Potos", "/help?see=yellow.fall.gnats&said=wetsoil.firm"), "What it can be")
   wide.push(await computer.last(dark ? "Computer, dark" : "Computer", { dark }))
   if (dark) continue
-  const tablet = await device("tablet")
-  for (const [path, name] of [["/", "Today"], ["/plants", "Plants"], [p("Monstera"), "Plant"], ["/home", "Home"]] as const) await tablet.go(path, name)
-  wide.push(await tablet.last("Tablet"))
+  for (const [size, title] of [["tablet", "Tablet"], ["lying", "A tablet on its side"], ["tall", "A computer held upright"]] as const) {
+    const it = await device(size)
+    for (const [path, name] of [["/", "Today"], ["/plants", "Plants"], [p("Monstera"), "Plant"], ["/home", "Home"], [`/place/${place.sala}`, "Place"], ["/month", "This month"], ["/add", "Add"], ["/family", "Family"], ["/area", "Area and water"], ["/settings", "Settings"]].slice(0, size === "lying" ? 10 : 4) as [string, string][]) await it.go(path, name)
+    wide.push(await it.last(title))
+  }
 }
 boards.push({ page: "Wide", rows: wide })
 
@@ -209,5 +221,26 @@ boards.push({ page: "Phone, English", rows: [await english.last("English", { en:
 
 await house.close()
 
-writeFileSync(`${out}/app.json`, JSON.stringify({ ...values, icons: ICONS, drawings, person: PERSON, face: FACE, names: Object.fromEntries(Object.entries(ids).map(([k, v]) => [v, k])), english: Object.fromEntries(PLANTS.map(([it, en]) => [en, it])), boards }))
+// the warnings that fill the screen, in a home of its own that lives today: the hours of the weather begin from now
+const cold = await openHouse(), H = 3_600_000, rome = clock("Europe/Rome"), eight = rome.start(rome.day(Date.now())) + 8 * H
+await furnish((await cold.person("Elena", { kind: "iphone" })).page, eight)
+type Sky = { hours?: (at: number) => object; sky?: object; away?: true }
+const from8 = (is: object) => (at: number) => (at >= eight ? is : {})
+const SKIES: [name: string, is: Sky][] = [["It freezes", { hours: from8({ t: -4 }) }], ["A cold night", { hours: from8({ t: 6 }) }], ["Hail", { hours: from8({ code: 96 }) }], ["Strong wind", { hours: from8({ gust: 70 }) }], ["Great heat", { sky: { tmax: 36 } }], ["The day before leaving", { away: true }]]
+const storms: Row[] = []
+for (const [size, title] of [["phone", "Warnings that fill the screen"], ["side", "On its side"], ["tablet", "Tablet"], ["lying", "A tablet on its side"], ["computer", "Computer"], ["tall", "A computer held upright"]] as const) {
+  const { page } = await cold.person("Elena", { kind: size === "computer" || size === "tall" ? "computer" : "android", more: { viewport: SIZES[size], deviceScaleFactor: 1, reducedMotion: "reduce" } }), it = new Device(page, size)
+  await page.removeLocatorHandler(page.locator("dialog.storm")); await page.clock.setSystemTime(eight + H)
+  for (const [name, is] of SKIES.slice(0, size === "phone" ? 6 : 1)) {
+    delete cold.hours; cold.hours = (is.hours ?? (() => ({}))) as NonNullable<typeof cold.hours>; cold.sky[0] = cold.sky[1] = is.sky ?? {}; await town(page)
+    await tell(page, { table: "home", id: "home", set: { away_from: is.away ? isoDay(rome.day(eight) + 1) : null, away_to: is.away ? isoDay(rome.day(eight) + 9) : null } })
+    await page.evaluate(() => localStorage.removeItem("shown")).catch(() => {}); await it.open("/"); await look(page); await page.locator("dialog.storm").waitFor(); await it.take(name)
+    if (name === "It freezes") { await page.locator("dialog.storm .ok").click(); await page.locator("dialog.storm").waitFor({ state: "detached" }); await it.take("After Ok") }
+  }
+  storms.push(await it.last(title))
+}
+boards.push({ page: "Warnings", rows: storms })
+await cold.close()
+
+writeFileSync(`${out}/app.json`, JSON.stringify({ ...values, icons: ICONS, drawings, person: PERSON, face: FACE, names: named, english: Object.fromEntries(PLANTS.map(([it, en]) => [en, it])), boards }))
 console.log(boards.map((b) => `${b.page}: ${b.rows.map((r) => r.screens.length).join(" + ")}`).join("\n"))

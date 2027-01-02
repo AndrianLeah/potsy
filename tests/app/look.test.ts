@@ -63,7 +63,7 @@ test("without animations nothing moves; with them also where the device asks for
 test("the language of this device: chosen, kept, and given back", async () => {
   const { page, errors } = await house.person("Ugo", { more: { locale: "de-DE" } })
   await page.goto("/settings")
-  const pick = page.locator("label", { hasText: "Sprache" }).locator("select")
+  const pick = page.locator("label", { hasText: "Sprache" }).locator("select"); await pick.waitFor()
   expect(await pick.locator("option").allTextContents()).toEqual(expect.arrayContaining(["Wie das Gerät", "Italiano", "English", "Português (Brasil)", "日本語", "简体中文", "繁體中文"]))
   expect(await pick.locator("option").count()).toBe(16)
   await pick.selectOption("ja")

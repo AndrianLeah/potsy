@@ -30,7 +30,7 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
   // the first of the month, before its name
   const written = (o: Intl.DateTimeFormatOptions) => { const f = once(() => new Intl.DateTimeFormat(lang, { ...o, timeZone: "UTC" })); return (day: number) => { const s = f().format(day * DAY); return one ? s.replace(/\b1(?=\s\p{L})/u, one) : s } }
   const long = written({ weekday: "long", day: "numeric", month: "long" }), weekday = written({ weekday: "long" }), date = written({ day: "numeric", month: "long" }), brief = written({ weekday: "short" }), number = written({ day: "numeric" }), withYear = written({ day: "numeric", month: "long", year: "numeric" })
-  const unit = (unit: string, o: Intl.NumberFormatOptions = {}) => { const f = once(() => new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "long", ...o })); return (n: number) => f().format(n) }
+  const unit = (unit: string, o: Intl.NumberFormatOptions = {}) => { const f = once(() => new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "long", ...o })); return (n: number) => (o.unitDisplay === "short" ? f().format(n).replace(/\s/g, "\u00A0") : f().format(n)) }
   const month = once(() => new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" })), middle = (m: number) => Date.UTC(2026, m - 1, 15)
   const degrees = unit("celsius", { unitDisplay: "short", maximumFractionDigits: 0 }), clock = once(() => new Intl.DateTimeFormat(lang, { timeStyle: "short" }))
   const between = (from: number, to: number) => (from === to ? month().format(middle(from)) : from < to ? month().formatRange(middle(from), middle(to)) : `${month().format(middle(from))} – ${month().format(middle(to))}`)
@@ -55,6 +55,7 @@ export function dates(lang: string, dayOf: (at: number) => number = here) {
     /** "Fri", "9". */
     short: (day: number): [weekday: string, number: string] => [brief(day), number(day)],
     hours: unit("hour"), days: unit("day"),
+    speed: unit("kilometer-per-hour", { unitDisplay: "short", maximumFractionDigits: 0 }),
     rain: unit("millimeter", { unitDisplay: "short", maximumFractionDigits: 0 }),
     /** "+2 days". */
     more: unit("day", { signDisplay: "exceptZero" }),

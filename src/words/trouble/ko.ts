@@ -273,4 +273,6 @@ export default {
   same: "그대로예요",
   worse: "나빠졌어요",
   worseWhy: "그동안 다른 식물에서 떨어뜨리고 뿌리를 살펴보세요.",
+  // the photo of a problem, then and now
+  photo: "문제를 사진으로 찍기", photoWhy: "가까이에서 찍으면 나중에 나아졌는지 볼 수 있어요", photoOf: "문제 사진", began: "시작됐을 때", retake: "다시 찍기",
 } satisfies TroubleWords

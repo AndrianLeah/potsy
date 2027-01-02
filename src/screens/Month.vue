@@ -36,11 +36,20 @@ const { wrong, busy, send: keep } = useSend(async () => { const plant = of!, is 
 
 <template>
   <div class="page full">
-    <div class="half">
+    <div class="head">
       <Bar to="/home" />
       <h1>{{ t.month.title }}</h1>
       <p class="lead">{{ empty ? t.month.nothing : monthName }}</p>
-      <div class="through rows two"><Round /></div>
+    </div>
+    <div class="half">
+      <div class="rows part">
+        <Round />
+        <Row v-for="d in leaves" :key="d.key" :icon="d.icon" :title="d.text" :detail="t.done"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.text)" @click="undo(d)">{{ t.undo }}</Link></Row>
+        <Row v-if="due.clean.value.length" icon="leaf" :title="t.clean.title" :detail="bare(t.feedFor(names(due.clean.value), t.clean.short))"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, t.clean.title)" @click="tell(cleaned(due.clean.value.map((j) => j.plant)))">{{ t.done }}</Link></Row>
+        <Row icon="basket" :title="t.shopping.title" :detail="inShort" to="/shopping" />
+      </div>
+    </div>
+    <div class="half">
       <div class="through groups">
         <Group v-if="due.repot.value.length || pots.length" class="cards" :style="{ '--n': pots.length + repot.rows.length }" :title="t.month.repot" :action="repot.more" @action="repot.open">
           <Row v-for="d in pots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.plant!.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
@@ -50,15 +59,6 @@ const { wrong, busy, send: keep } = useSend(async () => { const plant = of!, is 
           <Row v-for="d in cuts" :key="d.key" :title="d.plant!.name" :detail="t.done"><template #picture><Photo :id="d.plant!.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
           <Row v-for="j in prune.rows" :key="`${j.plant.id} ${j.cut}`" :title="j.plant.name" :detail="bare(t.cuts[j.cut!])" :to="`/plant/${j.plant.id}/year`"><template #picture><Photo :id="j.plant.photo" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, j.plant.name)" @click="tell({ ...pruned(j.plant), plant: j.plant })">{{ t.done }}</Link></Row>
         </Group>
-      </div>
-      <Group v-if="due.clean.value.length || leaves.length" class="rows two" :title="t.clean.title">
-        <Row v-for="d in leaves" :key="d.key" :icon="d.icon" :title="t.done"><Link :aria-disabled="early || undefined" @click="undo(d)">{{ t.undo }}</Link></Row>
-        <Row v-if="due.clean.value.length" icon="leaf" :title="names(due.clean.value)" :detail="bare(t.clean.how)"><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.done, t.clean.title)" @click="tell(cleaned(due.clean.value.map((j) => j.plant)))">{{ t.done }}</Link></Row>
-      </Group>
-    </div>
-    <div class="half">
-      <Row class="part" icon="basket" :title="t.shopping.title" :detail="inShort" to="/shopping" />
-      <div class="through groups">
         <Group v-if="unseen.length || shots.length" class="cards" :style="{ '--n': shots.length + photos.rows.length }" :title="t.month.photos" :action="photos.more" @action="photos.open">
           <p v-if="wrong" role="alert">{{ wrong }}</p>
           <Row v-for="d in shots" :key="d.key" :title="d.plant!.name" :detail="d.text"><template #picture><Photo :id="d.is[0]!.id" /></template><Link :aria-disabled="early || undefined" :aria-label="t.pair(t.undo, d.plant!.name)" @click="undo(d)">{{ t.undo }}</Link></Row>
@@ -76,3 +76,16 @@ const { wrong, busy, send: keep } = useSend(async () => { const plant = of!, is 
     <Repot v-if="asked" :plant="asked" @close="asked = undefined" @done="repotted" />
   </div>
 </template>
+
+<style scoped>
+/* a phone on its side: what there is to do, then the plants of each job, down one column and then the other */
+@media (min-width: 720px) and (height < 500px) {
+  .page.full { display: block; columns: 2; column-gap: var(--space-24); }
+  .head { display: flex; flex-direction: column; gap: var(--space-12); }
+  .page > .half { display: contents; }
+  .half > .rows { margin: var(--space-24) 0; }
+  .rows > :deep(.row), section > :deep(.row) { break-inside: avoid; }
+  section { margin: 0 0 var(--space-24); }
+  section > :deep(header) { break-after: avoid; }
+}
+</style>

@@ -273,4 +273,6 @@ export default {
   same: "Eskisi gibi",
   worse: "Daha kötü",
   worseWhy: "Bu arada diğerlerinden uzak tut ve köklere bak.",
+  // the photo of a problem, then and now
+  photo: "Sorunun fotoğrafını çek", photoWhy: "Yakından: sonra daha iyi mi, görürsün", photoOf: "Sorunun fotoğrafı", began: "Başladığında", retake: "Yeniden çek",
 } satisfies TroubleWords

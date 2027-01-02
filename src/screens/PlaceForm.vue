@@ -48,14 +48,14 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <form class="page" @submit.prevent="save">
-    <div class="half">
-      <Bar :to="parent" />
+  <form class="page aside" @submit.prevent="save">
+    <Bar :to="parent" />
+    <div class="head">
       <h1>{{ old ? old.name : t.newPlace }}</h1>
-      <Choice v-model="kind" class="part" :label="t.kindAsk" :options="kinds" />
-      <Field v-model="name" :label="t.placeName" above icon="plants" :placeholder="t.kinds[kind]" autocomplete="off" maxlength="40" />
     </div>
     <div class="half">
+      <Choice v-model="kind" class="part" :label="t.kindAsk" :options="kinds" />
+      <Field v-model="name" :label="t.placeName" above icon="plants" :placeholder="t.kinds[kind]" autocomplete="off" maxlength="40" />
       <template v-if="!old">
         <Group :title="t.facing"><Choice v-model="faces" :label="t.facing" :options="directions" /></Group>
         <!-- a garden may have no side at all; of a balcony the hours are worked out from it -->
@@ -68,6 +68,3 @@ async function remove(): Promise<void> {
     </div>
   </form>
 </template>
-
-<style scoped>
-</style>

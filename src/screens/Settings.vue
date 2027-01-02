@@ -3,6 +3,7 @@ import { ref } from "vue"
 import { LANGS } from "../../shared/langs.ts"
 import { device, installed } from "../device.ts"
 import { lively, look, setLively, setLook } from "../look.ts"
+import { keepColumns } from "../columns.ts"
 import Bar from "../parts/Bar.vue"
 import Button from "../parts/Button.vue"
 import Fact from "../parts/Fact.vue"
@@ -37,11 +38,13 @@ const share = new Intl.NumberFormat(lang, { style: "percent" })
 </script>
 
 <template>
-  <div class="page">
-    <div class="half">
+  <div class="page sections two" @pointerdown.capture="keepColumns" @keydown.capture="keepColumns">
+    <div class="head">
       <Bar to="/home" />
       <h1>{{ t.settings }}</h1>
       <p class="lead">{{ session.me?.name }}</p>
+    </div>
+    <div class="half">
       <Group :title="many ? t.inFamily(t.alerts, openName) : t.alerts"><Reminders /><Wishes /><p v-if="many">{{ t.families.each }}</p></Group>
     </div>
     <div class="half">

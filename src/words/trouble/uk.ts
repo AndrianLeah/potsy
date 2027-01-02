@@ -276,4 +276,6 @@ export default {
   same: "Як раніше",
   worse: "Стало гірше",
   worseWhy: "Поки тримай подалі від інших і подивися на коріння.",
+  // the photo of a problem, then and now
+  photo: "Сфотографуй проблему", photoWhy: "Зблизька: потім побачиш, чи стало краще", photoOf: "Фото проблеми", began: "Коли почалося", retake: "Перезняти",
 } satisfies TroubleWords

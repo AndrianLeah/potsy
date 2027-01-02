@@ -276,4 +276,6 @@ export default {
   same: "Bez zmian",
   worse: "Jest gorzej",
   worseWhy: "Na razie trzymaj ją z dala od innych i obejrzyj korzenie.",
+  // the photo of a problem, then and now
+  photo: "Sfotografuj problem", photoWhy: "Z bliska: potem zobaczysz, czy jest lepiej", photoOf: "Zdjęcie problemu", began: "Kiedy się zaczęło", retake: "Powtórz",
 } satisfies TroubleWords

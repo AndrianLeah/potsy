@@ -276,4 +276,6 @@ export default {
   same: "The same",
   worse: "It is worse",
   worseWhy: "In the meantime keep it away from the others and look at the roots.",
+  // the photo of a problem, then and now
+  photo: "Photograph the problem", photoWhy: "Close up: later you see if it is better", photoOf: "Photo of the problem", began: "When it began", retake: "Retake",
 } satisfies TroubleWords

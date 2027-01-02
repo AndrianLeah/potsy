@@ -172,14 +172,15 @@ Tried on 2027-01-01 with 12 photos from Wikimedia Commons, 1024 pixels wide, one
 | Rust of roses, two photos | nothing above 6% | no answer |
 | Japanese beetle | a phytoplasma, 9% | wrong |
 
-Its two surest answers were wrong, so its score says little. Insects went better than spots. Not part of 0.4.0; what becomes of it is for the owner to decide.
+Its two surest answers were wrong, so its score says little. Insects went better than spots. Not part of 0.4.0.
 
-**Files:** create `server/disease.ts` or extend `server/recognise.ts`, `src/parts/trouble/Shot.vue`. Change `src/store/{home,photos,growth}.ts`, `src/screens/Growth.vue`.
+Decided by the owner: no recognition of diseases. The app asks no service what is in the photo. What was built instead is the photo as a memory: weeks later nobody remembers how the leaves were.
 
-- [ ] A photo of a problem is a `photo` with the note `trouble`: kept with the case, never the picture of the plant, and can be taken away in "How it has grown"
-- [ ] `POST /api/disease` → `{ causes: { cause, score }[] }`, with the limits and the errors of `/api/recognise`
-- [ ] The six states of the mockup; what it finds is a clue with a check to confirm it
-- [ ] Then and now, side by side, when the app asks whether it is better
+**Files:** create `src/store/problem.ts`. Change `src/store/{home,photos,month,growth}.ts`, `src/parts/trouble/{Cure,Better}.vue`, `src/screens/Growth.vue`.
+
+- [x] A photo of a problem is a `photo` with its cause as the note: kept with the cure, never the picture of the plant nor the photo of the month, and can be taken away in "How it has grown"
+- [x] In the cure, a row to take it. In "How it has grown" it says which problem it is of, and "Watch it grow" leaves it out
+- [x] Then and now, side by side, when the app asks whether it is better
 
 ### Task 7: The whole
 

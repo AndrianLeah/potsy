@@ -33,7 +33,7 @@ export async function waitsIn(family: string, unsure = false): Promise<boolean> 
 /** Takes everything of a family off this phone. */
 export async function drop(family: string): Promise<void> {
   forgetCopy(family)
-  for (const what of ["photos", "adding", "owner", "left"]) localStorage.removeItem(mine(what, family))
+  for (const what of ["photos", "adding", "owner", "left", "shown"]) localStorage.removeItem(mine(what, family))
   await Promise.all([
     caches.delete(mine("photos", family)).catch(() => {}),
     within(new Promise<void>((done) => { const r = indexedDB.deleteDatabase(mine("potsy", family)); r.onsuccess = r.onerror = () => { done() } }), undefined),

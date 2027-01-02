@@ -53,10 +53,17 @@ const minds = computed(() => (known.value !== null && known.value > LIMY ? plant
     </form>
     <div v-else class="facts"><Fact :label="t.hardness" :value="`${shown} ${units.find(([u]) => u === unit)![1]}`" /></div>
     <p>{{ about ? said(about, t.waterWhere) : t.waterWhere }}</p>
-    <PlantRow v-for="m in minds" :key="m.plant.id" :plant="m.plant" :detail="m.detail" />
+    <div v-if="minds.length" class="minds"><PlantRow v-for="m in minds" :key="m.plant.id" :plant="m.plant" :detail="m.detail" /></div>
   </Group>
 </template>
 
 <style scoped>
 form { display: grid; gap: var(--space-12); }
+@media (min-width: 720px) and (min-height: 500px) { .minds { margin-top: var(--space-12); } }
+@media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
+  section { display: grid; grid-template: auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
+  section > :deep(header) { grid-column: 1 / -1; }
+  section > :is(form, .facts, p) { grid-column: 1; }
+  .minds { grid-area: 2 / 2 / span 2; margin: 0; }
+}
 </style>

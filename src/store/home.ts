@@ -45,6 +45,8 @@ export const answers = computed(() => {
 })
 /** Its photos, the latest first: each is an answer with the id of its bytes. */
 export const photosOf = (plant: string): Answer[] => (answers.value.get(plant) ?? []).filter((a) => a.kind === "photo")
+/** Those of the plant itself. One with a note is of a problem: a leaf from nearby shows neither the plant nor how it grows. */
+export const growthOf = (plant: string): Answer[] => photosOf(plant).filter((a) => !a.note)
 /** What is drawn on the photo for the rest of the day: half a day, so that a morning is over by the evening. */
 export const FRESH = 12 * 3_600_000
 /** What was done to the soil, in the words the screens use: one by one or all in one tap, a watering is a watering. */

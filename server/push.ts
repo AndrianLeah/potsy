@@ -8,7 +8,7 @@ export interface Subscription { endpoint: string; p256dh: string; auth: string; 
 export interface Message {
   title: string; body: string; lang: string
   /** One message of each kind at a time on the phone. */
-  tag: "day" | "weather"
+  tag: "day" | "weather" | "hail" | "wind" | "heat"
   /** Which family it is about: the answers on it go there, and a tap opens it. */
   family: string
   /** For the number on the icon. */

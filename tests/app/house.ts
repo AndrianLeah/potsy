@@ -7,6 +7,7 @@ import { type Browser, type BrowserContext, type BrowserContextOptions, chromium
 import { unstable_startWorker } from "wrangler"
 import { newKeys } from "../../scripts/keys.ts"
 import { dayNumber, isoDay, localTime } from "../../shared/day.ts"
+import type { Hour } from "../../shared/hours.ts"
 import type { Exchange } from "../../shared/types.ts"
 
 export const SETUP = "a-setup-code-for-the-app-tests"
@@ -27,6 +28,8 @@ export interface House {
   browser: Browser
   /** What Open-Meteo says of each day, counted from today; the others are typical ones, on which a day counts for a day. */
   sky: Record<number, Partial<Day>>
+  /** What it says of each hour, by the moment in which it begins. Without it the service gives no hours, and the app goes on with the days. */
+  hours?: (at: number) => Partial<Omit<Hour, "at">>
   /** What was asked of the world outside. No test calls the real one. */
   asked: URL[]
   /** What Pl@ntNet says of each photo, in turn: names with how sure it is, or the number of an error. After the last it knows none. */
@@ -63,6 +66,14 @@ export async function openHouse(): Promise<House> {
     if (url.hostname === "archive-api.open-meteo.com") { const from = dayNumber(url.searchParams.get("start_date")!), time = Array.from({ length: dayNumber(url.searchParams.get("end_date")!) - from + 1 }, (_, i) => isoDay(from + i)); return Response.json({ daily: { time, temperature_2m_min: time.map((d) => (d.slice(5) <= "03-20" || d.slice(5) >= "11-23" ? -1 : 8)) } }) }
     if (url.hostname === "geocoding-api.open-meteo.com") return Response.json(TOWNS(url.searchParams.get("name")!))
     if (url.hostname !== "api.open-meteo.com") return new Response("nobody plays this one", { status: 500 })
+    if (url.searchParams.has("hourly")) {
+      const { hours } = house
+      if (!hours) return new Response("no hours", { status: 500 })
+      const from = (Math.floor(Date.now() / 86_400_000) - Number(url.searchParams.get("past_days"))) * 86_400_000, all = Array.from({ length: 240 }, (_, i) => from + i * 3_600_000)
+      // theirs are of the hour that ends at its time, but for the temperature and the damp
+      const of = (k: keyof Omit<Hour, "at">, before = 0) => all.map((at) => ({ t: 15, code: 1, gust: 15, rain: 0, snow: 0, wet: 55, ...hours(at - before * 3_600_000) })[k])
+      return Response.json({ hourly: { time: all.map((at) => at / 1000), temperature_2m: of("t"), weather_code: of("code", 1), wind_gusts_10m: of("gust", 1), precipitation: of("rain", 1), snowfall: of("snow", 1), relative_humidity_2m: of("wet") } })
+    }
     const past = Number(url.searchParams.get("past_days")), days = Array.from({ length: past + Number(url.searchParams.get("forecast_days")) }, (_, i) => i - past)
     const today = dayNumber(localTime(new Date(), url.searchParams.get("timezone")!).day), of = (k: keyof Day) => days.map((n) => ({ et0: 3.5, rain: 0, radiation: 13.3, tmin: 14, tmax: 22, ...sky[n] })[k])
     return Response.json({ daily: { time: days.map((n) => isoDay(today + n)), et0_fao_evapotranspiration: of("et0"), precipitation_sum: of("rain"), shortwave_radiation_sum: of("radiation"), temperature_2m_min: of("tmin"), temperature_2m_max: of("tmax") } })
@@ -95,6 +106,9 @@ export async function openHouse(): Promise<House> {
       context.close = async (how) => { await Promise.all(context.pages().map((p) => p.unrouteAll({ behavior: "ignoreErrors" }))); await shut(how) }
       const page = await context.newPage(), errors: string[] = []
       page.setDefaultTimeout(5000)
+      // what covers the page for a warning goes as it does for a person, whenever it stands in the way
+      const storm = page.locator("dialog.storm")
+      await page.addLocatorHandler(storm, () => storm.locator("button").click())
       page.on("pageerror", (e) => errors.push(String(e)))
       page.on("console", (m) => { if (m.type() === "error" && !/status of 4\d\d|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(`${m.text()} ${m.location().url}`) })
       return { page, context, errors }
@@ -111,7 +125,7 @@ export async function openHouse(): Promise<House> {
 
 /** Of the genera that the tests ask for together. */
 const FAMILY: Record<string, string> = { Rosa: "Rosaceae", Rubus: "Rosaceae", Malus: "Rosaceae", Felicia: "Asteraceae", Bellis: "Asteraceae", Aster: "Asteraceae" }
-const MILANO = { name: "Milano", lat: 45.46, lon: 9.19, tz: "Europe/Rome" }
+export const MILANO = { name: "Milano", lat: 45.46, lon: 9.19, tz: "Europe/Rome" }
 const TOWNS = (name: string) => (name.startsWith("Mila") ? { results: [{ id: 1, name: "Milano", latitude: 45.46427, longitude: 9.18951, admin1: "Lombardia", country: "Italia", timezone: "Europe/Rome" }, { id: 2, name: "Milano Marittima", latitude: 44.27, longitude: 12.35, admin1: "Emilia-Romagna", country: "Italia", timezone: "Europe/Rome" }] } : {})
 /** The home is in Milano, and the server asks for its weather now. */
 export async function town(p: Page): Promise<void> { const r = await p.request.put("/api/town", { data: MILANO }); if (!r.ok()) throw new Error(await r.text()) }

@@ -1,10 +1,10 @@
-// On a computer and on a tablet, either way up: the menu is a bar at the top, plants are a grid of photos, and all the rest is one column in the middle.
+// On a computer and on a tablet, either way up: the menu is a bar at the top, and plants are a grid of photos. How each page uses the six formats is in six.test.ts.
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { add, button, type House, openHouse, picture, tab, tell } from "./house.ts"
 
 /** Each with how many photos stand in a line, and how many rows of an icon. */
-const SIZES = [["a computer", 1440, 900, 5, 3], ["a tablet on its side", 1180, 820, 5, 3], ["a tablet upright", 820, 1180, 3, 2]] as const
+const SIZES = [["a computer", 1440, 900, 6, 3], ["a tablet on its side", 1180, 820, 5, 3], ["a tablet upright", 820, 1180, 3, 2]] as const
 let house: House, page: Page, errors: string[]
 const basil = crypto.randomUUID(), mint = crypto.randomUUID(), fern = crypto.randomUUID(), balcony = crypto.randomUUID(), room = crypto.randomUUID(), garden = crypto.randomUUID(), shot = crypto.randomUUID()
 const NAMES = Array.from({ length: 6 }, (_, i) => `Pianta ${i + 1}`)
@@ -41,7 +41,7 @@ async function each(what: (width: number, height: number, photos: number, rows: 
 test("the menu is a bar at the top, as wide as the page under it, and stays on every screen", async () => {
   await each(async (width) => {
     await page.goto("/plants"); await page.locator(".row").first().waitFor()
-    const full = Math.min(1200, width - 48), left = (width - full) / 2
+    const full = Math.min(1440, width - 48), left = (width - full) / 2
     expect(await box("nav")).toMatchObject({ x: 0, y: 0, width, height: 64 })
     const [first, last, today, home] = [await box("nav b"), await boxOf(tab(page, "Aggiungi")), await boxOf(tab(page, "Oggi")), await boxOf(tab(page, "Casa"))]
     expect(first.x).toBeGreaterThanOrEqual(left)
@@ -51,13 +51,20 @@ test("the menu is a bar at the top, as wide as the page under it, and stays on e
     expect(today.x).toBeLessThan(home.x)
     expect(home.x + home.width).toBeLessThan(last.x)
     expect(await box("main .page")).toMatchObject({ x: left, y: 88, width: full })
+    // who is on the app's icon, without its square; the tall pot is only for Today, where it grows
+    expect(await box("nav b .mascot")).toMatchObject({ width: 32, height: 32 })
+    expect(await page.locator("nav b img").count()).toBe(0)
+    expect(await page.locator("nav b .pot").count()).toBe(0)
   })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(() => page.locator("nav b").count()).toBe(0)
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`/plant/${basil}/edit`); await page.locator("form").waitFor()
   expect(await tab(page, "Piante").getAttribute("aria-current")).toBe("page")
 })
 
 test("Today: the plants of a place under its name, places side by side, and both answers under each photo", async () => {
-  await each(async (_, __, photos) => {
+  await each(async (width, height, photos) => {
     await page.goto("/"); await row("Basilico").waitFor()
     const [name, first, second, other] = [await boxOf(group("Balcone").locator("h2")), await boxOf(row("Basilico")), await boxOf(row("Menta")), await boxOf(row("Felce"))]
     expect(name.x).toBeCloseTo(first.x, 0)
@@ -66,7 +73,7 @@ test("Today: the plants of a place under its name, places side by side, and both
     expect([second.y, other.y]).toEqual([first.y, first.y])
     expect(second.x - first.x - first.width).toBeCloseTo(16, 0)
     expect(other.x - second.x - second.width).toBeCloseTo(16, 0)
-    expect(await inLine(row("Pianta 1").locator("xpath=..").locator(".row"))).toBe(photos)
+    expect(await inLine(row("Pianta 1").locator("xpath=..").locator(".row"))).toBe(width > height ? photos - 1 : photos)
     const photo = await boxOf(row("Basilico").locator(".photo")), answers = row("Basilico").getByRole("button")
     expect(photo.width).toBeCloseTo(first.width, 0)
     expect(photo.width / photo.height).toBeCloseTo(4 / 3, 1)
@@ -91,32 +98,54 @@ test("Today: an answer takes the place of the two buttons, and the photos do not
   await row("Basilico").getByRole("button", { name: "Annaffiata" }).waitFor()
 })
 
-test("what can be done with a job stands beside its words, not at the far end", async () => {
-  await each(async () => {
+test("Today: what there is to do stands beside the plants where the screen is on its side, above them where it is upright", async () => {
+  await each(async (width, height) => {
     await page.goto("/"); await row("Guarda sotto le foglie").waitFor()
-    const words = await boxOf(row("Guarda sotto le foglie").locator(".words")), act = await boxOf(row("Guarda sotto le foglie").locator(".act"))
-    expect(act.x - words.x - words.width).toBeCloseTo(12, 0)
+    const job = await boxOf(row("Guarda sotto le foglie")), words = await boxOf(row("Guarda sotto le foglie").locator(".words")), act = await boxOf(row("Guarda sotto le foglie").locator(".act")), plants = await boxOf(group("Balcone"))
+    if (width > height) {
+      expect([job.width, plants.x - job.x - job.width]).toEqual([296, 24])
+      expect(plants.y).toBeLessThan(100)
+      // what can be done is below the words, at their left edge
+      expect(act.x).toBeCloseTo(words.x, 0)
+      expect(act.y + act.height / 2).toBeGreaterThanOrEqual(words.y + words.height)
+    } else {
+      expect(plants.y).toBeGreaterThan(job.y + job.height)
+      expect(act.x - words.x - words.width).toBeCloseTo(12, 0)
+    }
   })
 })
 
-test("a plant: its photo, and beside it the name, the answers and the soil, all seen without scrolling; the rest in columns below", async () => {
-  await each(async (width, height, _, rows) => {
-    await page.goto("/"); await row("Menta").getByRole("link").click(); await title("Menta").waitFor(); await page.locator(".soil").waitFor()
+test("a plant: its photo, its name, the answers and the soil are all seen without scrolling, the rest is beside them or below", async () => {
+  for (const [name, less] of [["Basilico", 0], ["Menta", 56]] as const) await each(async (width, height) => {
+    await page.goto("/"); await row(name).getByRole("link").click(); await title(name).waitFor(); await page.locator(".soil").waitFor()
+    // without a photo there is a link to add one, which takes its room from it
+    const [wide, high] = width < height ? [360, 336] : width < 1360 ? [440, 300 - less] : [520, 360 - less]
     // once the photo has grown into its place
-    await expect.poll(async () => (await box(".photo.large")).width).toBe(width > 1000 ? 520 : 360)
-    const photo = await box(".photo.large"), right = photo.x + photo.width + 24, end = (width + Math.min(1200, width - 48)) / 2
-    for (const what of ["h1", ".answers", ".soil"]) {
-      const at = await box(what)
-      expect([what, Math.round(at.x), Math.round(at.x + at.width)]).toEqual([what, right, what === "h1" ? Math.round(at.x + at.width) : end])
-    }
-    expect((await box("h1")).y).toBeCloseTo(photo.y, 0)
-    const soil = await box(".soil")
-    expect(soil.y + soil.height).toBeLessThan(height)
-    const more = row("Come annaffiarla").locator("xpath=..").locator(".row")
-    expect((await boxOf(more)).y).toBeGreaterThanOrEqual(Math.max(soil.y + soil.height, photo.y + photo.height))
-    expect(await inLine(more)).toBe(rows)
+    await expect.poll(async () => { const { width, height } = await box(".photo.large"); return [width, height] }).toEqual([wide, high])
+    const photo = await box(".photo.large"), end = (width + Math.min(1440, width - 48)) / 2, more = row("Come annaffiarla").locator("xpath=..").locator(".row"), [head, answers, soil, rest] = [await box("h1"), await box(".answers"), await box(".soil"), await boxOf(more)]
+    expect(soil.y + soil.height).toBeLessThanOrEqual(height)
+    expect(await inLine(more)).toBe(2)
     expect(await inLine(page.locator(".care .fact"))).toBeGreaterThan(1)
+    if (width > height) {
+      for (const at of [answers, soil]) expect([at.x, at.width]).toEqual([photo.x, photo.width])
+      expect(head.y).toBeCloseTo(photo.y + photo.height + less + 12, 0)
+      expect([rest.x, Math.abs(rest.y - photo.y) < 1]).toEqual([photo.x + photo.width + 24, true])
+    } else {
+      for (const at of [answers, soil]) expect([at.x, Math.round(at.x + at.width)]).toEqual([photo.x + photo.width + 24, end])
+      expect(head.y).toBeCloseTo(photo.y, 0)
+      expect(rest.y).toBeGreaterThanOrEqual(Math.max(soil.y + soil.height, photo.y + photo.height))
+    }
     await button(page, "Indietro").click(); await title("Oggi").waitFor()
+  })
+})
+
+test("a place: its name and what is known of it stand on one line, above its plants", async () => {
+  await each(async () => {
+    await page.goto(`/place/${balcony}`); await title("Balcone").waitFor()
+    const name = await box("h1"), fact = await box(".fact"), plants = await boxOf(row("Basilico"))
+    expect(Math.abs(fact.y - name.y)).toBeLessThan(12)
+    expect(fact.x).toBeGreaterThan(name.x + name.width)
+    expect(plants.y).toBeGreaterThan(fact.y + fact.height)
   })
 })
 
@@ -159,16 +188,6 @@ test("Home: each place with the photos of its plants, and what is for everyone i
   })
   await row("Balcone").getByRole("link").click(); await title("Balcone").waitFor()
   expect(await inLine(page.locator(".row", { has: page.locator(".photo") }))).toBe(2)
-})
-
-test("what is not a grid of plants is one column in the middle", async () => {
-  await each(async (width) => {
-    for (const to of ["/settings", "/family", "/area", "/away", "/place/new", "/add", `/plant/${basil}/edit`, `/plant/${basil}/help`]) {
-      await page.goto(to); await page.locator("h1, form").first().waitFor()
-      const { x, width: wide } = await box("main .page")
-      expect([to, x, wide]).toEqual([to, (width - 560) / 2, 560])
-    }
-  })
 })
 
 test("a way in, which has no menu, stands in the middle of the window", async () => {
@@ -228,11 +247,13 @@ test("photos dropped on the page are named, and more can be dropped beside them"
 })
 
 test("a tablet turned, or a window made narrow, keeps what is being written", async () => {
-  await page.goto("/place/new")
-  await page.locator("form input").first().fill("Terrazza")
-  for (const [width, height] of [[820, 1180], [1180, 820], [390, 844], [844, 390], [1440, 900]] as const) {
-    await page.setViewportSize({ width, height })
-    expect([width, await page.locator("form input").first().inputValue()]).toEqual([width, "Terrazza"])
+  for (const [path, what] of [["/place/new", "form input"], ["/area", "form input"], ["/add", "input[type=search]"]] as const) {
+    await page.goto(path)
+    await page.locator(what).first().fill("Terrazza")
+    for (const [width, height] of [[820, 1180], [1180, 820], [390, 844], [844, 390], [1440, 900]] as const) {
+      await page.setViewportSize({ width, height })
+      expect([path, width, await page.locator(what).first().inputValue()]).toEqual([path, width, "Terrazza"])
+    }
   }
 })
 

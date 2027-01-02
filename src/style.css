@@ -27,7 +27,7 @@
   --tabs: 64px;
   --rail: 80px;
   --column: 560px;
-  --broad: 1200px;
+  --broad: 1440px;
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
@@ -88,8 +88,8 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 /* Every screen is one column with four distances: none between a title and its line, 8 after what goes back, 12 between
    things alike, 24 before a new part. tests/shared/spacing.test.ts and tests/app/every.ts refuse any other. */
 .page { display: flex; flex-direction: column; gap: var(--space-12); }
-:is(.page, .half, .through) > h1 + .lead { margin-top: calc(-1 * var(--space-12)); }
-:is(.page, .half, .through) > .part { margin-top: var(--space-12); }
+:is(.page, .head, .half, .through) > h1 + .lead { margin-top: calc(-1 * var(--space-12)); }
+:is(.page, .head, .half, .through) > .part { margin-top: var(--space-12); }
 :is(.page, .half) > div:empty { display: none; }
 .top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-12); }
 /* a long name of a family goes on two lines, and does not make the page wider */
@@ -104,33 +104,33 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
 /* in a group what is to be read stands off what is above it, but not off the group's name */
 .page section > :not(header) + p { margin-top: var(--space-12); }
 .credit { align-self: flex-start; display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font: var(--small); color: var(--ink2); text-decoration: underline; text-underline-offset: 3px; }
-/* The two halves of a screen: one after the other on a phone held upright, side by side on its side. What stands in a
-   `through` is laid out by it only on a tablet or a computer. */
-.half, :where(.through) { display: contents; }
+/* The pieces of a screen: its `head` (what goes back, the title and its line) and its halves. One after the other on a phone
+   held upright; anywhere else what the page is for says how they stand. What stands in a `through` is laid out by it only
+   on a tablet or a computer. */
+.head, .half, :where(.through) { display: contents; }
 
 /* A phone on its side is wide and low: the bar stands at the left, where it takes no height. */
 @media (min-width: 640px) and (height < 500px) {
   main.tabs { max-width: var(--broad); padding-left: calc(var(--rail) + var(--space-24) + env(safe-area-inset-left)); padding-right: max(var(--space-16), env(safe-area-inset-right)); padding-bottom: calc(var(--space-24) + env(safe-area-inset-bottom)); }
   /* low enough to leave room for the name and what is asked */
-  .half .photo.large { height: 128px; aspect-ratio: auto; }
-  .half .photo.large:not(:has(img)) { height: 80px; }
+  .page .photo.large { height: 128px; aspect-ratio: auto; }
+  .page .photo.large:not(:has(img)) { height: 80px; }
 }
 @media (min-width: 720px) and (height < 500px) {
+  :root { --few: 2; }
   main { max-width: var(--broad); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
   /* what has no halves stays as wide as a phone */
   main > .page:not(:has(> .half), .pairs) { max-width: var(--wide); margin: auto; }
   main > .page:has(> .half), .pairs, .pairs > section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-24); align-items: start; }
   /* few words beside a list whose rows have two buttons */
-  main > .narrow-first.page { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  main > .narrow-first.page { grid-template-columns: minmax(0, 1fr) 388px; }
   main > .page > .half { display: flex; flex-direction: column; gap: var(--space-12); }
   main > .page > .half > :first-child:not(.bar), main > .page > .half > .through:first-child > :first-child { margin-top: 0; }
   /* beside both the half before it and the one after */
   main > .page:has(> .far) { grid-template-rows: auto 1fr; }
   main > .page > .far { grid-area: 1 / 2 / span 2; }
-  /* what is asked stays in sight while the other half scrolls, and the photo takes the height that is left */
+  /* what is asked stays in sight while the other half scrolls */
   main > .page > .stay { position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
-  main > .page > .stay:has(.photo.large) { height: calc(100dvh - 2 * var(--space-24) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  main > .page > .stay .photo.large { flex: 0 1 320px; min-height: 56px; }
   /* rows two by two, and the search beside the title */
   .pairs > *, .pairs > section > header { grid-column: 1 / -1; }
   .pairs > .top { grid-column: 1; }
@@ -138,16 +138,17 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
   .pairs .row:nth-of-type(2)::before { display: none; }
 }
 /* A tablet, either way up, or a computer: the menu is a bar at the top, as wide as the page. Plants are a grid of photos
-   over the whole page (`full`), anything else is one column in its middle. The same sizes are in wide.ts. */
+   over the whole page (`full`), and a page with no more than a few things to say is one column at the left. The same sizes
+   are in wide.ts. */
 @media (min-width: 720px) and (min-height: 500px) {
   /* how many photos stand in a line, and how many rows with an icon */
   :root { --cols: 3; --few: 2; scroll-padding-top: calc(var(--tabs) + var(--space-24)); }
   main { max-width: calc(var(--broad) + 2 * var(--space-24)); padding-inline: max(var(--space-24), env(safe-area-inset-left)) max(var(--space-24), env(safe-area-inset-right)); }
   main.tabs { padding-top: calc(var(--tabs) + var(--space-24) + env(safe-area-inset-top)); padding-bottom: calc(var(--space-24) + env(safe-area-inset-bottom)); }
-  main > .page:not(.full) { max-width: var(--column); margin-inline: auto; }
+  main > .page:not(.full, .sections, .list, .split, .aside, .beside) { max-width: var(--column); }
   /* a way in has no menu above it: it stands in the middle of the window */
   main:not(.tabs) { display: grid; align-content: center; }
-  main:not(.tabs) > .page { width: 100%; }
+  main:not(.tabs) > .page { width: 100%; margin-inline: auto; }
   .cards > button { max-width: var(--column); }
   .full .top { align-items: center; justify-content: flex-start; gap: var(--space-16); }
   .full .top > .pot { order: -1; margin-block: calc(-1 * var(--space-12)); }
@@ -155,21 +156,83 @@ h1 { font: var(--title); letter-spacing: -.01em; overflow-wrap: anywhere; text-w
   .cards, .groups { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--space-24) var(--space-16); }
   .groups > .cards { grid-template-columns: subgrid; grid-column: span min(var(--n), var(--cols)); align-content: start; margin: 0; }
   .cards > header { margin-bottom: calc(-1 * var(--space-24)); }
+  /* as high with an action, or with a name on two lines, as without: the photos beside each other begin on the same line */
+  .groups > .cards > header { min-height: 56px; padding-bottom: var(--space-8); }
   /* rows with an icon, or a small photo in `many`: side by side, without lines between them */
   .rows { display: grid; grid-template-columns: repeat(var(--few), minmax(0, 1fr)); column-gap: var(--space-16); }
   .rows.two { grid-template-columns: minmax(0, 1fr); }
   .rows.many { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
   .cards > :is(:not(.row), .plain), .rows > :not(.row), .rows.many > .row:has(.tile), .groups > :not(section) { grid-column: 1 / -1; }
-  .full :is(.half, section) > .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12) var(--space-16); }
+  .full :is(.half, .line, section) > .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12) var(--space-16); }
   .full section > p + .facts { margin-top: var(--space-12); }
 }
 /* two jobs of the day side by side, each with its two buttons */
 @media (min-width: 800px) and (min-height: 500px) { .rows.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 936px) and (min-height: 500px) { :root { --cols: 4; --few: 3; } }
 @media (min-width: 1160px) and (min-height: 500px) { :root { --cols: 5; } }
+@media (min-width: 1360px) and (min-height: 500px) { :root { --cols: 6; } }
+
+/* The kinds of page, for all that is not a phone held upright.
+   `sections`: many groups of a few lines, in columns. `list`: rows side by side. `split`: two things to do.
+   `aside`: what is asked beside its title. `beside`: a photo and what is asked of it. */
+@media (min-width: 720px) {
+  main > .page:is(.list, .split, .aside, .beside) > :is(.head, .half), .sections > .head { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; }
+
+  main > .sections.page { display: block; columns: 2; column-gap: var(--space-24); }
+  main > .sections.page > .half { display: contents; }
+  .sections > .head { break-inside: avoid; margin-bottom: var(--space-24); }
+  .sections > .half > :not(dialog) { break-inside: avoid; margin: 0 0 var(--space-12); }
+  .sections > .half > :is(section, :has(+ :is(section, .part))) { margin-bottom: var(--space-24); }
+  .sections > .half > button { display: block; }
+  /* what ends the page stands below all its columns */
+  /* a margin is cut off where a column ends, and what comes after all of them would stand at any distance */
+  .sections > .half:has(> .last) > :is(section, :has(+ :is(section, .part))) { margin-bottom: 0; padding-bottom: var(--space-24); }
+  .sections > .half > .last { column-span: all; max-width: var(--column); margin: 0; }
+  /* once someone has touched it, what stands at the top of a column stays there (columns.ts) */
+  .sections [data-column] { break-before: column; }
+
+  main > .list.page { display: flex; align-items: stretch; }
+  .list > .half > button { max-width: 440px; }
+  .list section, .list > .half > .facts { display: grid; grid-template-columns: repeat(var(--few), minmax(0, 1fr)); column-gap: var(--space-24); }
+  .list section > :is(header, p) { grid-column: 1 / -1; }
+  .list section > button { width: auto; }
+  .page.list .facts > * { box-shadow: none; }
+
+  main > .page:is(.split, .aside, .beside) { display: grid; gap: var(--space-12) var(--space-24); align-items: start; }
+  main > .split.page { grid-template: auto 1fr / repeat(2, minmax(0, 1fr)); row-gap: var(--space-24); }
+  :is(.split, .aside) > .half > :first-child { margin-top: 0; }
+  :is(.split, .aside) > .half { max-width: var(--column); }
+
+  :is(.aside, .beside) > .bar { grid-area: bar; }
+  :is(.aside, .beside) > .head { grid-area: head; }
+  :is(.aside, .beside) > .half { grid-area: half; }
+  .beside > :is(.photo, .picture) { grid-area: photo; }
+  .beside > .half > :first-child { margin-top: 0; }
+  main > .aside.page { grid-template: "bar half" auto "head half" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  main > .beside.page { grid-template: "bar bar" auto "photo head" auto "photo half" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 720px) and (height < 500px) {
+  .split:not(:has(> .far)) > .half:nth-of-type(3) { grid-area: 1 / 2 / span 2; }
+  /* the photo takes the height that is left, and stays while the rest scrolls */
+  .beside.page > :is(.photo, .picture) { margin-top: 0; position: sticky; top: calc(var(--space-24) + env(safe-area-inset-top)); }
+  .beside .photo.large, .beside .photo.large:not(:has(img)) { height: calc(100dvh - 104px); }
+}
+@media (min-width: 720px) and (min-height: 500px) {
+  main > .sections.page { columns: 3 320px; }
+  .sections > .head { column-span: all; }
+  .split > .head { grid-column: 1 / -1; }
+  main > .aside.page { grid-template: "bar bar" auto "head half" auto / minmax(0, 2fr) minmax(0, 3fr); }
+  main > .beside.page { grid-template: "bar" auto "head" auto "photo" auto "half" auto / minmax(0, 1fr); }
+}
+@media (min-width: 1000px) and (min-height: 500px) and (orientation: landscape) {
+  main > .beside.page { grid-template: "bar bar" auto "photo head" auto "photo half" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  .beside.page > :is(.photo, .picture) { margin-top: 0; }
+}
+/* where there are two columns, what belongs to the first stays in it */
+@media (min-width: 720px) and (max-width: 1055px) { .sections.two > .half:last-of-type > :first-child { break-before: column; } }
 /* a line only between what can be touched: what is only to be read stands closer, and needs none */
 .facts > * + :not(div.fact) { box-shadow: inset 0 1px 0 var(--line); }
-@media (min-width: 720px) and (min-height: 500px) { .full :is(.half, section) > .facts > * { box-shadow: none; } }
+@media (min-width: 720px) and (min-height: 500px) { .full :is(.half, .line, section) > .facts > * { box-shadow: none; } }
 
 /* The small animations are drawn here, above everything and out of reach. */
 #fx { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }

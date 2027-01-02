@@ -37,7 +37,7 @@ test("Today shows four plants at once, each on one line, beside the count", asyn
   expect((await box(".row:has(.photo)")).x).toBeGreaterThan((await box(".top")).x + (await box(".top")).width)
 })
 
-test("a plant shows its photo, both answers and its soil at once, and the answers stay while the rest scrolls", async () => {
+test("a plant shows its photo, both answers and its soil at once, and the photo stays while the rest scrolls", async () => {
   await page.goto(`/plant/${plant}`); await page.locator(".soil").waitFor()
   expect(await whole(".photo.large")).toBe(1)
   expect(await whole(".answers button")).toBe(2)
@@ -45,7 +45,8 @@ test("a plant shows its photo, both answers and its soil at once, and the answer
   await page.setViewportSize({ width: 844, height: 340 })
   await page.evaluate(() => scrollTo(0, 60)); await page.waitForTimeout(50)
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
-  expect((await box("h1")).y).toBeGreaterThan(0)
+  expect((await box(".photo.large")).y).toBeGreaterThanOrEqual(24)
+  expect((await box("h1")).x).toBeGreaterThan((await box(".photo.large")).x + (await box(".photo.large")).width)
   await page.setViewportSize(side)
 })
 
@@ -66,23 +67,27 @@ test("plants and places stand side by side", async () => {
   expect(three).toMatchObject({ x: one.x, y: one.y + one.height })
 })
 
-test("a form is in two halves, and its button is seen without scrolling", async () => {
+test("a form has its photo beside what is asked, and adding has both ways in sight", async () => {
   await page.goto(`/plant/${plant}/edit`); await page.locator("form").waitFor()
-  expect((await box("section")).x).toBeGreaterThan((await box("label")).x + (await box("label")).width)
+  for (const what of ["label", "section"]) expect((await box(what)).x).toBeGreaterThan((await box(".photo.large")).x + (await box(".photo.large")).width)
   expect(await whole("label")).toBe(1)
-  expect(await whole("form .half > button")).toBeGreaterThanOrEqual(2)
+  expect(await whole("form .photo.large, form .photo-link")).toBe(2)
+  // the photo stays in sight, with the word that changes it
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(50)
+  expect(await whole("form .photo.large, form .photo-link")).toBe(2)
+  await page.evaluate(() => scrollTo(0, 0))
   await page.goto("/add"); await page.locator("input[type=search]").waitFor()
   expect((await box("input[type=search]")).y).toBeLessThan(200)
 })
 
-test("a holiday and what to sow use both halves", async () => {
+test("a holiday has its days beside the title, and what to sow stands two by two", async () => {
   const garden = crypto.randomUUID()
   await page.context().clock.setSystemTime(Date.parse("2026-04-05T10:00:00Z"))
   await tell(page, add("place", { name: "Orto", kind: "garden", position: 2 }, garden), { table: "home", id: "home", set: { away_from: "2026-04-10", away_to: "2026-05-10" } })
   await look(page)
-  for (const path of [`/place/${garden}/sow`, "/away"]) {
-    await page.goto(path); await page.locator("section").first().waitFor()
-    expect((await box("section")).x).toBeGreaterThan((await box("h1")).x + (await box("h1")).width)
-    expect((await box("section")).y).toBeLessThan(60)
-  }
+  await page.goto(`/place/${garden}/sow`); await page.locator("section > button").first().waitFor()
+  expect((await box("section > button", 1)).y).toBe((await box("section > button")).y)
+  await page.goto("/away"); await page.locator("section").first().waitFor()
+  for (const what of [".fact", "section"]) expect((await box(what)).x).toBeGreaterThan((await box("h1")).x + (await box("h1")).width)
+  expect((await box(".fact")).y).toBeLessThan(60)
 })
