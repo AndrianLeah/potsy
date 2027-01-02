@@ -4,7 +4,7 @@ import { unzipSync } from "fflate"
 import type { Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { restoreSql } from "../../server/restore.ts"
-import { add, button, copies as says, type House, look, openHouse, picture, sent, tell } from "./house.ts"
+import { add, button, copies as says, type House, kept, look, openHouse, picture, sent, tell } from "./house.ts"
 
 const DAY = 86_400_000, basil = crypto.randomUUID()
 let house: House, elena: Page
@@ -69,6 +69,8 @@ const all = (page: Page) => page.getByRole("button", { name: /Scarica tutto/ })
 
 test("everything in one file, which goes back into an empty home with every photo, those of the people too", async () => {
   await look(elena)
+  // answered is not yet kept, and the page of a plant that this phone does not have opens the list
+  await expect.poll(async () => (await kept(elena)).plant).toBe(1)
   await elena.goto(`/plant/${basil}/edit`)
   await elena.locator("input[type=file]").setInputFiles(await picture(elena))
   await elena.locator("form img, .page img").first().waitFor()

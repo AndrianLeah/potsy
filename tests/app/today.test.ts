@@ -113,7 +113,8 @@ test("an answer that comes from another phone: nothing jumps here, and the tap t
   const moved = bruno.evaluate(() => new Promise<number>((done) => {
     let n = 0
     const animate = Element.prototype.animate
-    Element.prototype.animate = function (...a) { n++; return animate.apply(this, a) }
+    // the small animation of a warning passes over the page and moves nothing of it
+    Element.prototype.animate = function (...a) { if (!this.closest(".peek")) n++; return animate.apply(this, a) }
     new MutationObserver((_, o) => { const b = document.querySelector<HTMLElement>('[aria-label="Annulla, Basilico"]'); if (b) { o.disconnect(); const before = n; b.click(); setTimeout(() => { Element.prototype.animate = animate; done(before + n) }, 300) } }).observe(document.body, { subtree: true, childList: true })
   }))
   await watered(elena, "Basilico").click()
