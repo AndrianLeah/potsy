@@ -70,6 +70,8 @@ test("the coming night is tomorrow's, but after midnight it is the one going on"
   const s = sky([], HOME)
   expect(isoDay(night(s, Date.parse("2027-04-13T13:00:00Z")))).toBe("2027-04-14")
   expect(isoDay(night(s, Date.parse("2027-04-13T00:30:00Z")))).toBe("2027-04-13")
+  // until eight by the clock, also where an hour is missing or comes twice
+  expect(["2027-03-28T05:59:00Z", "2027-03-28T06:00:00Z", "2027-10-31T06:59:00Z", "2027-10-31T07:00:00Z"].map((t) => isoDay(night(s, Date.parse(t))))).toEqual(["2027-03-28", "2027-03-29", "2027-10-31", "2027-11-01"])
 })
 
 test("a hardy plant stands more cold in the ground than in a pot; one that no frost may touch does not", () => {

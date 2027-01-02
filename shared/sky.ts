@@ -1,6 +1,6 @@
 // The weather as the pots feel it. Time is counted in "typical days": a hot one counts for more than one, a cool one for less.
 import { outside, shelterOf } from "./base.ts"
-import { clock, type Clock, DAY, dayNumber } from "./day.ts"
+import { clock, type Clock, dayNumber } from "./day.ts"
 import { lasts, sunAt, summerOf, type Sunny } from "./sun.ts"
 import type { Home, Place, Plant, Weather } from "./types.ts"
 
@@ -55,7 +55,7 @@ export function wear(from: Wear, until: number, spot: Spot | undefined, { clock,
 }
 
 /** The day in whose first hours the coming night is at its coldest. */
-export const night = ({ clock }: Sky, now: number): number => { const today = clock.day(now); return now - clock.start(today) < DAY / 3 ? today : today + 1 }
+export const night = ({ clock }: Sky, now: number): number => { const today = clock.day(now); return clock.hour(now) < 8 ? today : today + 1 }
 /** Whether it went on without a break from that night to the one before this. A night nobody measured is a break. */
 export const goesOn = (from: number | undefined, to: number, { at }: Sky, still: (w: Weather) => boolean): boolean => {
   if (from === undefined) return false

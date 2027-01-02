@@ -1,7 +1,7 @@
 // The hours of the weather, and the words for when they are.
 import { expect, test } from "vitest"
 import { clock, dayNumber } from "../../shared/day.ts"
-import { dawn, first, type Hours, hoursIn, isNight, momentOf, pastOf, readHours } from "../../shared/hours.ts"
+import { dawn, hourAt, type Hours, hoursIn, isNight, momentOf, pastOf, readHours } from "../../shared/hours.ts"
 
 const H = 3_600_000, c = clock("Europe/Rome"), D = dayNumber("2027-01-12"), at = (h: number) => c.start(D) + h * H
 test("the word comes from the hour in which it begins", () => {
@@ -12,10 +12,17 @@ test("what is over is named by when it ended", () => {
 })
 test("the night goes from 23 to 8", () => { expect([22.9, 23, 31.9, 32].map((h) => isNight(at(h), c))).toEqual([false, true, true, false]) })
 test("until 8 of the morning after the coming night, or after the one going on", () => { expect([2, 7.9, 8, 15, 23.5].map((h) => (dawn(at(h), c) - at(0)) / H)).toEqual([8, 8, 32, 32, 32]) })
-test("an hour without a value is a break, not a zero", () => {
-  const list = [-1, null, -3].map((t, i) => ({ at: at(i), t, code: 0, gust: 0, rain: 0, snow: 0, wet: 50 }))
-  expect(first(list, (h) => h.t !== null && h.t < 0).map((h) => h.t)).toEqual([-1])
-  expect(first(list, (h) => h.t === 5)).toEqual([])
+test("on the days the clocks change, morning and night are where the clock says", () => {
+  // 28 March 2027: from 2 to 3; 31 October: from 3 back to 2. Eight is at 6 and at 7 of Greenwich
+  for (const [eight, day] of [["2027-03-28T06:00:00Z", "2027-03-28"], ["2027-10-31T07:00:00Z", "2027-10-31"], ["2027-03-27T07:00:00Z", "2027-03-27"]] as const) {
+    const t = Date.parse(eight), is = dayNumber(day)
+    expect([hourAt(t, c), hourAt(t - H / 2, c), isNight(t, c), isNight(t - 1, c)], day).toEqual([8, 7.5, false, true])
+    expect([c.start(is, 8), dawn(t - 1, c)], day).toEqual([t, t])
+    expect([isNight(t + 15 * H - 1, c), isNight(t + 15 * H, c), momentOf(t + 10 * H, t, c), momentOf(t + 10 * H - 1, t, c)], day).toEqual([false, true, "evening", "noon"])
+    expect([pastOf(t, t + H, c), pastOf(t + 1, t + H, c)], day).toEqual(["night", "morning"])
+  }
+  // the evening before, until eight by the clock of the day after
+  expect([dawn(Date.parse("2027-03-27T20:00:00Z"), c), dawn(Date.parse("2027-10-30T20:00:00Z"), c)]).toEqual(["2027-03-28T06:00:00Z", "2027-10-31T07:00:00Z"].map(Date.parse))
 })
 test("no hours, or broken ones, are none", () => { for (const x of [null, undefined, "", "{}", "[1]", "null", "7", '{"from":1}', '{"from":1,"t":[1],"code":[1],"gust":[1],"rain":[1],"snow":[1],"wet":1}']) expect(readHours(x)).toBeUndefined() })
 test("those that touch a stretch of time, and none beyond what is known", () => {

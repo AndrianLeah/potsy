@@ -1,7 +1,7 @@
 // What the weather, or the time a plant has been here, asks for today. The limits and where they come from: docs/research/warnings.md.
 import { outside, shelterOf } from "./base.ts"
-import { dawn, first, type Hour, type Hours, hoursIn, isNight, type Moment, momentOf, type Past, pastOf } from "./hours.ts"
-import { type Clock, isoDay } from "./day.ts"
+import { dawn, type Hour, type Hours, hoursIn, isNight, type Moment, momentOf, type Past, pastOf } from "./hours.ts"
+import { type Clock, DAY, HOUR, isoDay } from "./day.ts"
 import { cold, goesOn, HOT, night as nightAt, type Sky } from "./sky.ts"
 import type { Answer, Place, Plant } from "./types.ts"
 
@@ -12,7 +12,6 @@ export interface Known { plants: readonly Plant[]; places: ReadonlyMap<string, P
 
 /** Gusts in km/h, rain in mm in a day, snow in cm in a day, days since a plant came. */
 export const GUST = 65, DOWNPOUR = 30, SNOWED = 5, APART = 21
-const HOUR = 3_600_000, DAY = 24 * HOUR
 /** So long without it, and the next is another storm, rain or snow. */
 const CALM = 12 * HOUR
 /** How far ahead hail is looked for. */
@@ -22,7 +21,7 @@ const SETTLED = 30, WEEK = 7
 /** Once for each plant in so many days: one winter. */
 const WINTER = 120
 
-const hail = (h: Hour) => h.code === 96 || h.code === 99
+export const hail = (h: Hour) => h.code === 96 || h.code === 99
 /** 97 is a heavy one without hail. */
 const thunder = (h: Hour) => h.code !== null && h.code >= 95
 const gale = (h: Hour) => h.gust !== null && h.gust >= GUST
@@ -59,10 +58,12 @@ export function warnings(k: Known): Warning[] {
 
   // the cold: brought in once, it holds as long as the days stay too cold
   const night = nightAt(sky, now), inside = (p: Plant) => { const at = doneAt(p); return at > 0 && goesOn(nightAt(sky, at), night, sky, (w) => w.tmin < shelterOf(p)) }
-  if (ahead.length && ahead.every((h) => h.t !== null)) {
-    const low = Math.min(...ahead.map((h) => h.t!)), plants = out.filter((p) => low < shelterOf(p) && !inside(p)), stands = Math.max(...plants.map(shelterOf))
-    const [begins] = first(ahead, (h) => h.t! < stands && (low > 0 || h.t! <= 0)), kind = low > 0 ? "chill" : "cold"
-    if (begins) { const moment = momentOf(begins.at, now, clock); add({ kind, moment, value: moment === "now" ? begins.t! : low, plants, id: `${kind} ${day}` }) }
+  const known = ahead.filter((h) => h.t !== null)
+  if (known.length) {
+    // an hour without a value may be the coldest: of the night, the days know how cold it gets
+    const low = Math.min(...known.map((h) => h.t!), known.length < ahead.length ? sky.at(night)?.tmin ?? Infinity : Infinity), plants = out.filter((p) => low < shelterOf(p) && !inside(p)), stands = Math.max(...plants.map(shelterOf))
+    const begins = known.find((h) => h.t! < stands && (low > 0 || h.t! <= 0)), kind = low > 0 ? "chill" : "cold", moment = begins ? momentOf(begins.at, now, clock) : "night"
+    add({ kind, moment, value: moment === "now" ? begins!.t! : low, plants, id: `${kind} ${day}` })
   } else {
     const low = sky.at(night)?.tmin ?? 0, kind = low > 0 ? "chill" : "cold"
     add({ kind, moment: "night", value: low, plants: cold(here, k.places, new Map(here.flatMap((p) => { const at = doneAt(p); return at > 0 ? [[p.id, nightAt(sky, at)] as const] : [] })), sky, night), id: `${kind} ${day}` })
@@ -86,7 +87,7 @@ export function warnings(k: Known): Warning[] {
   }
 
   // without the hours as before there were any: only that of tomorrow
-  const evening = now >= clock.start(today) + 18 * HOUR, hot = (n: number) => { const w = sky.at(today + n); return w && w.tmax >= HOT ? w.tmax : undefined }
+  const evening = clock.hour(now) >= 18, hot = (n: number) => { const w = sky.at(today + n); return w && w.tmax >= HOT ? w.tmax : undefined }
   const heat = hours && !evening ? hot(0) : undefined, next = hot(1)
   if (!hours || !dark) { if (heat !== undefined) add({ kind: "heat", moment: "noon", value: heat, plants: out, id: `heat ${day}` }); else if (next !== undefined) add({ kind: "heat", moment: "tomorrow", value: next, plants: out, id: `heat ${day}` }) }
 
