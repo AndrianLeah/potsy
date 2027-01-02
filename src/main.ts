@@ -10,7 +10,7 @@ import { mine, open } from "./store/open.ts"
 import { recognise } from "./store/recognise.ts"
 import { lookAtReminders } from "./store/push.ts"
 import { session } from "./store/session.ts"
-import { belongs, exchange, keepInStep, visit } from "./store/sync.ts"
+import { afresh, belongs, exchange, keepInStep, visit } from "./store/sync.ts"
 import { left } from "./store/today.ts"
 import { anyOpen } from "./store/trouble.ts"
 import "./style.css"
@@ -27,7 +27,7 @@ function number(): void {
 /** For each time the app comes in front of the person: opened, or brought back from memory without loading anything. */
 function opened(): void {
   number()
-  if (session.me) { void lookAtReminders(); void exchange(); void recognise(true) }
+  if (session.me) { void lookAtReminders(); void afresh(); void recognise(true) }
   if (!location.pathname.startsWith("/i/") || session.me) void visit()
   // once the screen stands, so that it is there on the first tap and without a network
   if (session.me) setTimeout(() => { void Trouble().catch(() => {}) }, 2000)

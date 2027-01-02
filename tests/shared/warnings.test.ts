@@ -45,6 +45,22 @@ test("the cold of the day too, and named by the hour in which it begins", () => 
   expect(find("cold", 18.5, { hours: falling })).toMatchObject({ moment: "now", value: -1 })
 })
 
+test("an hour without a value hides nothing of the others", () => {
+  const frost = (gap: number) => hoursOf((h) => (h === gap ? { t: null } : h >= 15 && h < 17 ? { t: -2 } : {}))
+  // the frost of the day, which the lowest of the night does not know of
+  for (const gap of [12, 16, 20, 31]) expect(find("cold", 10, { hours: frost(gap) }), `${gap}`).toMatchObject({ moment: "noon", value: -2, plants: ["Basilico"] })
+  expect(find("cold", 15.5, { hours: frost(20) })).toMatchObject({ moment: "now", value: -2 })
+  // the missing one may be the coldest: of the night the days know it
+  const night = days({ 1: { tmin: -4 } }), gap = hoursOf((h) => (h === 30 ? { t: null } : {}))
+  expect(find("cold", 20, { weather: night, hours: gap })).toMatchObject({ moment: "night", value: -4, plants: ["Basilico"] })
+  expect(find("cold", 10, { weather: night, hours: frost(30) })).toMatchObject({ moment: "noon", value: -4 })
+  // a mild day stays one, and without any value there are the days
+  expect([find("cold", 20, { hours: gap }), find("chill", 20, { hours: gap })]).toEqual([undefined, undefined])
+  expect(find("cold", 20, { weather: night, hours: hoursOf(() => ({ t: null })) })).toMatchObject({ moment: "night", value: -4 })
+  // brought in, it is not said again
+  expect(find("cold", 10, { hours: frost(20), weather: days({ 0: { tmin: -2 }, 1: { tmin: -2 } }), answers: [said(basil, at(9))] })).toBeUndefined()
+})
+
 test("at 0 or less it is frost, above it is only too cold for that plant", () => {
   const night = (t: number) => ({ hours: from(23, 30, { t }) })
   expect([find("cold", 20, night(0))?.value, find("chill", 20, night(0))]).toEqual([0, undefined])
