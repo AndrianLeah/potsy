@@ -420,7 +420,8 @@ export function everyScreen(langs: readonly string[]): void {
       const { default: t } = (await import(`../../src/words/${locale}.ts`)) as { default: Words }, name = page.getByRole("button", { name: t.inFamily(t.families.yours, LONG) })
       /** The server refuses this once, and the page says why. */
       const says = async (first: string, path: string, json: object, then: string, why: string) => { await page.route(path, (r) => (r.request().method() === "POST" ? r.fulfill({ status: 409, json }) : r.fallback())); if (first) await tap(first); await page.locator(`${then}:not([aria-disabled])`).last().click(); await page.getByRole("alert").getByText(why).waitFor(); await page.unroute(path) }
-      await page.goto(`/?family=${nonni}`); await name.waitFor()
+      // the phone opens this family again only once it has given something
+      await page.goto(`/?family=${nonni}`); await name.waitFor(); await page.getByText("Rincospermo").first().waitFor()
       const [above, title] = await Promise.all([name.locator("span"), page.locator("h1")].map(async (e) => (await e.boundingBox())!))
       if (above!.y + above!.height > title!.y + 1) faults.push(`${locale}: the name of the family is over the title`)
       await seen("today of a family"); await onComputer(page, `${locale} today of a family`)
@@ -453,7 +454,8 @@ export function everyScreen(langs: readonly string[]): void {
       await page.evaluate(() => { IDBDatabase.prototype.transaction = () => { throw new DOMException("full", "QuotaExceededError") } }); await cut(context)
       await water.click(); await name.click(); await tap("dialog [role=radio][aria-checked=false]"); await page.locator("dialog [role=alert]").getByText(t.keepOpen).waitFor(); await seen("the family cannot change"); await onComputer(page, `${locale} the family cannot change`)
       expect(errors, locale).toEqual([])
-      await context.close()
+      // a phone that closes has its network back for a moment: what waits in memory would leave, and the plant be watered for the languages that come after
+      await page.goto("about:blank"); await context.close()
     })
   }, 120_000)
 }
