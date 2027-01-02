@@ -301,6 +301,29 @@ test("hail this evening: one message from eight on, none at night", async () => 
   expect(await said()).toMatchObject({ title: "Stasera forse grandina", body: "Porta al riparo o copri: Basilico", data: { tag: "hail" } })
 })
 
+test("what is found out at the last run of the evening leaves whole: the next would be at night", async () => {
+  await weather((d) => (d === 1 ? { tmin: -2 } : {})); await plant("Basilico", 1, 5, { place: await balcony() })
+  await at("2027-04-13T20:00:00Z"); sent = []
+  // 22:30: frost and wind, of which nobody had heard
+  await hours((d, h) => (d === 1 && h === 5 ? { t: -2, gust: 80 } : {})); await env.DB.batch([env.DB.prepare("DELETE FROM warning"), env.DB.prepare("UPDATE told SET warned = NULL")])
+  await at("2027-04-13T20:30:00Z")
+  const told = await Promise.all(sent.map(async (_, i) => (await said(i)).data.tag))
+  expect(told.sort()).toEqual(["weather", "wind"])
+  await at("2027-04-13T21:00:00Z")
+  expect(sent).toHaveLength(2)
+})
+
+test("a morning without hail to come does not read what the home has", async () => {
+  await weather(() => ({})); await plant("Basilico", 1, 5, { place: await balcony() })
+  const prepare = vi.spyOn(env.DB, "prepare"), reads = async (when: string) => { prepare.mockClear(); await at(when); return prepare.mock.calls.filter(([sql]) => sql.startsWith("SELECT * FROM plant")).length }
+  // the wind is not said before three
+  await hours((_, h) => (h === 10 ? { gust: 90 } : {}))
+  expect(await reads("2027-04-13T06:00:00Z")).toBe(0)
+  await hours((_, h) => (h === 17 ? { code: 96 } : {}))
+  expect(await reads("2027-04-13T06:30:00Z")).toBeGreaterThan(0)
+  expect(sent).toHaveLength(1)
+})
+
 test("what the forecast finds out at night waits for the morning", async () => {
   await plant("Basilico", 0, 9, { place: await balcony(), type: "tropical" })
   await weather((n) => (n === 1 ? { tmin: -1 } : {})); await hours((d, h) => (d === 1 && h >= 2 && h < 10 ? { t: -1, code: 99, gust: 90 } : {}))

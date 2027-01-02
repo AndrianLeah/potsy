@@ -8,7 +8,7 @@ import type { Lang } from "../shared/langs.ts"
 import { ORDER } from "../shared/notices.ts"
 import { goesOn, HOT, night as nightAt } from "../shared/sky.ts"
 import type { Plant } from "../shared/types.ts"
-import { GUST, HAIL, sameHail, sameStorm, warnings } from "../shared/warnings.ts"
+import { GUST, hail, HAIL, sameHail, sameStorm, warnings } from "../shared/warnings.ts"
 import { words } from "../src/warned.ts"
 import { dates, listed } from "../src/when.ts"
 import type { Env } from "./env.ts"
@@ -92,12 +92,13 @@ async function remind({ env, home, at, house: open }: Turn): Promise<void> {
 
 /** Hail is of the same day, so it is said from eight on. Of all the rest, from three in the afternoon: there is still light to bring the pots in. Nobody is woken. */
 const MORNING = 8 * 60, AFTERNOON = 15 * 60, NIGHT = 23 * 60
-/** Frost, hail or wind to come, or strong heat tomorrow: once for a whole spell, to each phone whose person wants it. One message in a run, the gravest first. */
+/** Frost, hail or wind to come, or strong heat tomorrow: once for a whole spell, to each phone whose person wants it. One message in a run, the gravest first, but for the last of the evening. */
 async function warn({ env, home, at, house: open }: Turn): Promise<void> {
   const { minutes } = localTime(new Date(at), home.tz)
   if (minutes < MORNING || minutes >= NIGHT) return
-  const hours = readHours(home.hours), late = minutes >= AFTERNOON
-  if (!late && !hours) return
+  const hours = readHours(home.hours), late = minutes >= AFTERNOON, ice = hours && hoursIn(hours, at, at + HAIL + 1).find(hail)
+  // most mornings end here, before all that the home has is read
+  if (!late && !ice) return
   const { results } = await env.DB.prepare(
     `${devices("t.warned")} AND m.cold = 1`,
   ).bind(home.id).all<Phone & { warned: number | null }>()
@@ -113,7 +114,7 @@ async function warn({ env, home, at, house: open }: Turn): Promise<void> {
   const news: { id: string; day: number; at: number }[] = [], note = (id: string, day: number, was: (w: { day: number; at: number }) => boolean) => { const w = told.get(id); if (!w || !was(w)) news.push({ id, day, at: 0 }) }
   for (const w of coming.filter((w) => w.plants.length)) {
     const from = news.length
-    if (w.kind === "hail") note("hail", today, (is) => sameHail(is.at, hoursIn(hours!, at, at + HAIL + 1).find((h) => h.code === 96 || h.code === 99)!.at, at, sky.clock))
+    if (w.kind === "hail") note("hail", today, (is) => sameHail(is.at, ice!.at, at, sky.clock))
     else if (w.kind === "wind") note("wind", today, (is) => sameStorm(hours!, is.at, hoursIn(hours!, at, at + DAY).find((h) => (h.gust ?? 0) >= GUST)!.at))
     else if (w.kind === "heat") note("heat", tomorrow, (is) => goesOn(is.day, tomorrow, sky, (d) => d.tmax >= HOT))
     else for (const p of w.plants) note(p.id, night, (is) => goesOn(is.day, night, sky, (d) => d.tmin < shelterOf(p)))
@@ -122,16 +123,20 @@ async function warn({ env, home, at, house: open }: Turn): Promise<void> {
   if (news.length) await env.DB.batch(news.map((n) => env.DB.prepare("INSERT OR REPLACE INTO warning (home, id, day, at) VALUES (?, ?, ?, ?)").bind(home.id, n.id, n.day, n.at)))
   for (const n of news) told.set(n.id, n)
 
-  for (const p of results) {
+  // the run after this one would be at night, when nobody is woken: all that waits leaves now
+  const last = minutes >= NIGHT - 30
+  for (const p of results) for (let more = true; more;) {
     const fresh = (id: string, day: number) => { const w = told.get(id); return w !== undefined && w.day === day && w.at > (p.warned ?? 0) ? w.at : 0 }
     const next = coming.flatMap((w) => {
       const cold = w.kind === "cold" || w.kind === "chill", of = cold ? w.plants.filter((x) => fresh(x.id, night)) : w.plants, when = cold ? Math.max(0, ...of.map((x) => fresh(x.id, night))) : fresh(w.kind, w.kind === "heat" ? tomorrow : today)
       return of.length && when ? [{ w, of, when, tag: cold ? ("weather" as const) : (w.kind as "hail" | "wind" | "heat") }] : []
     // what has waited longest first: the mark of a newer one would pass it, and it would never be said
     }).sort((a, b) => a.when - b.when)[0]
+    more = last && next !== undefined
     if (next) {
       const { w, of, when, tag } = next, [title, body] = words({ ...w, plants: of }, wordsOf(p.lang), dates(p.lang), listed(p.lang, byName(p.lang, of), wordsOf(p.lang).count.more))
       await once(env, home.id, p, "warned", p.warned, when, () => about(home, p, { lang: p.lang, tag, title, body }))
+      p.warned = when
     }
   }
 }
