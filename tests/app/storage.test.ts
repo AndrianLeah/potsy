@@ -296,3 +296,15 @@ test("the network comes back while a request is still failing: what waits leaves
   await expect.poll(async () => (await all()).answer.filter((a) => a.plant === id).length).toBe(1)
   await context.close()
 })
+
+test("the storage fails and the app is closed before it could say so: the photo of a problem is still one", async () => {
+  const id = await plant("Dracena"); await tell(elena, add("answer", { plant: id, kind: "trouble", note: "webs.crawl.mites", at: Date.now() }))
+  const { page, context } = await fragile(house, "Ivo"), photos = async () => ((await all()).answer as { plant: string; kind: string; note?: string | null }[]).filter((a) => a.plant === id && a.kind === "photo").map((a) => a.note)
+  await page.goto(`/plant/${id}/help?cure=mites`); const take = page.getByRole("button", { name: /^Scatta/ }); await take.waitFor()
+  await cut(context); await breakNow(page, "write")
+  const chooser = page.waitForEvent("filechooser"); await take.click(); await (await chooser).setFiles(await picture(page, "#a52")); await page.getByText("Foto del problema").waitFor()
+  await page.close(); await rejoin(context)
+  const again = await context.newPage(); await again.goto("/")
+  await expect.poll(photos, { timeout: 10_000 }).toEqual(["mites"])
+  await context.close()
+}, 40_000)

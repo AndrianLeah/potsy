@@ -44,3 +44,15 @@ test("only photos, of a phone's size, from the family", async () => {
   expect((await get(id, elena)).status).toBe(404)
   expect((await get("not-an-id", elena)).status).toBe(404)
 })
+
+test("the photo of a problem says so itself: what the phone noted about it may be lost", async () => {
+  const elena = await home(), plant = await plantOf(elena), close = uuid(), own = uuid(), known = uuid(), parts = { plant, at: "1", small: jpeg(100), full: jpeg(200) }
+  const notes = async () => (await env.DB.prepare("SELECT id, note FROM answer WHERE kind = 'photo'").all<{ id: string; note: string | null }>()).results.sort((a, b) => a.id.localeCompare(b.id))
+  await post("/api/changes", { changes: [{ table: "answer", id: known, add: true, set: { plant, kind: "photo", at: 1, note: "rot" } }] }, elena)
+  for (const [id, note] of [[close, { note: "mites" }], [own, {}], [known, { note: "mites" }]] as const) expect((await put(id, { ...parts, ...note }, elena)).status).toBe(200)
+  // what was noted stays as it was
+  const is = [{ id: close, note: "mites" }, { id: own, note: null }, { id: known, note: "rot" }].sort((a, b) => a.id.localeCompare(b.id))
+  expect(await notes()).toEqual(is)
+  for (const note of ["<b>", "Mites", "x".repeat(13)]) expect((await put(uuid(), { ...parts, note }, elena)).status).toBe(400)
+  expect(await notes()).toEqual(is)
+})

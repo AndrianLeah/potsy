@@ -7,7 +7,7 @@ import { cache, drop, fetched, forgetFiles, inOtherWindow, kept, make, release, 
 import { mine, open } from "./open.ts"
 import { api } from "./session.ts"
 
-interface Waiting { id: string; plant: string; at: number }
+interface Waiting { id: string; plant: string; at: number; /** The problem it is of: also here, for what tells everyone may be lost. */ note?: string }
 export const path = (id: string, small: boolean) => `/api/photo/${id}${small ? "?small" : ""}`
 /** Its two sizes. */
 const both = (id: string): [string, string] => [path(id, true), path(id, false)]
@@ -28,7 +28,7 @@ export async function keepPhoto(file: Blob): Promise<string> {
 /** These photos now belong to a plant, and may leave. Returns what tells everyone, to be noted together with the plant itself. */
 export function give(photos: { id: string; plant: string; /** The problem it is of: see problem.ts. */ note?: string }[]): Change[] {
   const at = Date.now()
-  if (photos.length) setToSend([...toSend(), ...photos.map(({ id, plant }) => ({ id, plant, at }))])
+  if (photos.length) setToSend([...toSend(), ...photos.map(({ id, plant, note }) => ({ id, plant, at, ...(note && { note }) }))])
   return photos.map(({ id, plant, note }) => ({ table: "answer", id, add: true, set: { plant, kind: "photo", at, ...(note && { note }) } }))
 }
 /** Takes one away from its plant, which shows the one before again. */
@@ -38,9 +38,10 @@ export function without(plant: string, id: string): Change[] {
 }
 
 /** False when the server does not know its plant. One that it will never take counts as gone: it does not hold up the others. */
-async function send({ id, plant, at }: Waiting, small: Blob, full: Blob, family = open): Promise<boolean> {
+async function send({ id, plant, at, note }: Waiting, small: Blob, full: Blob, family = open): Promise<boolean> {
   const form = new FormData()
   form.append("plant", plant); form.append("at", String(at)); form.append("small", small); form.append("full", full)
+  if (note) form.append("note", note)
   try { await api("PUT", `photo/${id}`, form, family) } catch (e) {
     const { message } = e as Error
     if (message === "unknown") return false
