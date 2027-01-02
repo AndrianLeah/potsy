@@ -6,7 +6,7 @@ How to update is in the [README](README.md#update-it). Your plants stay as they 
 
 2 January 2027
 
-- **Ok means Ok.** A warning you close after midnight doesn't come back in the morning, and with two windows open, Ok in one closes it in the other.
+- **Ok means Ok.** A warning you close after midnight doesn't come back that same night, and with two windows open, Ok in one closes it in the other.
 - **Nothing already done is shown again.** When you come back to the app after a while, it first asks what the others did meanwhile, then shows its warnings.
 - **The photo of a problem stays one,** even if the phone's storage fails while you take it. Before, it could end up among the photos of how the plant grew.
 - **Frost by day is said** also when the forecast misses an hour.

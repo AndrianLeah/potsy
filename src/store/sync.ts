@@ -19,8 +19,8 @@ export const online = ref(navigator.onLine), failing = ref(false)
 export const limited = ref(false)
 /** When this phone last heard from the server since it was opened: what it knew before may be old. */
 export const heard = ref(0)
-/** When it last asked in vain. */
-export const unheard = ref(0)
+/** When the last exchange began of which the answer is in, or will not come: what others did until then is known, as far as it can be. */
+export const asked = ref(0)
 /** Whether what is not on this phone is really not there: the server was asked since the app was opened, or cannot be. Someone may have added it a moment ago. */
 export const sure = computed(() => seen.rev > 0 && (heard.value > 0 || !online.value || failing.value))
 
@@ -28,7 +28,8 @@ let running: Promise<void> | null = null, again = false
 /** One at a time. Asked for meanwhile, it runs once more. It never fails: what could not go waits for the next. */
 export function exchange(): Promise<void> {
   if (running) { again = true; return running }
-  running = go().then(() => { online.value = navigator.onLine; failing.value = limited.value = false }, (e: Error) => { unheard.value = Date.now(); online.value = e.message !== "offline"; failing.value = online.value && session.me !== null; limited.value = failing.value && e.message === "limit" })
+  const began = Date.now()
+  running = go(began).then(() => { online.value = navigator.onLine; failing.value = limited.value = false }, (e: Error) => { asked.value = began; online.value = e.message !== "offline"; failing.value = online.value && session.me !== null; limited.value = failing.value && e.message === "limit" })
     .finally(() => { running = null; if (again) { again = false; if (online.value) void exchange() } })
   return running
 }
@@ -49,10 +50,10 @@ async function trade(): Promise<boolean> {
   }
   return true
 }
-async function go(): Promise<void> {
+async function go(began: number): Promise<void> {
   void mend()
   if (!(await trade())) return
-  heard.value = Date.now()
+  heard.value = Date.now(); asked.value = began
   // the server takes no photo of a plant it does not know, and that one may wait in the copy: not read on opening, or left there by a window that was closed
   if (unread || toSend().length) { await gather(); if (waiting.length && !(await trade())) return }
   await sendPhotos()
@@ -114,9 +115,11 @@ export async function empty(me = ""): Promise<void> {
   await Promise.all([emptyHouse(me), forgetPhotos()])
 }
 
+/** One that begins now, or as soon as the one on its way is over: that one may be from before the phone slept, or still be failing, and the next must not wait for the minute. */
+export const afresh = (): Promise<void> => (running ? running.then(exchange) : exchange())
+
 export function keepInStep(): void {
-  // one that is still failing says that there is no network: the next must not wait for the minute
-  addEventListener("online", () => { void (running ? running.then(exchange) : exchange()) })
+  addEventListener("online", () => { void afresh() })
   addEventListener("offline", () => { online.value = false })
   setInterval(() => { if (!document.hidden) void exchange() }, 60_000)
 }

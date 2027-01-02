@@ -85,12 +85,32 @@ test("back after half an hour, what someone else has just done is not shown; wit
   await context.close(); await theirs.close()
 })
 
-test("ok after midnight on one that was there before holds for the day that has begun", async () => {
-  const { page, context } = await phone(), frost = between(32, 34, { t: -1 }), night = between(26, 34, { t: -1 })
+test("ok after midnight on one that was there before holds until the morning, and not for the next night", async () => {
+  const { page, context } = await phone(), night = between(26, 30, { t: -1 }), both = (t: number) => ({ ...night(t), ...between(50, 54, { t: -6 })(t) })
   await open(page, 23.95, night); await storm(page).waitFor()
   await page.clock.setSystemTime(at(24.1)); await ok(page).click(); await storm(page).waitFor({ state: "detached" })
-  await open(page, 24.2, night); await nothing(page, "dialog.storm")
-  await open(page, 32.5, frost); await page.locator("[data-warning=cold]").waitFor(); await nothing(page, "dialog.storm")
+  for (const h of [24.2, 29.5]) { await open(page, h, both); await page.locator("[data-warning=cold]").waitFor(); await nothing(page, "dialog.storm") }
+  await open(page, 43, both); await page.getByRole("dialog", { name: /-6/ }).waitFor()
+  await context.close()
+})
+
+test("ok the evening after on one that was still there is not for that of today", async () => {
+  const { page, context } = await phone(), both = (t: number) => ({ ...between(26, 30, { t: -1 })(t), ...between(50, 54, { t: -6 })(t) })
+  await open(page, 19, both); await page.getByRole("dialog", { name: /-1/ }).waitFor()
+  await page.clock.setSystemTime(at(43)); await ok(page).click(); await storm(page).waitFor({ state: "detached" })
+  await open(page, 43.1, both); await page.getByRole("dialog", { name: /-6/ }).waitFor()
+  await context.close()
+})
+
+test("an answer that was on its way before the app went out of sight says nothing of what was done meanwhile", async () => {
+  const { page, context } = await phone(), both = (t: number) => ({ ...cold(t), ...between(10, 11, { code: 96 })(t) }); let wait = 0, asked = 0
+  await open(page, 8, both); await ok(page).click(); await storm(page).waitFor({ state: "detached" })
+  await context.route("**/api/sync", async (r) => { const mine = ++asked; await new Promise((done) => setTimeout(done, wait)); if (mine === 1) await r.abort("internetdisconnected"); else { await new Promise((done) => setTimeout(done, 2500)); await r.continue().catch(() => {}) } })
+  wait = 1500; await page.evaluate(() => { dispatchEvent(new Event("online")) }); await expect.poll(() => asked).toBe(1)
+  await hide(page, true); await page.clock.setSystemTime(at(8.8)); await hide(page, false)
+  // the old one fails now, and the new one is still on its way
+  await expect.poll(() => asked).toBe(2); await page.waitForTimeout(1200); expect(await storm(page).count()).toBe(0)
+  await page.getByRole("dialog", { name: /grandina/ }).waitFor({ timeout: 8000 })
   await context.close()
 })
 

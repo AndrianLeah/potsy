@@ -35,15 +35,16 @@ export async function talk(env: Env, at: number): Promise<void> {
 
 /**
  * One message, once in each family. It is written down before sending: of two runs at once only one finds the phone still free,
- * and a run that is cut short leaves the others to the next. What did not get through becomes free again.
+ * and a run that is cut short leaves the others to the next. What did not get through becomes free again, and the answer is false.
  * A phone that is gone is forgotten, but not in its first hour: Google may not know a new one yet (seen: for some seconds it answers now "gone", now "sent").
  */
-async function once(env: Env, home: string, phone: Phone, column: "reminded" | "later" | "warned", was: unknown, is: unknown, message: () => Message | null): Promise<void> {
+async function once(env: Env, home: string, phone: Phone, column: "reminded" | "later" | "warned", was: unknown, is: unknown, message: () => Message | null): Promise<boolean> {
   const set = (to: unknown, from: unknown) => env.DB.prepare(`INSERT INTO told (endpoint, home, ${column}) SELECT endpoint, ?2, ?3 FROM push WHERE endpoint = ?1 ON CONFLICT (endpoint, home) DO UPDATE SET ${column} = excluded.${column} WHERE ${column} IS ?4`).bind(phone.endpoint, home, to, from).run()
-  if (!(await set(is, was)).meta.changes) return
+  if (!(await set(is, was)).meta.changes) return false
   const m = message(), outcome = m && await send(env, phone, m), fresh = Date.now() - phone.created < HOUR
   if (outcome === "gone" && !fresh) await env.DB.prepare("DELETE FROM push WHERE endpoint = ?").bind(phone.endpoint).run()
-  else if (outcome === "gone" || outcome === "failed") await set(was, is)
+  else if (outcome === "gone" || outcome === "failed") { await set(was, is); return false }
+  return true
 }
 
 const byName = (lang: Lang, plants: Plant[]) => { const c = new Intl.Collator(lang, { numeric: true, sensitivity: "base" }); return plants.map((p) => p.name).sort(c.compare) }
@@ -125,8 +126,8 @@ async function warn({ env, home, at, house: open }: Turn): Promise<void> {
 
   // the run after this one would be at night, when nobody is woken: all that waits leaves now
   const last = minutes >= NIGHT - 30
-  for (const p of results) for (let more = true; more;) {
-    const fresh = (id: string, day: number) => { const w = told.get(id); return w !== undefined && w.day === day && w.at > (p.warned ?? 0) ? w.at : 0 }
+  for (const p of results) for (let more = true, after = p.warned ?? 0; more;) {
+    const fresh = (id: string, day: number) => { const w = told.get(id); return w !== undefined && w.day === day && w.at > after ? w.at : 0 }
     const next = coming.flatMap((w) => {
       const cold = w.kind === "cold" || w.kind === "chill", of = cold ? w.plants.filter((x) => fresh(x.id, night)) : w.plants, when = cold ? Math.max(0, ...of.map((x) => fresh(x.id, night))) : fresh(w.kind, w.kind === "heat" ? tomorrow : today)
       return of.length && when ? [{ w, of, when, tag: cold ? ("weather" as const) : (w.kind as "hail" | "wind" | "heat") }] : []
@@ -135,8 +136,9 @@ async function warn({ env, home, at, house: open }: Turn): Promise<void> {
     more = last && next !== undefined
     if (next) {
       const { w, of, when, tag } = next, [title, body] = words({ ...w, plants: of }, wordsOf(p.lang), dates(p.lang), listed(p.lang, byName(p.lang, of), wordsOf(p.lang).count.more))
-      await once(env, home.id, p, "warned", p.warned, when, () => about(home, p, { lang: p.lang, tag, title, body }))
-      p.warned = when
+      const done = await once(env, home.id, p, "warned", p.warned, when, () => about(home, p, { lang: p.lang, tag, title, body }))
+      after = when
+      if (done) p.warned = when
     }
   }
 }

@@ -311,6 +311,11 @@ test("what is found out at the last run of the evening leaves whole: the next wo
   expect(told.sort()).toEqual(["weather", "wind"])
   await at("2027-04-13T21:00:00Z")
   expect(sent).toHaveLength(2)
+  // one that does not get through does not hold back the other
+  await env.DB.batch([env.DB.prepare("DELETE FROM warning"), env.DB.prepare("UPDATE told SET warned = NULL")]); sent = []
+  vi.mocked(fetch).mockImplementationOnce(async () => new Response(null, { status: 500 }))
+  await at("2027-04-13T20:30:00Z")
+  expect(await Promise.all(sent.map(async (_, i) => (await said(i)).data.tag))).toEqual(["wind"])
 })
 
 test("a morning without hail to come does not read what the home has", async () => {
