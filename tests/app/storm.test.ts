@@ -2,7 +2,7 @@
 import type { BrowserContext, Page } from "playwright-core"
 import { afterAll, beforeAll, expect, test } from "vitest"
 import { clock, isoDay } from "../../shared/day.ts"
-import { add, type Device, type House, look, MILANO, openHouse, tell, tellIn, town } from "./house.ts"
+import { add, cut, type Device, type House, look, MILANO, openHouse, tell, tellIn, town } from "./house.ts"
 
 const H = 3_600_000, DAY = 24 * H, rome = clock("Europe/Rome"), midnight = rome.start(rome.day(Date.now())), at = (h: number) => midnight + h * H
 const balcony = crypto.randomUUID(), basil = crypto.randomUUID()
@@ -25,6 +25,8 @@ async function phone(more: Parameters<House["device"]>[1] = {}): Promise<Device>
 async function open(p: Page, h: number, hours: House["hours"]): Promise<void> {
   house.hours = hours!; await town(p); await p.clock.setSystemTime(at(h)); await p.goto("/"); await look(p); await p.locator(".row").first().waitFor()
 }
+/** Out of sight, or in front again. */
+const hide = (p: Page, is: boolean) => p.evaluate((is) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => is }); document.dispatchEvent(new Event("visibilitychange")) }, is)
 /** Long enough for one to have begun. At another opening it may be the turn of one that is less grave: then `of` says which must not come back. */
 const nothing = async (p: Page, of = "dialog.storm, .peek") => { await p.waitForTimeout(1500); expect(await p.locator(of).count()).toBe(0) }
 const cold = between(15, 16, { t: -1 }), snowed = between(1, 6, { snow: 2 })
@@ -64,10 +66,51 @@ test("one for each opening, the gravest first", async () => {
 
 test("after half an hour out of sight the app is opened again", async () => {
   const { page, context } = await phone(), both = (t: number) => ({ ...cold(t), ...between(14, 15, { code: 96 })(t) })
-  const hide = (is: boolean) => page.evaluate((is) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => is }); document.dispatchEvent(new Event("visibilitychange")) }, is)
   await open(page, 8, both); await ok(page).click(); await storm(page).waitFor({ state: "detached" })
-  await hide(true); await page.clock.setSystemTime(at(8.2)); await hide(false); await nothing(page)
-  await hide(true); await page.clock.setSystemTime(at(8.8)); await hide(false); await page.getByRole("dialog", { name: /grandina/ }).waitFor()
+  await hide(page, true); await page.clock.setSystemTime(at(8.2)); await hide(page, false); await nothing(page)
+  await hide(page, true); await page.clock.setSystemTime(at(8.8)); await hide(page, false); await page.getByRole("dialog", { name: /grandina/ }).waitFor()
+  await context.close()
+})
+
+test("back after half an hour, what someone else has just done is not shown; without a network it is", async () => {
+  const { page, context } = await phone(), { page: other, context: theirs } = await phone(), both = (t: number) => ({ ...cold(t), ...between(10, 11, { code: 96 })(t) })
+  const rows = ((await (await other.request.post("/api/sync", { data: { since: 0, changes: [] } })).json()) as { rows: { plant: { id: string }[] } }).rows.plant, seen = rows.map(({ id }) => add("answer", { plant: id, kind: "seen", note: "hail", at: at(8.5) }))
+  for (const p of [page, other]) { await open(p, 8, both); await ok(p).click(); await storm(p).waitFor({ state: "detached" }); await hide(p, true) }
+  await tell(page, ...seen)
+  // the server takes its time, the phone is quicker
+  await context.route("**/api/sync", async (r) => { await new Promise((done) => setTimeout(done, 1500)); await r.continue() })
+  await page.clock.setSystemTime(at(8.8)); await hide(page, false); await page.locator("[data-warning=hail]").waitFor({ state: "detached" }); await nothing(page, "dialog.storm")
+  await cut(theirs); await other.clock.setSystemTime(at(8.8)); await hide(other, false); await other.getByRole("dialog", { name: /grandina/ }).waitFor()
+  await tell(page, ...seen.map(({ id }) => ({ table: "answer", id, set: { undone: 1 } })))
+  await context.close(); await theirs.close()
+})
+
+test("ok after midnight on one that was there before holds for the day that has begun", async () => {
+  const { page, context } = await phone(), frost = between(32, 34, { t: -1 }), night = between(26, 34, { t: -1 })
+  await open(page, 23.95, night); await storm(page).waitFor()
+  await page.clock.setSystemTime(at(24.1)); await ok(page).click(); await storm(page).waitFor({ state: "detached" })
+  await open(page, 24.2, night); await nothing(page, "dialog.storm")
+  await open(page, 32.5, frost); await page.locator("[data-warning=cold]").waitFor(); await nothing(page, "dialog.storm")
+  await context.close()
+})
+
+test("ok in one window is ok in the other", async () => {
+  const { page, context } = await phone(), other = await context.newPage()
+  await open(page, 8, cold); await storm(page).waitFor()
+  await other.clock.setSystemTime(at(8)); await other.goto("/"); await storm(other).waitFor()
+  await ok(other).click(); await storm(other).waitFor({ state: "detached" }); await storm(page).waitFor({ state: "detached" })
+  await page.locator("[data-warning=cold]").waitFor(); await nothing(page)
+  await context.close()
+})
+
+test("whoever came with the keys sees where the focus is, and a finger sees no ring", async () => {
+  const { page, context } = await phone(), ring = () => ok(page).evaluate((e) => getComputedStyle(e).outlineStyle)
+  for (const [how, is] of [["keys", "solid"], ["finger", "none"]] as const) {
+    await page.evaluate(() => localStorage.removeItem("shown")); house.hours = cold; await town(page); await page.clock.setSystemTime(at(8)); await page.goto("/plants"); await look(page)
+    const tab = page.locator("nav a").first(); if (how === "keys") { await page.keyboard.press("Tab"); await tab.focus(); await page.keyboard.press("Enter") } else await tab.click()
+    await storm(page).waitFor(); expect(await ring(), how).toBe(is)
+    await page.keyboard.press("Shift"); expect(await ring(), how).toBe("solid")
+  }
   await context.close()
 })
 

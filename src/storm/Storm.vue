@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useId } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from "vue"
 import type { Notice } from "../../shared/notices.ts"
 import { calm, move, POP } from "../effects.ts"
 import Photo from "../parts/Photo.vue"
 import type { Said } from "../store/notices.ts"
-import { ok } from "../store/shown.ts"
+import { ok, seen as isSeen } from "../store/shown.ts"
 import { t } from "../words/index.ts"
 import Actor from "./Actor.vue"
 import { light, rowOf } from "./row.ts"
@@ -17,6 +17,8 @@ const box = ref<HTMLDialogElement>(), say = ref<HTMLElement>(), canvas = ref<HTM
 const all = computed(() => notice.plants ?? []), few = computed(() => all.value.slice(0, 3)), more = computed(() => all.value.length - few.value.length)
 let playing: Playing | undefined
 onMounted(() => {
+  // whoever came here with the keys sees at once where they are
+  keys.value = document.querySelector(":focus-visible") !== null
   box.value!.showModal()
   playing = play(canvas.value!, notice.kind, { calm: calm(), dark: false, day, say: say.value!, row: () => undefined }, () => {})
   const part = (s: string) => say.value!.querySelector(s), rise = (s: string, delay: number) => { move(part(s), [{ transform: "translateY(24px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay, fill: "backwards" }) }
@@ -25,11 +27,13 @@ onMounted(() => {
   say.value!.querySelectorAll("figure").forEach((f, n) => { move(f, [{ transform: "scale(.4)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 440, delay: 680 + n * 90, easing: POP, fill: "backwards" }) })
 })
 onBeforeUnmount(() => { playing?.stop(); box.value!.close() })
+// another window has the same one, and there they said Ok
+watch(() => isSeen(notice), (is) => { if (is && !going.value) box.value!.close() })
 
 function seen(): void {
   if (going.value) return
   // first of all: whoever closes the app now has seen it
-  ok(notice); going.value = true; playing?.leave()
+  going.value = true; ok(notice); playing?.leave()
   const row = rowOf(notice)?.getBoundingClientRect(), to = row ? `translate(${row.left + row.width / 2 - innerWidth / 2}px, ${row.top + row.height / 2 - innerHeight / 2}px) scale(.18)` : "none"
   const end = () => { light(notice, ...others); box.value?.close() }, flight = move(say.value, [{ transform: "none", opacity: 1 }, { transform: to, opacity: 0 }], { duration: 460, easing: "cubic-bezier(.5, 0, .75, .3)", fill: "forwards" })
   if (flight) flight.finished.then(end, () => {}); else end()

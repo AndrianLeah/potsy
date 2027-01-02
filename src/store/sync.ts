@@ -19,6 +19,8 @@ export const online = ref(navigator.onLine), failing = ref(false)
 export const limited = ref(false)
 /** When this phone last heard from the server since it was opened: what it knew before may be old. */
 export const heard = ref(0)
+/** When it last asked in vain. */
+export const unheard = ref(0)
 /** Whether what is not on this phone is really not there: the server was asked since the app was opened, or cannot be. Someone may have added it a moment ago. */
 export const sure = computed(() => seen.rev > 0 && (heard.value > 0 || !online.value || failing.value))
 
@@ -26,7 +28,7 @@ let running: Promise<void> | null = null, again = false
 /** One at a time. Asked for meanwhile, it runs once more. It never fails: what could not go waits for the next. */
 export function exchange(): Promise<void> {
   if (running) { again = true; return running }
-  running = go().then(() => { online.value = navigator.onLine; failing.value = limited.value = false }, (e: Error) => { online.value = e.message !== "offline"; failing.value = online.value && session.me !== null; limited.value = failing.value && e.message === "limit" })
+  running = go().then(() => { online.value = navigator.onLine; failing.value = limited.value = false }, (e: Error) => { unheard.value = Date.now(); online.value = e.message !== "offline"; failing.value = online.value && session.me !== null; limited.value = failing.value && e.message === "limit" })
     .finally(() => { running = null; if (again) { again = false; if (online.value) void exchange() } })
   return running
 }
