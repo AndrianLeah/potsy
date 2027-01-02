@@ -119,6 +119,8 @@ export function everyScreen(langs: readonly string[]): void {
       text.selectNodeContents(e)
       for (const r of text.getClientRects()) if (r.width > 1 && (r.left < box.left - 1 || r.right > Math.min(box.right, wide) + 1) && !e.querySelector(".mark")) { out.push(`leaves its place: ${e.textContent}`); break }
     }
+    // a photo fills its box, whatever its shape, and never leaves it
+    for (const e of document.querySelectorAll<HTMLElement>(".photo > img")) { const box = e.parentElement!, r = e.getBoundingClientRect(); if (Math.abs(r.width - box.clientWidth) > 1 || Math.abs(r.height - box.clientHeight) > 1) out.push(`a photo of ${Math.round(r.width)} x ${Math.round(r.height)} in a box of ${box.clientWidth} x ${box.clientHeight}`) }
     // on a tablet and a computer what can be done is beside its words
     if (!tablet) for (const e of document.querySelectorAll<HTMLElement>("section > header > button, .bar > button + button, .act > button:last-child:not([class])")) { const text = document.createRange(); text.selectNodeContents(e); const off = e.parentElement!.getBoundingClientRect().right - Math.max(...[...text.getClientRects()].map((r) => r.right)); if (off > 1.5) out.push(`${e.textContent} ends ${Math.round(off)} before the edge`) }
     if (tablet) for (const e of document.querySelectorAll<HTMLElement>("nav button, nav a")) { const bar = document.querySelector("nav")!.getBoundingClientRect(), b = e.getBoundingClientRect(); if (b.top < bar.top || b.bottom > bar.bottom || b.right > bar.right) out.push(`out of the bar: ${e.textContent}`) }

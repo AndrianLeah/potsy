@@ -52,6 +52,50 @@ test("going back finds the list where it was, and the photo is free again", asyn
   await expect.poll(() => row.locator(".photo").evaluate((e: HTMLElement) => e.style.viewTransitionName)).toBe("")
 })
 
+test("the photo leaves the list and comes back to it without a jump, upright and with a mark that sticks out", async () => {
+  const fern = crypto.randomUUID(), shot = crypto.randomUUID(), at = Date.now()
+  const buffer = Buffer.from(await elena.evaluate(async () => {
+    const c = Object.assign(document.createElement("canvas"), { width: 180, height: 240 }), pen = c.getContext("2d")!
+    for (let i = 0; i < 12; i++) { pen.fillStyle = `hsl(${i * 30} 80% 50%)`; pen.fillRect(0, i * 20, 180, 20) }
+    return Array.from(new Uint8Array(await (await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg")))!.arrayBuffer()))
+  })), file = { name: "p.jpg", mimeType: "image/jpeg", buffer }
+  await tell(elena, add("plant", { name: "Felce", pot: "small" }, fern), add("answer", { plant: fern, kind: "photo", at }, shot), { table: "plant", id: fern, set: { photo: shot } }, add("answer", { plant: fern, kind: "watered", at }))
+  expect((await elena.request.put(`/api/photo/${shot}`, { multipart: { plant: fern, at: String(at), small: file, full: file } })).ok()).toBe(true)
+  await look(elena); await tab(elena, "Piante").click()
+  const row = elena.locator(`a[href="/plant/${fern}"]`), photo = row.locator(".photo")
+  await photo.locator("img").waitFor(); await photo.locator(".mark").waitFor(); await photo.evaluate((e) => { e.scrollIntoView({ block: "center" }) })
+  expect(await photo.boundingBox()).toMatchObject({ width: 56, height: 72 })
+  const r = (await photo.boundingBox())!, clip = { x: 0, y: r.y - 24, width: r.x + r.width + 48, height: r.height + 48 }, shoot = async () => (await elena.screenshot({ clip })).toString("base64")
+  /** How many of a hundred dots are of clearly another colour. */
+  const other = (a: string, b: string) => elena.evaluate(async (two) => {
+    const [x, y] = await Promise.all(two.map(async (s) => { const i = new Image(); i.src = `data:image/png;base64,${s}`; await i.decode(); const pen = Object.assign(document.createElement("canvas"), { width: i.width, height: i.height }).getContext("2d")!; pen.drawImage(i, 0, 0); return pen.getImageData(0, 0, i.width, i.height).data }))
+    let n = 0
+    for (let i = 0; i < x!.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(x![i + k]! - y![i + k]!) > 48)) n++
+    return (n * 400) / x!.length
+  }, [a, b])
+  // each change of page stops where it is told, to be looked at
+  await elena.evaluate(() => {
+    const real = document.startViewTransition.bind(document), w = window as unknown as { stop: (end: boolean) => Promise<void>; go: () => Promise<void> }
+    document.startViewTransition = (change) => {
+      const is = real(change), all = () => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")), held = is.ready.then(() => { for (const a of all()) a.pause() })
+      w.stop = async (end) => { await held; for (const a of all()) a.currentTime = end ? Number(a.effect!.getComputedTiming().endTime) - 0.01 : 0 }
+      w.go = async () => { for (const a of all()) a.finish(); await is.finished }
+      return is
+    }
+  })
+  const stop = (end: boolean) => elena.evaluate((end) => (window as unknown as { stop: (end: boolean) => Promise<void> }).stop(end), end), go = () => elena.evaluate(() => (window as unknown as { go: () => Promise<void> }).go())
+  const list = await shoot()
+  await row.click(); await elena.waitForFunction(() => "stop" in window); await stop(false)
+  expect(await other(list, await shoot())).toBeLessThan(1)
+  await go(); await elena.getByRole("heading", { name: "Felce" }).waitFor()
+  await elena.evaluate(() => { delete (window as unknown as { stop?: unknown }).stop })
+  await button(elena, "Indietro").click(); await elena.waitForFunction(() => "stop" in window); await stop(true)
+  const last = await shoot()
+  await go()
+  expect(await other(last, await shoot())).toBeLessThan(1)
+  expect(await other(list, await shoot())).toBeLessThan(1)
+})
+
 test("with less motion nothing plays and everything works", async () => {
   const { page, errors } = await house.person("Bruno", { more: { reducedMotion: "reduce" } })
   await watch(page)

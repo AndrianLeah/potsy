@@ -34,6 +34,7 @@ test("Today shows four plants at once, each on one line, beside the count", asyn
   await page.goto("/"); await page.locator(".act button").first().waitFor()
   expect(await whole(".row:has(.photo)")).toBeGreaterThanOrEqual(4)
   expect((await box(".row:has(.photo)")).height).toBe(80)
+  expect(await box(".row .photo")).toMatchObject({ width: 44, height: 56 })
   expect((await box(".row:has(.photo)")).x).toBeGreaterThan((await box(".top")).x + (await box(".top")).width)
 })
 

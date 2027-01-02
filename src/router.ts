@@ -124,17 +124,17 @@ router.beforeResolve((to, from) => {
   if (opens === isPage(from) || !(opens ? from : to).meta.tab || (opens ? from : to).meta.form || calm() || !document.startViewTransition) return
   const id = String((opens ? to : from).params.id), photo = () => document.querySelector<HTMLElement>(`[data-plant="${id}"]`), before = photo()
   if (!before) return
+  // the mark sticks out of the photo, which is cut to its box while it moves: it goes along by itself
+  const name = (e: HTMLElement | null, on: boolean) => { if (!e) return; e.style.viewTransitionName = on ? "photo" : ""; const mark = e.querySelector<SVGElement>(".mark"); if (mark) mark.style.viewTransitionName = on ? "mark" : "" }
   return new Promise<void>((go) => {
-    before.style.viewTransitionName = "photo"
-    document.documentElement.classList.toggle("opens", opens)
+    name(before, true)
     const there = new Promise<void>((done) => { const stop = router.afterEach(() => { stop(); setTimeout(done) }) })
     const change = document.startViewTransition(async () => {
-      before.style.viewTransitionName = ""
+      name(before, false)
       go(); await there
-      const after = photo()
-      if (after) after.style.viewTransitionName = "photo"
+      name(photo(), true)
     })
     change.ready.catch(() => { /* the app went to the background: no animation, the page changes all the same */ })
-    void change.finished.finally(() => { const p = photo(); if (p) p.style.viewTransitionName = "" })
+    void change.finished.finally(() => { name(photo(), false) })
   })
 })

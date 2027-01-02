@@ -34,9 +34,12 @@ onUnmounted(() => { clearTimeout(again) })
 </template>
 
 <style scoped>
-.photo { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--corner); background: var(--act2); color: var(--act); }
-img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--corner); }
+/* upright, as most photos of plants are */
+.photo { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 72px; border-radius: var(--corner); background: var(--act2); color: var(--act); }
+/* the same shape, smaller: a phone on its side has little height */
+@media (min-width: 640px) and (height < 500px) { .photo { width: 44px; height: 56px; } }
+/* out of the grid: inside it an upright photo would make its row, and itself, taller than the box */
+img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--corner); }
 .large { width: 100%; height: auto; aspect-ratio: 358 / 250; }
-.large img { position: absolute; inset: 0; }
 .large > .icon { width: 44px; height: 44px; }
 </style>

@@ -22,6 +22,7 @@ defineProps<{ icon?: IconName; /** For a person, or a family: their picture in p
 /* --second: the least width of the quieter of two answers under a photo */
 /* the width of what stands before the words: a photo, or less for an icon among icons */
 .row { --before: 56px; position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-12); padding-bottom: var(--space-12); }
+@media (min-width: 640px) and (height < 500px) { .row { --before: 44px; } }
 .row + .row::before { content: ""; position: absolute; top: 0; left: calc(var(--before) + var(--space-12)); right: 0; height: 1px; background: var(--line); }
 /* never narrower than its longest word: what can be done goes below before a name is broken. --least: where the words want more room than that */
 /* lit for a moment by what is drawn over the page (src/storm) */
